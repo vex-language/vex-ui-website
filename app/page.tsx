@@ -21,7 +21,7 @@ export default function Home() {
           </p>
         </div>
         <a
-          href="https://vexlang.web.app"
+          href="https://vexlang.org"
           className="rounded-xl bg-ember px-[22px] py-3.5 text-base leading-[19px] font-semibold text-white transition-colors hover:bg-ember/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-apricot active:bg-rust"
         >
           Explore the Vex language <span aria-hidden>→</span>
@@ -29,8 +29,8 @@ export default function Home() {
       </main>
       <footer className="text-[13px] leading-[18px] text-slate">
         © 2026 The Vex authors ·{' '}
-        <a href="https://vexlang.web.app" className="hover:underline">
-          vexlang.web.app
+        <a href="https://vexlang.org" className="hover:underline">
+          vexlang.org
         </a>
       </footer>
     </div>
