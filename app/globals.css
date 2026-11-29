@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Outfit Variable', system-ui, sans-serif;
+
+  --color-ember: #ea580c;
+  --color-apricot: #fdba74;
+  --color-rust: #9a3412;
+  --color-night: #0b1220;
+  --color-ink: #0f172a;
+  --color-slate: #64748b;
+}
+
+:root {
+  color-scheme: light dark;
+}
