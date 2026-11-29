@@ -8,7 +8,7 @@ const description =
   'Vex UI is the declarative UI framework for Vex. Describe your screen once and it draws real UIKit views on iOS and Android Views on Android.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://vex-ui-framework.web.app'),
+  metadataBase: new URL('https://ui.vexlang.org'),
   title,
   description,
   applicationName: 'Vex UI',
