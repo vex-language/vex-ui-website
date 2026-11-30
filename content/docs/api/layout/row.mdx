@@ -5,7 +5,7 @@ description: Arranges its children in a horizontal line, leading to trailing.
 
 <Platforms ios="UIView" android="ViewGroup" />
 
-`Row` places its children side by side. Use it for list rows, toolbars inside a screen, icon and text pairs, and any group of controls that belongs on one line. It is the horizontal counterpart of [`Column`](/docs/api/layout/column), and matches SwiftUI's `HStack` or Flutter's `Row`.
+`Row` places its children side by side. Use it for list rows, toolbars inside a screen, icon and text pairs, and any group of controls that belongs on one line. It is the horizontal counterpart of [`Column`](/docs/api/layout/column).
 
 Children are placed from the leading edge to the trailing edge. In a left-to-right locale that is left to right; in a right-to-left locale such as Arabic or Hebrew, the order flips automatically. A row is as tall as its tallest child; shorter children are placed according to `alignment`.
 
@@ -41,19 +41,18 @@ struct Row: View {
 
 ## Example
 
-The row that shows one task in the Todo app. A [`Spacer`](/docs/api/layout/spacer) pushes the due date to the trailing edge.
+The row that shows one task in the Todo app. A [`Spacer`](/docs/api/layout/spacer) pushes the due date to the trailing edge, and tapping the icon calls `toggle` from the app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides).
 
 ```vex
 import "package:ui"
 
 struct TaskRow: View {
     task: Task
-    onToggle: fn()
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
             .foregroundColor(if task.done { Color.success } else { Color.secondary })
-            .onTap(action: onToggle)
+            .onTap { toggle(task) }
         Text(task.title)
             .color(if task.done { Color.secondary } else { Color.primary })
             .lineLimit(1)

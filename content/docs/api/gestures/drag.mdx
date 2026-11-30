@@ -107,7 +107,7 @@ struct FocusCard: View {
                 let projected = e.translation.x + e.velocity.x * 0.2
                 if projected > 120 {
                     animate(.easeOut, duration: 200) { offset.value = 500.0 }
-                    toggleTask(task.id)
+                    toggle(task)
                 } else if projected < -120 {
                     animate(.easeOut, duration: 200) { offset.value = -500.0 }
                     postponeTask(task.id)
@@ -116,7 +116,7 @@ struct FocusCard: View {
                 }
             },
         )
-        .accessibilityAction("Complete") { toggleTask(task.id) }
+        .accessibilityAction("Complete") { toggle(task) }
         .accessibilityAction("Postpone") { postponeTask(task.id) }
     }
 }

@@ -5,7 +5,7 @@ description: State that changes only through named events, applied by a reducer 
 
 An `EventStore<S, E>` holds a value of type `S` that you never assign directly. Instead you `send` it an event of type `E`, and a reducer you wrote computes the new value from the current one and the event. Every change therefore has a name, such as `add`, `toggle` or `clearDone`, and DevTools can list them all with the state before and after each one.
 
-Choose an event store when you want to know how the state got where it is: flows with many steps, such as checkout or onboarding, editors with undo, and teams that want every change to go through one place. For most data a [`Store`](/docs/api/state/store) with a few functions is simpler. If you know BLoC, this is a bloc with its events, where the reducer plays the part of the event handlers.
+Choose an event store when you want to know how the state got where it is: flows with many steps, such as checkout or onboarding, editors with undo, and teams that want every change to go through one place. For most data a [`Store`](/docs/api/state/store) with a few functions is simpler.
 
 `EventStore` comes from `package:ui/state`.
 
@@ -80,24 +80,20 @@ import "package:ui/state"
 
 struct TaskListState {
     tasks: [Task] = []
-    nextId = 1
 }
 
 enum TaskEvent {
     add(title: string)
-    toggle(id: int)
-    rename(id: int, title: string)
-    remove(id: int)
+    toggle(id: string)
+    rename(id: string, title: string)
+    remove(id: string)
     clearDone
 }
 
 /// The user's tasks, changed only by [TaskEvent]s.
 let taskList = EventStore(TaskListState()) { state, event in
     match event {
-        add(title) => state.copy(
-            tasks: [...state.tasks, Task(id: state.nextId, title: title)],
-            nextId: state.nextId + 1,
-        )
+        add(title) => state.copy(tasks: [...state.tasks, Task(title: title)])
         toggle(id) => state.copy(tasks: state.tasks.map { t in
             if t.id == id { t.copy(done: !t.done) } else { t }
         })
@@ -152,7 +148,7 @@ fn main() {
         match event {
             add(title) => { try? await api.createTask(title) }
             toggle(_) => { Haptics.selection() }
-            remove(id) => { try? await api.deleteTask(id) }
+            remove(id) => { try? await api.removeTask(id) }
             _ => return
         }
     }

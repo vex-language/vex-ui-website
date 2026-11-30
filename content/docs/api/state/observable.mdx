@@ -45,21 +45,21 @@ A model for the Todo list that owns its tasks and the current filter:
 
 ```vex
 import "package:ui/state"
+import "vex:crypto"
 import "vex:datetime"
 
 struct Task {
-    let id: int
+    let id: string = crypto.uuid()
     title: string
-    done = false
-    due: DateTime? = nil
+    done: bool = false
+    due: datetime.DateTime? = nil
 }
 
 enum TaskFilter { all, open, done }
 
-struct TaskList: Observable {
+struct TodoModel: Observable {
     tasks: [Task] = []
     filter = TaskFilter.all
-    nextId = 1
 
     get visible -> [Task] => match filter {
         all => tasks
@@ -69,13 +69,12 @@ struct TaskList: Observable {
 
     get openCount -> int => tasks.filter { !it.done }.len
 
-    fn add(_ title: string, due: DateTime? = nil) {
-        tasks.push(Task(id: nextId, title: title, due: due))
-        nextId += 1
+    fn add(_ title: string, due: datetime.DateTime? = nil) {
+        tasks.push(Task(title: title, due: due))
         notify()
     }
 
-    fn toggle(_ id: int) {
+    fn toggle(_ id: string) {
         if let task = tasks.find(fn(t) => t.id == id) {
             task.done = !task.done
             notify()
@@ -93,7 +92,7 @@ struct TaskList: Observable {
     }
 }
 
-let todo = TaskList()
+let todo = TodoModel()
 ```
 
 Views read the model like any other value. Calling a method that ends in `notify()` rebuilds them:

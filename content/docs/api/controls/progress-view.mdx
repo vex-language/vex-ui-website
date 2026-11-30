@@ -32,10 +32,11 @@ The Todo app shows a spinner while tasks load, then a progress bar for the day's
 
 ```vex
 struct TodayScreen: View {
-    tasks: State<[Task]?> = State(nil)
+    loaded: State<bool> = State(false)
 
     fn body() -> View => Column(spacing: 16) {
-        if let list = tasks.value {
+        if loaded.value {
+            let list = tasks.value
             let done = list.filter { it.done }.len
             let fraction = if list.isEmpty { 0.0 } else { float(done) / float(list.len) }
             ProgressView(value: fraction, label: "{done} of {list.len} done")
@@ -50,10 +51,15 @@ struct TodayScreen: View {
         }
     }
     .task {
-        tasks.value = try? await TaskRepository.loadAll()
+        if let list = try? await api.tasks() {
+            tasks.value = list
+        }
+        loaded.value = true
     }
 }
 ```
+
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `api` is the client from [An API client](/docs/state/networking-and-data#an-api-client). A failed request leaves the list empty rather than blocking the app.
 
 A small spinner inside a button while saving:
 

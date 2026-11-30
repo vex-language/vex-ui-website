@@ -77,17 +77,24 @@ import "package:ui"
 
 struct TaskRow: View {
     task: Task
-    done: Binding<bool>
-    onDelete: fn()
 
-    fn body() -> View => Checkbox(task.title, checked: done)
-        .onChange(of: done.value) { old, new in Haptics.impact(.light) }
-        .swipeActions(actions: [
-            SwipeAction("Delete", icon: "trash", role: .destructive) {
-                Haptics.notify(.warning)
-                onDelete()
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
+            .foregroundColor(if task.done { Color.success } else { Color.tertiary })
+            .padding(10)
+            .onTap {
+                Haptics.impact(.light)
+                toggle(task)
             }
-        ])
+            .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
+        Text(task.title).flex()
+    }
+    .swipeActions(actions: [
+        SwipeAction("Delete", icon: "trash", role: .destructive) {
+            Haptics.notify(.warning)
+            removeTask(task)
+        }
+    ])
 }
 ```
 

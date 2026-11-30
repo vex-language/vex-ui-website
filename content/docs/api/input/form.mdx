@@ -66,15 +66,17 @@ struct EditTaskForm: View {
     }
 
     fn save() {
-        task.title = title.value.trim()
-        task.done = done.value
-        task.due = if hasDue.value { due.value } else { nil }
-        TaskRepository.save(task)
+        let updated = task.copy(
+            title: title.value.trim(),
+            done: done.value,
+            due: if hasDue.value { due.value } else { nil },
+        )
+        tasks.update { list in list.map { t in if t.id == task.id { updated } else { t } } }
         back()
     }
 
     fn delete() {
-        TaskRepository.delete(task.id)
+        removeTask(task)
         back()
     }
 }

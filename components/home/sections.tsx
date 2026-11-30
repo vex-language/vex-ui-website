@@ -207,7 +207,7 @@ export function Platforms() {
           </Card>
         ))}
       </div>
-      <ArrowLink href="/docs/get-started/install">See supported platforms</ArrowLink>
+      <ArrowLink href="/docs/get-started/install">See platform requirements</ArrowLink>
     </Section>
   );
 }
@@ -221,8 +221,8 @@ export async function Workflow() {
           <Heading
             left
             eyebrow="Developer experience"
-            title="Transform your workflow."
-            sub="Spend your time on the product, not on keeping two apps in sync."
+            title="Move fast without breaking flow."
+            sub="One codebase, instant feedback and tools built for both platforms, so your team spends its time on the product, not on keeping two apps in sync."
           />
           <ul className="grid gap-5">
             <CheckItem title="Hot reload">See every change in the running app instantly, without losing state.</CheckItem>
@@ -230,7 +230,7 @@ export async function Workflow() {
             <CheckItem title="Editor support">Completion, refactoring and debugging in VS Code, Android Studio and JetBrains IDEs.</CheckItem>
             <CheckItem title="Testing">Unit, widget and integration tests, run from one command or in CI.</CheckItem>
           </ul>
-          <ArrowLink href="/docs/testing/devtools">Vex UI for developers</ArrowLink>
+          <ArrowLink href="/docs/testing/devtools">Explore the developer tools</ArrowLink>
         </div>
         <div className="relative pb-10 lg:h-[500px] lg:pb-0">
           <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-code lg:absolute lg:top-5 lg:w-[520px]">
@@ -306,14 +306,14 @@ export function ProductionReady() {
 }
 
 const packages = [
-  { icon: Flame, title: 'Firebase', body: 'Auth, Firestore, Messaging' },
-  { icon: CreditCard, title: 'Payments', body: 'Apple Pay and Google Pay' },
-  { icon: ShoppingBag, title: 'In-app purchases', body: 'Subscriptions and one-off' },
-  { icon: Map, title: 'Maps', body: 'MapKit and Google Maps' },
-  { icon: Bell, title: 'Notifications', body: 'Push and local' },
-  { icon: Camera, title: 'Camera', body: 'Photos, video, scanning' },
-  { icon: Fingerprint, title: 'Biometrics', body: 'Face ID and fingerprint' },
-  { icon: ChartColumn, title: 'Analytics', body: 'Events and crash reports' },
+  { icon: Flame, title: 'Firebase', href: '/docs/packages/firebase', body: 'Auth, Firestore, Messaging' },
+  { icon: CreditCard, title: 'Payments', href: '/docs/packages/payments', body: 'Apple Pay and Google Pay' },
+  { icon: ShoppingBag, title: 'In-app purchases', href: '/docs/packages/purchases', body: 'Subscriptions and one-off' },
+  { icon: Map, title: 'Maps', href: '/docs/packages/maps', body: 'MapKit and Google Maps' },
+  { icon: Bell, title: 'Notifications', href: '/docs/packages/notifications', body: 'Push and local' },
+  { icon: Camera, title: 'Camera', href: '/docs/packages/camera', body: 'Photos, video, scanning' },
+  { icon: Fingerprint, title: 'Biometrics', href: '/docs/packages/biometrics', body: 'Face ID and fingerprint' },
+  { icon: ChartColumn, title: 'Analytics', href: '/docs/packages/analytics', body: 'Events and crash reports' },
 ];
 
 /// First-party packages for the services apps depend on.
@@ -328,17 +328,19 @@ export function Ecosystem() {
             title="Connect to the services your app runs on."
             sub="First-party packages for Firebase, payments, maps and device features, maintained by the Vex UI team and tested on every release."
           />
-          <ArrowLink href="/docs/platform/packages">Explore packages</ArrowLink>
+          <ArrowLink href="/docs/packages/built-in">Explore packages</ArrowLink>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {packages.map((p) => (
-            <Card key={p.title} className="flex items-center gap-3.5 px-[18px] py-4">
-              <IconTile icon={p.icon} size={40} />
-              <div>
-                <p className="text-[15px] font-semibold">{p.title}</p>
-                <p className="text-[13px] text-muted">{p.body}</p>
-              </div>
-            </Card>
+            <Link key={p.title} href={p.href} className="group">
+              <Card className="flex h-full items-center gap-3.5 px-[18px] py-4 transition-colors group-hover:border-accent/40">
+                <IconTile icon={p.icon} size={40} />
+                <div>
+                  <p className="text-[15px] font-semibold">{p.title}</p>
+                  <p className="text-[13px] text-muted">{p.body}</p>
+                </div>
+              </Card>
+            </Link>
           ))}
         </div>
       </div>
@@ -356,7 +358,7 @@ const samples = [
 export function Showcase() {
   return (
     <Section id="showcase" className="flex flex-col items-center gap-14">
-      <Heading eyebrow="Showcase" title="See what you can build." sub="Complete sample apps that show the patterns behind real products on iOS and Android." />
+      <Heading eyebrow="Showcase" title="See what you can build." sub="Complete sample apps built with the patterns real products use on iOS and Android, each with a guide that walks through the code." />
       <div className="grid w-full gap-6 md:grid-cols-3">
         {samples.map((s) => (
           <Card key={s.key} className="flex flex-col gap-5 p-4 pb-7">
@@ -409,7 +411,7 @@ export function Community() {
           </div>
           <h2 className="font-display text-[30px] leading-[40px] font-light md:text-[34px] md:leading-[44px]">Vex UI is written in Vex, a language made for fast apps.</h2>
           <p className="leading-[26px] text-muted">
-            Vex compiles to native code and reads like the languages you already know. Developers coming from Dart, Swift, Kotlin or Go are
+            Vex compiles to native code and reads like the languages you already know. Developers coming from Swift, Kotlin or Go are
             productive on day one.
           </p>
           <div className="mt-auto flex flex-wrap gap-3 pt-2">
@@ -496,7 +498,7 @@ export function GetStartedBand() {
         <div className="flex flex-col justify-between gap-8 rounded-3xl bg-ember p-10 md:flex-row md:items-center md:p-16">
           <div className="flex flex-col gap-3">
             <h2 className="font-display text-4xl font-light text-white md:text-5xl">Get started</h2>
-            <p className="text-lg leading-7 text-white/90">Install Vex UI and run your first native app on iOS and Android in minutes.</p>
+            <p className="text-lg leading-7 text-white/90">Install the SDK and run your first native app on iOS and Android in minutes.</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
             <Link href="/docs/get-started/install" className="rounded-xl bg-white px-6 py-3.5 text-[15px] font-semibold text-rust transition-opacity hover:opacity-90">

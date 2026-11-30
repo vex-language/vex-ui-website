@@ -110,14 +110,14 @@ Fires once for a quick flick in `direction`. A slow drag does not count as a swi
 
 ```vex
 TaskCard(task: task)
-    .onSwipe(direction: .up) { archiveTask(task.id) }
+    .onSwipe(direction: .up) { removeTask(task) }
 ```
 
 When you need to follow the finger, not just detect a flick, use [`onDrag`](/docs/api/gestures/drag).
 
 ### `onPinch(action:)`
 
-Reports the scale factor relative to the start of the pinch. Multiply it by the scale the view had before the gesture to allow zooming in steps:
+Reports the scale factor relative to the start of the pinch. The Todo app uses it to zoom into a photo attached to a task:
 
 ```vex
 import "vex:math"
@@ -125,23 +125,23 @@ import "vex:math"
 struct AttachmentViewer: View {
     let url: string
     let scale = State(1.0)
-    let baseScale = State(1.0)
 
     fn body() -> View => Image(url: url)
+        .resizable()
         .contentMode(.fit)
         .scale(scale.value)
-        .onPinch { s in
-            scale.value = math.clamp(baseScale.value * s, 1.0, 4.0)
-        }
+        .onPinch { s in scale.value = math.clamp(s, 1.0, 4.0) }
         .onTap(count: 2) {
-            animate(.spring()) { scale.value = 1.0 }
-            baseScale.value = 1.0
+            animate(.spring()) { scale.value = if scale.value > 1.0 { 1.0 } else { 2.0 } }
         }
-        .onChange(of: scale.value) { _, s in baseScale.value = s }
+        .fill()
+        .background(.black)
+        .accessibilityAction("Zoom in") { scale.value = 2.0 }
+        .accessibilityAction("Zoom out") { scale.value = 1.0 }
 }
 ```
 
-`onPinch` reports changes while the fingers move. The `onChange` handler keeps the last value as the base for the next pinch, so zooming continues from where it stopped.
+`onPinch` reports changes while the fingers move, and every value is measured from the start of the same pinch. Use it directly, as above, rather than multiplying it by a scale you update in the same handler or in an `onChange` of that scale: the factor would then be applied on top of itself at every change, and the zoom would grow far faster than the fingers move. A double tap toggles between the natural size and twice that size.
 
 ### `onRotate(action:)`
 

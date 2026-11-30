@@ -1,0 +1,495 @@
+---
+title: C libraries
+description: Add a C library to a Vex UI app from source or as prebuilt binaries, generate its declarations and wrap it in a Vex API, with SQLite as a worked example.
+---
+
+A large part of the world's useful code is written in C: databases, compression, image and audio codecs, cryptography, maths and physics. Vex calls C directly, with no wrapper layer, so any of these libraries can become part of your app. The only per-platform work is getting the library built for iOS and Android, and Vex UI does most of that from a few lines in `package.toml`.
+
+This page shows the three ways to bring in a library, then adds SQLite to the Todo app from start to finish: compiling it, generating its declarations with `vex bindgen c`, filling the gaps with a small C file, and wrapping it all in a `Database` struct that the rest of the app uses without seeing C.
+
+## Three ways to add a library
+
+| The library comes as | Do this | Example |
+|---|---|---|
+| C source files | List them in `[c]` `sources`. They are compiled for every platform and architecture you build. | SQLite's amalgamation, `stb_image`, `miniz` |
+| A library the system already has | List it in `libs`. | `z` and `sqlite3` on iOS; `z`, `log` and `android` on Android |
+| Prebuilt binaries | List the `.xcframework` or `.a` for iOS and one `.so` per ABI for Android. | A vendor's closed-source SDK |
+
+Prefer source when you have it. One copy of the source builds for every target, debug builds include its symbols, and you never chase a missing architecture.
+
+### System libraries
+
+Each platform offers a fixed set of C libraries that apps can link without bundling them:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The iOS SDK has the C standard library, `libz`, `libsqlite3`, `libxml2`, `libc++` and `libiconv`, as well as frameworks with C APIs such as Core Foundation, Accelerate and Network. Link a library with `libs` and a framework with `frameworks` in `[c.ios]`.
+  </Tab>
+  <Tab value="Android">
+    The NDK's stable libraries are the C standard library, `libz`, `liblog`, `libandroid`, `libmediandk`, `libcamera2ndk`, `libaaudio`, `libEGL`, `libGLESv3` and `libvulkan`. Link them with `libs` in `[c.android]`. Other libraries on the device, including its copy of SQLite, are private to the system and can't be linked.
+  </Tab>
+</Tabs>
+
+```toml title="package.toml"
+[c.ios]
+libs = ["z"]
+
+[c.android]
+libs = ["z", "log"]
+```
+
+## Worked example: SQLite
+
+The Todo app keeps a few hundred tasks in a JSON file, as in [Persistence](/docs/state/persistence). A user with thousands of tasks needs search and sorting without loading everything, which is a job for SQLite.
+
+Android doesn't let apps link the system's SQLite, and iOS ships whichever version the OS has. Bundling the source gives both platforms the same version and the same features.
+
+<Steps>
+<Step>
+
+### Add the source
+
+Download the amalgamation from the SQLite website. It is two files, `sqlite3.c` and `sqlite3.h`. Put them in `native/` with a small glue file you will write in a moment:
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <Folder name="lib" defaultOpen>
+      <Folder name="bindings" defaultOpen>
+        <File name="sqlite.vx" />
+      </Folder>
+      <File name="database.vx" />
+    </Folder>
+    <Folder name="native" defaultOpen>
+      <File name="sqlite3.c" />
+      <File name="sqlite3.h" />
+      <File name="db_glue.c" />
+      <File name="db_glue.h" />
+      <File name="app_dir_ios.m" />
+      <File name="app_dir_android.c" />
+    </Folder>
+    <File name="package.toml" />
+  </Folder>
+</Files>
+
+</Step>
+<Step>
+
+### Compile it
+
+List the sources in the manifest. `[c]` applies to both platforms, and `[c.ios]` and `[c.android]` add the parts that differ:
+
+```toml title="package.toml"
+[c]
+sources = ["native/sqlite3.c", "native/db_glue.c"]
+flags = ["-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_THREADSAFE=0", "-DSQLITE_DQS=0", "-Inative"]
+
+[c.ios]
+sources = ["native/app_dir_ios.m"]
+frameworks = ["Foundation"]
+
+[c.android]
+sources = ["native/app_dir_android.c"]
+```
+
+The flags follow SQLite's own recommendations for embedded use. `SQLITE_THREADSAFE=0` drops locking, which is safe because each [isolate](#threads-and-isolates) opens its own connection. `vex build` compiles `sqlite3.c` for each architecture it builds; it is a large file, so the first build takes a little longer, and later builds reuse the result.
+
+</Step>
+<Step>
+
+### Generate the declarations
+
+Add a `[[bindgen]]` entry for the headers:
+
+```toml title="package.toml"
+[[bindgen]]
+lang = "c"
+headers = ["native/sqlite3.h", "native/db_glue.h"]
+include = ["sqlite3_*", "SQLITE_*", "db_*"]
+exclude = ["sqlite3_*16*", "sqlite3_vtab*", "sqlite3_mutex*", "sqlite3_win32*"]
+out = "lib/bindings/sqlite.vx"
+```
+
+Then run it:
+
+```sh
+vex bindgen
+```
+
+```text
+c     native/sqlite3.h, native/db_glue.h -> lib/bindings/sqlite.vx
+      188 functions, 4 types, 271 constants
+      skipped 14:
+        sqlite3_open_v2       parameter ppDb is a pointer to a pointer (sqlite3 **)
+        sqlite3_prepare_v2    parameter ppStmt is a pointer to a pointer (sqlite3_stmt **)
+        sqlite3_bind_text     parameter 5 is a function pointer without a context parameter
+        sqlite3_exec          the callback takes a char ** parameter
+        10 more; run vex bindgen c --verbose to list them
+```
+
+The generated file declares everything SQLite offers in Vex terms. An excerpt:
+
+```vex title="lib/bindings/sqlite.vx (excerpt)"
+// Generated by vex bindgen from native/sqlite3.h, native/db_glue.h. Do not edit.
+
+pub extern type Sqlite3 as "sqlite3"
+pub extern type Sqlite3Stmt as "sqlite3_stmt"
+
+pub const SQLITE_OK = 0
+pub const SQLITE_ROW = 100
+pub const SQLITE_DONE = 101
+pub const SQLITE_INTEGER = 1
+pub const SQLITE_FLOAT = 2
+pub const SQLITE_TEXT = 3
+pub const SQLITE_NULL = 5
+
+pub extern fn sqlite3_libversion() -> string?
+pub extern fn sqlite3_errmsg(db: Sqlite3) -> string?
+pub extern fn sqlite3_close_v2(db: Sqlite3) -> int32
+pub extern fn sqlite3_changes(db: Sqlite3) -> int32
+pub extern fn sqlite3_last_insert_rowid(db: Sqlite3) -> int64
+pub extern fn sqlite3_step(stmt: Sqlite3Stmt) -> int32
+pub extern fn sqlite3_finalize(stmt: Sqlite3Stmt) -> int32
+pub extern fn sqlite3_bind_int64(stmt: Sqlite3Stmt, index: int32, value: int64) -> int32
+pub extern fn sqlite3_bind_double(stmt: Sqlite3Stmt, index: int32, value: float64) -> int32
+pub extern fn sqlite3_bind_null(stmt: Sqlite3Stmt, index: int32) -> int32
+pub extern fn sqlite3_column_count(stmt: Sqlite3Stmt) -> int32
+pub extern fn sqlite3_column_name(stmt: Sqlite3Stmt, N: int32) -> string?
+pub extern fn sqlite3_column_type(stmt: Sqlite3Stmt, iCol: int32) -> int32
+pub extern fn sqlite3_column_int64(stmt: Sqlite3Stmt, iCol: int32) -> int64
+pub extern fn sqlite3_column_double(stmt: Sqlite3Stmt, iCol: int32) -> float64
+pub extern fn sqlite3_column_text(stmt: Sqlite3Stmt, iCol: int32) -> string?
+
+pub extern fn db_open(name: string) -> Sqlite3?
+pub extern fn db_prepare(db: Sqlite3, sql: string) -> Sqlite3Stmt?
+pub extern fn db_bind_text(stmt: Sqlite3Stmt, index: int32, text: string) -> int32
+```
+
+Opaque C structs become `extern type` handles, integer `#define`s become `const`, and each function keeps its C name with C's exact parameter types. [vex bindgen](/docs/native/bindgen#c) lists every mapping rule.
+
+</Step>
+<Step>
+
+### Fill the gaps in C
+
+The skipped functions use C patterns that don't map to Vex: an out-parameter that receives a pointer, and a destructor callback without a context. A few lines of C cover the ones the app needs, and bindgen declares them from `db_glue.h` like the rest:
+
+```c title="native/db_glue.h"
+#include <stdint.h>
+#include "sqlite3.h"
+
+sqlite3 *db_open(const char *name);
+sqlite3_stmt *db_prepare(sqlite3 *db, const char *sql);
+int db_bind_text(sqlite3_stmt *stmt, int index, const char *text);
+```
+
+```c title="native/db_glue.c"
+#include <stdio.h>
+#include "db_glue.h"
+
+// Implemented once per platform, in app_dir_ios.m and app_dir_android.c.
+const char *app_data_dir(void);
+
+// Opens or creates the database `name` in the app's data folder. NULL on failure.
+sqlite3 *db_open(const char *name) {
+    char path[1024];
+    snprintf(path, sizeof path, "%s/%s", app_data_dir(), name);
+    sqlite3 *db = NULL;
+    if (sqlite3_open_v2(path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, NULL) != SQLITE_OK) {
+        sqlite3_close_v2(db);
+        return NULL;
+    }
+    return db;
+}
+
+// Compiles one statement. NULL on a syntax error; sqlite3_errmsg says why.
+sqlite3_stmt *db_prepare(sqlite3 *db, const char *sql) {
+    sqlite3_stmt *stmt = NULL;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) return NULL;
+    return stmt;
+}
+
+// SQLITE_TRANSIENT makes SQLite copy the text, which Vex frees after the call.
+int db_bind_text(sqlite3_stmt *stmt, int index, const char *text) {
+    return sqlite3_bind_text(stmt, index, text, -1, SQLITE_TRANSIENT);
+}
+```
+
+`app_data_dir` is the one function that differs between platforms. It returns the folder where the app keeps its own data, which is backed up and removed with the app:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```objc title="native/app_dir_ios.m"
+#import <Foundation/Foundation.h>
+
+const char *app_data_dir(void) {
+    static char path[1024];
+    if (path[0] == 0) {
+        NSURL *url = [[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory
+                                                            inDomains:NSUserDomainMask].firstObject;
+        [[NSFileManager defaultManager] createDirectoryAtURL:url
+                                 withIntermediateDirectories:YES attributes:nil error:NULL];
+        strlcpy(path, url.fileSystemRepresentation, sizeof path);
+    }
+    return path;
+}
+```
+
+  </Tab>
+  <Tab value="Android">
+
+```c title="native/app_dir_android.c"
+#include <string.h>
+#include "vexui_android.h"
+
+const char *app_data_dir(void) {
+    static char path[1024];
+    if (path[0] == 0) {
+        JNIEnv *env = vexui_env();
+        jobject context = vexui_context();
+        jclass context_class = (*env)->GetObjectClass(env, context);
+        jobject dir = (*env)->CallObjectMethod(env, context,
+            (*env)->GetMethodID(env, context_class, "getFilesDir", "()Ljava/io/File;"));
+        jclass file_class = (*env)->GetObjectClass(env, dir);
+        jstring abs = (jstring)(*env)->CallObjectMethod(env, dir,
+            (*env)->GetMethodID(env, file_class, "getAbsolutePath", "()Ljava/lang/String;"));
+        const char *chars = (*env)->GetStringUTFChars(env, abs, NULL);
+        strncpy(path, chars, sizeof path - 1);
+        (*env)->ReleaseStringUTFChars(env, abs, chars);
+    }
+    return path;
+}
+```
+
+  </Tab>
+</Tabs>
+
+Both versions have the same C name, so `db_glue.c` calls it without knowing the platform, and the build compiles only the file for the platform you target.
+
+</Step>
+<Step>
+
+### Wrap it in a Vex API
+
+The generated declarations are complete but low-level: status codes, 1-based indexes and handles to free. Wrap them once, in one file, in an API that reads like Vex:
+
+```vex title="lib/database.vx"
+/// A value stored in or read from a column.
+pub enum Value {
+    integer(int)
+    real(float)
+    text(string)
+    none
+}
+
+/// One row of a query result, by column name.
+pub struct Row {
+    values: [string: Value]
+
+    pub fn getInt(_ column: string) -> int? {
+        if let v = values[column] {
+            match v {
+                integer(n) => return n
+                _ => return nil
+            }
+        }
+        return nil
+    }
+
+    pub fn getText(_ column: string) -> string? {
+        if let v = values[column] {
+            match v {
+                text(s) => return s
+                _ => return nil
+            }
+        }
+        return nil
+    }
+}
+
+/// A connection to a SQLite database in the app's data folder.
+pub struct Database {
+    let handle: Sqlite3
+
+    /// Opens the database [name], creating it if needed.
+    pub static fn open(_ name: string) throws -> Database {
+        if let db = db_open(name) {
+            return Database(handle: db)
+        }
+        throw Error("could not open database {name}")
+    }
+
+    /// Runs a statement that returns no rows, and gives the number of rows changed.
+    pub fn execute(_ sql: string, _ args: [Value] = []) throws -> int {
+        let stmt = try prepare(sql, args)
+        defer { sqlite3_finalize(stmt) }
+        if sqlite3_step(stmt) != SQLITE_DONE {
+            throw Error(sqlite3_errmsg(handle) ?? "statement failed")
+        }
+        return sqlite3_changes(handle)
+    }
+
+    /// Runs a query and gives every row it returns.
+    pub fn query(_ sql: string, _ args: [Value] = []) throws -> [Row] {
+        let stmt = try prepare(sql, args)
+        defer { sqlite3_finalize(stmt) }
+        var rows: [Row] = []
+        let count = sqlite3_column_count(stmt)
+        var rc = sqlite3_step(stmt)
+        while rc == SQLITE_ROW {
+            var values: [string: Value] = [:]
+            for c in 0..count {
+                let name = sqlite3_column_name(stmt, c) ?? "column{c}"
+                values[name] = match sqlite3_column_type(stmt, c) {
+                    SQLITE_INTEGER => .integer(sqlite3_column_int64(stmt, c))
+                    SQLITE_FLOAT => .real(sqlite3_column_double(stmt, c))
+                    SQLITE_TEXT => .text(sqlite3_column_text(stmt, c) ?? "")
+                    _ => .none
+                }
+            }
+            rows.push(Row(values: values))
+            rc = sqlite3_step(stmt)
+        }
+        if rc != SQLITE_DONE {
+            throw Error(sqlite3_errmsg(handle) ?? "query failed")
+        }
+        return rows
+    }
+
+    /// Closes the connection. Don't use the database afterwards.
+    pub fn close() {
+        sqlite3_close_v2(handle)
+    }
+
+    fn prepare(_ sql: string, _ args: [Value]) throws -> Sqlite3Stmt {
+        if let stmt = db_prepare(handle, sql) {
+            for (i, arg) in args.enumerated() {
+                let rc = match arg {
+                    integer(n) => sqlite3_bind_int64(stmt, i + 1, n)
+                    real(x) => sqlite3_bind_double(stmt, i + 1, x)
+                    text(s) => db_bind_text(stmt, i + 1, s)
+                    none => sqlite3_bind_null(stmt, i + 1)
+                }
+                if rc != SQLITE_OK {
+                    sqlite3_finalize(stmt)
+                    throw Error(sqlite3_errmsg(handle) ?? "could not bind argument {i + 1}")
+                }
+            }
+            return stmt
+        }
+        throw Error(sqlite3_errmsg(handle) ?? "could not prepare {sql}")
+    }
+}
+```
+
+The wrapper is where C's conventions become Vex's:
+
+- **Status codes become errors.** `extern fn` can't throw, so each call's result is checked and turned into a thrown `Error` with SQLite's own message.
+- **Handles are freed in one place.** `defer` finalises each statement however the function ends, including through a `throw`.
+- **Arguments are bound, never interpolated.** `args` go through `sqlite3_bind_*`, so a task title containing a quote can't break the SQL.
+- **Callers never see C.** Nothing outside `database.vx` mentions `Sqlite3Stmt` or `SQLITE_ROW`.
+
+</Step>
+<Step>
+
+### Use it
+
+```vex title="lib/task_repository.vx"
+import "vex:isolate"
+
+fn openTasksDb() throws -> Database {
+    let db = try Database.open("tasks.db")
+    try db.execute("CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)")
+    return db
+}
+
+/// Finds tasks whose title contains [text], on another core.
+async fn searchTasks(_ text: string) throws -> [Task] {
+    return try await isolate.run(fn() throws -> [Task] {
+        let db = try openTasksDb()
+        defer { db.close() }
+        let rows = try db.query(
+            "SELECT id, title, done FROM tasks WHERE title LIKE ? ORDER BY title",
+            [.text("%{text}%")]
+        )
+        return rows.map { row in
+            Task(id: row.getText("id") ?? "", title: row.getText("title") ?? "", done: row.getInt("done") == 1)
+        }
+    })
+}
+```
+
+The query runs in `isolate.run`, so scanning thousands of rows never delays a frame, and the database is opened inside the isolate that uses it.
+
+</Step>
+</Steps>
+
+## Threads and isolates
+
+A C library's threading rules still apply when Vex calls it. Read them in the library's documentation, then follow one simple pattern: **one handle per isolate**.
+
+- Handles can't be copied between isolates, so the compiler already stops you sharing one by accident.
+- Open the handle inside the isolate that uses it, as `searchTasks` does, and close it before the isolate's work ends.
+- C code that keeps a callback must call it on the thread of the isolate that passed it. A library that calls back from its own threads needs a C wrapper that queues the events, and Vex code that collects them from the queue.
+
+## Memory
+
+The rules from the language's [C interop](https://vexlang.org/docs/projects/c-interop#memory-and-ownership) apply unchanged:
+
+| What | Who frees it |
+|---|---|
+| A string passed to C | Vex, after the call. C copies it if it keeps it, as `SQLITE_TRANSIENT` asks SQLite to. |
+| A string returned from C | C. Vex copies it, so the C memory can be static or owned by the library. |
+| A handle, such as `Sqlite3` | C. Call the library's free function, such as `sqlite3_close_v2`. The Vex collector never frees handles. |
+| A closure passed as a callback | Vex, once C passes its context to `vex_release`. |
+
+Unlike [iOS](/docs/native/ios-bindings#memory) and [Android](/docs/native/android-bindings#memory) bindings, C bindings don't free anything when a struct is collected: C has no single way to free an object, so the wrapper has to say which function to call and when.
+
+## Prebuilt binaries
+
+When a vendor gives you compiled libraries instead of source, list them per platform. You need a build for every architecture the app runs on.
+
+```toml title="package.toml"
+[c.ios]
+sources = ["native/prebuilt/ios/AcmeCodec.xcframework"]
+
+[c.android]
+sources = ["native/prebuilt/android/{abi}/libacmecodec.so"]
+```
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+Use an `.xcframework`, which holds a slice for devices and one for the simulator, so one entry works for `vex run` and for release builds. A plain `.a` file holds one platform only, usually devices, and fails to link for the simulator.
+
+A static library or framework is linked into the app. A dynamic framework is embedded in the app bundle and signed with your certificate during `vex build ios`.
+  </Tab>
+  <Tab value="Android">
+Android devices use different CPU architectures, called ABIs. `{abi}` in a path is replaced by each ABI the build includes, so the entry above expects one file per folder:
+
+| ABI | Devices |
+|---|---|
+| `arm64-v8a` | Nearly every phone and tablet sold in recent years. |
+| `armeabi-v7a` | Older 32-bit devices. |
+| `x86_64` | The Android emulator on Intel and AMD computers. |
+
+Release builds include all three; `vex run` builds only the ABI of the device you run on. A missing file stops the build with the ABI and the path it expected. Each `.so` is packaged in the app and loaded before your Vex code starts.
+
+Since Android 15, devices may use 16 KB memory pages, and Google Play requires apps that target Android 15 to support them. Ask the vendor for libraries linked with 16 KB alignment; `vex build android` warns about any `.so` that isn't.
+  </Tab>
+</Tabs>
+
+Generate declarations from the headers that come with the binaries, exactly as for source: list them in `[[bindgen]]` `headers`.
+
+## C++ libraries
+
+Vex calls C, not C++. To use a C++ library, give it a C interface: functions declared `extern "C"` that take and return C types and opaque pointers. Many C++ libraries ship one already. Build the library together with that interface as an `.xcframework` and `.so` files, list them as prebuilt binaries, and generate declarations from the C header.
+
+When the `.so` files link the C++ standard library dynamically, include the NDK's `libc++_shared.so` for each ABI too, next to the library, and list it in `sources` the same way.
+
+## See also
+
+- [vex bindgen](/docs/native/bindgen)
+- [Persistence](/docs/state/persistence)
+- [Manifest reference](/docs/reference/manifest#c)
+- [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs
+- [Native code overview](/docs/native)

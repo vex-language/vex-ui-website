@@ -7,7 +7,7 @@ When a view rebuilds, the views it returns rebuild with it, each running its own
 
 A `Pure` view still rebuilds on its own when a value it read in `body` changes. It is skipped only when the rebuild comes from its parent and nothing it receives is different.
 
-`Pure` comes from `package:ui/state`. In Flutter terms it does what a `const` constructor or a manually written `shouldRebuild` check does, without either.
+`Pure` comes from `package:ui/state`.
 
 ## Declaration
 
@@ -31,11 +31,11 @@ import "package:ui/state"
 
 struct TaskRow: View, Pure {
     let task: Task
-    let onToggle: fn(int)
+    let onToggle: fn(Task)
 
     fn body() -> View => Row(spacing: 12) {
         Checkbox(task.title, checked: constant(task.done))
-            .onTap { onToggle(task.id) }
+            .onTap { onToggle(task) }
         Spacer()
         if let due = task.due {
             Text(Format.relative(due)).font(.caption).color(.secondary)
@@ -45,17 +45,17 @@ struct TaskRow: View, Pure {
 
 struct TaskListScreen: View {
     fn body() -> View => List(tasks.value, id: { it.id }) { task in
-        TaskRow(task: task, onToggle: toggleTask)
+        TaskRow(task: task, onToggle: toggle)
     }
 }
 ```
 
-When one task is ticked, `toggleTask` writes a new list to `tasks` and `TaskListScreen` rebuilds. Each row gets a `Task`; all but one are equal to the previous ones, and `onToggle` is the same function every time, so only the changed row runs its `body`.
+When one task is ticked, `toggle` writes a new list to `tasks` and `TaskListScreen` rebuilds. Each row gets a `Task`; all but one are equal to the previous ones, and `onToggle` is the same function every time, so only the changed row runs its `body`.
 
 ## How fields are compared
 
 - Each field is compared with `==`, the same comparison a struct gets by listing `Equatable`: numbers, strings and enums by value, and structs, lists, maps and records field by field and element by element.
-- Closures and functions compare by identity. A top-level function such as `toggleTask`, or a method torn off a value such as `todo.toggle`, is the same function on every rebuild. A closure written inside the parent's `body`, such as `onToggle: { id in toggleTask(id) }`, is a new closure each time, so the view is never skipped.
+- Closures and functions compare by identity. A top-level function such as `toggle`, or a method torn off a value such as `todo.toggle`, is the same function on every rebuild. A closure written inside the parent's `body`, such as `onToggle: { task in toggle(task) }`, is a new closure each time, so the view is never skipped.
 - `State`, `Store` and other reactive values passed as fields compare by identity, which is what you want: the view reads their `value` itself and rebuilds when it changes.
 
 ## Rules

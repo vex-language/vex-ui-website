@@ -5,7 +5,15 @@ description: Store values that change over time in a view with State, and pass t
 
 A view's `body` describes what the screen looks like for the data it has right now. When that data changes, Vex UI runs `body` again, compares the new view tree with the previous one and updates only the native views that differ. State is the data that drives this cycle.
 
-This guide builds the first screen of the Todo app: a list of tasks you can add to, tick off and delete. Along the way it covers where state lives, how a change causes a re-render, and how to hand state to child views with bindings.
+This guide builds the first screen of the Todo app: a list of tasks you can add to, tick off and delete.
+
+**What you'll learn**
+
+- How to declare state in a view and change it from an event
+- Which views re-render when state changes, and how long state lives
+- How to update lists and structs held in state
+- How to pass state to child views and controls with bindings
+- How to decide where each piece of state should live
 
 ## The Todo model
 
@@ -47,11 +55,11 @@ struct NewTaskCounter: View {
 - Assigning `count.value` stores the new value and schedules a re-render. Several assignments in the same event produce one re-render, not several.
 - The field itself is `let`: the `State` box never changes, only the value inside it.
 
-If you know SwiftUI's `@State` or Compose's `remember { mutableStateOf(...) }`, this is the same idea without a property wrapper or a compiler plugin. `State` is a plain struct from `package:ui`.
+`State` is a plain struct from `package:ui`, with no property wrapper or compiler plugin involved. If you are coming from another framework, [Coming from other frameworks](/docs/get-started/coming-from-other-frameworks) maps it to the state types you already know.
 
 ## What re-renders
 
-`State` works like `setState` in Flutter. When a state value changes, the view that read it during `body` runs `body` again, and the views it creates are rebuilt with it. Views elsewhere on the screen, such as the parent and siblings of that view, are left alone.
+When a state value changes, the view that read it during `body` runs `body` again, and the views it creates are rebuilt with it. Views elsewhere on the screen, such as the parent and siblings of that view, are left alone.
 
 This has two practical consequences:
 
@@ -197,6 +205,13 @@ A second `State` holding the count would need updating by hand every time the li
 | Several screens, or the whole app | A [`Store`](/docs/api/state/store) or an [`Observable`](/docs/api/state/observable) model from `package:ui/state`; see [Shared state](/docs/state/shared-state) |
 | Saved between launches | A store with `persist:`; see [Persistence](/docs/state/persistence) |
 | A value that changes many times a second | A [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) block; see [Granular rebuilds](/docs/state/granular-rebuilds) |
+
+## Next steps
+
+<Cards>
+  <Card title="Shared state" href="/docs/state/shared-state" description="Share data across screens with stores and observable models." />
+  <Card title="Effects and async work" href="/docs/state/effects-and-async" description="Run code when views appear and load data with async tasks." />
+</Cards>
 
 ## See also
 

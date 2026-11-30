@@ -7,6 +7,14 @@ A Vex UI app is tested at three levels. Unit tests check plain Vex code such as 
 
 This guide tests the Todo app from [Managing state](/docs/state/state). Most of your tests should be unit and view tests: they run in milliseconds on any machine, including CI servers without Xcode. Keep integration tests for the few journeys that must work on real devices.
 
+**What you'll learn**
+
+- Where tests live and how `vex test` finds them
+- How to unit test models and logic
+- How to render a screen and drive it with taps and typing in a view test
+- How to guard layouts with snapshot tests
+- How to run integration tests on a simulator, emulator or phone
+
 ## Where tests live
 
 Tests are Vex files whose names end in `_test.vx`. View and unit tests go in `test/`, integration tests in `integration_test/`:
@@ -239,6 +247,13 @@ Each test starts the app fresh with its data cleared, so tests don't depend on o
 | That a layout hasn't changed by accident | Snapshot test |
 | Loading, empty and error states | View test with a fake API |
 | Sign-in, purchases, permissions, deep links, real navigation | Integration test |
+
+## Next steps
+
+<Cards>
+  <Card title="DevTools" href="/docs/testing/devtools" description="Inspect the view tree, state, rebuilds and frame timings of a running app." />
+  <Card title="Continuous delivery" href="/docs/deploy/continuous-delivery" description="Run your tests and build your app on every push." />
+</Cards>
 
 ## See also
 

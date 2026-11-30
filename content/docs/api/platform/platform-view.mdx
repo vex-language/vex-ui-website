@@ -32,20 +32,19 @@ extern type NativeView
 
 ## Example
 
-Embed a native web view. Declare the C functions that create it, then call them from the factories:
+Embed a native web view. Write a C function that creates it on each platform, with the same name on both, and declare it once in Vex. Both factories call it, and the build compiles only the native file for the platform you target:
 
 ```vex
 import "package:ui"
 
-extern fn web_view_ios(url: string) -> NativeView
-extern fn web_view_android(url: string) -> NativeView
+extern fn web_view_new(url: string) -> NativeView
 
 struct HelpPage: View {
     url: string
 
     fn body() -> View => PlatformView(
-        ios: fn() -> NativeView => web_view_ios(url),
-        android: fn() -> NativeView => web_view_android(url)
+        ios: fn() -> NativeView => web_view_new(url),
+        android: fn() -> NativeView => web_view_new(url)
     )
     .fill()
     .navigationTitle("Help")
@@ -61,7 +60,7 @@ The native side, in files listed in `package.toml`:
 // native/web_view.m
 #import <WebKit/WebKit.h>
 
-void *web_view_ios(const char *url) {
+void *web_view_new(const char *url) {
     WKWebView *view = [[WKWebView alloc] initWithFrame:CGRectZero];
     NSURL *u = [NSURL URLWithString:[NSString stringWithUTF8String:url]];
     [view loadRequest:[NSURLRequest requestWithURL:u]];
@@ -76,7 +75,7 @@ void *web_view_ios(const char *url) {
 // native/web_view_android.c
 #include "vexui_android.h"
 
-void *web_view_android(const char *url) {
+void *web_view_new(const char *url) {
     JNIEnv *env = vexui_env();
     jobject view = vexui_new_object(env, "android/webkit/WebView",
         "(Landroid/content/Context;)V", vexui_context());
@@ -124,18 +123,16 @@ struct ArticleView: View {
     url: string
     let handle = WebHandle()
 
+    fn make() -> NativeView {
+        let v = web_view_new(url)
+        handle.view = v
+        return v
+    }
+
     fn body() -> View => Column {
         PlatformView(
-            ios: fn() -> NativeView {
-                let v = web_view_ios(url)
-                handle.view = v
-                return v
-            },
-            android: fn() -> NativeView {
-                let v = web_view_android(url)
-                handle.view = v
-                return v
-            }
+            ios: fn() -> NativeView => make(),
+            android: fn() -> NativeView => make()
         )
         .flex()
         Button("Reload", style: .plain) {
@@ -156,4 +153,6 @@ The native view takes the size Vex UI gives it. It has no natural size, so give 
 - [Native views guide](/docs/platform/native-views)
 - [Platform](/docs/api/platform/platform)
 - [Size and flex](/docs/api/layout/frame-and-flex)
-- [Packages guide](/docs/platform/packages)
+- [Developing packages](/docs/packages/developing-packages)
+- [Native code](/docs/native), for platform APIs without a view
+- [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings)

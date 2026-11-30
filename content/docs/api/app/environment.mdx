@@ -95,7 +95,7 @@ Overrides affect only the views inside the modified view. The system values for 
 
 ```vex
 test "task row stacks at large text sizes" {
-    let task = Task(id: 1, title: "Buy milk")
+    let task = Task(title: "Buy milk")
     let tester = ViewTester(TaskRow(task: task).environment { env in env.textScale = 2.0 })
     expect(tester.find(text: "Buy milk").exists)
 }

@@ -3,7 +3,7 @@ title: Granular rebuilds
 description: Update one block of a view, or one native view, instead of the whole view, with Watch, Live, select and Pure.
 ---
 
-By default a state change re-runs the `body` of every view that read it, like `setState` in Flutter. That is fast enough for most screens. For the rest, such as a timer label, a download's progress, a large form or a list of thousands of rows, `package:ui/state` lets you choose exactly what updates.
+By default a state change re-runs the `body` of every view that read it and rebuilds the views it creates. That is fast enough for most screens. For the rest, such as a timer label, a download's progress, a large form or a list of thousands of rows, `package:ui/state` lets you choose exactly what updates.
 
 ```vex
 import "package:ui"
@@ -122,7 +122,7 @@ struct TaskRow: View, Pure {
 
 When one task is ticked in a list of a thousand, the list block rebuilds, but only one `TaskRow` runs its `body`.
 
-Fields are compared with `==`, which Vex derives for structs, enums, lists and records. Closures compare by identity, so a closure created inside the parent's `body` is new every time and the row never skips. Pass a method instead, such as `onToggle: toggleTask`, or keep the closure in a field.
+Fields are compared with `==`, which Vex derives for structs, enums, lists and records. Closures compare by identity, so a closure created inside the parent's `body` is new every time and the row never skips. Pass a method instead, such as `onToggle: toggle`, or keep the closure in a field.
 
 ## Checking your work
 

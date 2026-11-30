@@ -47,7 +47,7 @@ struct FocusScreen: View {
         Text(task.title).font(.headline)
         Live { Text("{elapsed.value / 60} min {elapsed.value % 60} s").font(.largeTitle) }
         Live { ProgressView(value: float(elapsed.value) / float(goal)).frame(width: 240) }
-        Button("Done") { toggleTask(task.id) }
+        Button("Done") { toggle(task) }
     }
     .task {
         while elapsed.value < goal {

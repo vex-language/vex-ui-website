@@ -7,7 +7,7 @@ A `KeyedStore<K, T>` holds one store for each key: the details of each task by i
 
 Entries live only as long as something reads them. When no scope has read an entry for a frame, it is released, so opening a thousand task screens one after another doesn't keep a thousand entries in memory. Pass `keepAlive: true` to keep them instead.
 
-`KeyedStore` comes from `package:ui/state`. If you know Riverpod, it is a provider with `family` and `autoDispose` built in.
+`KeyedStore` comes from `package:ui/state`.
 
 ## Declaration
 
@@ -78,10 +78,10 @@ Two screens open on the same task share one draft; screens for different tasks n
 Entries are often loaded from the server. Combine a keyed store with [`Loadable`](/docs/api/state/async-store#loadable) and a `.task` effect:
 
 ```vex
-let taskDetail = KeyedStore<int, Loadable<TaskDetail>> { id in .loading }
+let taskDetail = KeyedStore<string, Loadable<TaskDetail>> { id in .loading }
 
 struct TaskDetailScreen: View {
-    let id: int
+    let id: string
 
     fn body() -> View => NavigationStack(title: "Task") {
         match taskDetail[id].value {

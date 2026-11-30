@@ -1,0 +1,263 @@
+---
+title: Payments
+description: Take payments for physical goods and services with Apple Pay on iOS and Google Pay on Android.
+---
+
+<Platforms ios="PassKit: PKPaymentAuthorizationController and PKPaymentButton" android="Google Pay API: PaymentsClient and PayButton" />
+
+The payments package shows the system payment sheet, Apple Pay on iOS and Google Pay on Android, and gives your app an encrypted payment token to charge through your payment processor. Users pay with the cards already in their wallet, confirmed with Face ID, Touch ID or the device lock, without typing card details into your app.
+
+Use it to sell physical goods and services: a shop's orders, a delivery, a booking or a donation. Digital content and features used inside the app must be sold with [in-app purchases](/docs/packages/purchases) instead; both stores require it.
+
+## How a payment works
+
+<Steps>
+<Step>
+
+### The app shows the payment sheet
+
+You describe the order, its items and total, and the package presents the system sheet. The user picks a card and a shipping address, and confirms.
+
+</Step>
+<Step>
+
+### The app receives a token
+
+The platform encrypts the card details for your payment processor and returns them as a token. Your app never sees the card number.
+
+</Step>
+<Step>
+
+### Your server charges the token
+
+The app sends the token to your server, which passes it to your payment processor, such as Stripe, Adyen or Braintree, to make the charge. The app then shows the result.
+
+</Step>
+</Steps>
+
+## Install
+
+<Steps>
+<Step>
+
+### Set up your merchant accounts
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    In your Apple Developer account, under **Certificates, Identifiers & Profiles → Identifiers**, create a merchant ID such as `merchant.com.example.shop`. Create a payment processing certificate for it with the certificate signing request your payment processor gives you, so the processor can decrypt tokens.
+  </Tab>
+  <Tab value="Android">
+    Check that your payment processor supports Google Pay and note its gateway name and your gateway merchant ID. Before release, register in the [Google Pay & Wallet Console](https://pay.google.com/business/console), submit your app for review, and copy your Google merchant ID.
+  </Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Add the package
+
+```toml title="package.toml"
+[dependencies]
+payments = "github.com/vex-language/ui-payments@1.0"
+
+[payments]
+merchantName = "Corner Shop"
+ios.merchantId = "merchant.com.example.shop"
+android.merchantId = "BCR2DN4T7X4ABCDE"
+android.gateway = "stripe"
+android.gatewayMerchantId = "acct_1Nx2ZaLkdIwHu7ix"
+android.environment = "test"
+```
+
+</Step>
+</Steps>
+
+The package adds the Apple Pay capability with your merchant ID to the iOS app's entitlements, and the Google Pay `meta-data` entry to the Android manifest. Automatic signing enables the capability for your app ID on the first build.
+
+### Manifest keys
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `merchantName` | string | yes | Your business name, shown on the payment sheet. |
+| `ios.merchantId` | string | yes, on iOS | The Apple Pay merchant ID. |
+| `android.merchantId` | string | for production | Your Google merchant ID from the Google Pay & Wallet Console. |
+| `android.gateway` | string | yes, on Android | Your payment processor's gateway name, such as `"stripe"` or `"adyen"`. |
+| `android.gatewayMerchantId` | string | yes, on Android | Your account ID with the payment processor. |
+| `android.environment` | string | no | `"test"` (the default) or `"production"`. Test mode returns tokens for test cards and charges nothing. |
+
+## Checking availability
+
+Show the payment button only when the user can pay with it. `canPay` checks that the device supports the wallet and, for the networks you accept, that the user has a card set up:
+
+```vex title="lib/checkout_screen.vx"
+import "package:ui"
+import "package:payments"
+
+struct CheckoutScreen: View {
+    cart: Cart
+    let canPay = State(false)
+    let status = State<string?>(nil)
+
+    fn body() -> View => Column(spacing: 16) {
+        CartSummary(cart: cart)
+        Spacer()
+        if canPay.value {
+            PaymentButton(type: .buy) { pay() }
+                .frame(height: 48)
+        }
+        Button("Pay by card", style: if canPay.value { .outlined } else { .filled }) {
+            navigate(to: CardPaymentScreen(cart: cart))
+        }
+        if let message = status.value {
+            Text(message).font(.footnote).color(.secondary)
+        }
+    }
+    .padding(16)
+    .navigationTitle("Checkout")
+    .task { canPay.value = await Payments.canPay(networks: [.visa, .mastercard, .amex]) }
+}
+```
+
+Always offer another way to pay. Many users have no card in their wallet, and some devices don't support it.
+
+## Requesting a payment
+
+Describe the order as a `PaymentRequest` in the `pay` method of `CheckoutScreen`. Amounts are integers in the currency's minor unit, such as pence or cents, so totals are exact:
+
+```vex
+async fn pay() {
+    let request = PaymentRequest(
+        countryCode: "GB",
+        currencyCode: "GBP",
+        items: [
+            PaymentItem("Ceramic mug ×2", amount: 2400),
+            PaymentItem("Delivery", amount: 395),
+        ],
+        total: PaymentItem("Corner Shop", amount: 2795),
+        networks: [.visa, .mastercard, .amex],
+        shipping: .required(contact: [.name, .email, .phone])
+    )
+
+    let result = try await Payments.pay(request) catch e {
+        status.value = match e {
+            cancelled => nil
+            notAvailable => "Apple Pay and Google Pay aren't available on this device."
+            _ => "The payment couldn't be started. Try another way to pay."
+        }
+        return
+    }
+
+    let charged = try? await api.charge(token: result.token, order: cart.id, address: result.shippingAddress)
+    result.complete(charged == true)
+    if charged == true {
+        navigate(to: OrderConfirmationScreen(orderId: cart.id))
+    } else {
+        status.value = "Your card wasn't charged. Try again or use another card."
+    }
+}
+```
+
+Call `result.complete` with the outcome of the charge. On iOS, the payment sheet stays open with a spinner until you do, then shows a tick or an error; on Android, the sheet has already closed and `complete` does nothing, so show the result in your own UI as the example does.
+
+Your server must check the total against the order before charging. The token says what the user approved, not what the order costs.
+
+## API summary
+
+```vex
+struct Payments {
+    static async fn canPay(networks: [CardNetwork]) -> bool
+    static async fn pay(_ request: PaymentRequest) throws(PaymentError) -> PaymentResult
+}
+
+struct PaymentRequest {
+    countryCode: string
+    currencyCode: string
+    items: [PaymentItem] = []
+    total: PaymentItem
+    networks: [CardNetwork] = [.visa, .mastercard]
+    shipping: ShippingRequirement = .none
+}
+
+struct PaymentItem {
+    init(_ label: string, amount: int, pending: bool = false)
+}
+
+enum CardNetwork { visa, mastercard, amex, discover, jcb, maestro, interac }
+
+enum ShippingRequirement {
+    none
+    required(contact: [ContactField])
+}
+
+enum ContactField { name, email, phone }
+
+struct PaymentResult {
+    token: string
+    network: CardNetwork
+    email: string?
+    phone: string?
+    shippingAddress: PostalAddress?
+    fn complete(_ success: bool)
+}
+
+struct PostalAddress: Codable {
+    name: string
+    lines: [string]
+    city: string
+    postalCode: string
+    region: string?
+    countryCode: string
+}
+
+enum PaymentError {
+    cancelled
+    notAvailable
+    invalidRequest(message: string)
+    failed(message: string)
+}
+
+struct PaymentButton: View {
+    init(type: PaymentButtonType = .buy, action: fn())
+}
+
+enum PaymentButtonType { buy, checkout, book, donate, order, plain }
+```
+
+### Parameters of `PaymentRequest`
+
+<TypeTable
+  type={{
+    countryCode: { description: 'The ISO 3166 country code of your business, such as "GB".', type: 'string', required: true },
+    currencyCode: { description: 'The ISO 4217 currency code, such as "GBP".', type: 'string', required: true },
+    items: { description: 'Line items shown above the total on iOS. Google Pay shows only the total.', type: '[PaymentItem]', default: '[]' },
+    total: { description: 'The amount charged. Its label is your business name.', type: 'PaymentItem', required: true },
+    networks: { description: 'The card networks you accept.', type: '[CardNetwork]', default: '[.visa, .mastercard]' },
+    shipping: { description: 'Whether to ask for a shipping address and which contact fields to collect.', type: 'ShippingRequirement', default: '.none' },
+  }}
+/>
+
+`PaymentButton` draws the system's own button, in the user's language and in the style each platform's guidelines require. Don't build your own Apple Pay or Google Pay button from an image.
+
+## Platform notes
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Apple Pay works on the iOS Simulator with test cards, without a real card. On a device, sign in to a [sandbox tester account](https://developer.apple.com/apple-pay/sandbox-testing/) to use Apple's test cards. App Review checks that Apple Pay appears only for physical goods and services.
+  </Tab>
+  <Tab value="Android">
+    Google Pay needs Google Play services. In the `test` environment the sheet offers test cards and returns test tokens for your processor; switch `android.environment` to `"production"` only after Google approves your integration. `PaymentButton` follows the Google Pay brand guidelines automatically.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- The package collects a payment; it doesn't charge it. Charging, refunds and receipts happen on your server through your payment processor.
+- Don't sell digital goods, subscriptions or app features with this package. Use [Purchases](/docs/packages/purchases).
+- Recurring payments and deferred payments, such as Apple Pay's recurring payment requests, aren't covered. Charge saved payment methods through your processor's own SDK for those.
+- View tests can't show the payment sheet. Test the code around it with a fake, and the sheet itself in integration tests on a simulator or emulator.
+
+## See also
+
+- [Purchases](/docs/packages/purchases) for digital content and subscriptions
+- [Using packages](/docs/packages/using-packages)
+- [Apple Pay](https://developer.apple.com/apple-pay/) and [Google Pay](https://developers.google.com/pay/api/android/overview) developer documentation

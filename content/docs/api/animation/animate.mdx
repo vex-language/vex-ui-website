@@ -5,7 +5,7 @@ description: Animates every view change caused by the state updates inside a clo
 
 `animate` wraps state changes so that the views they affect move to their new layout and appearance smoothly instead of jumping. You change state inside the closure exactly as you would without animation; the framework rebuilds the tree, works out which [animatable properties](/docs/api/animation/animatable-modifiers) changed, and animates them on the native animation system. Views that appear or disappear use their [transition](/docs/api/animation/transition).
 
-For a property that should always animate when one value changes, attach the `.animation` modifier instead. If you know SwiftUI, `animate` is `withAnimation` and `.animation` is the modifier of the same name.
+For a property that should always animate when one value changes, attach the `.animation` modifier instead.
 
 ## Declaration
 
@@ -93,7 +93,7 @@ struct TaskRow: View {
 
     fn body() -> View => Checkbox(task.title, checked: constant(task.done))
         .onTap {
-            animate(.spring()) { toggleTask(task.id) }
+            animate(.spring()) { toggle(task) }
         }
 }
 ```

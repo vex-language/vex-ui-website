@@ -3,9 +3,9 @@ title: State
 description: Holds a value owned by a view and rebuilds the views that read it when the value changes.
 ---
 
-`State<T>` is the simplest way to make a view interactive. You create it as a field of a view, read it through `value`, and assign to `value` to change it. Each assignment schedules a re-render: on the next frame, every view whose `body` read that state runs `body` again, and the views it returns rebuild with it. This is the same model as `setState` in Flutter. The new tree is then diffed against the old one, and only the native views that changed are updated.
+`State<T>` is the simplest way to make a view interactive. You create it as a field of a view, read it through `value`, and assign to `value` to change it. Each assignment schedules a re-render: on the next frame, every view whose `body` read that state runs `body` again, and the views it returns rebuild with it. The new tree is then diffed against the old one, and only the native views that changed are updated.
 
-A state value belongs to the view's place in the tree. It is created the first time the view appears, survives every rebuild of its parent, and is released when the view leaves the tree. If you know SwiftUI's `@State` or Compose's `remember { mutableStateOf() }`, this is the same idea without the annotation.
+A state value belongs to the view's place in the tree. It is created the first time the view appears, survives every rebuild of its parent, and is released when the view leaves the tree.
 
 For most screens this is all you need. When a view is large and only a small part of it depends on a value, [`package:ui/state`](/docs/state/state-package) adds finer scopes: a [`Watch`](/docs/api/state/watch) block rebuilds only itself, and a [`Live`](/docs/api/state/live) leaf updates one native view without running any `body`. Both work with `State` too. See [Granular rebuilds](/docs/state/granular-rebuilds).
 
@@ -63,13 +63,14 @@ Every `State<T>` is a `Binding<T>`, so you pass it straight to any control that 
 
 ```vex
 import "package:ui"
+import "vex:crypto"
 import "vex:datetime"
 
 struct Task {
-    let id: int
+    let id: string = crypto.uuid()
     title: string
-    done = false
-    due: DateTime? = nil
+    done: bool = false
+    due: datetime.DateTime? = nil
 }
 
 struct NewTaskForm: View {
@@ -80,7 +81,6 @@ struct NewTaskForm: View {
 
     fn add() {
         let task = Task(
-            id: tasks.value.len + 1,
             title: title.value.trim(),
             due: if hasDue.value { due.value } else { nil },
         )

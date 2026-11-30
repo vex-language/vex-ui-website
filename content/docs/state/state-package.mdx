@@ -31,7 +31,7 @@ Stores also save themselves between launches with `persist:`, and any store can 
 
 ## Granular by design
 
-`State` rebuilds the view that read it, like `setState` in Flutter. The tools in this package update the smallest piece of UI that read a value:
+`State` rebuilds the view that read it and the views it creates. The tools in this package update the smallest piece of UI that read a value:
 
 ```vex
 struct TimerScreen: View {
@@ -82,9 +82,7 @@ From coarsest to finest:
 | A large view where only part depends on a value | `Watch`, with `.select` for part of a model |
 | A list of rows that rarely change | `Pure` rows |
 
-<Callout type="info" title="Coming from Flutter">
-  `State` is `setState`. `Store`, `Computed`, `KeyedStore` and `AsyncStore` cover what Provider and Riverpod are used for, `EventStore` covers BLoC and Cubit, and `Watch` with `.select` replaces `Consumer`, `Selector` and `BlocSelector`. All of it ships with the framework.
-</Callout>
+Coming from another framework? [Coming from other frameworks](/docs/get-started/coming-from-other-frameworks) maps its state tools to these.
 
 ## See also
 

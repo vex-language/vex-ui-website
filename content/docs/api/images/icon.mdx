@@ -54,12 +54,11 @@ import "package:ui"
 
 struct TaskRow: View {
     task: Task
-    onToggle: fn()
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
             .foregroundColor(if task.done { Color.success } else { Color.secondary })
-            .onTap(action: onToggle)
+            .onTap { toggle(task) }
             .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Text(task.title)
         Spacer()

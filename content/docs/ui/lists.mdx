@@ -33,7 +33,7 @@ The `id` must be stable and unique: the same task must return the same value in 
 - With the index, deleting the first task makes every row look changed, and the platform can't animate the removal.
 - With the title, two tasks called "Buy milk" collide, and renaming a task looks like deleting one row and adding another.
 
-If you know `ForEach(tasks, id: \.id)` from SwiftUI or `items(tasks, key = { it.id })` from Compose, the `id` closure plays the same part.
+The `id` closure gives each row a stable identity, so the list can animate insertions and removals and keep each row's state with the right task.
 
 ## Sections
 

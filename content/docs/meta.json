@@ -6,6 +6,8 @@
     "ui",
     "state",
     "platform",
+    "packages",
+    "native",
     "testing",
     "deploy",
     "reference",

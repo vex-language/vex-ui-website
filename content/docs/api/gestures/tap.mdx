@@ -59,7 +59,7 @@ struct TaskRow: View {
     .padding(horizontal: 16, vertical: 12)
     .onTap(count: 2) {
         Haptics.selection()
-        toggleTask(task.id)
+        toggle(task)
     }
     .onTap { navigate(to: TaskDetail(task: task)) }
     .onLongPress {
@@ -68,11 +68,11 @@ struct TaskRow: View {
     }
     .confirmationDialog(task.title, isPresented: showActions, actions: [
         AlertAction("Edit") { navigate(to: TaskEditor(task: task)) },
-        AlertAction("Delete", role: .destructive) { deleteTask(task.id) },
+        AlertAction("Delete", role: .destructive) { removeTask(task) },
         AlertAction("Cancel", role: .cancel),
     ])
     .accessibilityElement(children: .combine)
-    .accessibilityAction("Toggle done") { toggleTask(task.id) }
+    .accessibilityAction("Toggle done") { toggle(task) }
 }
 ```
 

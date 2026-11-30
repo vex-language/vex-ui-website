@@ -1,0 +1,335 @@
+---
+title: iOS bindings
+description: Call Objective-C classes and Swift APIs marked @objc from Vex, with generated bindings or hand-written Objective-C.
+---
+
+Every iOS framework, from UIKit and AVFoundation to a vendor's SDK, is available to Vex code. `vex bindgen objc` reads a framework's headers and generates a Vex struct for each class, so you call iOS APIs with Vex syntax, Vex types and Vex errors. For the rare API that bindings can't express, you write a few lines of Objective-C and call them with `extern fn`.
+
+This page covers both. It shows how Objective-C names and types map to Vex, then works through an example that reads the battery state and Low Power Mode, and ends with hand-written code and prebuilt frameworks.
+
+## How it works
+
+Vex calls C functions directly. Objective-C methods aren't C functions, so each one is reached through a shim: a short C function, written in Objective-C, that sends the message and converts the arguments and result.
+
+`vex bindgen objc` generates two things from a framework:
+
+- **Shims**, compiled into the iOS build automatically. You never see them in your project.
+- **A Vex file** in `lib/bindings/`, with a struct per class, an `extern enum` per `NS_ENUM`, an `extern const` per constant, and a handlers struct per protocol. Each struct method calls its shim.
+
+The generated file is plain Vex. It is committed with your code, reviewed like your code, and shown by your editor with the documentation comments copied from the headers.
+
+## Generating bindings for a framework
+
+Name the framework, or a header inside your project, and the declarations you want:
+
+```sh
+vex bindgen objc UIKit --include UIDevice --out lib/bindings/device_ios.vx
+```
+
+For bindings you keep, put the same settings in `package.toml`, so `vex bindgen` with no arguments regenerates them after an SDK update:
+
+```toml title="package.toml"
+[[bindgen]]
+lang = "objc"
+headers = ["UIKit", "Foundation"]
+include = ["UIDevice", "UIDeviceBatteryState", "NSProcessInfo", "NSNotificationCenter", "UIDevice*DidChangeNotification", "NSProcessInfoPowerStateDidChangeNotification"]
+out = "lib/bindings/power_ios.vx"
+```
+
+`include` takes names and `*` patterns, such as `"AVSpeech*"`. Types used by an included declaration are generated too, so including `UIDevice` brings in the enums its properties return. Frameworks named in `headers` are linked into the iOS app automatically. See [vex bindgen](/docs/native/bindgen) for every option.
+
+## Names
+
+Bindings keep the Objective-C names, so the Apple documentation applies as written. The rules are mechanical:
+
+| Objective-C | Vex |
+|---|---|
+| Class `UIDevice` | `struct UIDevice` |
+| `[[UIDevice alloc] init]` | `UIDevice()` |
+| `initWithString:` | `init(string:)`, called as `AVSpeechUtterance(string: text)` |
+| Class method `+currentDevice` or class property `currentDevice` | `static fn currentDevice() -> UIDevice` |
+| Instance method `speakUtterance:` | `fn speakUtterance(_ utterance: AVSpeechUtterance)` |
+| `addObserverForName:object:queue:usingBlock:` | `fn addObserverForName(_ name: string, object: NSObject?, queue: NSOperationQueue?, usingBlock: fn(NSNotification)) -> NSObject` |
+| Property `batteryLevel` | Property `batteryLevel`, read and assigned like a field |
+| `readonly` property | A read-only property |
+| `NS_ENUM(NSInteger, UIDeviceBatteryState)` with `UIDeviceBatteryStateCharging` | `extern enum UIDeviceBatteryState` with case `.charging` |
+| Constant `UIDeviceBatteryLevelDidChangeNotification` | `extern const UIDeviceBatteryLevelDidChangeNotification: string` |
+| Protocol `AVSpeechSynthesizerDelegate` | `struct AVSpeechSynthesizerDelegateHandlers` |
+
+The first part of a selector is the method name and its argument is positional. Each later part becomes a label. Enum cases drop the enum's name from the front and start with a lowercase letter.
+
+## Types
+
+| Objective-C | Vex | Notes |
+|---|---|---|
+| `NSInteger`, `NSUInteger`, `int`, `long` | `int` | |
+| `CGFloat`, `double`, `float` | `float` | |
+| `BOOL` | `bool` | |
+| `NSString *` | `string` | Copied in each direction. |
+| `NSString * _Nullable` | `string?` | Every `_Nullable` type becomes an optional. |
+| `NSData *` | `Bytes` | Copied in each direction. |
+| `NSArray<NSString *> *` | `[string]` | Elements convert by the same rules. |
+| `NSDictionary<NSString *, id> *` | `[string: NSObject]` | Keys must be strings. |
+| `NSNumber *` | `NSNumber` | Read with `.intValue`, `.doubleValue` or `.boolValue`. |
+| `NSDate *` | `datetime.DateTime` | From `vex:datetime`. |
+| `NSURL *` | `string` | The absolute URL. |
+| A class, such as `UIView *` | Its generated struct | Classes you didn't bind become `NSObject`. |
+| `id` | `NSObject` | Cast with `UIView.cast(obj)`, which returns `UIView?`. |
+| `CGRect`, `CGPoint`, `CGSize`, other C structs | `extern struct` | Passed by value. |
+| A block | A closure, `fn(...)` | |
+| `NSError **` as the last parameter | `throws` | See [Errors](#errors). |
+
+Methods whose types can't be mapped, such as variadic methods or C arrays of objects, are left out, and `vex bindgen` lists each one it skipped with the reason.
+
+### Inheritance
+
+Vex structs don't inherit, so a generated struct includes every method of its superclasses that you bound. To pass an object where a superclass is expected, call the generated conversion method, such as `label.asUIView()`. To go the other way, `UILabel.cast(view)` returns a `UILabel?`, `nil` when the object isn't one.
+
+## Completion handlers and async
+
+A method whose last parameter is a completion block becomes an `async` method, and the block's arguments become its result:
+
+```objc
+- (void)requestAuthorizationWithOptions:(UNAuthorizationOptions)options
+                      completionHandler:(void (^)(BOOL granted, NSError *error))completionHandler;
+```
+
+```vex
+async fn requestAuthorizationWithOptions(_ options: [UNAuthorizationOptions]) throws -> bool
+```
+
+When the block has an `NSError *` argument, the method throws when it is not `nil`. When the block has several other arguments, the result is a record, such as `(string, int)`. The task resumes on the main thread, whichever queue the framework calls the block on.
+
+Blocks that aren't completion handlers, such as notification observers, stay closures and may be called many times.
+
+## Errors
+
+Methods that report failure through an `NSError **` parameter are declared `throws(ObjCError)`. `ObjCError` is an enum with one case that carries the error's domain, code and localised description:
+
+```vex
+enum ObjCError {
+    nsError(domain: string, code: int, message: string)
+}
+```
+
+Call these methods with `try`, and let the error pass up to the code that can explain it to the user:
+
+```vex
+fn configureAudio() throws {
+    let session = AVAudioSession.sharedInstance()
+    try session.setCategory(AVAudioSessionCategoryPlayback)
+    try session.setActive(true)
+}
+```
+
+Where a failure doesn't matter, `try?` turns the result into an optional and discards the error:
+
+```vex
+let reachable = try? file.checkResourceIsReachable() ?? false
+```
+
+To react to a particular error, catch it and match on its fields:
+
+```vex
+try session.setActive(true) catch e {
+    match e {
+        nsError(domain, code, message) => println("Audio unavailable: {domain} {code}: {message}")
+    }
+}
+```
+
+Objective-C exceptions, which Apple APIs raise only for programming errors such as an index out of range, are not caught. They end the app with the exception's message in the crash log, as they would in an Objective-C app.
+
+## Protocols and delegates
+
+A protocol becomes a handlers struct: one optional closure field per method, named after the selector without colons. Assign one where the API takes a delegate:
+
+```vex
+synth.delegate = AVSpeechSynthesizerDelegateHandlers(
+    speechSynthesizerDidFinishSpeechUtterance: fn(s: AVSpeechSynthesizer, u: AVSpeechUtterance) {
+        isSpeaking.value = false
+    }
+)
+```
+
+Behind it, the binding creates an Objective-C object that conforms to the protocol and calls each closure. Methods you leave `nil` are reported as not implemented, so the framework uses its default behaviour. Delegate properties in UIKit are weak; the generated struct keeps the handlers object alive for as long as the object it was assigned to.
+
+Required protocol methods have no default in the handlers struct, so the compiler makes you provide them.
+
+## Memory
+
+A generated struct holds a strong reference to its Objective-C object. The reference is released when the Vex garbage collector frees the struct, so for most code you never think about memory.
+
+Call `close()` to release the object at a known moment, such as a large image or a camera session when a screen closes. Using a struct after `close()` stops the app with a message naming the class.
+
+<Callout type="warn" title="Cycles across the boundary">
+  The collector can't see references held by Objective-C. When an object keeps a closure, such as a notification observer, and that closure captures the struct that owns the object, neither side is ever freed. Break the cycle when you are done: remove the observer, set the delegate to `nil`, or call `close()`.
+</Callout>
+
+## Threads
+
+- Vex code runs on the main thread, so bound UIKit calls are made on the main thread, as UIKit requires.
+- Closures, delegate methods and completion handlers are delivered on the main thread, whichever queue the framework uses. You can assign state from them directly.
+- Bindings for classes that aren't tied to the UI, such as `NSFileManager` or `CIFilter`, can be used inside [`isolate.run`](/docs/state/effects-and-async#heavy-work-on-other-cores). Create the objects inside the isolate; they can't be copied between isolates.
+
+## Example: battery and Low Power Mode
+
+The Todo app syncs attachments in the background. On a low battery, or when the user has turned on Low Power Mode, it should wait. This example reads both and keeps them in a store the UI can show.
+
+<Steps>
+<Step>
+
+### Generate the bindings
+
+With the `[[bindgen]]` entry from [Generating bindings](#generating-bindings-for-a-framework) in the manifest:
+
+```sh
+vex bindgen
+```
+
+```text
+objc  UIKit, Foundation -> lib/bindings/power_ios.vx
+      3 classes, 1 enum, 4 constants (iOS SDK 18.2)
+```
+
+</Step>
+<Step>
+
+### Wrap them
+
+```vex title="lib/power.vx"
+import "vex:os"
+
+pub struct PowerState: Equatable {
+    level: float = 1.0        // 0.0 to 1.0
+    charging: bool = false
+    lowPowerMode: bool = false
+
+    pub fn shouldDeferSync() -> bool => lowPowerMode || (level < 0.2 && !charging)
+}
+
+pub let power = Store(PowerState())
+
+struct IosPower {
+    static let shared = IosPower()
+    let device = UIDevice.currentDevice()
+    let center = NSNotificationCenter.defaultCenter()
+    observers: [NSObject] = []
+
+    fn start() {
+        device.batteryMonitoringEnabled = true
+        refresh()
+        for name in [UIDeviceBatteryLevelDidChangeNotification, UIDeviceBatteryStateDidChangeNotification, NSProcessInfoPowerStateDidChangeNotification] {
+            observers.push(center.addObserverForName(name, object: nil, queue: nil) { note in
+                refresh()
+            })
+        }
+    }
+
+    fn stop() {
+        for o in observers {
+            center.removeObserver(o)
+        }
+        observers = []
+        device.batteryMonitoringEnabled = false
+    }
+
+    fn refresh() {
+        let state = device.batteryState
+        power.value = PowerState(
+            level: if device.batteryLevel < 0.0 { 1.0 } else { device.batteryLevel },
+            charging: state == .charging || state == .full,
+            lowPowerMode: NSProcessInfo.processInfo().lowPowerModeEnabled
+        )
+    }
+}
+
+pub fn startPowerMonitoring() {
+    if os.target == .ios {
+        IosPower.shared.start()
+    }
+}
+```
+
+`batteryLevel` is `-1.0` while monitoring is off or on the simulator, so `refresh` treats it as full. The observers capture `IosPower.shared`, which lives for the whole app, and `stop` removes them, so there is no cycle to worry about.
+
+</Step>
+<Step>
+
+### Use it
+
+```vex
+struct SyncStatus: View {
+    fn body() -> View {
+        if power.value.shouldDeferSync() {
+            return Label("Sync paused to save battery", icon: "battery.25")
+                .font(.footnote)
+                .foregroundColor(.secondary)
+        }
+        return EmptyView()
+    }
+}
+```
+
+Call `startPowerMonitoring()` once at startup, for example in `.onAppear` on the root view. The Android side follows the same pattern with `BatteryManager`; see [Android bindings](/docs/native/android-bindings).
+
+</Step>
+</Steps>
+
+## Swift APIs
+
+Swift classes and methods marked `@objc`, or inheriting from `NSObject` in a framework that exports an Objective-C header, are bound like Objective-C, using their Objective-C names. Most Apple frameworks, including recent ones, are written this way.
+
+Swift-only declarations can't be bound: Swift structs and enums, generics, `async` functions and protocols without `@objc`. When a framework offers only those, use a vendor build that exposes an `@objc` interface, or put a small `@objc` wrapper class in a framework of your own and bind that.
+
+## Writing Objective-C by hand
+
+Some code reads better in Objective-C: a tight loop over pixel buffers, a C++ framework with an Objective-C++ facade, or a feature that combines many calls with one result. Write it in a `.m` file, list it in `[c.ios]`, and declare its functions with `extern fn`:
+
+```objc title="native/thermal.m"
+#import <Foundation/Foundation.h>
+#include <stdint.h>
+
+// 0 nominal, 1 fair, 2 serious, 3 critical.
+int64_t thermal_state(void) {
+    return (int64_t)[NSProcessInfo processInfo].thermalState;
+}
+```
+
+```toml title="package.toml"
+[c.ios]
+sources = ["native/thermal.m"]
+frameworks = ["Foundation"]
+```
+
+```vex
+extern fn thermal_state() -> int
+```
+
+`.m` files are compiled with automatic reference counting. Objects cross into Vex as `extern type` handles: return them with `__bridge_retained` and release them with `CFRelease` in a function Vex calls when it is done. The [C interop guide](https://vexlang.org/docs/projects/c-interop#objective-c-and-apple-frameworks) covers the rules, and [Native views](/docs/platform/native-views) shows a complete hand-written view.
+
+Hand-written code and bindings mix freely. A common pattern is bindings for the framework's object model and one hand-written function for the hot path.
+
+## Prebuilt frameworks
+
+A vendor SDK delivered as an `.xcframework` goes in your project and in `[c.ios]`. Point bindgen at its headers:
+
+```toml title="package.toml"
+[c.ios]
+sources = ["native/ios/AcmeScanner.xcframework"]
+
+[[bindgen]]
+lang = "objc"
+headers = ["native/ios/AcmeScanner.xcframework"]
+out = "lib/bindings/acme_scanner.vx"
+```
+
+The build picks the slice for the device or the simulator and embeds dynamic frameworks in the app bundle. Read the vendor's integration notes for `Info.plist` keys and permissions, and add them to [`[app.ios]`](/docs/reference/manifest#appios).
+
+## See also
+
+- [Calling platform APIs](/docs/native/calling-platform-apis)
+- [vex bindgen](/docs/native/bindgen)
+- [Android bindings](/docs/native/android-bindings)
+- [Native views](/docs/platform/native-views)
+- [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

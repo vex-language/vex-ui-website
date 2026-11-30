@@ -41,7 +41,7 @@ struct TaskListScreen: View {
 
     fn body() -> View => Column {
         TextField("New task", text: draft)
-        Button("Add") { addTask(title: draft.value) }
+        Button("Add") { addTask(draft.value) }
         List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
     }
 }
@@ -56,7 +56,7 @@ struct NewTaskBar: View {
     fn body() -> View => Row(spacing: 8) {
         TextField("New task", text: draft)
         Button("Add") {
-            addTask(title: draft.value)
+            addTask(draft.value)
             draft.value = ""
         }
     }
