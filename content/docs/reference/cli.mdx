@@ -133,10 +133,23 @@ vex build ios [--release] [--export app-store|ad-hoc|development] [--simulator]
 | `--simulator` | Builds a `.app` for the iOS Simulator instead of a device. |
 | `--flavor <name>` | Uses the values from `[flavors.<name>]`. |
 
-Output goes to `build/ios/`. Signing uses the team in `[app.ios]`. See [build for iOS](/docs/deploy/build-for-ios) and [signing](/docs/deploy/signing).
+Signing uses the team in `[app.ios]`. On CI, where no Xcode account is signed in, set the `VEX_IOS_API_KEY_*` [environment variables](#environment-variables) instead. See [build for iOS](/docs/deploy/build-for-ios) and [signing](/docs/deploy/signing).
 
 ```sh
 vex build ios --release --export app-store
+```
+
+Output goes to `build/ios/`, named after `name` in `[app]`:
+
+| File | Built by | Contents |
+|---|---|---|
+| `build/ios/ipa/<Name>.ipa` | `--export` | The signed app, ready to upload or install. |
+| `build/ios/<Name>.app.dSYM` | `--release` | Debug symbols, used to symbolicate crash reports. |
+| `build/ios/<Name>.app` | `--simulator` | The app for the iOS Simulator, installed with `xcrun simctl install`. |
+
+```text
+Built build/ios/ipa/Todo.ipa (14.2 MB)
+Symbols: build/ios/Todo.app.dSYM
 ```
 
 ## vex build android
@@ -154,11 +167,28 @@ vex build android [--release] [--format aab|apk]
 | `--format apk` | | An APK for direct installation or other stores. |
 | `--flavor <name>` | | Uses the values from `[flavors.<name>]`. |
 
-Output goes to `build/android/`. See [build for Android](/docs/deploy/build-for-android).
-
 ```sh
 vex build android --release --format aab
 ```
+
+Output goes to `build/android/`:
+
+| File | Built by | Contents |
+|---|---|---|
+| `build/android/app-release.aab` | `--release`, `--format aab` | The signed App Bundle to upload to Google Play. |
+| `build/android/app-release.apk` | `--release`, `--format apk` | The signed APK with the code for every architecture. |
+| `build/android/native-debug-symbols.zip` | `--release` | Debug symbols, uploaded with the bundle so Android vitals shows Vex function names. |
+
+Release builds are signed with the upload key named in `android/key.properties`. Without that file, a release build stops with an error rather than producing an unsigned app.
+
+| Key | Meaning |
+|---|---|
+| `storeFile` | The keystore file, relative to the `android/` folder, such as `upload-keystore.jks`. |
+| `storePassword` | The password of the keystore. |
+| `keyAlias` | The alias of the upload key in the keystore, such as `upload`. |
+| `keyPassword` | The password of the upload key. |
+
+Never commit `key.properties` or the keystore. See [build for Android](/docs/deploy/build-for-android) and [signing](/docs/deploy/signing#point-the-build-at-it).
 
 ## vex release
 
@@ -252,13 +282,23 @@ vex doctor
 ```
 
 ```text
-✓ Vex UI SDK 1.0.0 (Vex 0.9.4)
-✓ Xcode 16.2, iOS SDK 18.2
-✓ Android Studio, Android SDK 35, NDK 27.1
-✗ No Android emulators
-    Create one in Android Studio: Device Manager, then Create device.
-✓ 2 devices connected
+Doctor summary (to see all details, run vex doctor -v):
+[✓] Vex UI SDK (1.0.0-preview.1, Vex 0.9.4)
+[✓] C toolchain - builds Vex code (Apple clang 17.0.0)
+[✓] Xcode - builds iOS apps (Xcode 26.1)
+[✓] iOS Simulator - 3 runtimes installed
+[✓] Android toolchain - builds Android apps (Android SDK 35, NDK 27.1)
+[!] Android emulators
+    ! No Android virtual devices found
+      Create one in Android Studio under Device Manager > Create Virtual Device
+[✓] Connected devices (2 available)
+
+! Doctor found issues in 1 category.
 ```
+
+| Option | Meaning |
+|---|---|
+| `-v` | Shows where each tool was found and which version is in use. |
 
 `vex doctor` never installs Xcode or Android Studio. iOS checks are skipped on Windows and Linux, which build Android only.
 
@@ -302,7 +342,7 @@ vex format --check    # lists unformatted files and exits with 1, for CI
 
 ## vex analyze
 
-Type-checks the whole project without building it and prints errors and warnings, such as unused state or a modifier that has no effect.
+Type-checks the whole project without building it and prints errors and warnings, such as unused state or a modifier that has no effect. It also checks [translations](/docs/platform/internationalization): it warns about keys passed to `tr` that no file in `l10n/` defines, and about keys defined in `en.json` that the code never uses.
 
 ```sh
 vex analyze
@@ -310,7 +350,9 @@ vex analyze
 
 ```text
 lib/task_row.vx:14:9: warning: State 'editing' is never read
-1 warning
+lib/todo_screen.vx:31:18: warning: Translation key 'tasks.titel' is not defined in any file in l10n/
+l10n/en.json:12:3: warning: Translation key 'tasks.archived' is never used
+3 warnings
 ```
 
 The exit status is 1 when there are errors. Editors show the same results live through the language server; see [editor setup](/docs/get-started/editor-setup).
@@ -323,6 +365,9 @@ The exit status is 1 when there are errors. Editors show the same results live t
 | `ANDROID_HOME` | The Android SDK, when it is not in the default location. |
 | `DEVELOPER_DIR` | The Xcode to use, when several are installed. |
 | `VEX_UPDATES_KEY` | The path to the private key `vex patch` signs patches with, usually set from a CI secret. |
+| `VEX_IOS_API_KEY_PATH` | The path to an App Store Connect API key (`.p8` file). With the two variables below, `vex build ios` passes the key to Xcode, which then fetches or creates certificates and profiles without a signed-in account. See [signing on CI](/docs/deploy/signing#on-ci). |
+| `VEX_IOS_API_KEY_ID` | The ID of that API key, such as `2X9R4HXF34`. |
+| `VEX_IOS_API_ISSUER_ID` | The issuer ID shown above the list of keys in App Store Connect. |
 
 ## See also
 

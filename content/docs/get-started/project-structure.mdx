@@ -152,17 +152,17 @@ import "package:ui"
 /// Every task, shared by all screens.
 let tasks = Store<[Task]>([])
 
-fn addTask(title: string) {
+fn addTask(_ title: string) {
     tasks.update { list in [...list, Task(title: title)] }
 }
 
-fn toggle(task: Task) {
+fn toggle(_ task: Task) {
     tasks.update { list in
         list.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
     }
 }
 
-fn removeTask(task: Task) {
+fn removeTask(_ task: Task) {
     tasks.update { list in list.filter { it.id != task.id } }
 }
 ```

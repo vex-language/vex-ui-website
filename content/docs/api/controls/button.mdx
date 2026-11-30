@@ -46,7 +46,7 @@ struct EditTaskScreen: View {
             .disabled(title.value.trim().isEmpty)
             .fill()
         Button("Delete task", style: .plain, role: .destructive) {
-            TaskRepository.delete(task.id)
+            removeTask(task)
             back()
         }
     }
@@ -54,8 +54,8 @@ struct EditTaskScreen: View {
     .onAppear { title.value = task.title }
 
     fn save() {
-        task.title = title.value.trim()
-        TaskRepository.save(task)
+        let updated = task.copy(title: title.value.trim())
+        tasks.update { list in list.map { t in if t.id == task.id { updated } else { t } } }
         back()
     }
 }
@@ -64,7 +64,7 @@ struct EditTaskScreen: View {
 A button with an icon and text uses the label form. The action comes before the label because the label is the trailing block:
 
 ```vex
-Button(style: .tonal, action: addTask) {
+Button(style: .tonal, action: { showAdd.value = true }) {
     Label("New task", icon: "plus")
 }
 ```

@@ -45,34 +45,28 @@ The Todo app splits tasks into open and done. Both sections live in one static l
 import "package:ui"
 
 struct GroupedTasks: View {
-    tasks: State<[Task]> = State([])
-
     fn body() -> View {
         let open = tasks.value.filter { !it.done }
         let done = tasks.value.filter { it.done }
         return List(style: .inset) {
             Section(header: "Open") {
                 for task in open {
-                    TaskRow(task: task, onToggle: { toggle(task) }).id(task.id)
+                    TaskRow(task: task).id(task.id)
                 }
             }
             if !done.isEmpty {
                 Section(header: "Done", footer: "Completed tasks are removed after 30 days.") {
                     for task in done {
-                        TaskRow(task: task, onToggle: { toggle(task) }).id(task.id)
+                        TaskRow(task: task).id(task.id)
                     }
                 }
             }
         }
     }
-
-    fn toggle(task: Task) {
-        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
-    }
 }
 ```
 
-In a static list, give rows built with `for` an `.id` so the list can match them between renders, just as the `id` closure does in the data form.
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and each `TaskRow` toggles its task through it. In a static list, give rows built with `for` an `.id` so the list can match them between renders, just as the `id` closure does in the data form.
 
 ## Sections in a form
 
@@ -109,7 +103,7 @@ Section {
         Button("Reschedule all", style: .plain) { rescheduleOverdue() }
     }
     for task in overdue {
-        TaskRow(task: task, onToggle: { toggle(task) }).id(task.id)
+        TaskRow(task: task).id(task.id)
     }
 }
 ```

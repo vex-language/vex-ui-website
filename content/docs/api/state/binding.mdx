@@ -73,7 +73,7 @@ A reusable row for the Todo list that takes a binding to one task's `done` flag.
 ```vex
 import "package:ui"
 
-struct TaskRow: View {
+struct ChecklistRow: View {
     let title: string
     let done: Binding<bool>
 
@@ -91,23 +91,18 @@ struct TodayView: View {
     let laundry = State(true)
 
     fn body() -> View => List {
-        TaskRow(title: "Buy groceries", done: shopping)
-        TaskRow(title: "Do the laundry", done: laundry)
+        ChecklistRow(title: "Buy groceries", done: shopping)
+        ChecklistRow(title: "Do the laundry", done: laundry)
     }
 }
 ```
 
 ### Deriving a binding with `map`
 
-`map` adapts a binding to a different type. Here a task's `title` field is exposed to a `TextField`, and a priority stored as an `int` is shown in a `Slider` that works in `float`:
+`map` adapts a binding to a different type. Here a task's `title` field is exposed to a `TextField`, and its optional `due` date is shown as a `Toggle` that works in `bool`:
 
 ```vex
-struct Task {
-    let id: int
-    title: string
-    priority = 1
-    done = false
-}
+import "vex:datetime"
 
 struct TaskEditor: View {
     let task: Binding<Task>
@@ -115,22 +110,21 @@ struct TaskEditor: View {
     fn body() -> View {
         let title = task.map(
             get: { it.title },
-            set: { t in Task(id: task.value.id, title: t, priority: task.value.priority, done: task.value.done) },
+            set: { t in task.value.copy(title: t) },
         )
-        let priority = task.map(
-            get: { float(it.priority) },
-            set: { p in Task(id: task.value.id, title: task.value.title, priority: int(p), done: task.value.done) },
+        let hasDue = task.map(
+            get: { it.due != nil },
+            set: { on in task.value.copy(due: if on { task.value.due ?? datetime.now() + 1.days } else { nil }) },
         )
         return Form {
             TextField("Title", text: title)
-            Text("Priority {task.value.priority}")
-            Slider(value: priority, range: 1.0..=3.0, step: 1.0)
+            Toggle("Due date", isOn: hasDue)
         }
     }
 }
 ```
 
-Because `set` builds a new `Task` and assigns it to `task.value`, the owner sees an assignment and rebuilds.
+`Task` is the Todo app's model from [project structure](/docs/get-started/project-structure). Because `set` builds a new `Task` and assigns it to `task.value`, the owner sees an assignment and rebuilds.
 
 ### Previews and tests with `constant`
 
@@ -138,7 +132,7 @@ Because `set` builds a new `Task` and assigns it to `task.value`, the owner sees
 
 ```vex
 test "completed row shows a checkmark" {
-    let tester = ViewTester(TaskRow(title: "Pay rent", done: constant(true)))
+    let tester = ViewTester(ChecklistRow(title: "Pay rent", done: constant(true)))
     expect(tester.find(id: "done-mark").exists)
 }
 ```

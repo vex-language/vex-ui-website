@@ -93,7 +93,7 @@ struct TaskRow: View {
 
     fn body() -> View => Checkbox(task.title, checked: constant(task.done))
         .onTap {
-            animate(.spring()) { toggleTask(task.id) }
+            animate(.spring()) { toggle(task) }
         }
 }
 ```

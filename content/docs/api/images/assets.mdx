@@ -96,7 +96,6 @@ The Todo app loads sample tasks from a bundled JSON file the first time it runs:
 ```vex
 import "package:ui"
 import "vex:json"
-import "vex:crypto"
 
 struct SampleTask: Codable {
     title: string
@@ -106,7 +105,7 @@ struct SampleTask: Codable {
 fn loadSampleTasks() -> [Task] {
     let text = (try? Asset.read("sample-tasks.json"))?.decodeUtf8() ?? "[]"
     let samples = (try? json.decode<[SampleTask]>(text)) ?? []
-    return samples.map { s in Task(id: crypto.uuid(), title: s.title, done: s.done) }
+    return samples.map { s in Task(title: s.title, done: s.done) }
 }
 ```
 

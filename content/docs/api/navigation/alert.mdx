@@ -126,8 +126,8 @@ TaskRow(task: task)
     .onLongPress { showActions.value = true }
     .confirmationDialog(task.title, isPresented: showActions, actions: [
         AlertAction("Edit") { navigate(to: TaskEditor(task: task)) },
-        AlertAction("Duplicate") { duplicateTask(task.id) },
-        AlertAction("Delete", role: .destructive) { deleteTask(task.id) },
+        AlertAction("Duplicate") { addTask(task.title) },
+        AlertAction("Delete", role: .destructive) { removeTask(task) },
         AlertAction("Cancel", role: .cancel),
     ])
 ```

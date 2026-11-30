@@ -48,11 +48,10 @@ A Todo row is read as one element, with a clear label, the due date as its value
 import "package:ui"
 
 struct TaskRow: View {
-    let task: Task
-    let onToggle: fn()
+    task: Task
 
     fn body() -> View => Row(spacing: 12) {
-        Button(style: .plain, action: onToggle) {
+        Button(style: .plain, action: fn() => toggle(task)) {
             Icon(if task.done { "checkmark" } else { "circle" })
         }
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
@@ -67,11 +66,11 @@ struct TaskRow: View {
     }
     .padding(horizontal: 16, vertical: 12)
     .accessibilityElement(children: .combine)
-    .accessibilityAction(if task.done { "Mark as not done" } else { "Complete" }) { onToggle() }
+    .accessibilityAction(if task.done { "Mark as not done" } else { "Complete" }) { toggle(task) }
 }
 ```
 
-VoiceOver reads this row as "Buy milk, tomorrow", and the rotor offers the "Complete" action. TalkBack reads the same text and lists the action in its actions menu.
+`toggle` comes from the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides). VoiceOver reads this row as "Buy milk, tomorrow", and the rotor offers the "Complete" action. TalkBack reads the same text and lists the action in its actions menu.
 
 ## Modifiers
 
@@ -80,7 +79,7 @@ VoiceOver reads this row as "Buy milk, tomorrow", and the rotor offers the "Comp
 Replaces what the screen reader says for the view. Every icon-only button and image that carries meaning needs one. Describe the purpose, not the appearance: "Add task", not "Plus".
 
 ```vex
-Button(style: .plain, action: addTask) { Icon("plus") }
+Button(style: .plain, action: { showAdd.value = true }) { Icon("plus") }
     .accessibilityLabel("Add task")
 ```
 
@@ -137,11 +136,11 @@ Text("Overdue").font(.headline).accessibilityRole(.header)
 Adds a named action the user can pick from the VoiceOver rotor or the TalkBack actions menu. Use it for anything that needs a gesture: swipe actions, long presses, double taps and drags. Add the modifier once per action.
 
 ```vex
-TaskRow(task: task, onToggle: { toggleTask(task.id) })
+TaskRow(task: task)
     .swipeActions(actions: [
-        SwipeAction("Delete", icon: "trash", role: .destructive) { deleteTask(task.id) },
+        SwipeAction("Delete", icon: "trash", role: .destructive) { removeTask(task) },
     ])
-    .accessibilityAction("Delete") { deleteTask(task.id) }
+    .accessibilityAction("Delete") { removeTask(task) }
 ```
 
 An adjustable custom control uses the two reserved names:

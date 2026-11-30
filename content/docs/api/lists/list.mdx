@@ -58,31 +58,17 @@ The main screen of the Todo app. Each task is identified by its `id`, so the lis
 
 ```vex
 import "package:ui"
-import "vex:datetime"
-
-struct Task {
-    let id: string
-    title: string
-    done: bool = false
-    due: DateTime? = nil
-}
 
 struct TasksScreen: View {
-    tasks: State<[Task]> = State([])
-
     fn body() -> View => NavigationStack(title: "Tasks") {
         List(tasks.value, id: { it.id }) { task in
-            TaskRow(task: task, onToggle: { toggle(task) })
+            TaskRow(task: task)
         }
-    }
-
-    fn toggle(task: Task) {
-        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
     }
 }
 ```
 
-`TaskRow` is the row view shown on the [Row](/docs/api/layout/row) page. Tapping a row's checkmark calls `toggle`, which assigns a new list to the state. Vex UI rebuilds the list, compares the new items with the old ones by `id`, and updates only the one native cell whose task changed.
+`tasks` is the shared store of `Task` values from the [Todo app used in the guides](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `TaskRow` is the row view shown on the [Row](/docs/api/layout/row) page. Tapping a row's checkmark calls `toggle(task)`, which stores a new list. Vex UI rebuilds the list, compares the new items with the old ones by `id`, and updates only the one native cell whose task changed.
 
 ## A static list
 
@@ -134,7 +120,7 @@ A row can be any view. Taps on a row are handled by the views inside it; to make
 ```vex
 List(tasks.value, id: { it.id }) { task in
     NavigationLink(destination: { TaskDetail(task: task) }) {
-        TaskRow(task: task, onToggle: { toggle(task) })
+        TaskRow(task: task)
     }
 }
 ```

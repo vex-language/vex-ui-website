@@ -78,27 +78,17 @@ import "package:ui"
 import "vex:datetime"
 
 struct TasksScreen: View {
-    tasks: State<[Task]> = State([])
-
     fn body() -> View => List(tasks.value, id: { it.id }) { task in
-        TaskRow(task: task, onToggle: { toggle(task) })
+        TaskRow(task: task)
             .swipeActions(edge: .leading) {
                 SwipeAction(if task.done { "Undo" } else { "Done" }, icon: "checkmark") {
                     toggle(task)
                 }
             }
             .swipeActions {
-                SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) }
+                SwipeAction("Delete", icon: "trash", role: .destructive) { removeTask(task) }
                 SwipeAction("Snooze", icon: "bell") { snooze(task) }
             }
-    }
-
-    fn toggle(task: Task) {
-        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
-    }
-
-    fn delete(task: Task) {
-        tasks.value = tasks.value.filter { it.id != task.id }
     }
 
     fn snooze(task: Task) {
@@ -108,7 +98,7 @@ struct TasksScreen: View {
 }
 ```
 
-A full swipe runs the first action on that edge when its role is `.destructive`, so a long swipe from the trailing edge deletes the task straight away.
+`tasks`, `toggle` and `removeTask` come from the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides). A full swipe runs the first action on that edge when its role is `.destructive`, so a long swipe from the trailing edge deletes the task straight away.
 
 ## `.onDelete`
 
@@ -116,7 +106,7 @@ A full swipe runs the first action on that edge when its role is `.destructive`,
 
 ```vex
 List(tasks.value, id: { it.id }) { task in
-    TaskRow(task: task, onToggle: { toggle(task) })
+    TaskRow(task: task)
 }
 .onDelete { index in
     var list = tasks.value.copy()
@@ -133,7 +123,7 @@ If a row has its own `.trailing` swipe actions, they replace the Delete action f
 
 ```vex
 List(tasks.value, id: { it.id }) { task in
-    TaskRow(task: task, onToggle: { toggle(task) })
+    TaskRow(task: task)
 }
 .onMove { from, to in
     var list = tasks.value.copy()

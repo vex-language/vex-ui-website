@@ -47,32 +47,26 @@ struct Store<T>: Binding<T> {
 
 ## Example
 
-The Todo app keeps its tasks in one store, defined in `lib/tasks.vx`:
+The Todo app keeps its tasks in one store, defined in `lib/todo/store.vx` next to the `Task` struct from [project structure](/docs/get-started/project-structure#the-todo-app-used-in-the-guides):
 
 ```vex
-import "vex:datetime"
+import "package:ui"
 
-struct Task {
-    let id: int
-    title: string
-    done = false
-    due: DateTime? = nil
-}
-
+/// Every task, shared by all screens.
 let tasks = Store<[Task]>([])
 
-fn addTask(_ title: string, due: DateTime? = nil) {
+fn addTask(_ title: string) {
+    tasks.update { list in [...list, Task(title: title)] }
+}
+
+fn toggle(_ task: Task) {
     tasks.update { list in
-        [...list, Task(id: list.len + 1, title: title, due: due)]
+        list.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
     }
 }
 
-fn toggleTask(_ id: int) {
-    tasks.update { list in
-        list.map { t in
-            if t.id == id { Task(id: t.id, title: t.title, done: !t.done, due: t.due) } else { t }
-        }
-    }
+fn removeTask(_ task: Task) {
+    tasks.update { list in list.filter { it.id != task.id } }
 }
 
 fn clearDone() {
@@ -90,7 +84,7 @@ struct TaskListScreen: View {
         List(tasks.value, id: { it.id }) { task in
             Row(spacing: 12) {
                 Checkbox(task.title, checked: constant(task.done))
-                    .onTap { toggleTask(task.id) }
+                    .onTap { toggle(task) }
             }
         }
         .toolbar(items: [
@@ -149,7 +143,7 @@ Stores are plain values, so tests can set them up and check them without any vie
 
 ```vex
 test "clearDone removes finished tasks" {
-    tasks.value = [Task(id: 1, title: "A", done: true), Task(id: 2, title: "B")]
+    tasks.value = [Task(title: "A", done: true), Task(title: "B")]
     clearDone()
     expect(tasks.value.len == 1)
     expect(tasks.value[0].title == "B")

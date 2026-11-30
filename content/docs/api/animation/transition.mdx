@@ -60,7 +60,7 @@ struct TaskListScreen: View {
 
     fn delete(_ task: Task) {
         animate(.easeOut) {
-            deleteTask(task.id)
+            removeTask(task)
             deleted.value = task
         }
     }
@@ -78,7 +78,7 @@ struct TaskListScreen: View {
                 Spacer()
                 Button("Undo", style: .plain) {
                     animate(.spring()) {
-                        restoreTask(task)
+                        tasks.update { list in [...list, task] }
                         deleted.value = nil
                     }
                 }

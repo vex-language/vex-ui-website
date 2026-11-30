@@ -42,12 +42,11 @@ The Todo app's home screen shows a floating add button over the task list. The l
 import "package:ui"
 
 struct TasksScreen: View {
-    tasks: State<[Task]> = State([])
     showAdd: State<bool> = State(false)
 
     fn body() -> View => Stack(alignment: .bottomTrailing) {
         List(tasks.value, id: { it.id }) { task in
-            TaskRow(task: task, onToggle: { toggle(task) })
+            TaskRow(task: task)
         }
         Button(style: .filled, action: { showAdd.value = true }) {
             Icon("plus", size: 24)
@@ -57,13 +56,11 @@ struct TasksScreen: View {
         .shadow()
         .padding(24)
     }
-    .sheet(isPresented: showAdd) { AddTaskView(tasks: tasks) }
-
-    fn toggle(task: Task) {
-        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
-    }
+    .sheet(isPresented: showAdd) { AddTaskView(isPresented: showAdd) }
 }
 ```
+
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `AddTaskView` is the form shown on the [Sheet](/docs/api/navigation/sheet) page.
 
 ## A badge on an icon
 

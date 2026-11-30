@@ -56,12 +56,11 @@ import "package:ui"
 
 struct SyncedTasks: View {
     api: TaskApi
-    tasks: State<[Task]> = State([])
     cursor: State<string?> = State(nil)
     hasMore: State<bool> = State(true)
 
     fn body() -> View => List(tasks.value, id: { it.id }) { task in
-        TaskRow(task: task, onToggle: { toggle(task) })
+        TaskRow(task: task)
     }
     .onRefresh { await refresh() }
     .onReachEnd(threshold: 10) { await loadMore() }
@@ -87,14 +86,10 @@ struct SyncedTasks: View {
             hasMore.value = page.next != nil
         }
     }
-
-    fn toggle(task: Task) {
-        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
-    }
 }
 ```
 
-`.task` loads the first page when the screen appears; see [Effects](/docs/api/state/effects). `TaskApi` is the app's own networking type; see [Networking and data](/docs/state/networking-and-data).
+The pages are stored in `tasks`, the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), so other screens see the synced tasks too. `.task` loads the first page when the screen appears; see [Effects](/docs/api/state/effects). `TaskApi` is the app's own networking type; see [Networking and data](/docs/state/networking-and-data).
 
 ## `.onRefresh`
 

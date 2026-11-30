@@ -95,7 +95,7 @@ test "adds a task" {
 }
 
 test "completing a task moves it to Done" {
-    let tester = ViewTester(TaskListScreen(tasks: [Task(id: 1, title: "Call Sam")]))
+    let tester = ViewTester(TaskListScreen(tasks: [Task(title: "Call Sam")]))
 
     tester.tap(tester.find(label: "Mark Call Sam as done"))
     tester.tap(tester.find(text: "Done"))
@@ -108,7 +108,7 @@ A test can't await, so use `run` to wait for asynchronous work:
 
 ```vex
 test "loads tasks from the server" {
-    let api = FakeApi(tasks: [Task(id: 1, title: "Write report")])
+    let api = FakeApi(tasks: [Task(title: "Write report")])
     let tester = ViewTester(TaskListScreen(api: api))
 
     expect(tester.find(text: "Loading").exists)
@@ -141,7 +141,7 @@ NavigationStack title="Tasks"
 ```vex
 test "task row in dark mode" {
     let tester = ViewTester(
-        TaskRow(task: Task(id: 1, title: "Call Sam", done: true)),
+        TaskRow(task: Task(title: "Call Sam", done: true)),
         size: Size(width: 390, height: 64),
         colorScheme: .dark
     )

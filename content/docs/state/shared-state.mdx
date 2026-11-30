@@ -61,14 +61,14 @@ fn addTask(_ title: string) {
     }
 }
 
-fn toggleTask(_ id: string) {
+fn toggle(_ task: Task) {
     tasks.update { list in
-        list.map { t in if t.id == id { t.copy(done: !t.done) } else { t } }
+        list.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
     }
 }
 
-fn deleteTask(_ id: string) {
-    tasks.update { list in list.filter { it.id != id } }
+fn removeTask(_ task: Task) {
+    tasks.update { list in list.filter { it.id != task.id } }
 }
 ```
 
