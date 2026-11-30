@@ -8,10 +8,10 @@ import {
   Camera,
   ChartColumn,
   Code,
+  CloudUpload,
   CreditCard,
   Fingerprint,
   Flame,
-  FlaskConical,
   Gauge,
   Globe,
   Layers,
@@ -278,8 +278,8 @@ const foundations = [
   { icon: Accessibility, title: 'Accessibility', href: '/docs/platform/accessibility', body: 'VoiceOver, TalkBack, Dynamic Type and font scaling work automatically, because every view is a native one.' },
   { icon: Globe, title: 'Internationalisation', href: '/docs/platform/internationalization', body: 'Localisation, plurals, date and number formats, and right-to-left layouts built in.' },
   { icon: Gauge, title: 'Performance', href: '/docs/testing/performance', body: 'Ahead-of-time compilation, minimal re-rendering and a built-in profiler for every frame.' },
-  { icon: ShieldCheck, title: 'Security', href: '/docs/deploy/signing', body: 'No interpreter and no code loaded at runtime. Signed builds and the platform keychain by default.' },
-  { icon: FlaskConical, title: 'Testing', href: '/docs/testing/testing', body: 'Unit, widget and integration tests, with screens rendered headless for fast CI runs.' },
+  { icon: ShieldCheck, title: 'Security', href: '/docs/deploy/signing', body: 'Signed builds, the platform keychain by default, and every update verified against your own key before it runs.' },
+  { icon: CloudUpload, title: 'Code push', href: '/docs/deploy/code-push', body: 'Ship fixes to installed apps in minutes, with signed patches, staged rollouts and automatic rollback.' },
   { icon: Layers, title: 'Stability', href: '/docs/deploy/release-checklist', body: 'Semantic versioning, clear deprecation periods and automated migrations between releases.' },
 ];
 
