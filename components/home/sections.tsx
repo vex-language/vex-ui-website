@@ -93,11 +93,11 @@ export async function Hero() {
           </dl>
         </div>
         <div className="relative mx-auto h-[400px] w-full max-w-[600px] sm:h-[640px] md:h-[700px]">
-          <figure className="absolute top-0 left-[20%] flex w-[42%] max-w-[248px] flex-col items-center gap-3 md:left-[150px]">
+          <figure className="absolute top-0 left-[20%] flex w-[42%] max-w-[248px] flex-col items-center gap-3 min-[1400px]:left-[150px]">
             <figcaption className="text-xs font-medium text-faint">iOS</figcaption>
             <Device src="/home/hero-ios.png" alt="A task list app running on iPhone" width={248} height={505} className="h-auto w-full" />
           </figure>
-          <figure className="absolute top-[50px] right-0 flex w-[40%] max-w-[242px] flex-col items-center gap-3 md:left-[404px]">
+          <figure className="absolute top-[50px] right-0 flex w-[40%] max-w-[242px] flex-col items-center gap-3 min-[1400px]:left-[404px]">
             <figcaption className="text-xs font-medium text-faint">Android</figcaption>
             <Device src="/home/hero-android.png" alt="The same task list app running on Android" width={242} height={500} className="h-auto w-full" />
           </figure>
@@ -216,8 +216,8 @@ export function Platforms() {
 export async function Workflow() {
   return (
     <Section tint>
-      <div className="grid items-center gap-16 lg:grid-cols-[520px_1fr]">
-        <div className="flex flex-col gap-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-16 xl:grid-cols-[520px_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-8">
           <Heading
             left
             eyebrow="Developer experience"
@@ -232,8 +232,8 @@ export async function Workflow() {
           </ul>
           <ArrowLink href="/docs/testing/devtools">Explore the developer tools</ArrowLink>
         </div>
-        <div className="relative pb-10 lg:h-[500px] lg:pb-0">
-          <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-code lg:absolute lg:top-5 lg:w-[520px]">
+        <div className="relative min-w-0 pb-10 xl:h-[500px] xl:pb-0">
+          <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-code xl:absolute xl:top-5 xl:w-[520px]">
             <div className="flex items-center gap-2 border-b border-[#1e293b] px-[18px] py-3.5">
               <span className="size-2.5 rounded-full bg-[#f87171]/85" />
               <span className="size-2.5 rounded-full bg-[#fbbf24]/85" />
@@ -260,7 +260,7 @@ export async function Workflow() {
             alt="The shop app preview updating after a hot reload"
             width={221}
             height={451}
-            className="absolute right-0 -bottom-6 hidden h-auto w-[200px] drop-shadow-2xl sm:block lg:top-[60px] lg:right-auto lg:bottom-auto lg:left-[404px] lg:w-[221px]"
+            className="absolute right-0 -bottom-6 hidden h-auto w-[200px] drop-shadow-2xl sm:block xl:top-[60px] xl:right-auto xl:bottom-auto xl:left-[404px] xl:w-[221px]"
           />
         </div>
       </div>
@@ -362,8 +362,8 @@ export function Showcase() {
       <div className="grid w-full gap-6 md:grid-cols-3">
         {samples.map((s) => (
           <Card key={s.key} className="flex flex-col gap-5 p-4 pb-7">
-            <div className="flex h-[340px] justify-center overflow-hidden rounded-xl bg-chip pt-9">
-              <Device src={`/home/sample-${s.key}.png`} alt={`The ${s.title.toLowerCase()} sample app`} width={213} height={434} className="h-auto w-[170px]" />
+            <div className="flex h-[340px] items-start justify-center overflow-hidden rounded-xl bg-chip pt-9">
+              <Device src={`/home/sample-${s.key}.png`} alt={`The ${s.title.toLowerCase()} sample app`} width={213} height={434} className="h-auto w-[170px] shrink-0" />
             </div>
             <div className="flex flex-col gap-2 px-3">
               <div className="flex items-center gap-2.5">
