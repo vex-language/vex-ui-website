@@ -1,0 +1,377 @@
+---
+title: Calling platform APIs
+description: Build one Vex API on top of an iOS framework and an Android SDK class, from finding the APIs to testing the result.
+---
+
+Most of what a phone can do is reachable through a package or Vex UI itself. When it isn't, you call the platform API yourself. On iOS that means an Objective-C or Swift framework; on Android, a Java or Kotlin class from the Android SDK, AndroidX or a vendor library.
+
+This guide adds a "Read aloud" action to the Todo app, which speaks a task's title with the system voice. It uses `AVSpeechSynthesizer` on iOS and `TextToSpeech` on Android, generates bindings for both with `vex bindgen`, and wraps them in one small Vex API that the rest of the app uses. The same steps apply to any platform API.
+
+## Before you start
+
+Check whether you need to write anything at all:
+
+- **Vex UI may cover it.** Haptics, the clipboard, sharing, permissions, secure storage and opening URLs are in [`package:ui`](/docs/api/platform/platform).
+- **A package may cover it.** Firebase, payments, in-app purchases, maps, notifications, the camera, biometrics and analytics have [built-in packages](/docs/packages/built-in) maintained with the framework.
+- **The feature may need a native view.** If the API's main job is to show something, such as a camera preview or a map, use [`PlatformView`](/docs/platform/native-views) and call the API to control the view.
+
+Read aloud has no view and no package, so it is a job for bindings.
+
+## The shape of the solution
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <Folder name="lib" defaultOpen>
+      <Folder name="bindings" defaultOpen>
+        <File name="speech_ios.vx" />
+        <File name="speech_android.vx" />
+      </Folder>
+      <File name="speech.vx" />
+      <File name="task_row.vx" />
+    </Folder>
+    <File name="package.toml" />
+  </Folder>
+</Files>
+
+- `lib/bindings/` holds the files `vex bindgen` generates. You never edit them.
+- `lib/speech.vx` is the only file that uses the bindings. It offers a Vex API, `Speech.speak` and `Speech.stop`, and picks the platform with `os.target`.
+- The rest of the app, such as `task_row.vx`, calls `Speech` and never sees a platform type.
+
+Keeping platform types inside one file pays off quickly: the rest of the app stays testable on the headless backend, and a later change to the native side touches one file.
+
+## Generating the bindings
+
+<Steps>
+<Step>
+
+### Find the APIs
+
+Read the platform documentation and note the exact classes you need. Bind only those; a smaller binding builds faster and is easier to review.
+
+| | iOS | Android |
+|---|---|---|
+| Speaks text | `AVSpeechSynthesizer` in AVFoundation | `android.speech.tts.TextToSpeech` |
+| One piece of text to speak | `AVSpeechUtterance` | A `String` passed to `speak` |
+| Reports progress | `AVSpeechSynthesizerDelegate` | `TextToSpeech.OnInitListener` |
+
+</Step>
+<Step>
+
+### Describe them in the manifest
+
+Add one `[[bindgen]]` entry per platform to `package.toml`:
+
+```toml title="package.toml"
+[[bindgen]]
+lang = "objc"
+headers = ["AVFoundation"]
+include = ["AVSpeechSynthesizer", "AVSpeechSynthesizerDelegate", "AVSpeechUtterance", "AVSpeechUtteranceDefaultSpeechRate"]
+out = "lib/bindings/speech_ios.vx"
+
+[[bindgen]]
+lang = "java"
+classes = ["android.speech.tts.TextToSpeech", "android.speech.tts.TextToSpeech$OnInitListener"]
+out = "lib/bindings/speech_android.vx"
+```
+
+`headers` names the framework to read, and `include` keeps only the declarations you list. `classes` names Java classes by their full name, with `$` before a nested class. See [`[[bindgen]]`](/docs/reference/manifest#bindgen) for every field.
+
+</Step>
+<Step>
+
+### Run vex bindgen
+
+```sh
+vex bindgen
+```
+
+```text
+objc  AVFoundation -> lib/bindings/speech_ios.vx
+      3 classes, 1 protocol, 1 constant, 2 enums (iOS SDK 18.2)
+java  android.speech.tts -> lib/bindings/speech_android.vx
+      2 classes, 1 interface, 14 constants (android-35)
+Wrote 2 files. Shims are compiled with the iOS and Android builds.
+```
+
+With no arguments, `vex bindgen` regenerates every entry in the manifest. Commit the generated files: builds and CI use them as they are and never run `vex bindgen` themselves.
+
+</Step>
+<Step>
+
+### Read what was generated
+
+Open the generated files in your editor, or hover a type to see its documentation, which is copied from the SDK headers and Javadoc. The parts this guide uses look like this:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```vex title="lib/bindings/speech_ios.vx (excerpt)"
+pub struct AVSpeechSynthesizer {
+    init()
+    isSpeaking: bool                    // read-only property
+    delegate: AVSpeechSynthesizerDelegateHandlers?
+    fn speakUtterance(_ utterance: AVSpeechUtterance)
+    fn stopSpeakingAtBoundary(_ boundary: AVSpeechBoundary) -> bool
+    fn close()
+}
+
+pub struct AVSpeechUtterance {
+    init(string: string)
+    rate: float
+    pitchMultiplier: float
+    fn close()
+}
+
+pub struct AVSpeechSynthesizerDelegateHandlers {
+    speechSynthesizerDidFinishSpeechUtterance: fn(AVSpeechSynthesizer, AVSpeechUtterance)? = nil
+    speechSynthesizerDidCancelSpeechUtterance: fn(AVSpeechSynthesizer, AVSpeechUtterance)? = nil
+}
+
+pub extern enum AVSpeechBoundary {
+    immediate = 0
+    word = 1
+}
+
+pub extern const AVSpeechUtteranceDefaultSpeechRate: float32
+```
+
+  </Tab>
+  <Tab value="Android">
+
+```vex title="lib/bindings/speech_android.vx (excerpt)"
+pub struct TextToSpeech {
+    init(_ context: Context, listener: fn(int))
+    static const SUCCESS = 0
+    static const ERROR = -1
+    static const QUEUE_FLUSH = 0
+    static const QUEUE_ADD = 1
+    fn speak(_ text: string, queueMode: int, params: Bundle?, utteranceId: string?) -> int
+    fn stop() -> int
+    fn isSpeaking() -> bool
+    fn setSpeechRate(_ speechRate: float) -> int
+    fn shutdown()
+    fn close()
+}
+
+pub struct Context {
+    static fn current() -> Context
+    fn close()
+}
+```
+
+  </Tab>
+</Tabs>
+
+The listings show each member's signature only. The generated files contain the bodies, which call the shims, check for errors and convert types. [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings) explain how each platform's names and types map to Vex.
+
+</Step>
+</Steps>
+
+## Writing the Vex API
+
+Now write the one file that knows about both platforms. Each platform gets a small struct with the same methods, and `Speech` chooses between them.
+
+```vex title="lib/speech.vx"
+import "vex:os"
+
+/// Speaks text aloud with the system voice.
+pub struct Speech {
+    /// Speaks [text], interrupting anything already being spoken.
+    pub static fn speak(_ text: string) {
+        if os.target == .ios {
+            IosSpeech.shared.speak(text)
+        } else if os.target == .android {
+            AndroidSpeech.shared.speak(text)
+        }
+    }
+
+    /// Stops speaking at once.
+    pub static fn stop() {
+        if os.target == .ios {
+            IosSpeech.shared.stop()
+        } else if os.target == .android {
+            AndroidSpeech.shared.stop()
+        }
+    }
+}
+
+struct IosSpeech {
+    static let shared = IosSpeech()
+    let synth = AVSpeechSynthesizer()
+
+    fn speak(_ text: string) {
+        synth.stopSpeakingAtBoundary(.immediate)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        synth.speakUtterance(utterance)
+    }
+
+    fn stop() {
+        synth.stopSpeakingAtBoundary(.immediate)
+    }
+}
+
+struct AndroidSpeech {
+    static let shared = AndroidSpeech()
+    tts: TextToSpeech? = nil
+    ready: bool = false
+    pending: string? = nil
+
+    fn speak(_ text: string) {
+        if ready {
+            tts?.speak(text, queueMode: TextToSpeech.QUEUE_FLUSH, params: nil, utteranceId: "todo")
+            return
+        }
+        // The engine starts asynchronously. Keep the latest text until it is ready.
+        pending = text
+        if tts == nil {
+            tts = TextToSpeech(Context.current()) { status in
+                ready = status == TextToSpeech.SUCCESS
+                if ready {
+                    if let text = pending {
+                        pending = nil
+                        speak(text)
+                    }
+                }
+            }
+        }
+    }
+
+    fn stop() {
+        pending = nil
+        tts?.stop()
+    }
+}
+```
+
+A few things to notice:
+
+- **`os.target` keeps each platform's code out of the other build.** The iOS branch is compiled only into the iOS app, so the Android build never refers to AVFoundation, and the other way round.
+- **Platform differences stay inside.** `AVSpeechSynthesizer` is ready at once; `TextToSpeech` starts its engine in the background and calls a listener. `AndroidSpeech` queues the text, and callers never see the difference.
+- **Callbacks arrive on the main thread.** The listener closure assigns fields and calls `speak` directly, as any event handler in a Vex UI app does.
+- **Native objects live as long as the structs.** `IosSpeech.shared` and `AndroidSpeech.shared` are static, so the synthesizer and the engine last for the life of the app.
+
+## Using it in the app
+
+The rest of the app calls `Speech` like any other Vex API:
+
+```vex title="lib/task_row.vx"
+import "package:ui"
+
+struct TaskList: View {
+    tasks: Store<[Task]>
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+            .swipeActions(edge: .leading) {
+                SwipeAction("Read aloud", icon: "speaker.wave.2") {
+                    Speech.speak(task.title)
+                }
+            }
+    }
+    .onDisappear { Speech.stop() }
+}
+```
+
+## Reporting state back to the UI
+
+To show a different icon while speech plays, turn native callbacks into Vex state. A [`Store`](/docs/api/state/store) holds the value, and the delegate updates it:
+
+```vex
+pub let isSpeaking = Store(false)
+
+struct IosSpeech {
+    static let shared = IosSpeech()
+    let synth = AVSpeechSynthesizer()
+
+    fn speak(_ text: string) {
+        if synth.delegate == nil {
+            synth.delegate = AVSpeechSynthesizerDelegateHandlers(
+                speechSynthesizerDidFinishSpeechUtterance: fn(s: AVSpeechSynthesizer, u: AVSpeechUtterance) {
+                    isSpeaking.value = false
+                },
+                speechSynthesizerDidCancelSpeechUtterance: fn(s: AVSpeechSynthesizer, u: AVSpeechUtterance) {
+                    isSpeaking.value = false
+                }
+            )
+        }
+        synth.stopSpeakingAtBoundary(.immediate)
+        synth.speakUtterance(AVSpeechUtterance(string: text))
+        isSpeaking.value = true
+    }
+}
+```
+
+Every view that reads `isSpeaking.value` rebuilds when the delegate assigns it. Delegate methods run on the main thread, so assigning state from them is safe.
+
+## Errors
+
+Platform calls fail in three ways, and each has a Vex form:
+
+| Native failure | In Vex |
+|---|---|
+| An Objective-C method with an `NSError **` parameter | The generated method `throws` an `ObjCError` with the domain, code and message. |
+| A Java method that declares a checked exception | The generated method `throws` a `JavaException` with the class name and message. |
+| A status code, such as `TextToSpeech.ERROR` | A plain result. Check it, and throw your own error from the wrapper if callers need to know. |
+
+Catch platform errors in the wrapper file and turn them into errors that make sense to your app. Callers of `Speech` shouldn't need to know what an `NSError` domain is.
+
+## Slow calls
+
+Native calls run on the thread that makes them, which is usually the main thread. Most platform APIs return quickly, and the slow ones are asynchronous already: they take a completion handler or a listener, which bindings turn into an `async` method or a closure.
+
+A few APIs block, such as reading a large file or a synchronous network call. Keep those off the main thread:
+
+- Prefer the asynchronous form of the API when one exists.
+- For C functions that do pure computation, use [`isolate.run`](/docs/state/effects-and-async#heavy-work-on-other-cores). Create the handles you need inside the isolate, since handles can't be copied between isolates.
+- UIKit and Android view APIs must be called on the main thread. Never call them from another isolate.
+
+## Testing
+
+View tests run on the [headless backend](/docs/testing/testing), which has no UIKit or Android SDK. Put an interface in front of the platform code so tests can replace it:
+
+```vex title="lib/speech.vx"
+pub interface Speaker {
+    fn speak(_ text: string)
+    fn stop()
+}
+
+struct SystemSpeaker: Speaker {
+    fn speak(_ text: string) => Speech.speak(text)
+    fn stop() => Speech.stop()
+}
+
+pub var speaker: Speaker = SystemSpeaker()
+```
+
+```vex title="test/task_list_test.vx"
+import "package:ui"
+
+struct RecordingSpeaker: Speaker {
+    spoken: [string] = []
+    fn speak(_ text: string) { spoken.push(text) }
+    fn stop() {}
+}
+
+test "read aloud speaks the title" {
+    let recorder = RecordingSpeaker()
+    speaker = recorder
+    let tester = ViewTester(TaskList(tasks: Store([Task(title: "Buy milk")])))
+    tester.tap(tester.find(label: "Read aloud"))
+    expect(recorder.spoken == ["Buy milk"])
+}
+```
+
+Test the real platform code in [integration tests](/docs/api/testing/integration-tests) on a simulator and an emulator.
+
+## Moving it into a package
+
+Once the API works, consider moving `lib/speech.vx`, the bindings and the `[[bindgen]]` entries into a package, so every app you build can use it. Apps that depend on the package get the bindings and shims compiled in, with nothing to configure. See [Developing packages](/docs/packages/developing-packages).
+
+## See also
+
+- [iOS bindings](/docs/native/ios-bindings)
+- [Android bindings](/docs/native/android-bindings)
+- [vex bindgen](/docs/native/bindgen)
+- [Native views](/docs/platform/native-views)
+- [Built-in packages](/docs/packages/built-in)

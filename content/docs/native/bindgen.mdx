@@ -1,0 +1,215 @@
+---
+title: vex bindgen
+description: Generate Vex bindings for C headers, Objective-C frameworks and Java classes, configure them in package.toml and keep them up to date.
+---
+
+`vex bindgen` reads native API definitions and writes Vex code that calls them: `extern` declarations for C, and structs with methods for Objective-C and Java classes, with the shims and JNI glue they need. Your app and package code then calls native APIs as ordinary Vex, without hand-written glue.
+
+Bindings are generated once, committed and reviewed like any other code. Builds never run `vex bindgen`; they compile the files that are in the project. You run it again when you change what to bind, or when an SDK or library update brings new APIs.
+
+## Quick start
+
+Generate bindings from the command line to try an API:
+
+```sh
+vex bindgen c native/sqlite3.h --include "sqlite3_*" --out lib/bindings/sqlite.vx
+vex bindgen objc AVFoundation --include "AVSpeech*" --out lib/bindings/speech_ios.vx
+vex bindgen java android.os.BatteryManager --out lib/bindings/battery_android.vx
+```
+
+Once you keep them, describe each in a `[[bindgen]]` entry in `package.toml` and regenerate them all with no arguments:
+
+```toml title="package.toml"
+[[bindgen]]
+lang = "c"
+headers = ["native/sqlite3.h"]
+include = ["sqlite3_*", "SQLITE_*"]
+out = "lib/bindings/sqlite.vx"
+```
+
+```sh
+vex bindgen
+```
+
+## The three languages
+
+| | `vex bindgen c` | `vex bindgen objc` | `vex bindgen java` |
+|---|---|---|---|
+| Reads | C header files | An Apple framework, or Objective-C headers in your project | Compiled classes from the Android SDK, AndroidX or a library |
+| Generates | `extern fn`, `extern type`, `extern struct`, `extern enum`, `extern union`, `const` and `extern const` | A struct per class, a handlers struct per protocol, `extern enum` and `extern const` | A struct per class, a handlers struct per interface or abstract class, `static const` |
+| Glue | None: Vex calls C directly | Objective-C shims, compiled into the iOS build | JNI glue in C, plus a Java class per handlers struct, compiled into the Android build |
+| Platforms | Every platform the library is built for | iOS | Android |
+| Memory | Handles are freed by the library's own functions | Released when the wrapper is collected, or by `close()` | Released when the wrapper is collected, or by `close()` |
+| Details | [C](#c) below | [iOS bindings](/docs/native/ios-bindings) | [Android bindings](/docs/native/android-bindings) |
+
+## Command forms
+
+```sh
+vex bindgen c <header.h>... [options]
+vex bindgen objc <Framework or header.h>... [options]
+vex bindgen java <class>... [options]
+vex bindgen [--check]
+```
+
+- `vex bindgen c` takes one or more header files. Headers they include are read too, but only declarations from the files you name are bound, unless `include` names others.
+- `vex bindgen objc` takes framework names, such as `UIKit`, which are read from the iOS SDK of the installed Xcode, or paths to headers or an `.xcframework` in your project.
+- `vex bindgen java` takes full class names, such as `android.os.BatteryManager`, with `$` before a nested class. Classes are found in `android.jar` for the manifest's `targetSdk` and in `.jar` and `.aar` files listed in `[c.android]`.
+- `vex bindgen` with no arguments regenerates every `[[bindgen]]` entry in `package.toml`, in order.
+
+### Options
+
+| Option | Meaning |
+|---|---|
+| `--out <file>` | The Vex file to write. Defaults to `lib/bindings/<name>.vx`, named after the first header, framework or class. |
+| `--include <pattern>` | Binds only declarations whose names match. Repeat it for several patterns. |
+| `--exclude <pattern>` | Leaves out declarations whose names match, after `--include`. Repeat it for several patterns. |
+| `--check` | Generates into memory and compares with the files on disk. Exits with 1 and lists the files that differ, without writing. Use it in CI. |
+| `--verbose` | Lists every declaration bound and every one skipped, with the reason. |
+
+Patterns match names, with `*` for any run of characters: `"sqlite3_*"`, `"AVSpeech*"`. For Objective-C and Java, `Class.member` matches one member, such as `"Context.getSystemService"`, and Java overloads are picked by their parameter types: `"Context.getSystemService(java.lang.String)"`.
+
+## Configuring in package.toml
+
+Each `[[bindgen]]` entry is one generated file. The double brackets make it a list, so a project can have as many entries as it needs:
+
+```toml title="package.toml"
+[[bindgen]]
+lang = "c"
+headers = ["native/sqlite3.h", "native/db_glue.h"]
+include = ["sqlite3_*", "SQLITE_*", "db_*"]
+exclude = ["sqlite3_*16*", "sqlite3_vtab*"]
+out = "lib/bindings/sqlite.vx"
+
+[[bindgen]]
+lang = "objc"
+headers = ["AVFoundation"]
+include = ["AVSpeechSynthesizer", "AVSpeechSynthesizerDelegate", "AVSpeechUtterance"]
+out = "lib/bindings/speech_ios.vx"
+
+[[bindgen]]
+lang = "java"
+classes = ["android.speech.tts.TextToSpeech", "android.speech.tts.TextToSpeech$OnInitListener"]
+out = "lib/bindings/speech_android.vx"
+```
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `lang` | string | yes | `"c"`, `"objc"` or `"java"`. |
+| `headers` | [string] | for `c` and `objc` | Header files, or for `objc` also framework names and `.xcframework` paths. |
+| `classes` | [string] | for `java` | Full Java class names. |
+| `out` | string | yes | The Vex file to write, usually in `lib/bindings/`. |
+| `include` | [string] | no | Patterns of declarations to bind. Without it, everything in the named headers or classes is bound. |
+| `exclude` | [string] | no | Patterns of declarations to leave out, applied after `include`. |
+
+The [manifest reference](/docs/reference/manifest#bindgen) lists the same fields.
+
+## What gets generated
+
+Every generated file starts with a comment naming its source and the SDK version it was read from, and contains plain Vex:
+
+```vex
+// Generated by vex bindgen from AVFoundation (iOS SDK 18.2). Do not edit.
+```
+
+Declarations are `pub`, so the rest of your project can use them. Documentation comments from the headers or Javadoc are copied as `///` comments, so your editor shows them on hover.
+
+For Objective-C and Java, bindgen also generates native glue. It is written to `build/bindgen/`, not to your project, and compiled into the iOS or Android build automatically. It is generated again from the committed Vex file whenever that file changes, so there is nothing else to commit.
+
+<Callout type="info" title="Never edit generated files">
+  `vex bindgen` overwrites them. To change what is generated, change the `[[bindgen]]` entry. To change how an API feels to use, wrap it in a Vex file of your own, as [Calling platform APIs](/docs/native/calling-platform-apis) does.
+</Callout>
+
+## C
+
+`vex bindgen c` turns each C declaration into the matching Vex [C interop](https://vexlang.org/docs/projects/c-interop) declaration. Functions keep their C names; types get Vex-style names.
+
+| C | Generated Vex |
+|---|---|
+| `int64_t f(int32_t a, double b)` | `extern fn f(a: int32, b: float64) -> int64` |
+| `int`, `long`, `size_t` and other integer types | The sized type of the same width on the target, such as `int32` or `uint64` |
+| `bool` | `bool` |
+| `const char *` | `string` as a parameter, `string?` as a result |
+| `const uint8_t *` or `const void *` followed by a length | `Bytes`, which passes both |
+| `int32_t *`, `double *` and other pointers to numbers | `Pointer<int32>`, `Pointer<float64>` |
+| `typedef struct sqlite3 sqlite3;` (an opaque struct) | `extern type Sqlite3 as "sqlite3"` |
+| A struct with known fields | `extern struct`, with fixed-size arrays as `[4 of uint8]` and bitfields as `: 3` |
+| `enum { MODE_READ = 1, MODE_WRITE = 2 }` typedef'd as `Mode` | `extern enum Mode { read = 1  write = 2 }`, with the shared prefix removed |
+| A union | `extern union` |
+| `#define LIMIT 64`, or another literal number or string | `const LIMIT = 64` |
+| `#define` with an expression, or an `extern const` variable | `extern const`. List the header in `[c]` `headers`, so the value is read when the app is built. |
+| A function pointer followed by its `void *` context | A closure, `fn(...)` |
+| A variadic function | `extern fn` with `...` |
+
+Pointer results are optional, `Sqlite3?`, unless the header marks them `_Nonnull`. Pointer parameters are not optional unless the header marks them `_Nullable`.
+
+### What C bindings skip
+
+Some C patterns have no Vex equivalent. `vex bindgen` skips them and says why, and you cover the ones you need with a few lines of C, as [C libraries](/docs/native/c-libraries#fill-the-gaps-in-c) shows:
+
+- A pointer to a pointer, such as `sqlite3 **`, which usually means an out-parameter.
+- A function pointer without a context parameter.
+- A callback whose parameters can't cross into Vex, such as `char **`.
+- Function-like macros, `long double`, complex numbers and vector types.
+- C++ declarations. Give a C++ library a C interface first; see [C++ libraries](/docs/native/c-libraries#c-libraries).
+
+## Objective-C and Java
+
+`vex bindgen objc` and `vex bindgen java` generate a Vex struct for each class, with its constructors, methods, properties and constants. The naming and type rules, and how completion handlers, errors, delegates and interfaces map, are on their own pages:
+
+- [iOS bindings](/docs/native/ios-bindings): selectors, `NSError`, blocks and `async`, protocols, Swift APIs.
+- [Android bindings](/docs/native/android-bindings): overloads, nullability, exceptions, interfaces and abstract classes, Kotlin.
+
+The rules both share:
+
+- **Ownership.** A generated struct holds a strong reference to its native object, released when the Vex garbage collector frees the struct. `close()` releases it early; using the struct afterwards stops the app with a message naming the class.
+- **Threads.** Callbacks, delegate methods, listeners and completion handlers are delivered on the main thread unless an API documents otherwise, so you can assign state from them directly. Slow work belongs in `async` functions and [`isolate.run`](/docs/state/effects-and-async#heavy-work-on-other-cores).
+- **One platform each.** Objective-C bindings exist only in iOS builds and Java bindings only in Android builds. Call them from an `if os.target == .ios` or `.android` branch, so the other platform's build never refers to them.
+
+## Keeping bindings up to date
+
+Run `vex bindgen` again when:
+
+- You change a `[[bindgen]]` entry, such as adding a class to `include`.
+- You update a C library's headers, or a `.jar`, `.aar` or `.xcframework`.
+- You move to a new Xcode or raise `targetSdk`, and want the newer APIs.
+
+Then read the diff of `lib/bindings/` before you commit. A changed signature in a generated file is a change in the native API, and the compiler points at every call site it affects.
+
+To make sure nobody forgets, check the bindings in CI:
+
+```sh
+vex bindgen --check
+```
+
+```text
+lib/bindings/sqlite.vx is out of date with native/sqlite3.h
+Run vex bindgen and commit the result.
+```
+
+The exit status is 1 when any file differs. iOS bindings are read from the installed Xcode, so run `--check` for `objc` entries on a Mac with the same Xcode version your team uses.
+
+## Bindings in packages
+
+A package that wraps native APIs commits its generated files like an app does. Apps that depend on the package compile its bindings and glue with nothing to configure, and never run `vex bindgen` for it: `vex bindgen` in an app reads only the app's own `[[bindgen]]` entries.
+
+Keep generated types inside the package where you can. Export a Vex API, as the [built-in packages](/docs/packages/built-in) do, so a change in the native SDK doesn't become a breaking change for every app. See [Developing packages](/docs/packages/developing-packages).
+
+## Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `header 'native/sqlite3.h' not found` | The path is relative to the project folder. Check `headers`. |
+| `framework 'AVFoundaton' not found in iOS SDK 18.2` | A misspelt framework, or one that isn't in the iOS SDK. Frameworks that exist only on macOS can't be bound for iOS. |
+| `class 'android.os.BateryManager' not found in android-35` | A misspelt class, or a library class whose `.aar` or `.jar` isn't listed in `[c.android]`. |
+| `pattern 'sqlite3_open*' matched nothing` | An `include` pattern that matches no declaration. Check spelling and case. |
+| `skipped sqlite3_open_v2: parameter ppDb is a pointer to a pointer` | A pattern with no Vex form. Wrap it in C; see [What C bindings skip](#what-c-bindings-skip). |
+| `two declarations named 'Context' in lib/bindings/` | Two generated files declare the same type. Bind it in one entry only, or use `exclude` in the other. |
+| `iOS bindings need Xcode` | `vex bindgen objc` runs on a Mac with Xcode installed. Run it there and commit the result; other machines build from the committed files. |
+
+## See also
+
+- [Native code overview](/docs/native)
+- [Calling platform APIs](/docs/native/calling-platform-apis)
+- [C libraries](/docs/native/c-libraries)
+- [Command line: vex bindgen](/docs/reference/cli#vex-bindgen)
+- [Manifest: `[[bindgen]]`](/docs/reference/manifest#bindgen)
