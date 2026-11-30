@@ -29,7 +29,7 @@ export function SiteHeader() {
         <div className="mx-auto flex h-[72px] max-w-[1312px] items-center justify-between gap-6 px-4 md:px-8">
           <div className="flex items-center gap-11">
             <Link href="/" aria-label="Vex UI home" className="text-text">
-              <Lockup className="h-[30px] w-auto" />
+              <Lockup className="relative -top-[3px] h-[30px] w-auto" />
             </Link>
             <ul className="hidden items-center gap-7 lg:flex">
               {links.map((l) => (
