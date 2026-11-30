@@ -1,0 +1,112 @@
+---
+title: App icons and splash
+description: Generate every app icon size and the launch screen for iOS and Android from one image and a colour in package.toml.
+---
+
+iOS and Android each need the app icon in many sizes, and Android needs it split into layers for adaptive icons. Both platforms also show a launch screen while the app starts. You describe both once in `package.toml`, and `vex icons` generates every file and writes it into the host projects.
+
+## The app icon
+
+Add an `[app.icon]` table with a source image and a background colour:
+
+```toml title="package.toml"
+[app.icon]
+image = "assets/icon.png"
+background = "#EA580C"
+```
+
+| Field | Meaning |
+|---|---|
+| `image` | A square PNG, at least 1024 by 1024 pixels. |
+| `background` | A hex colour for the background layer of Android adaptive icons. |
+
+Then generate the icons:
+
+```sh
+vex icons
+```
+
+```text
+Reading assets/icon.png (1024×1024)
+iOS: wrote AppIcon (1 image, 1024×1024) to ios/Runner/Assets.xcassets
+Android: wrote adaptive icon (foreground, background, monochrome) to android/app/src/main/res
+Android: wrote legacy icons for 5 densities
+Splash: wrote launch screens for iOS and Android
+```
+
+Run `vex icons` again whenever you change the image or colour, and commit the generated files in `ios/` and `android/` with it.
+
+### Designing the source image
+
+The same image is used on both platforms, but each one crops it differently:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    iOS shows the whole square and rounds the corners itself. The image must be fully opaque: App Store Connect rejects icons with transparency. Don't draw rounded corners or a shadow into the image.
+  </Tab>
+  <Tab value="Android">
+    Android uses the image as the foreground layer of an adaptive icon, over a layer filled with `background`. Launchers mask the icon into a circle, a squircle or a rounded square, and may move it slightly for effects. Only the centre 66% of the image is always visible, so keep the logo inside it. A monochrome layer for themed icons is generated from the image's shape.
+  </Tab>
+</Tabs>
+
+A layout that works on both: a logo filling the centre two thirds of the image, on a solid background of the same colour as `background`. iOS shows the full square, and Android shows the logo on a background layer that matches.
+
+## The launch screen
+
+Both platforms show a launch screen from the moment the user taps the icon until your first view appears. Describe it with `[app.splash]`:
+
+```toml title="package.toml"
+[app.splash]
+image = "assets/splash.png"
+background = "#EA580C"
+```
+
+| Field | Meaning |
+|---|---|
+| `image` | A PNG centred on the screen, usually your logo. |
+| `background` | A hex colour filling the rest of the screen. |
+
+`vex icons` writes the launch screen too: a launch storyboard on iOS, and a splash screen theme on Android 12 and later, with a matching window background on older versions.
+
+<Callout type="info" title="Keep it simple">
+  The launch screen is drawn by the platform before any of your code runs, so it can't show progress, text that changes or animations. Both platforms expect a logo on a plain background. If your app needs time to load data, show the first screen at once with a loading state, rather than holding the launch screen. See [Performance](/docs/testing/performance#start-up-time).
+</Callout>
+
+### Size of the splash image
+
+On Android 12 and later, the system draws the splash image inside a circle about two thirds the size of an icon. Make the image square, with the logo inside the centre 66%, and at least 288 by 288 pixels at its largest density. On iOS, the image is shown centred at its natural size in points: provide `splash@2x.png` and `splash@3x.png` next to `splash.png`, and each device picks the scale it needs.
+
+## Dark mode
+
+The launch screen uses the same `background` colour in light and dark mode. Pick one that looks right in both, such as your brand colour, rather than pure white, which flashes brightly when the phone is in dark mode. Your first screen then appears in the user's colour scheme as usual.
+
+## Icons per flavor
+
+A [flavor](/docs/reference/manifest#flavors) can have its own icon, so testers can tell a staging build from the production app on the home screen:
+
+```toml title="package.toml"
+[flavors.staging]
+id = "com.acme.todo.staging"
+name = "Todo Staging"
+
+[flavors.staging.icon]
+image = "assets/icon-staging.png"
+background = "#64748B"
+```
+
+`vex icons` generates the icons for every flavor, and `vex build ... --flavor staging` uses them.
+
+## Checklist
+
+- The source icon is at least 1024 by 1024 pixels, square and opaque.
+- The logo sits inside the centre two thirds of the image.
+- The icon reads clearly at small sizes, such as in notifications and settings.
+- The splash image has `@2x` and `@3x` variants.
+- `vex icons` has been run after the last change, and the generated files are committed.
+
+## See also
+
+- [Manifest: `[app.icon]` and `[app.splash]`](/docs/reference/manifest#appicon)
+- [`vex icons`](/docs/reference/cli#vex-icons)
+- [Assets](/docs/api/images/assets)
+- [Release checklist](/docs/deploy/release-checklist)

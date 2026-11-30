@@ -1,0 +1,268 @@
+---
+title: Continuous delivery
+description: Check, test, build and upload your app automatically on every push with GitHub Actions and the vex command.
+---
+
+Everything you do to release an app runs from the `vex` command, so it runs the same way on a CI server as on your computer. A typical setup checks and tests every push, and builds and uploads both apps when you tag a release. This page builds that setup with GitHub Actions; the commands are the same for any CI service.
+
+Android builds and view tests run on Linux runners. iOS builds need a macOS runner with Xcode.
+
+## What runs where
+
+| Job | Runner | Runs on | Commands |
+|---|---|---|---|
+| Check | Linux | Every push and pull request | `vex format --check`, `vex analyze`, `vex test` |
+| Android | Linux | Tags starting with `v` | `vex build android --release`, upload to Google Play |
+| iOS | macOS | Tags starting with `v` | `vex build ios --release --export app-store`, upload to TestFlight |
+
+View tests use the headless backend, so the check job needs no simulator, emulator or Xcode, and runs in a minute or two.
+
+## Secrets
+
+Add these in your repository under **Settings → Secrets and variables → Actions**. [Signing](/docs/deploy/signing) explains where each one comes from.
+
+| Secret | Contents |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Your upload keystore, base64-encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
+| `ANDROID_KEY_PASSWORD` | The password of the `upload` key |
+| `PLAY_SERVICE_ACCOUNT_JSON` | A Google Cloud service account key with release access in the Play Console |
+| `ASC_KEY_ID` | The App Store Connect API key ID |
+| `ASC_ISSUER_ID` | The App Store Connect issuer ID |
+| `ASC_KEY_P8` | The contents of the `.p8` key file |
+
+For the Play Console service account, create a service account in Google Cloud, download a JSON key for it, then invite its email address in the Play Console under **Users and permissions** with permission to release to testing tracks.
+
+## The workflow
+
+```yaml title=".github/workflows/app.yml"
+name: App
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+env:
+  VEX_UI_VERSION: "1.0.0"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Vex UI SDK
+        run: |
+          curl -fsSL -o sdk.tar.xz \
+            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-linux-x64.tar.xz"
+          mkdir -p "$HOME/sdk"
+          tar -xJf sdk.tar.xz -C "$HOME/sdk"
+          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+
+      - run: vex get
+      - run: vex format --check
+      - run: vex analyze
+      - run: vex test
+
+  android:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the Vex UI SDK
+        run: |
+          curl -fsSL -o sdk.tar.xz \
+            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-linux-x64.tar.xz"
+          mkdir -p "$HOME/sdk"
+          tar -xJf sdk.tar.xz -C "$HOME/sdk"
+          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Set the build number
+        run: sed -i "s/^build = .*/build = ${{ github.run_number }}/" package.toml
+
+      - name: Restore the upload key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storeFile=upload-keystore.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=upload
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+      - run: vex doctor
+      - run: vex build android --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: |
+            build/android/app-release.aab
+            build/android/native-debug-symbols.zip
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.acme.todo
+          releaseFiles: build/android/app-release.aab
+          debugSymbols: build/android/native-debug-symbols.zip
+          track: internal
+          status: completed
+
+  ios:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Vex UI SDK
+        run: |
+          curl -fsSL -o sdk.tar.xz \
+            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-macos-arm64.tar.xz"
+          mkdir -p "$HOME/sdk"
+          tar -xJf sdk.tar.xz -C "$HOME/sdk"
+          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Set the build number
+        run: sed -i '' "s/^build = .*/build = ${{ github.run_number }}/" package.toml
+
+      - name: Install the App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          echo "$ASC_KEY_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Build
+        env:
+          VEX_IOS_API_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          VEX_IOS_API_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          export VEX_IOS_API_KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${VEX_IOS_API_KEY_ID}.p8"
+          vex doctor
+          vex build ios --release --export app-store
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-release
+          path: |
+            build/ios/ipa/Todo.ipa
+            build/ios/Todo.app.dSYM
+
+      - name: Upload to TestFlight
+        run: |
+          xcrun altool --upload-app --type ios \
+            --file build/ios/ipa/Todo.ipa \
+            --apiKey "${{ secrets.ASC_KEY_ID }}" \
+            --apiIssuer "${{ secrets.ASC_ISSUER_ID }}"
+```
+
+Release a new version by raising `version` in `package.toml`, committing, and pushing a tag:
+
+```sh
+git tag v1.3.0
+git push origin v1.3.0
+```
+
+The check job runs first. When it passes, the Android and iOS jobs run side by side, and the builds arrive in Google Play's internal testing track and in TestFlight a few minutes later. From there, promote them to production by hand, after working through the [release checklist](/docs/deploy/release-checklist).
+
+## How the workflow works
+
+### Installing the SDK
+
+The SDK is one archive with no installer, so each job downloads it from the releases page, unpacks it and adds `bin` to the `PATH`, exactly as in [Install](/docs/get-started/install). Pin `VEX_UI_VERSION` so every build uses the same SDK, and raise it deliberately.
+
+GitHub's Ubuntu runners come with the Android SDK and NDK, and set `ANDROID_HOME`, so `vex` finds them without further setup. `vex doctor` in each build job prints the versions in use, which helps when a build that worked locally fails on CI.
+
+### Build numbers
+
+Each upload needs a higher build number than the last. The workflow writes the run number of the workflow into `build` in `package.toml` before building, so you never need to raise it by hand. Keep `version` in the manifest under version control, and raise it yourself for each release.
+
+### Signing
+
+The Android job recreates `android/upload-keystore.jks` and `android/key.properties` from secrets. The iOS job writes the App Store Connect API key to the place `xcrun altool` looks for it, and points `vex build ios` at it with the `VEX_IOS_API_KEY_PATH`, `VEX_IOS_API_KEY_ID` and `VEX_IOS_API_ISSUER_ID` variables, so Xcode can fetch the distribution certificate and profile itself. See [Signing](/docs/deploy/signing#on-ci).
+
+### Choosing Xcode
+
+macOS runners have several versions of Xcode installed. `DEVELOPER_DIR` picks one, so an update to the runner image doesn't change the Xcode that builds your app. Use a version that App Store Connect currently accepts.
+
+## Integration tests on CI
+
+View tests in the check job cover most of the app. To also run the [integration tests](/docs/api/testing/integration-tests) on an Android emulator, add a job that starts one and runs `vex test --device`:
+
+```yaml title=".github/workflows/app.yml"
+  integration-android:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the Vex UI SDK
+        run: |
+          curl -fsSL -o sdk.tar.xz \
+            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-linux-x64.tar.xz"
+          mkdir -p "$HOME/sdk"
+          tar -xJf sdk.tar.xz -C "$HOME/sdk"
+          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: vex test --device emulator-5554
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-screenshots
+          path: build/screenshots/
+```
+
+Screenshots taken with `screenshot` in the tests are kept as an artefact, so you can look at them when a test fails. iOS integration tests work the same way on a macOS runner: boot a simulator with `vex emulators --launch "iPhone 17"` and pass its name to `vex test --device`.
+
+## Other CI services
+
+The steps translate directly to GitLab CI, Bitrise, CircleCI, Codemagic or a machine of your own:
+
+1. Download the SDK archive for the runner's system and add `bin` to the `PATH`.
+2. Run `vex get`, `vex format --check`, `vex analyze` and `vex test`. Each exits with 1 on failure.
+3. Restore the signing files from the service's secret storage.
+4. Run `vex build android --release` on Linux or macOS, and `vex build ios --release --export app-store` on macOS.
+5. Upload `build/android/app-release.aab` with the Google Play Developer API, and `build/ios/ipa/Todo.ipa` with `xcrun altool`.
+
+## See also
+
+- [Signing](/docs/deploy/signing)
+- [Release checklist](/docs/deploy/release-checklist)
+- [Testing](/docs/testing/testing)
+- [Command line](/docs/reference/cli)

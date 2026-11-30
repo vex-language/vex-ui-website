@@ -1,0 +1,227 @@
+---
+title: Device features
+description: Use haptics, the clipboard, the share sheet, links to other apps, device information and orientation from Vex code.
+---
+
+Small touches make an app feel at home on a phone: a tap of haptic feedback when a task is ticked off, a share button that opens the system sheet, a support link that opens the mail app. Vex UI wraps the most common device features in short APIs that behave the same way on both platforms and use each platform's own implementation underneath.
+
+This guide tours those features using the Todo app, then shows where to go for features outside the core framework.
+
+## What is built in
+
+| Feature | API | iOS | Android |
+|---|---|---|---|
+| Haptic feedback | [`Haptics`](/docs/api/platform/haptics) | `UIFeedbackGenerator` | `performHapticFeedback` |
+| Clipboard | [`Clipboard`](/docs/api/platform/clipboard) | `UIPasteboard` | `ClipboardManager` |
+| Share sheet | [`share`](/docs/api/platform/share) | `UIActivityViewController` | `ACTION_SEND` chooser |
+| Opening links and other apps | [`openURL`](/docs/api/platform/open-url) | `UIApplication.open` | `ACTION_VIEW` intent |
+| Device and system information | [`Platform`](/docs/api/platform/platform) | `UIDevice` | `Build` |
+| App version and identity | [`AppInfo`](/docs/api/platform/app-info) | `Bundle.main` | `PackageManager` |
+| Secrets and settings | [`SecureStorage` and `Preferences`](/docs/api/platform/secure-storage) | Keychain, `UserDefaults` | Keystore, `SharedPreferences` |
+| Toasts | [`showToast`](/docs/api/navigation/toast) | Native banner | `Toast` |
+
+None of these needs a permission or a manifest entry, except `canOpenURL` for custom schemes, covered below.
+
+## Haptic feedback
+
+Confirm what the user did with a short vibration. Match the feedback to the event: a light impact for a toggle, a selection tick for a stepping value, a notification pattern for an outcome.
+
+```vex
+import "package:ui"
+
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View => Checkbox(task.title, checked: constant(task.done))
+        .onTap {
+            todo.toggle(task.id)
+            Haptics.impact(.light)
+        }
+        .swipeActions(actions: [
+            SwipeAction("Delete", icon: "trash", role: .destructive) {
+                todo.remove(task.id)
+                Haptics.notify(.warning)
+            }
+        ])
+}
+```
+
+Use haptics sparingly. Feedback on every tap stops meaning anything. The system honours the user's settings, so when vibration is turned off, calls do nothing.
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Haptics play on iPhone only. iPads and the simulator ignore them, so test on a device.
+  </Tab>
+  <Tab value="Android">
+    Feedback goes through the view's haptic constants and needs no `VIBRATE` permission. How strong it feels depends on the device's motor; some budget phones play a single short pulse for every style.
+  </Tab>
+</Tabs>
+
+## Copying and pasting
+
+Copy text with one call. Pair it with a toast or a haptic so the user knows it worked:
+
+```vex
+Button("Copy link", style: .plain) {
+    Clipboard.copy("https://todo.example.com/lists/{list.id}")
+    showToast("Link copied")
+}
+```
+
+Read the clipboard only when the user asks, for example from a "Paste" button. iOS shows a paste notice, or asks for consent, every time an app reads the clipboard without a user action:
+
+```vex
+Button("Paste code", style: .plain) {
+    code.value = Clipboard.read() ?? ""
+}
+```
+
+## Sharing
+
+`share` opens the system share sheet with any mix of text, a link and an image. The system lists the apps that accept the content, including Messages, Mail, chat apps and AirDrop or Nearby Share:
+
+```vex
+struct TaskDetail: View {
+    task: Task
+
+    fn body() -> View => Column(spacing: 16, alignment: .leading) {
+        Text(task.title).font(.title)
+        if let due = task.due {
+            Text("Due {Format.date(due)}").color(.secondary)
+        }
+    }
+    .padding(16)
+    .toolbar(items: [
+        ToolbarItem {
+            Button(style: .plain, action: fn() {
+                share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
+            }) {
+                Icon("share").accessibilityLabel("Share task")
+            }
+        }
+    ])
+}
+```
+
+Share a link to your own app's content, and the [deep links guide](/docs/platform/deep-links) makes that link open the task in the app for anyone who has it installed.
+
+## Opening links and other apps
+
+`openURL` hands a URL to the system. Web links open in the browser; `mailto:`, `tel:` and `sms:` open the matching app; universal links and app links open the app that owns them:
+
+```vex
+import "vex:http"
+
+struct SupportSection: View {
+    async fn emailSupport() {
+        let subject = "Todo {AppInfo.version} on {Platform.deviceModel}"
+        let opened = await openURL("mailto:help@todo.example.com?subject={http.encodeQuery(subject)}")
+        if !opened {
+            Clipboard.copy("help@todo.example.com")
+            showToast("No mail app. Address copied.")
+        }
+    }
+
+    fn body() -> View => Section(header: "Support") {
+        Button("Email us", style: .plain) { emailSupport() }
+        Link("Help centre", url: "https://todo.example.com/help")
+    }
+}
+```
+
+For a plain link with no logic, [`Link`](/docs/api/controls/link) is simpler.
+
+### Checking for other apps
+
+`canOpenURL` tells you whether an app that handles a URL is installed, so you can hide a button that would do nothing. Both platforms only answer for schemes the app declares:
+
+```toml title="package.toml"
+[app]
+queriesSchemes = ["comgooglemaps", "whatsapp"]
+```
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    `vex build` writes the list into `LSApplicationQueriesSchemes` in `Info.plist`. `canOpenURL` returns `false` for any custom scheme not on the list, even when the app is installed. iOS allows up to 50 entries.
+  </Tab>
+  <Tab value="Android">
+    `vex build` adds an `intent` with `ACTION_VIEW` and each scheme to the `queries` element of the Android manifest, as package visibility rules on Android 11 and later require.
+  </Tab>
+</Tabs>
+
+```vex
+if canOpenURL("comgooglemaps://") {
+    Button("Open in Google Maps", style: .plain) {
+        openURL("comgooglemaps://?q={http.encodeQuery(place.address)}")
+    }
+}
+```
+
+## Device and app information
+
+[`Platform`](/docs/api/platform/platform) tells you which system the app runs on, and [`AppInfo`](/docs/api/platform/app-info) which build of your app is installed. Together they make support requests and crash reports useful:
+
+```vex
+fn diagnostics() -> string =>
+    "{AppInfo.name} {AppInfo.version} ({AppInfo.build}), " +
+    "{Platform.deviceModel}, system {Platform.osVersion}"
+```
+
+Avoid branching on `Platform` for things the framework already handles. Views use the native look on each platform, and layout is identical. Use it for genuinely different content, such as naming the right store:
+
+```vex
+let store = if Platform.isIOS { "the App Store" } else { "Google Play" }
+Text("Rate Todo on {store}")
+```
+
+## Orientation
+
+Supported orientations are set once, in [`AppConfig`](/docs/api/app/app-config). A phone app that only makes sense upright can lock to portrait:
+
+```vex title="main.vx"
+import "package:ui"
+
+fn main() {
+    app(RootView(), config: AppConfig(
+        name: "Todo",
+        orientations: [.portrait]
+    ))
+}
+```
+
+`vex build` writes the list into `UISupportedInterfaceOrientations` on iOS and `android:screenOrientation` on Android. iPad apps should support every orientation, because iPadOS multitasking ignores the lock and App Review expects it. Layouts that read their size, as described in [Adaptive layouts](/docs/ui/adaptive-layouts), adapt to rotation on their own.
+
+## Foreground and background
+
+The system moves your app between active, inactive and background as the user switches apps or locks the phone. React with `.onAppPhase`, for example to save work when the user leaves:
+
+```vex
+RootView()
+    .onAppPhase { phase in
+        if phase == .background { todo.save() }
+    }
+```
+
+The system may end a background app at any moment without telling it, so `background` is the last reliable point to write anything to disk.
+
+`inactive` is brief: it happens while the app switcher is open or a system alert covers the app. Don't start work there. See [App phase](/docs/api/app/app-phase).
+
+## Features in packages
+
+Some device features are large, need several permissions or change often, so they live in packages rather than in the core framework:
+
+| Feature | Where |
+|---|---|
+| Maps | The maps package, `github.com/vex-language/ui-maps` |
+| Push notifications | The Firebase package, `github.com/vex-language/ui-firebase`; see [Push notifications](/docs/platform/push-notifications) |
+| Camera capture, barcode scanning, biometrics, location updates | Packages from the community, or your own code |
+
+A package adds its views and functions to your app and declares the native frameworks it needs; see [Packages](/docs/platform/packages). When no package fits, call the platform directly through C interop and embed native UI with [`PlatformView`](/docs/platform/native-views). Features that need access, such as the camera or location, still go through [`Permission`](/docs/platform/permissions) first.
+
+## See also
+
+- [Platform API reference](/docs/api/platform/platform)
+- [Haptics](/docs/api/platform/haptics), [Clipboard](/docs/api/platform/clipboard), [share](/docs/api/platform/share) and [openURL](/docs/api/platform/open-url)
+- [Permissions](/docs/platform/permissions)
+- [Native views](/docs/platform/native-views)
+- [Packages](/docs/platform/packages)

@@ -1,0 +1,98 @@
+---
+title: Release checklist
+description: What to check before each release of your app to the App Store and Google Play.
+---
+
+Store reviews catch some problems, but not the ones your users will notice first: a crash on an older phone, a screen that breaks at a large text size, a staging server left in a release build. Work through this list before each release. Most of it takes minutes once it is habit, and much of it can run in [continuous delivery](/docs/deploy/continuous-delivery).
+
+## Code and tests
+
+- [ ] `vex analyze` reports no errors or warnings.
+- [ ] `vex format --check` passes.
+- [ ] `vex test` passes, and snapshot changes in `test/snapshots/` were reviewed and are intended.
+- [ ] Integration tests pass on at least one iOS simulator and one Android emulator: `vex test --device <id>`.
+- [ ] Debug-only code is gone: test accounts, verbose `println` calls, and logging of personal data or tokens.
+- [ ] The app talks to production servers. If you use [flavors](/docs/reference/manifest#flavors), you built without `--flavor` or with the production one.
+
+## Version
+
+- [ ] `version` under `[app]` is raised for a release users will see.
+- [ ] `build` under `[app]` is higher than any build uploaded before.
+- [ ] If you use [`UpdatePolicy`](/docs/api/platform/update-policy), the remote config's `latestVersion` and `minimumVersion` are ready to change once the release is live. See [Force update](/docs/platform/force-update).
+
+```toml title="package.toml"
+[app]
+version = "1.3.0"
+build = 15
+```
+
+## Manifest and permissions
+
+- [ ] Every permission the app requests has a `usage.<permission>` string under `[app.ios]` and is enabled under `[app.android]`. See [Permissions](/docs/platform/permissions).
+- [ ] Usage strings explain why the app needs the permission in words users understand. App Review rejects vague ones.
+- [ ] No permission is declared that the app no longer uses.
+- [ ] `targetSdk` meets Google Play's current requirement.
+- [ ] `vex icons` was run after the last icon or splash change. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+
+## Test the release build on devices
+
+Build in release mode and install it on real phones. Debug builds behave differently enough that this step catches problems nothing else does.
+
+```sh
+vex run ios --release --device "Ann's iPhone"
+vex run android --release --device R5CT1234ABC
+```
+
+- [ ] The app starts quickly on the oldest phone you support. See [Performance](/docs/testing/performance).
+- [ ] A fresh install works: delete the app first, then install, sign up or sign in, and complete the main journey.
+- [ ] An update from the version in the store keeps the user's data: install the store version, use it, then install the new build over it.
+- [ ] The app works offline and on a slow connection, with sensible messages instead of endless spinners.
+- [ ] Permission prompts appear at the right moment, and the app still works when the user says no.
+- [ ] [Deep links](/docs/platform/deep-links) and [push notifications](/docs/platform/push-notifications) open the right screen, from a cold start and from the background.
+
+## Appearance and accessibility
+
+- [ ] Every screen works in light and dark mode.
+- [ ] Every screen works at the largest text size, with nothing cut off or overlapping. [DevTools](/docs/testing/devtools#environment) can change the text scale of a running app.
+- [ ] VoiceOver and TalkBack read every control with a clear label, and icon buttons have an accessibility label. See [Accessibility](/docs/platform/accessibility).
+- [ ] The app works in landscape, or `orientations` in [`AppConfig`](/docs/api/app/app-config) is limited to portrait.
+- [ ] Layouts work on a small phone and a large tablet. See [Adaptive layouts](/docs/ui/adaptive-layouts).
+- [ ] Translations are complete for every language you ship, and right-to-left languages lay out correctly. See [Internationalisation](/docs/platform/internationalization).
+
+## Build and upload
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    - [ ] `vex build ios --release --export app-store` succeeded.
+    - [ ] The build is uploaded and processed in App Store Connect, and tested through TestFlight.
+    - [ ] The dSYM is part of the upload, so crash reports are symbolicated.
+    - [ ] Screenshots, description, keywords and "What's New" text are up to date.
+    - [ ] The privacy details describe the data the app and its packages collect.
+    - [ ] App Review has a demo account and notes if the app needs sign-in.
+
+    See [Build for iOS](/docs/deploy/build-for-ios).
+  </Tab>
+  <Tab value="Android">
+    - [ ] `vex build android --release` succeeded and the bundle is signed with your upload key.
+    - [ ] The bundle and `native-debug-symbols.zip` are uploaded to a testing track and tested.
+    - [ ] The store listing, screenshots and release notes are up to date.
+    - [ ] The data safety form describes the data the app and its packages collect.
+    - [ ] The production release uses a staged rollout, starting with a small percentage.
+
+    See [Build for Android](/docs/deploy/build-for-android).
+  </Tab>
+</Tabs>
+
+## After release
+
+- [ ] Watch crash reports in Xcode's Organizer and Android vitals for the first days, and halt a staged rollout if crash rates rise.
+- [ ] Raise `latestVersion`, and `minimumVersion` when old versions must stop working, in your [update config](/docs/platform/force-update).
+- [ ] Tag the release in version control, such as `v1.3.0`, so you can always rebuild it.
+- [ ] Keep the symbol files from `build/` for this release.
+
+## See also
+
+- [Build for iOS](/docs/deploy/build-for-ios)
+- [Build for Android](/docs/deploy/build-for-android)
+- [Continuous delivery](/docs/deploy/continuous-delivery)
+- [`AppInfo`](/docs/api/platform/app-info)

@@ -1,0 +1,279 @@
+---
+title: Controls
+description: Use buttons, toggles, checkboxes, sliders, steppers, pickers, date pickers, menus and progress views, and connect them to state with bindings.
+---
+
+Controls are the views people tap, drag and switch: buttons, toggles, sliders, pickers and the rest. Each one is a real native control, so it looks, sounds and responds the way people expect on their platform, and it supports the system's accessibility features without extra work.
+
+This page builds the settings and task details screens of the Todo app, one control at a time. It covers how controls read and change your state, how to pick the right control for a value, and where the two platforms differ.
+
+## Controls and bindings
+
+A control that shows a value takes a [`Binding`](/docs/api/state/binding) to it, rather than the value itself. The control reads the binding to draw its current state and writes to it when the user changes it. Every [`State`](/docs/api/state/state) is a binding, so you pass the state directly:
+
+```vex
+struct ReminderSetting: View {
+    remind = State(true)
+
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        Toggle("Remind me", isOn: remind)
+        if remind.value {
+            Text("You get a notification when a task is due.").font(.footnote).color(.secondary)
+        }
+    }
+}
+```
+
+Flipping the switch sets `remind.value`, which rebuilds the view and shows or hides the note. There is no change handler to write. When you do need to react to a change, such as saving a setting, use [`.onChange`](/docs/api/state/effects):
+
+```vex
+Toggle("Remind me", isOn: remind)
+    .onChange(of: remind.value) { old, new in Preferences.setBool("remind", new) }
+```
+
+A [`Store`](/docs/api/state/store) is a binding too, so a control can change shared app state just as easily.
+
+## Buttons
+
+[`Button`](/docs/api/controls/button) runs an action when tapped. Give it a title and a trailing block:
+
+```vex
+Button("Add task") { addTask(draft.value.trim()) }
+```
+
+Four styles set how much weight a button carries. Use `.filled`, the default, for the main action on a screen, and lighter styles for everything else:
+
+```vex
+Row(spacing: 8) {
+    Button("Cancel", style: .outlined) { back() }
+    Button("Save") { save() }
+}
+```
+
+A role tells the platform what the button does. `.destructive` shows it in the error colour, and `.cancel` lets dialogs and sheets place it where people expect:
+
+```vex
+Button("Delete task", style: .plain, role: .destructive) {
+    removeTask(task)
+    back()
+}
+```
+
+For an icon with the title, use the label form. The action comes first, because the label is the trailing block:
+
+```vex
+Button(style: .tonal, action: fn() => addTask(draft.value.trim())) {
+    Label("New task", icon: "plus")
+}
+```
+
+`.disabled` greys a button out and ignores taps. Tie it to the state that makes the action valid:
+
+```vex
+Button("Add") { submit() }.disabled(draft.value.trim().isEmpty)
+```
+
+<Platforms ios="UIButton" android="MaterialButton" />
+
+## On and off
+
+Two controls hold a `bool`. [`Toggle`](/docs/api/controls/toggle) is a switch for a setting that takes effect immediately. [`Checkbox`](/docs/api/controls/checkbox) marks an item as chosen or complete, such as a task:
+
+```vex
+struct TaskDetails: View {
+    task: Task
+    done = State(false)
+
+    fn body() -> View => Column(spacing: 16, alignment: .leading) {
+        Text(task.title).font(.title2)
+        Checkbox("Completed", checked: done)
+    }
+    .padding()
+    .onAppear { done.value = task.done }
+    .onChange(of: done.value) { old, new in
+        if new != task.done { toggle(task) }
+    }
+}
+```
+
+If you know SwiftUI's `Toggle` or Compose's `Switch`, these work the same way. On iOS a checkbox is a `UIButton` with a checkmark configuration, as iOS has no separate checkbox widget.
+
+## Numbers
+
+[`Slider`](/docs/api/controls/slider) picks a `float` from a range by dragging. Pass `step` to snap to whole values, and `onEditingEnd` to act only when the user lets go:
+
+```vex
+struct FocusSettings: View {
+    minutes = State(25.0)
+
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        Text("Focus session: {minutes.value:.0} minutes")
+        Slider(value: minutes, range: 5.0..=60.0, step: 5.0) {
+            Preferences.setInt("focusMinutes", int(minutes.value))
+        }
+    }
+}
+```
+
+[`Stepper`](/docs/api/controls/stepper) changes an `int` by a fixed step with plus and minus buttons. It suits small, exact counts, and disables each button at the end of the range:
+
+```vex
+Stepper("Repeat every {days.value} days", value: days, range: 1..=30)
+```
+
+<Platforms ios="UISlider" android="Slider (Material)" />
+
+## Choosing from options
+
+[`Picker`](/docs/api/controls/picker) chooses one value from a list. It works with any `Hashable` type, and the trailing block turns each option into its title. An enum is the usual source of options:
+
+```vex
+enum TaskFilter {
+    all
+    open
+    done
+
+    fn label() -> string => match self {
+        all => "All"
+        open => "Open"
+        done => "Done"
+    }
+}
+
+struct FilterBar: View {
+    filter: Binding<TaskFilter>
+
+    fn body() -> View => Picker("Show", selection: filter, options: TaskFilter.allCases, style: .segmented) {
+        it.label()
+    }
+    .padding(horizontal: 16)
+}
+```
+
+The style decides what the picker looks like:
+
+| Style | Use it for |
+|---|---|
+| `.menu` | A compact button that opens a menu of options. The default, and the best fit in forms. |
+| `.segmented` | Two to five short options shown side by side. |
+| `.wheel` | Long ordered lists such as hours or sizes. |
+
+Each style uses a different native control. The segmented style uses these:
+
+<Platforms ios="UISegmentedControl" android="MaterialButtonToggleGroup" />
+
+## Dates and times
+
+[`DatePicker`](/docs/api/controls/date-picker) chooses a `DateTime`. `mode` limits it to a date, a time or both, and `range` keeps the choice within bounds:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct DueDateSetting: View {
+    due = State(datetime.now() + 1.days)
+
+    fn body() -> View => DatePicker(
+        "Due",
+        selection: due,
+        mode: .dateAndTime,
+        range: datetime.now()..=datetime.now() + 365.days,
+    )
+}
+```
+
+On iOS the picker shows a compact button that opens the system calendar in place. On Android it shows a field that opens the Material date dialog, then the time dialog for `.dateAndTime`. Both follow the user's locale for the first day of the week and the 12 or 24 hour clock.
+
+<Platforms ios="UIDatePicker" android="MaterialDatePicker and MaterialTimePicker" />
+
+## Menus
+
+[`Menu`](/docs/api/controls/menu) is a button that opens a list of actions. It keeps secondary actions out of the way, such as the actions for one task:
+
+```vex
+struct TaskActions: View {
+    task: Task
+
+    fn body() -> View => Menu("Task actions", icon: "gear") {
+        MenuItem(if task.done { "Mark as not done" } else { "Mark as done" }, icon: "checkmark") {
+            toggle(task)
+        }
+        MenuItem("Share", icon: "share") { share(text: task.title) }
+        MenuItem("Delete", icon: "trash", role: .destructive) { removeTask(task) }
+    }
+    .labelStyle(.iconOnly)
+}
+```
+
+Because the items are a builder block, you can use `if` and `for` to build them from your data. `.labelStyle(.iconOnly)` shows only the icon and keeps the title for screen readers.
+
+## Progress
+
+[`ProgressView`](/docs/api/controls/progress-view) shows that work is happening. Leave out `value` for a spinner when you don't know how long it takes, and pass a fraction from 0 to 1 when you do:
+
+```vex
+struct SyncStatus: View {
+    syncing: bool
+    done: int
+    total: int
+
+    fn body() -> View => Column(spacing: 12) {
+        if syncing {
+            ProgressView(label: "Syncing tasks")
+        }
+        ProgressView(value: if total == 0 { 0.0 } else { float(done) / float(total) }, label: "{done} of {total} done")
+            .style(.linear)
+    }
+}
+```
+
+## Links
+
+[`Link`](/docs/api/controls/link) opens a URL in the browser, or in the app that handles it:
+
+```vex
+Link("Privacy policy", url: "https://example.com/privacy")
+```
+
+To open a URL from your own code, use [`openURL`](/docs/api/platform/open-url).
+
+## Putting it together
+
+The settings screen of the Todo app combines several controls in a grouped list:
+
+```vex
+let showCompleted = Store(true)
+let defaultFilter = Store(TaskFilter.all)
+
+struct SettingsScreen: View {
+    remind = State(true)
+    reminderMinutes = State(15)
+
+    fn body() -> View => List(style: .grouped) {
+        Section(header: "Tasks") {
+            Toggle("Show completed tasks", isOn: showCompleted)
+            Picker("Default filter", selection: defaultFilter, options: TaskFilter.allCases) { it.label() }
+        }
+        Section(header: "Reminders", footer: "Reminders use the system notification settings.") {
+            Toggle("Remind me", isOn: remind)
+            if remind.value {
+                Stepper("{reminderMinutes.value} minutes before", value: reminderMinutes, range: 5..=120, step: 5)
+            }
+        }
+        Section {
+            Link("Privacy policy", url: "https://example.com/privacy")
+        }
+    }
+    .navigationTitle("Settings")
+}
+```
+
+`showCompleted` and `defaultFilter` are stores, so the task list on another tab picks up the change as soon as the user makes it. [Input and forms](/docs/ui/input-and-forms) builds the screens where people type.
+
+## See also
+
+- [`Button`](/docs/api/controls/button), [`Toggle`](/docs/api/controls/toggle), [`Checkbox`](/docs/api/controls/checkbox)
+- [`Slider`](/docs/api/controls/slider), [`Stepper`](/docs/api/controls/stepper), [`Picker`](/docs/api/controls/picker), [`DatePicker`](/docs/api/controls/date-picker)
+- [`Menu`](/docs/api/controls/menu), [`ProgressView`](/docs/api/controls/progress-view), [`Link`](/docs/api/controls/link)
+- [`Binding`](/docs/api/state/binding)
+- [Input and forms](/docs/ui/input-and-forms)

@@ -1,0 +1,294 @@
+---
+title: Effects and async work
+description: Run code when views appear, disappear or change, load data with async tasks, and keep heavy work off the UI.
+---
+
+`body` describes the screen and nothing else: it must not start network requests, write files or set timers, because it can run many times. Work like that is an effect, and Vex UI gives you modifiers that run effects at the right moments in a view's life: when it appears, when it disappears and when a value changes.
+
+Most effects in an app are asynchronous. Vex has `async`/`await` built into the language, and Vex UI ties async tasks to views so they are cancelled when the view goes away.
+
+## The effect modifiers
+
+| Modifier | Runs |
+|---|---|
+| `.onAppear { }` | Each time the view is added to the screen |
+| `.onDisappear { }` | Each time the view is removed |
+| `.task { }` | An async block when the view appears; cancelled when it disappears |
+| `.onChange(of: value) { old, new in }` | After a render in which `value` changed |
+| `.onAppPhase { phase in }` | When the app becomes active, inactive or moves to the background |
+
+All of them are documented in [Effects](/docs/api/state/effects) and [AppPhase](/docs/api/app/app-phase).
+
+## Appear and disappear
+
+`onAppear` and `onDisappear` take plain closures. Use them for quick, synchronous work such as logging a screen view or starting a timer you stop later:
+
+```vex
+struct TaskDetail: View {
+    let task: Task
+
+    fn body() -> View => Column(alignment: .leading, spacing: 8) {
+        Text(task.title).font(.title)
+        if let due = task.due {
+            Text("Due {Format.date(due)}").color(.secondary)
+        }
+    }
+    .padding()
+    .onAppear { println("opened task {task.id}") }
+    .onDisappear { println("closed task {task.id}") }
+}
+```
+
+A view appears again after it has been removed and added back, for example when the user goes back to a screen in a navigation stack, so `onAppear` can run many times. Keep it idempotent.
+
+## Loading data with `task`
+
+`.task` takes an async block. It starts when the view appears and is cancelled automatically when the view disappears, along with every task it started. This is the place to load data:
+
+<Steps>
+<Step>
+
+### Model the loading states
+
+A screen that loads data is in one of three states. An enum says so exactly:
+
+```vex
+enum Loadable<T> {
+    loading
+    loaded(T)
+    failed(string)
+}
+```
+
+</Step>
+<Step>
+
+### Start the load in `task`
+
+```vex
+struct TaskListScreen: View {
+    let state: State<Loadable<[Task]>> = State(.loading)
+
+    async fn load() {
+        state.value = .loading
+        if let tasks = try? await api.tasks() {
+            state.value = .loaded(tasks)
+        } else {
+            state.value = .failed("Couldn't load your tasks.")
+        }
+    }
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        content()
+    }
+    .task { await load() }
+}
+```
+
+`api.tasks()` is the async function from [Networking and data](/docs/state/networking-and-data). `try?` turns a thrown error into `nil`, so the screen can show a message instead of failing.
+
+</Step>
+<Step>
+
+### Render each state
+
+```vex
+extension TaskListScreen {
+    fn content() -> View => match state.value {
+        loading => ProgressView(label: "Loading")
+        loaded(tasks) => List(tasks, id: { it.id }) { task in TaskRow(task: task) }
+            .onRefresh { await load() }
+        failed(message) => Column(spacing: 12) {
+            Text(message).color(.secondary)
+            Button("Try again", style: .tonal) { load() }
+        }
+    }
+}
+```
+
+</Step>
+</Steps>
+
+Pull to refresh with `.onRefresh` takes an async block too; the spinner stays until the block returns. See [Refresh and pagination](/docs/api/lists/refresh-and-pagination).
+
+### Starting async work from a button
+
+Button actions are plain closures. To run async work from one, start it without `await`. Calling an async function without `await` starts it right away and gives a future, which you can ignore:
+
+```vex
+Button("Try again", style: .tonal) {
+    load()          // starts the load and returns at once
+}
+```
+
+The work runs on the same event loop as the UI, so assigning state from it is safe. Unlike a `.task` block, a future started this way isn't tied to the view. If the screen can disappear while it runs, keep the future in a field and cancel it in `onDisappear`:
+
+```vex
+struct SyncButton: View {
+    let syncing = State(false)
+    let running: State<Future<void>?> = State(nil)
+
+    async fn runSync() {
+        syncing.value = true
+        await todo.sync()
+        syncing.value = false
+    }
+
+    fn body() -> View => Button("Sync now") {
+        running.value = runSync()
+    }
+    .disabled(syncing.value)
+    .onDisappear { running.value?.cancel() }
+}
+```
+
+## Cancellation
+
+Cancellation in Vex is cooperative: a cancelled task stops at its next `await` that waits for a future or a timer, and the code after that `await` never runs. That has a useful effect for `.task`: when the user leaves the screen before a request finishes, the assignment to `state.value` after the `await` simply doesn't happen.
+
+Cancelling a task also cancels the tasks it started. If `load()` starts two requests and waits for both, leaving the screen cancels both. You rarely need to cancel anything by hand.
+
+<Callout type="info" title="Timeouts">
+  `time.timeout(future, ms)` from `vex:time` gives `nil` if the work takes longer than `ms` milliseconds, and cancels it:
+
+  `let tasks = try await time.timeout(api.tasks(), 10000) ?? []`
+</Callout>
+
+## Reacting to changes
+
+`onChange(of:)` runs after a render in which a value changed, with the old and new values. Use it for side effects that follow user input, such as saving or searching:
+
+```vex
+struct SearchScreen: View {
+    let query = State("")
+    let results: State<[Task]> = State([])
+
+    fn body() -> View => Column {
+        TextField("Search", text: query, keyboard: .text, submitLabel: .search)
+            .padding(horizontal: 16)
+        List(results.value, id: { it.id }) { task in Text(task.title) }
+    }
+    .onChange(of: query.value) { old, new in
+        results.value = todo.tasks.filter { it.title.lower().contains(new.lower()) }
+    }
+}
+```
+
+The value must be `Equatable`. Comparing happens after each render, so the closure runs once per change no matter how many views read the value.
+
+### Debouncing with a task
+
+When each change starts a network request, wait for the user to stop typing first. Keep the running future in state, cancel it on each change and start a new one that sleeps before it searches:
+
+```vex
+import "vex:time"
+
+struct RemoteSearch: View {
+    let query = State("")
+    let results: State<[Task]> = State([])
+    let pending: State<Future<void>?> = State(nil)
+
+    async fn search(_ text: string) {
+        await time.sleep(300)
+        results.value = (try? await api.search(text)) ?? []
+    }
+
+    fn body() -> View => Column {
+        TextField("Search", text: query).padding(horizontal: 16)
+        List(results.value, id: { it.id }) { task in Text(task.title) }
+    }
+    .onChange(of: query.value) { old, new in
+        pending.value?.cancel()
+        pending.value = search(new)
+    }
+}
+```
+
+If the user types again within 300 milliseconds, the previous search is cancelled while it sleeps, before it sends anything.
+
+## Timers and streams
+
+A repeating timer is a loop in a `.task`. It stops when the view disappears, because the task is cancelled at its next `sleep`:
+
+```vex
+import "vex:datetime"
+import "vex:time"
+
+struct Clock: View {
+    let now = State(datetime.now())
+
+    fn body() -> View => Text(Format.date(now.value, style: .full))
+        .task {
+            while true {
+                await time.sleep(1000)
+                now.value = datetime.now()
+            }
+        }
+}
+```
+
+The same pattern reads a `Stream<T>` with `for await`. Here `syncStatus()` is an async function returning a `Stream<string>`. Leaving the screen ends the loop and stops the stream:
+
+```vex
+.task {
+    for await message in syncStatus() {
+        status.value = message
+    }
+}
+```
+
+## The app's phase
+
+`.onAppPhase` tells you when the app moves between active, inactive and background. Apply it near the root of the app. A common use is refreshing data when the user comes back to the app. Here `refresh()` is an async method on the model that reloads the tasks from the server; calling it without `await` starts it in the background:
+
+```vex
+struct RootView: View {
+    fn body() -> View => TabView(tabs: [
+        Tab("Tasks", icon: "checkmark") { TaskListScreen() },
+        Tab("Stats", icon: "chart.bar") { StatsScreen() }
+    ])
+    .onAppPhase { phase in
+        if phase == .active {
+            todo.refresh()
+        }
+    }
+}
+```
+
+Save unsaved work when the phase becomes `.background`: the system may end a backgrounded app at any time without warning.
+
+## Heavy work on other cores
+
+Everything above runs on the UI's event loop. `await` gives the loop back while waiting, so network and timer waits never block the screen, but a long computation does. Parsing a large file or resizing photos inside a button action freezes the UI until it finishes.
+
+Move that work to another core with `isolate.run` from `vex:isolate`. The closure's captured values are copied to the other isolate, and the result is copied back:
+
+```vex
+import "vex:isolate"
+
+async fn importTasks(_ csv: string) -> [Task] {
+    return await isolate.run(fn() -> [Task] {
+        return csv.split("\n")
+            .filter { !it.trim().isEmpty }
+            .map { line in Task(title: line.split(",")[0]) }
+    })
+}
+
+async fn runImport(_ csv: string) {
+    let imported = await importTasks(csv)
+    for task in imported {
+        todo.add(task.title)
+    }
+}
+
+Button("Import") { runImport(fileText) }
+```
+
+Isolates share no memory, so there are no locks and no data races. They can't touch views or state; do the computation there and assign the result on the UI side. The [Isolates guide](https://vexlang.org/docs/concurrency/isolates) on the Vex site covers channels and long-running workers.
+
+## See also
+
+- [Effects](/docs/api/state/effects) API reference
+- [AppPhase](/docs/api/app/app-phase) API reference
+- [Networking and data](/docs/state/networking-and-data) for the `api` used above
+- [Async and await](https://vexlang.org/docs/concurrency/async) in the Vex language docs

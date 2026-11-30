@@ -1,0 +1,164 @@
+---
+title: Signing
+description: Set up the certificates and keys that prove a build comes from you, on your Mac and on CI, for iOS and Android.
+---
+
+Both stores only accept apps signed by their developer. On iOS, signing uses a certificate from Apple and a provisioning profile that ties it to your app ID. On Android, it uses an upload key that you create and keep. Release builds made with `vex build ios --release` and `vex build android --release` are signed automatically once this is set up.
+
+Debug builds from `vex run` need no setup on Android, and only a team ID for iPhones on iOS; see [Run on iOS](/docs/get-started/run-on-ios#run-on-an-iphone).
+
+## iOS
+
+### How it works
+
+Every iOS build is signed with a certificate and a provisioning profile:
+
+| Item | What it is |
+|---|---|
+| Certificate | Proves who built the app. **Apple Development** certificates sign builds for your own devices, **Apple Distribution** certificates sign builds for TestFlight and the App Store. |
+| Provisioning profile | Lists which app ID, certificates and, for development and ad hoc builds, which devices may run the build. |
+| Team ID | The ten-character identifier of your Apple Developer account, set as `team` under `[app.ios]`. |
+
+Vex UI turns on Xcode's automatic signing in the generated project, so Xcode creates and renews certificates and profiles for you. You only provide the team.
+
+### On your Mac
+
+<Steps>
+<Step>
+
+### Join the Apple Developer Program
+
+Distribution needs a paid membership, for a person or an organisation. Enrol at [developer.apple.com/programs](https://developer.apple.com/programs).
+
+</Step>
+<Step>
+
+### Sign in to Xcode
+
+Open **Xcode → Settings → Accounts**, add the Apple ID that belongs to the team, and note the team ID shown for it.
+
+</Step>
+<Step>
+
+### Set the team in the manifest
+
+```toml title="package.toml"
+[app.ios]
+team = "ABCDE12345"
+```
+
+</Step>
+<Step>
+
+### Build
+
+```sh
+vex build ios --release --export app-store
+```
+
+The first release build asks Xcode to create an Apple Distribution certificate and an App Store profile for your app ID, if they don't exist yet. Later builds reuse them.
+
+</Step>
+</Steps>
+
+The private key of a distribution certificate lives in the keychain of the Mac that created it. To build releases on a second Mac, export the certificate from **Xcode → Settings → Accounts → Manage Certificates** as a `.p12` file with a password, and import it on the other Mac.
+
+### On CI
+
+A CI machine has no Xcode account signed in. Give it an App Store Connect API key instead, and Xcode can fetch or create certificates and profiles on its own. `vex build ios` passes the key to Xcode when these environment variables are set:
+
+| Variable | Value |
+|---|---|
+| `VEX_IOS_API_KEY_PATH` | Path to the `.p8` key file |
+| `VEX_IOS_API_KEY_ID` | The key ID, such as `2X9R4HXF34` |
+| `VEX_IOS_API_ISSUER_ID` | The issuer ID shown above the list of keys |
+
+Create the key in App Store Connect under **Users and Access → Integrations → App Store Connect API**, with the **Admin** role so it can manage certificates. Download the `.p8` file once and store it as a secret in your CI service; Apple doesn't let you download it again. The same key uploads builds with `xcrun altool`. [Continuous delivery](/docs/deploy/continuous-delivery) shows a complete workflow.
+
+## Android
+
+### How it works
+
+Google Play uses two keys:
+
+| Key | Held by | Used for |
+|---|---|---|
+| Upload key | You | Signing each `.aab` you upload, so Google Play knows it came from you |
+| App signing key | Google, through Play App Signing | Signing the APKs that users install |
+
+If you lose the upload key, Google Play can reset it after you prove your identity. The app signing key never leaves Google, so it can't be lost.
+
+### Create an upload key
+
+Create a keystore with `keytool`, which comes with the JDK in Android Studio:
+
+```sh
+keytool -genkeypair -v \
+  -keystore android/upload-keystore.jks \
+  -alias upload \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+`keytool` asks for a password and your name and organisation. Keep the password; you need it for every release.
+
+### Point the build at it
+
+Create `android/key.properties` with the location and passwords of the keystore:
+
+```text title="android/key.properties"
+storeFile=upload-keystore.jks
+storePassword=correct-horse-battery
+keyAlias=upload
+keyPassword=correct-horse-battery
+```
+
+`storeFile` is relative to the `android/` folder. `vex build android --release` reads this file and signs the bundle or APK with the key it names. Without it, a release build stops with an error rather than producing an unsigned app.
+
+<Callout type="error" title="Never commit keys or passwords">
+  The generated `android/.gitignore` leaves out `key.properties` and `*.jks` files. Keep it that way. Store the keystore and passwords in a password manager, and give them to CI as secrets.
+</Callout>
+
+### On CI
+
+Store the keystore as a base64 secret, then recreate both files before building:
+
+```sh
+echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+cat > android/key.properties <<EOF
+storeFile=upload-keystore.jks
+storePassword=$ANDROID_KEYSTORE_PASSWORD
+keyAlias=upload
+keyPassword=$ANDROID_KEY_PASSWORD
+EOF
+vex build android --release
+```
+
+Encode the keystore for the secret with `base64 -i android/upload-keystore.jks` on macOS, or `base64 -w 0 android/upload-keystore.jks` on Linux.
+
+## Flavors
+
+Each [flavor](/docs/reference/manifest#flavors) with its own `id` is a separate app to both stores. On iOS, Xcode creates a profile for each ID automatically. On Android, one upload key can sign every flavor, and each flavor is a separate app in the Play Console.
+
+## Troubleshooting
+
+<Accordions>
+  <Accordion title="No profiles for 'com.acme.todo' were found">
+    Xcode couldn't create a profile for the app ID. Check that the team in `[app.ios]` matches the account signed in to Xcode, or the API key on CI, and that the account's role allows creating profiles.
+  </Accordion>
+  <Accordion title="Your account already has the maximum number of distribution certificates">
+    Each team can have a limited number of distribution certificates. Export the existing one from the Mac that created it instead of creating another, or revoke an unused one in your developer account.
+  </Accordion>
+  <Accordion title="Keystore was tampered with, or password was incorrect">
+    `storePassword` in `android/key.properties` doesn't match the keystore. Check the password, and on CI check that the secret has no trailing newline.
+  </Accordion>
+  <Accordion title="The Android App Bundle was signed with the wrong key">
+    The upload doesn't match the upload key registered in the Play Console. Use the original keystore, or request an upload key reset in **Test and release → App integrity**.
+  </Accordion>
+</Accordions>
+
+## See also
+
+- [Build for iOS](/docs/deploy/build-for-ios)
+- [Build for Android](/docs/deploy/build-for-android)
+- [Continuous delivery](/docs/deploy/continuous-delivery)
+- [Manifest: `[app.ios]`](/docs/reference/manifest#appios)

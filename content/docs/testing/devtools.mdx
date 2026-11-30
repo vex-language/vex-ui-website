@@ -1,0 +1,103 @@
+---
+title: DevTools
+description: Inspect the view tree, layout, state, rebuilds and frame timings of a running app in your browser.
+---
+
+DevTools is a browser app that connects to a debug build started by `vex run`. It shows the view tree as Vex UI sees it, the size and position of every view, the current value of every `State`, how often each view rebuilds, and how long each frame takes. You can also change the colour scheme, text scale and locale of the running app without touching the simulator's settings.
+
+DevTools works on simulators, emulators and phones alike, and on iOS and Android at the same time when you run both.
+
+## Open DevTools
+
+Start the app, then press `d` in the terminal running `vex run`:
+
+```text
+$ vex run ios
+Building todo for iPhone 17 (simulator)... 3.1s
+Launching on iPhone 17...
+Hot reload ready. r reload · R restart · d DevTools · q quit
+DevTools at http://127.0.0.1:9140/?app=todo-ios
+```
+
+From another terminal in the project, `vex devtools` opens the same page. Editor plugins have a command for it too; see [Editor setup](/docs/get-started/editor-setup).
+
+DevTools only connects to debug builds. Release builds leave out the inspection support entirely, so it costs nothing in the app you ship.
+
+## Views
+
+The **Views** tab shows the tree of views on screen, from the root view down to each `Text` and `Button`. Each node shows its type, its key properties and the modifiers applied to it, in order:
+
+```text
+NavigationStack title="Tasks"
+  Row spacing=8  .padding(horizontal: 16)
+    TextField "New task"  .id("new-task")
+    Button "Add" style=filled  .disabled(true)
+  List items=3
+    Row spacing=12  .onTap
+      Icon "circle" size=20
+      Text "Buy milk" color=primary
+      Spacer
+```
+
+Select a node to see:
+
+- its source location, with a link that opens the file in your editor
+- the native view it became, such as `UILabel` or `TextView`, and that view's properties
+- the `State` fields it owns and the stores and models it read during its last `body`
+
+Turn on **Select on device** and tap a view in the simulator or on the phone to jump to it in the tree.
+
+<Callout type="info" title="Your views, not native views">
+  The tree in DevTools is the Vex UI view tree, the same one [`ViewTester.render()`](/docs/api/testing/view-tester) prints in tests. Containers such as `Column` and `Row` don't create native views of their own, so the native view hierarchy in Xcode or the Layout Inspector is flatter than what you see here.
+</Callout>
+
+## Layout
+
+The **Layout** panel shows the selected view's frame: its position, its size, and the constraints its parent offered it. Turn on **Show bounds** to draw an outline around every view on the device, with padding shaded, which makes spacing and alignment problems easy to spot.
+
+For a view in a `Row` or `Column`, the panel also shows its flex grow value, minimum and maximum size, and whether it was stretched or compressed. When text is truncated or a view is smaller than expected, this is where you see why. See [Layout](/docs/ui/layout) for how sizes are decided.
+
+## State
+
+The **State** tab lists every `State`, `Store` and `Observable` model that is alive, grouped by the view that owns it. Values update live as you use the app.
+
+Edit a value in place to see the screen react: tick a task's `done` flag, empty the task list to check the empty state, or put a very long title in a text field. The change goes through the normal setter, so it schedules a re-render exactly as your code would.
+
+## Rebuilds
+
+The **Rebuilds** tab counts how often each view's `body` has run since you last pressed **Reset**. Turn on **Highlight rebuilds** to flash an outline on the device around every view that rebuilds.
+
+Use it to check that a change only rebuilds what it should. Typing into the new-task field should rebuild the row that holds the field, not every task in the list. If the whole screen flashes on every keystroke, state is held too high in the tree, or a view reads a store it doesn't need. [Performance](/docs/testing/performance#keep-rebuilds-small) explains how to fix both.
+
+Each entry also shows which state change caused the rebuild, so you can trace an unexpected one back to its source.
+
+## Frames
+
+The **Frames** tab draws a bar for each frame, split into the time spent in your `body` code, in diffing, in layout and in updating native views. Frames that miss the display's deadline, 16.7 ms at 60 Hz or 8.3 ms at 120 Hz, are drawn in red.
+
+Select a slow frame to see which views rebuilt in it and how long each one's `body` took. Timings in debug builds are higher than in release builds; use them to compare before and after a change, and measure real numbers in a release build. See [Performance](/docs/testing/performance).
+
+## Environment
+
+The **Environment** panel changes values that views read from [`Environment.current`](/docs/api/app/environment), for the running app only:
+
+| Setting | Use it to check |
+|---|---|
+| Colour scheme | Both light and dark mode, without changing the device setting |
+| Text scale | Layouts at the smallest and largest Dynamic Type and font sizes |
+| Locale | Translations, number and date formats |
+| Layout direction | Right-to-left layouts, such as Arabic and Hebrew |
+| Reduce motion | That animations fall back to simple fades |
+
+The overrides last until you reset them or restart the app. See [Environment](/docs/state/environment) for how views read these values.
+
+## Logs
+
+The **Logs** tab shows the same output as the terminal running `vex run`: your `println` calls, framework warnings and errors with stack traces. It can filter by text and by level, and each stack frame links to its source line. See [Debugging](/docs/testing/debugging).
+
+## See also
+
+- [Debugging](/docs/testing/debugging)
+- [Performance](/docs/testing/performance)
+- [Hot reload](/docs/get-started/hot-reload)
+- [`vex devtools`](/docs/reference/cli#vex-devtools)

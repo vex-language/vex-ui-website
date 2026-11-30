@@ -1,0 +1,287 @@
+---
+title: Your first app
+description: Create a project with vex new, run it on a simulator, and grow it into a small Todo app with hot reload.
+---
+
+This page walks you through creating a Vex UI app and turning it into the **Todo** app that the rest of the guides build on. By the end you will have a screen with a text field, a list of tasks you can tick off, and a button that clears finished tasks, running on a simulator or emulator.
+
+You need the SDK and at least one platform's tools installed. If `vex doctor` doesn't show a tick next to Xcode or the Android toolchain yet, start with [Install](/docs/get-started/install).
+
+## Create and run the project
+
+<Steps>
+<Step>
+
+### Create the project
+
+```sh
+vex new todo --org com.example
+cd todo
+```
+
+`vex new` creates a folder called `todo` with a starter app, a test, and the iOS and Android host projects. `--org` sets the reverse-domain prefix of your app's identifier, so this app is `com.example.todo`. You can change it later in `package.toml`.
+
+</Step>
+<Step>
+
+### Look at the starter app
+
+Open `main.vx`:
+
+```vex title="main.vx"
+import "package:ui"
+
+struct Counter: View {
+    count = State(0)
+
+    fn body() -> View => Column(spacing: 12) {
+        Text("Count: {count.value}").font(.title)
+        Button("Add") { count.value += 1 }
+    }
+}
+
+fn main() {
+    app(Counter())
+}
+```
+
+Three ideas are already here:
+
+- `Counter` is a **view**: a struct that conforms to `View` and describes its content in `body`.
+- `count` is **state**. Reading `count.value` in `body` shows it, and assigning to it from the button's trailing block makes Vex UI run `body` again and update the screen.
+- `app` starts the app with `Counter` as its root view. `main` calls it once.
+
+</Step>
+<Step>
+
+### Run it
+
+Start a simulator or emulator, or connect a phone, then run:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    ```sh
+    vex run ios
+    ```
+  </Tab>
+  <Tab value="Android">
+    ```sh
+    vex run android
+    ```
+  </Tab>
+</Tabs>
+
+The first build compiles the runtime and the host project, so it takes a minute. Later builds only compile what changed. When the app opens, tap **Add** and watch the count go up.
+
+```text
+Building todo for iPhone 17 (simulator)...    done (38.2s)
+Installing and launching...                   done
+
+Vex UI is running on iPhone 17.
+  r  hot reload    R  hot restart    d  DevTools    q  quit
+```
+
+Leave `vex run` running for the rest of this page.
+
+</Step>
+</Steps>
+
+## Build the Todo app
+
+Now replace the counter with a list of tasks, one step at a time. Save the file after each step: `vex run` notices the change and [hot reloads](/docs/get-started/hot-reload) the app, usually in well under a second, without losing what is on screen.
+
+<Steps>
+<Step>
+
+### Describe a task
+
+Add a `Task` struct above `main`. Each task has an identifier, a title, whether it is done, and an optional due date.
+
+```vex title="main.vx"
+import "package:ui"
+import "vex:crypto"
+import "vex:datetime"
+
+struct Task {
+    let id: string = crypto.uuid()
+    title: string
+    done: bool = false
+    due: datetime.DateTime? = nil
+}
+```
+
+`id` is a `let` field with a default, so every task gets a fresh, unchanging identifier when it is created: `Task(title: "Buy milk")`.
+
+</Step>
+<Step>
+
+### Show a list
+
+Replace `Counter` with a `TodoScreen` that keeps the tasks in state and shows them in a [`List`](/docs/api/lists/list):
+
+```vex title="main.vx"
+struct TodoScreen: View {
+    tasks = State([
+        Task(title: "Buy milk"),
+        Task(title: "Book flights"),
+        Task(title: "Call the bank", done: true),
+    ])
+
+    fn body() -> View => NavigationStack(title: "Todo") {
+        List(tasks.value, id: { it.id }) { task in
+            Text(task.title)
+        }
+    }
+}
+
+fn main() {
+    app(TodoScreen())
+}
+```
+
+`List` takes the items, a way to identify each one, and a trailing block that builds a row. The `id:` closure lets Vex UI tell rows apart when the list changes, so it can animate insertions and keep each native cell matched to the right task. [`NavigationStack`](/docs/api/navigation/navigation-stack) gives the screen a native navigation bar with a title.
+
+Because you changed `main`, press `R` in the terminal for a hot restart this time.
+
+</Step>
+<Step>
+
+### Tick tasks off
+
+Make each row a [`Checkbox`](/docs/api/controls/checkbox) bound to the task's `done` field. Add a method that returns a binding for one task:
+
+```vex title="main.vx"
+struct TodoScreen: View {
+    tasks = State([
+        Task(title: "Buy milk"),
+        Task(title: "Book flights"),
+        Task(title: "Call the bank", done: true),
+    ])
+
+    fn doneBinding(task: Task) -> Binding<bool> => tasks.map(
+        get: fn(list) => task.done,
+        set: fn(done) => tasks.value.map { t in
+            if t.id == task.id { t.copy(done: done) } else { t }
+        },
+    )
+
+    fn body() -> View => NavigationStack(title: "Todo") {
+        List(tasks.value, id: { it.id }) { task in
+            Checkbox(task.title, checked: doneBinding(task))
+        }
+    }
+}
+```
+
+A [`Binding`](/docs/api/state/binding) is a value a control can read and write. `tasks.map(get:set:)` makes a binding that reads `done` from the task and, when the checkbox changes, writes back a new list with that one task replaced. Assigning the new list to `tasks` re-renders the screen.
+
+</Step>
+<Step>
+
+### Add new tasks
+
+Put a [`TextField`](/docs/api/input/text-field) above the list. Its text lives in its own state, and submitting it adds a task:
+
+```vex title="main.vx"
+struct TodoScreen: View {
+    tasks = State([Task(title: "Buy milk")])
+    draft = State("")
+
+    fn add() {
+        let title = draft.value.trim()
+        if title.isEmpty { return }
+        tasks.value = [...tasks.value, Task(title: title)]
+        draft.value = ""
+    }
+
+    fn doneBinding(task: Task) -> Binding<bool> => tasks.map(
+        get: fn(list) => task.done,
+        set: fn(done) => tasks.value.map { t in
+            if t.id == task.id { t.copy(done: done) } else { t }
+        },
+    )
+
+    fn body() -> View => NavigationStack(title: "Todo") {
+        Column {
+            Row(spacing: 8) {
+                TextField("New task", text: draft, submitLabel: .done, onSubmit: add)
+                    .flex()
+                Button("Add", action: add)
+                    .disabled(draft.value.trim().isEmpty)
+            }
+            .padding(16)
+
+            List(tasks.value, id: { it.id }) { task in
+                Checkbox(task.title, checked: doneBinding(task))
+            }
+        }
+    }
+}
+```
+
+`draft` is a `State<string>`, and every `State` is also a `Binding`, so it can be passed straight to `text:`. A [`Row`](/docs/api/layout/row) places the field and the button side by side, and [`.flex()`](/docs/api/layout/frame-and-flex) lets the field take the space the button doesn't need.
+
+</Step>
+<Step>
+
+### Clear finished tasks
+
+Add a toolbar button that removes every task that is done, and show how many are left:
+
+```vex title="main.vx"
+fn body() -> View {
+    let remaining = tasks.value.filter { !it.done }.len
+
+    return NavigationStack(title: "Todo") {
+        Column {
+            Row(spacing: 8) {
+                TextField("New task", text: draft, onSubmit: add).flex()
+                Button("Add", action: add).disabled(draft.value.trim().isEmpty)
+            }
+            .padding(16)
+
+            List(tasks.value, id: { it.id }) { task in
+                Checkbox(task.title, checked: doneBinding(task))
+            }
+
+            Text("{remaining} left")
+                .font(.footnote)
+                .color(.secondary)
+                .padding(12)
+        }
+        .toolbar(items: [
+            ToolbarItem {
+                Button("Clear done", style: .plain) {
+                    tasks.value = tasks.value.filter { !it.done }
+                }
+            },
+        ])
+    }
+}
+```
+
+A block body can declare local values before it returns the view tree. `remaining` is worked out from the current tasks each time `body` runs, so it is always up to date.
+
+</Step>
+</Steps>
+
+You now have a working Todo app. Tick a task, type a new one, and clear the finished ones. The same code runs on the other platform too: run `vex run android` or `vex run ios` in a second terminal to see both side by side.
+
+## What happens when you tap
+
+When you tick a checkbox, the binding writes a new list into `tasks`. Assigning to state schedules a render: Vex UI runs `body` for the views that read `tasks`, compares the new tree with the previous one, and finds that one checkbox changed its value and the "left" label changed its text. It updates those two native views and leaves everything else alone. This cycle of **state change, rebuild, diff, patch** is how every Vex UI screen works. [State](/docs/state/state) explains it in depth.
+
+## Next steps
+
+<Cards>
+  <Card title="Project structure" href="/docs/get-started/project-structure" description="What every file in the project is for, and how to split the app into modules." />
+  <Card title="Hot reload" href="/docs/get-started/hot-reload" description="What reloads instantly, what needs a restart, and why." />
+  <Card title="Views" href="/docs/ui/views" description="How views, body and modifiers fit together." />
+</Cards>
+
+## See also
+
+- [`app`](/docs/api/app/app)
+- [`State`](/docs/api/state/state)
+- [`List`](/docs/api/lists/list)
+- [`vex new`](/docs/reference/cli#vex-new)

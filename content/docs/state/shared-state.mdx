@@ -1,0 +1,205 @@
+---
+title: Shared state
+description: Share data between screens with app-wide stores and observable model structs.
+---
+
+`State` belongs to one view and disappears with it. Most apps also have data that several screens need at once: the signed-in user, the contents of a cart, or in the Todo app the list of tasks that both the task list and the statistics tab show. Vex UI has two tools for this, `Store<T>` for a single shared value and `Observable` for model structs with their own methods.
+
+Both follow the same rule as `State`: a view that reads the data during `body` rebuilds when it changes, and no other view does.
+
+## Stores
+
+A `Store<T>` holds one value for the whole app. Declare it as a top-level `let`, in any file of the app:
+
+```vex title="stores.vx"
+import "package:ui"
+
+/// The user's tasks, shared by every screen.
+let tasks: Store<[Task]> = Store([])
+
+/// Whether finished tasks are shown in lists.
+let showDone = Store(true)
+```
+
+A top-level `let` is created the first time it is used, so declaring stores costs nothing until a screen needs them. Read and write a store exactly like a `State`:
+
+```vex
+struct TaskListScreen: View {
+    fn body() -> View {
+        let visible = showDone.value ? tasks.value : tasks.value.filter { !it.done }
+        return List(visible, id: { it.id }) { task in TaskRow(task: task) }
+            .toolbar(items: [
+                ToolbarItem { Toggle("Show done", isOn: showDone) }
+            ])
+    }
+}
+
+struct StatsScreen: View {
+    fn body() -> View {
+        let done = tasks.value.filter { it.done }.len
+        return Column(spacing: 8) {
+            Text("{done} of {tasks.value.len} done").font(.title)
+            ProgressView(value: tasks.value.isEmpty ? 0.0 : float(done) / float(tasks.value.len))
+        }
+        .padding()
+    }
+}
+```
+
+When a task changes, both screens rebuild, even if one of them is in another tab. A store is a `Binding<T>` too, so `Toggle("Show done", isOn: showDone)` edits it directly.
+
+### Updating with `update`
+
+Assigning `.value` replaces the whole value. When the new value depends on the old one, `update` passes you the current value and stores what you return:
+
+```vex
+fn addTask(_ title: string) {
+    tasks.update { list in
+        let next = list.copy()
+        next.push(Task(title: title))
+        next
+    }
+}
+
+fn toggleTask(_ id: string) {
+    tasks.update { list in
+        list.map { t in if t.id == id { t.copy(done: !t.done) } else { t } }
+    }
+}
+
+fn deleteTask(_ id: string) {
+    tasks.update { list in list.filter { it.id != id } }
+}
+```
+
+Free functions like these keep every change to the tasks in one place. Screens call `addTask(...)` instead of building lists themselves.
+
+## Observable models
+
+As an app grows, a list of free functions next to a store becomes a model with its own rules: validation, sorting, undo. For that, write a struct that conforms to `Observable` and call `notify()` after each change:
+
+```vex title="todo_model.vx"
+import "package:ui"
+
+/// The task list and the operations allowed on it.
+struct TodoModel: Observable {
+    tasks: [Task] = []
+    filter: TaskFilter = .all
+
+    /// Returns the tasks that match the current [filter].
+    fn visible() -> [Task] => match filter {
+        all => tasks
+        open => tasks.filter { !it.done }
+        done => tasks.filter { it.done }
+    }
+
+    fn add(_ title: string) {
+        let trimmed = title.trim()
+        if trimmed.isEmpty { return }
+        tasks.push(Task(title: trimmed))
+        notify()
+    }
+
+    fn toggle(_ id: string) {
+        if let task = tasks.find(fn(t) => t.id == id) {
+            task.done = !task.done
+            notify()
+        }
+    }
+
+    fn remove(_ id: string) {
+        tasks.removeWhere { it.id == id }
+        notify()
+    }
+}
+
+enum TaskFilter { all, open, done }
+
+let todo = TodoModel()
+```
+
+Inside an observable model you change fields in place, then call `notify()` once. Views that read any field of the model during `body` rebuild after the call. Calling `notify()` several times in one event still causes one re-render.
+
+Screens use the model through its methods. The picker edits the filter through `filterBinding()`, which is explained in [Bindings into shared state](#bindings-into-shared-state):
+
+```vex
+struct TaskListScreen: View {
+    let draft = State("")
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        Picker("Show", selection: todo.filterBinding(), options: [.all, .open, .done], style: .segmented) { f in
+            match f {
+                all => "All"
+                open => "Open"
+                done => "Done"
+            }
+        }
+        .padding(horizontal: 16)
+
+        TextField("New task", text: draft) {
+            todo.add(draft.value)
+            draft.value = ""
+        }
+        .padding(horizontal: 16)
+
+        List(todo.visible(), id: { it.id }) { task in
+            Checkbox(task.title, checked: constant(task.done))
+                .onTap { todo.toggle(task.id) }
+                .swipeActions(actions: [
+                    SwipeAction("Delete", icon: "trash", role: .destructive) { todo.remove(task.id) }
+                ])
+        }
+    }
+}
+```
+
+<Callout type="info" title="Store or Observable?">
+  Use a `Store` for plain values: a setting, the current user, a selected tab. Use an `Observable` model when the data has rules, so the rules live in one struct and every screen goes through them. Both rebuild the same views; the choice is about where your logic lives.
+</Callout>
+
+## Bindings into shared state
+
+Controls need a `Binding`. A store is one already. For a field of an observable model, give the model a small method that returns a binding to that field. It starts from `constant(...)` and uses `map` so that writes go through the model and call `notify()`:
+
+```vex
+extension TodoModel {
+    /// Returns a binding that reads and writes [filter].
+    fn filterBinding() -> Binding<TaskFilter> => constant(filter).map(
+        get: { _ in filter },
+        set: { value in
+            filter = value
+            notify()
+            value
+        }
+    )
+}
+```
+
+That is the binding the picker above uses. If you find yourself writing many of these, the field probably belongs in its own `Store`.
+
+## Passing models to screens
+
+A top-level `let` is reachable from every file, which is all most apps need. When a screen should work with more than one model, for example a detail screen that can show any project, pass the model in as a field instead:
+
+```vex
+struct ProjectScreen: View {
+    let project: TodoModel
+
+    fn body() -> View => List(project.visible(), id: { it.id }) { task in
+        Text(task.title)
+    }
+}
+```
+
+The screen still rebuilds when `project` notifies, because it reads `project`'s fields during `body`. Passing models in also makes screens easy to test with a model built for the test; see [Testing](/docs/testing/testing).
+
+## Keeping models off the main thread's critical path
+
+`notify()` only schedules a re-render, so it is cheap. The work inside your methods is not free, though: sorting ten thousand tasks on every keystroke will drop frames. Move heavy computation into an isolate as shown in [Effects and async work](/docs/state/effects-and-async#heavy-work-on-other-cores), and store the result when it comes back.
+
+## See also
+
+- [`Store`](/docs/api/state/store) and [`Observable`](/docs/api/state/observable) API reference
+- [Managing state](/docs/state/state) for local view state
+- [Persistence](/docs/state/persistence) to save the task list between launches
+- [Environment](/docs/state/environment) for values the system provides

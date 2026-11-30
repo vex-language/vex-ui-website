@@ -1,0 +1,50 @@
+---
+title: Overview
+description: What Vex UI is, how it draws native widgets from Vex code, and where to find everything in these docs.
+---
+
+Vex UI is the declarative UI framework for the [Vex language](https://vexlang.org). You describe your interface as a tree of views in plain Vex code, and Vex UI shows it with the real platform widgets: UIKit on iOS and Android Views on Android. One codebase gives you two native apps that look and behave the way people expect on each platform.
+
+There is no new language to learn and no markup format. A screen is a struct, a button handler is a closure, and state is a value you read and assign. If you have used SwiftUI, Jetpack Compose or Flutter, the shape of the code will feel familiar.
+
+<Callout type="info" title="Preview">
+Vex UI is in preview. These docs describe the 1.0 API, which may change before 1.0 is released.
+</Callout>
+
+## A first look
+
+```vex title="main.vx"
+import "package:ui"
+
+struct Counter: View {
+    count = State(0)
+
+    fn body() -> View => Column(spacing: 12) {
+        Text("Count: {count.value}").font(.title)
+        Button("Add") { count.value += 1 }
+    }
+}
+
+fn main() {
+    app(Counter())
+}
+```
+
+`Counter` is a view because it conforms to `View` and returns its content from `body`. Tapping **Add** assigns a new value to `count`, and Vex UI shows the new number. On iOS the text is a `UILabel` and the button a `UIButton`; on Android they are a `TextView` and a `MaterialButton`.
+
+## How it works
+
+Vex compiles your app ahead of time to machine code and calls UIKit and the Android view system directly through C interop, so there is no rendering engine and no bridge between your code and the platform. When state changes, Vex UI runs `body` again for the views that read it, compares the new view tree with the previous one, and updates only the native views that changed. Layout is a single flex-style model computed in Vex, so a screen is measured and placed the same way on both platforms, while each widget keeps its native look, text rendering, accessibility and input behaviour.
+
+## Explore the docs
+
+<Cards>
+  <Card title="Get started" href="/docs/get-started/install" description="Install the SDK, create your first app and run it on iOS and Android with hot reload." />
+  <Card title="Building interfaces" href="/docs/ui/views" description="Views, layout, text, controls, lists, navigation, styling, gestures and animation." />
+  <Card title="State and data" href="/docs/state/state" description="Local and shared state, effects, async work, networking and persistence." />
+  <Card title="Platform integration" href="/docs/platform/accessibility" description="Accessibility, localisation, permissions, device features, native views and packages." />
+  <Card title="Testing and debugging" href="/docs/testing/testing" description="View tests without a simulator, integration tests, DevTools and performance." />
+  <Card title="Deployment" href="/docs/deploy/build-for-ios" description="Build, sign and ship your app to the App Store and Google Play." />
+  <Card title="API reference" href="/docs/api" description="Every view, modifier, type and function in package:ui." />
+  <Card title="CLI" href="/docs/reference/cli" description="Every vex command and option for creating, running, testing and building apps." />
+</Cards>

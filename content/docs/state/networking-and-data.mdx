@@ -1,0 +1,305 @@
+---
+title: Networking and data
+description: Fetch and send JSON over HTTP, map it to your models, and show it with loading, error and refresh states.
+---
+
+Most apps talk to a server. In Vex UI that is ordinary Vex code: HTTP requests are async functions from the `vex:http` module, JSON is converted to and from structs by the compiler with `Codable`, and the results go into state like any other value. There is no separate networking layer to learn and no code generation step.
+
+This guide connects the Todo app to a small REST API at `https://api.example.com` with these endpoints:
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| `GET` | `/tasks` | | A list of tasks |
+| `POST` | `/tasks` | A new task | The created task |
+| `PATCH` | `/tasks/{id}` | Changed fields | The updated task |
+| `DELETE` | `/tasks/{id}` | | Nothing |
+
+## Making a request
+
+`http.get` sends a request and gives a response once the headers and body have arrived. It is an async function that throws when the request can't be made at all, for example when the device is offline:
+
+```vex
+import "vex:http"
+
+async fn fetchStatus() throws -> string {
+    let res = try await http.get("https://api.example.com/status")
+    return "{res.status}: {res.body}"
+}
+```
+
+A response has `status`, `headers` and `body` (the text), and `ok` is true for a status from 200 to 299. A status such as 404 or 500 is a response, not an error, so check `ok` yourself.
+
+The other methods take a body and headers:
+
+```vex
+let res = try await http.post(
+    "https://api.example.com/tasks",
+    body: "{\"title\": \"Buy milk\"}",
+    headers: ["Content-Type": "application/json"]
+)
+```
+
+<Callout type="info" title="Requests never block the UI">
+  `await` hands the event loop back while the request is in flight, so the screen keeps scrolling and animating. The work after `await` continues on the same loop, which is why you can assign state directly with the result.
+</Callout>
+
+## Turning JSON into models
+
+Mark a struct `Codable` and `vex:json` converts it to and from JSON. The compiler writes the conversion from the fields, so there is nothing to keep in sync by hand.
+
+The server sends tasks like this:
+
+```json
+{ "id": "7f3c…", "title": "Buy milk", "done": false, "due": "2026-12-01T09:00:00Z" }
+```
+
+`DateTime` has no JSON form of its own, so describe the wire format with a separate struct and convert it to the app's `Task`. Keeping the wire format apart from the app model also means a change on the server touches one struct, not every screen:
+
+```vex title="task_json.vx"
+import "vex:datetime"
+
+/// A task as the server sends and receives it.
+struct TaskJson: Codable {
+    id: string
+    title: string
+    done: bool = false
+    due: string? = nil
+
+    /// Returns the app model for this task.
+    fn toTask() -> Task {
+        var parsed: datetime.DateTime? = nil
+        if let text = due {
+            parsed = try? datetime.parse(text)
+        }
+        return Task(id: id, title: title, done: done, due: parsed)
+    }
+
+    /// Returns the wire form of [task].
+    static fn from(_ task: Task) -> TaskJson => TaskJson(
+        id: task.id,
+        title: task.title,
+        done: task.done,
+        due: task.due?.toIso()
+    )
+}
+```
+
+A missing key takes the field's default, so `done` and `due` may be left out by the server. A key the struct doesn't list is ignored. When the JSON doesn't fit, `json.decode` throws an error that names the exact path, such as `[3].done: expected a bool, found a string`.
+
+## An API client
+
+Put the requests in one place. Screens call `api.tasks()` and never see URLs or JSON:
+
+```vex title="api.vx"
+import "vex:http"
+import "vex:json"
+
+/// The Todo server's REST API.
+struct TodoApi {
+    baseUrl: string
+    token: string? = nil
+
+    fn headers() -> [string: string] {
+        var h = ["Content-Type": "application/json", "Accept": "application/json"]
+        if let t = token { h["Authorization"] = "Bearer {t}" }
+        return h
+    }
+
+    fn check(_ res: http.Response) throws {
+        if !res.ok {
+            throw Error("server returned {res.status}")
+        }
+    }
+
+    /// Returns every task on the server.
+    async fn tasks() throws -> [Task] {
+        let res = try await http.get("{baseUrl}/tasks", headers: headers())
+        try check(res)
+        let items: [TaskJson] = try json.decode(res.body)
+        return items.map { it.toTask() }
+    }
+
+    /// Returns the tasks whose title contains [text].
+    async fn search(_ text: string) throws -> [Task] {
+        let res = try await http.get("{baseUrl}/tasks?q={http.encodeQuery(text)}", headers: headers())
+        try check(res)
+        let items: [TaskJson] = try json.decode(res.body)
+        return items.map { it.toTask() }
+    }
+
+    /// Returns one page of finished tasks, newest first.
+    async fn archive(page: int) throws -> [Task] {
+        let res = try await http.get("{baseUrl}/tasks?done=true&page={page}", headers: headers())
+        try check(res)
+        let items: [TaskJson] = try json.decode(res.body)
+        return items.map { it.toTask() }
+    }
+
+    /// Creates [task] on the server and returns the stored copy.
+    async fn create(_ task: Task) throws -> Task {
+        let body = json.encode(TaskJson.from(task))
+        let res = try await http.post("{baseUrl}/tasks", body: body, headers: headers())
+        try check(res)
+        let created: TaskJson = try json.decode(res.body)
+        return created.toTask()
+    }
+
+    /// Saves the changed [task] and returns the server's copy.
+    async fn update(_ task: Task) throws -> Task {
+        let body = json.encode(TaskJson.from(task))
+        let res = try await http.patch("{baseUrl}/tasks/{task.id}", body: body, headers: headers())
+        try check(res)
+        let saved: TaskJson = try json.decode(res.body)
+        return saved.toTask()
+    }
+
+    /// Deletes the task with [id].
+    async fn delete(_ id: string) throws {
+        let res = try await http.delete("{baseUrl}/tasks/{id}", headers: headers())
+        try check(res)
+    }
+}
+
+let api = TodoApi(baseUrl: "https://api.example.com")
+```
+
+A top-level `let` makes the client available everywhere and easy to swap in tests.
+
+## Showing the data
+
+Load the tasks when the screen appears with `.task`, and model the three states the screen can be in. This is the pattern from [Effects and async work](/docs/state/effects-and-async#loading-data-with-task), now with the real client:
+
+```vex
+struct TaskListScreen: View {
+    let tasks: State<[Task]> = State([])
+    let loading = State(true)
+    let error: State<string?> = State(nil)
+
+    async fn load() {
+        error.value = nil
+        if let fresh = try? await api.tasks() {
+            tasks.value = fresh
+        } else {
+            error.value = "Couldn't reach the server. Check your connection and try again."
+        }
+        loading.value = false
+    }
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        if loading.value {
+            ProgressView(label: "Loading tasks")
+        } else if let message = error.value {
+            Column(spacing: 12) {
+                Icon("wifi.slash", size: 32).color(.secondary)
+                Text(message).align(.center).color(.secondary)
+                Button("Try again", style: .tonal) { load() }
+            }
+            .padding(32)
+        } else {
+            List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+                .onRefresh { await load() }
+        }
+    }
+    .task { await load() }
+}
+```
+
+## Sending changes
+
+When the user changes something, update the screen first and send the change in the background. If the request fails, put the old value back and tell the user. This is called an optimistic update, and it keeps the app feeling instant on slow connections:
+
+```vex
+extension TaskListScreen {
+    async fn toggle(_ task: Task) {
+        let before = tasks.value
+        let changed = task.copy(done: !task.done)
+        tasks.value = tasks.value.map { t in if t.id == task.id { changed } else { t } }
+
+        if (try? await api.update(changed)) == nil {
+            tasks.value = before
+            showToast("Couldn't save. Your change was undone.")
+        }
+    }
+}
+```
+
+`showToast` displays a short native message; see [Toast](/docs/api/navigation/toast).
+
+## Loading more
+
+For long lists, ask the server for one page at a time and load the next page when the user nears the end. `.onReachEnd` calls its block when the last few rows come into view:
+
+```vex
+struct ArchiveScreen: View {
+    let tasks: State<[Task]> = State([])
+    let page = State(0)
+    let hasMore = State(true)
+
+    async fn loadNext() {
+        if !hasMore.value { return }
+        let next = (try? await api.archive(page: page.value)) ?? []
+        let all = tasks.value.copy()
+        for t in next { all.push(t) }
+        tasks.value = all
+        page.value += 1
+        hasMore.value = !next.isEmpty
+    }
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+        .onReachEnd(threshold: 5) { await loadNext() }
+        .task { await loadNext() }
+}
+```
+
+The framework won't call the block again while a previous call is still running. See [Refresh and pagination](/docs/api/lists/refresh-and-pagination).
+
+## Authentication
+
+Keep tokens in [`SecureStorage`](/docs/api/platform/secure-storage), which uses the Keychain on iOS and encrypted storage on Android, and never in plain preferences:
+
+```vex
+async fn signIn(email: string, password: string) throws {
+    let body = json.encode(["email": email, "password": password])
+    let res = try await http.post("{api.baseUrl}/login", body: body, headers: api.headers())
+    let session: Session = try json.decode(res.body)
+    try SecureStorage.set("token", session.token)
+    api.token = session.token
+}
+
+struct Session: Codable {
+    token: string
+}
+```
+
+At launch, read it back with `api.token = SecureStorage.get("token")` before the first request.
+
+## Offline and errors
+
+Network failures are normal on phones. A few habits make the app robust:
+
+- **Always handle the error.** Every request can throw. Use `try?` with a fallback, or show an error state with a retry button as above.
+- **Time out.** `time.timeout(api.tasks(), 15000)` gives `nil` after 15 seconds instead of waiting forever.
+- **Keep the last good data.** Save the task list locally after each successful load and show it at launch while the fresh copy loads. See [Persistence](/docs/state/persistence).
+- **Use HTTPS.** iOS blocks plain HTTP by default through App Transport Security, and Android blocks cleartext traffic from API level 28. Both are right to.
+
+## Parsing large responses off the UI
+
+Decoding a few hundred tasks takes well under a millisecond. Decoding a 20 MB export does not. Move it to another core with `isolate.run`; the text goes in and the decoded list comes back:
+
+```vex
+import "vex:isolate"
+
+async fn parseExport(_ text: string) throws -> [Task] {
+    let items = try await isolate.run(fn() throws -> [TaskJson] {
+        return try json.decode<[TaskJson]>(text)
+    })
+    return items.map { it.toTask() }
+}
+```
+
+## See also
+
+- [Effects and async work](/docs/state/effects-and-async) for `.task`, cancellation and timeouts
+- [Refresh and pagination](/docs/api/lists/refresh-and-pagination)
+- [Secure storage](/docs/api/platform/secure-storage)
+- [JSON](https://vexlang.org/docs/stdlib/json) in the Vex standard library docs

@@ -1,0 +1,316 @@
+---
+title: Deep links
+description: Open a specific screen of your app from a web link, a custom URL scheme, a notification or another app.
+---
+
+A deep link opens your app at a particular screen instead of its start screen. A teammate shares `https://todo.example.com/tasks/42` and the task opens in the app; a reminder notification carries `todo://tasks/42` and tapping it shows the task; a web page offers "Open in app".
+
+Deep links have two halves. The platform half registers which links belong to your app, so the system hands them to you: that is configuration in `package.toml` and, for web links, two small files on your website. The app half decides which screen to show for a URL: that is a [`Router`](/docs/api/navigation/deep-link-routing) with a list of routes. This guide sets up both for the Todo app.
+
+## Two kinds of links
+
+| | Custom scheme | Universal links and App Links |
+|---|---|---|
+| Looks like | `todo://tasks/42` | `https://todo.example.com/tasks/42` |
+| Works when the app isn't installed | No, nothing happens | Yes, the website opens |
+| Proof of ownership | None: any app can claim a scheme | A file on your domain names your app |
+| Good for | Notifications, links between your own apps, sign-in redirects | Links people share, emails, web pages |
+
+Use web links for anything a person might share, and a custom scheme for links that only your own code produces. Most apps register both, and one set of routes handles both.
+
+## Registering links in the manifest
+
+Declare your scheme and domains in the `[app.links]` table:
+
+```toml title="package.toml"
+[app.links]
+schemes = ["todo"]
+domains = ["todo.example.com"]
+paths = ["/tasks/*", "/lists/*", "/settings"]
+```
+
+| Field | Meaning |
+|---|---|
+| `schemes` | Custom URL schemes the app opens, without `://`. |
+| `domains` | Web domains whose links open the app. Each needs the verification files described below. |
+| `paths` | Optional. The paths on those domains that open the app; others stay in the browser. `*` matches the rest of a path. Without it, every path opens the app. |
+
+`vex build` writes the native declarations for you:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```xml title="Info.plist (generated)"
+<key>CFBundleURLTypes</key>
+<array>
+  <dict>
+    <key>CFBundleURLName</key>
+    <string>com.example.todo</string>
+    <key>CFBundleURLSchemes</key>
+    <array>
+      <string>todo</string>
+    </array>
+  </dict>
+</array>
+```
+
+```xml title="Runner.entitlements (generated)"
+<key>com.apple.developer.associated-domains</key>
+<array>
+  <string>applinks:todo.example.com</string>
+</array>
+```
+
+The Associated Domains capability must be enabled for your app ID in the Apple Developer account. With automatic signing, Xcode enables it the first time you build; see [Signing](/docs/deploy/signing).
+
+  </Tab>
+  <Tab value="Android">
+
+```xml title="AndroidManifest.xml (generated)"
+<intent-filter>
+  <action android:name="android.intent.action.VIEW" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <category android:name="android.intent.category.BROWSABLE" />
+  <data android:scheme="todo" />
+</intent-filter>
+
+<intent-filter android:autoVerify="true">
+  <action android:name="android.intent.action.VIEW" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <category android:name="android.intent.category.BROWSABLE" />
+  <data android:scheme="https" android:host="todo.example.com" />
+  <data android:pathPattern="/tasks/.*" />
+  <data android:pathPattern="/lists/.*" />
+  <data android:path="/settings" />
+</intent-filter>
+```
+
+`autoVerify` asks Android to check your domain's verification file at install time. Links on a verified domain open the app directly, without a chooser.
+
+  </Tab>
+</Tabs>
+
+## Proving you own the domain
+
+Both platforms check a file on your website before they let your app open its links. Serve both files over HTTPS, without redirects, from the `.well-known` folder at the root of the domain.
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+Serve `https://todo.example.com/.well-known/apple-app-site-association`, with no file extension and the content type `application/json`:
+
+```json
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["ABCDE12345.com.example.todo"],
+        "components": [
+          { "/": "/tasks/*" },
+          { "/": "/lists/*" },
+          { "/": "/settings" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The app ID is your team ID from `[app.ios]` followed by a dot and the `id` from `[app]`. Apple's CDN caches the file, so a change can take a day or more to reach devices.
+
+  </Tab>
+  <Tab value="Android">
+
+Serve `https://todo.example.com/.well-known/assetlinks.json`:
+
+```json
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.todo",
+      "sha256_cert_fingerprints": [
+        "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"
+      ]
+    }
+  }
+]
+```
+
+The fingerprint is the SHA-256 of the certificate that signs the installed app. For apps distributed through Google Play, copy it from **Play Console → Test and release → App integrity → App signing**. Add your upload key's and debug key's fingerprints too, so development builds verify:
+
+```sh
+keytool -list -v -keystore ~/.android/debug.keystore \
+    -alias androiddebugkey -storepass android -keypass android
+```
+
+  </Tab>
+</Tabs>
+
+## Routing links to screens
+
+With the links registered, the app receives them through `.onOpenURL`. A `Router` turns each URL into a screen and pushes it onto the navigation stack:
+
+```vex title="lib/routes.vx"
+import "package:ui"
+
+let router = Router(routes: [
+    Route("/tasks/:id") { params in
+        TaskDetailLoader(id: params.get("id") ?? "")
+    },
+    Route("/lists/:listId") { params in
+        TaskListScreen(listId: params.get("listId"), filter: params.get("filter"))
+    },
+    Route("/settings") { _ in SettingsScreen() },
+])
+```
+
+```vex title="lib/root_view.vx"
+struct RootView: View {
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        TaskListScreen()
+    }
+    .onOpenURL { url in
+        if !router.open(url) {
+            showToast("That link isn't supported")
+        }
+    }
+}
+```
+
+Patterns match the path of a web link, and everything after `://` in a custom scheme link, so `https://todo.example.com/tasks/42` and `todo://tasks/42` both reach the first route. Segments starting with a colon capture a value, and query parameters such as `?filter=open` are available through `params.get` as well.
+
+`.onOpenURL` is called for links that arrive while the app runs and for the link that launched it. For a launch link it is called after the first screen appears, so the task is pushed on top of the task list and the back button returns there.
+
+### Routes take identifiers, not models
+
+A link carries an ID, and the task it names may not be loaded yet, or may have been deleted. Give each route a screen that loads its own data and handles the missing case:
+
+```vex
+struct TaskDetailLoader: View {
+    let id: string
+    let state: State<Loadable<Task>> = State(.loading)
+
+    fn body() -> View => Group {
+        match state.value {
+            loading => ProgressView(label: "Loading task")
+            loaded(task) => TaskDetail(task: task)
+            failed(message) => Text(message).color(.secondary)
+        }
+    }
+    .task {
+        if let task = try? await api.task(id: id) {
+            state.value = .loaded(task)
+        } else {
+            state.value = .failed("This task is no longer available.")
+        }
+    }
+}
+```
+
+`Loadable` is the loading-state enum from [Effects and async work](/docs/state/effects-and-async#loading-data-with-task).
+
+### Apps with tabs
+
+In a [`TabView`](/docs/api/navigation/tab-view), switch to the tab that owns the screen first, so the route is pushed onto that tab's stack:
+
+```vex
+.onOpenURL { url in
+    if url.contains("/settings") {
+        selectedTab.value = 2
+    } else {
+        selectedTab.value = 0
+        router.open(url)
+    }
+}
+```
+
+## Handling URLs yourself
+
+Not every URL is a screen. A sign-in provider that redirects to `todo://auth/callback?code=...` needs your code to finish signing in. Check for it before handing the URL to the router:
+
+```vex
+.onOpenURL { url in
+    if url.startsWith("todo://auth/callback") {
+        session.finishSignIn(url)
+        return
+    }
+    router.open(url)
+}
+```
+
+## Links are input
+
+Anyone can create a link to your app and send it to your users, so treat the URL as untrusted input:
+
+- Check that IDs have the format you expect before using them in a request.
+- Never perform an action from a link alone. A link to `/tasks/42/delete` should open the task and ask for confirmation, not delete it.
+- Don't put secrets or tokens in links. They end up in browser history, logs and screenshots.
+
+## Sharing links to your content
+
+Use your web domain in links you share, so they work for people without the app. The [share sheet](/docs/api/platform/share) takes the URL:
+
+```vex
+Button("Share", style: .plain) {
+    share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
+}
+```
+
+Your website should serve a page at the same path, at least with a short description and store links, for people who open the link on a computer or without the app.
+
+## Flavors
+
+A staging build installed next to the production app shouldn't claim the same links. Give each flavor its own scheme and domain:
+
+```toml title="package.toml"
+[flavors.staging.links]
+schemes = ["todo-staging"]
+domains = ["staging.todo.example.com"]
+```
+
+## Testing links
+
+Open a link on a simulator or emulator from the terminal:
+
+```sh
+# iOS Simulator
+xcrun simctl openurl booted "todo://tasks/42"
+xcrun simctl openurl booted "https://todo.example.com/tasks/42"
+
+# Android emulator or device
+adb shell am start -W -a android.intent.action.VIEW \
+    -d "https://todo.example.com/tasks/42" com.example.todo
+```
+
+When a web link opens the browser instead of the app, the domain isn't verified yet:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Check that the association file is reachable over HTTPS without redirects and lists the right team and app ID. Development builds can bypass Apple's CDN: turn on **Settings → Developer → Associated Domains Development** on the device. Universal links typed into Safari's address bar never open an app; tap them from Notes or Messages instead.
+  </Tab>
+  <Tab value="Android">
+    Run `adb shell pm get-app-links com.example.todo` to see the verification state of each domain, and `adb shell pm verify-app-links --re-verify com.example.todo` to check again after fixing `assetlinks.json`. A fingerprint that doesn't match the installed build's certificate is the most common cause.
+  </Tab>
+</Tabs>
+
+Routes themselves are plain Vex, so test them without a device:
+
+```vex title="test/routes_test.vx"
+import "package:ui"
+
+test "task links open the task" {
+    let tester = ViewTester(RootView())
+    expect(router.open("todo://tasks/42"))
+    expect(!router.open("todo://unknown"))
+}
+```
+
+## See also
+
+- [Routes and deep links](/docs/api/navigation/deep-link-routing) API reference
+- [Navigation](/docs/ui/navigation)
+- [Push notifications](/docs/platform/push-notifications), which open links when tapped
+- [openURL](/docs/api/platform/open-url) for opening other apps' links
+- [Manifest reference](/docs/reference/manifest)

@@ -1,0 +1,78 @@
+---
+title: Hot reload
+description: See code changes in the running app in under a second, keep your state while you work, and know when to restart instead.
+---
+
+While `vex run` is running, every time you save a `.vx` file the app updates in place. The screen you are on stays open, text you typed stays in its field, and the state of every view is kept. You change a colour, a label or a layout and see the result almost at once, without navigating back to where you were.
+
+## Reload and restart
+
+`vex run` listens for these keys in the terminal:
+
+| Key | Action |
+|---|---|
+| `r` | **Hot reload**: load the changed code and rebuild the views, keeping state. Saving a file does the same. |
+| `R` | **Hot restart**: load the changed code and start the app again from `main`, resetting all state. |
+| `d` | Open [DevTools](/docs/testing/devtools) in your browser. |
+| `q` | Stop the app and quit. |
+
+```text
+Vex UI is running on iPhone 17.
+  r  hot reload    R  hot restart    d  DevTools    q  quit
+
+Reloaded 1 module in 412ms (lib/todo).
+Reloaded 2 modules in 655ms (lib/todo, lib/settings).
+```
+
+## How it works
+
+A debug build loads your Vex code as a separate native library instead of linking it into the app. When you save, `vex run` compiles only the modules that changed, sends the new library to the device, and the running app swaps it in between two frames. Then Vex UI runs `body` for every view on screen and diffs the result against what is shown, exactly as it does after a state change, so only native views whose output actually changed are touched.
+
+State survives because it isn't stored in your code. Each `State` belongs to a place in the view tree, and Vex UI keeps those places when the new code loads. As long as a view is still at the same place and its state has the same type, it keeps its value.
+
+Release builds link everything into one binary and leave out reload support, so there is no cost in the shipped app.
+
+## What needs a hot restart
+
+A hot reload changes what your functions do, not values that already exist. Restart with `R` after these changes:
+
+- **Code that only runs once**, such as `main`, the `AppConfig` passed to `app`, and the initial values of top-level `let` declarations like a [`Store`](/docs/api/state/store). The new values only take effect when that code runs again.
+- **The type of state that already exists**, such as changing `State(0)` to `State("")`, or adding a field to a struct held in state. Vex UI resets state whose type no longer matches, and prints a note saying so.
+- **Initial values of `State` fields** in views that are already on screen. A view that appears after the reload uses the new value.
+
+## What needs a full rebuild
+
+Stop with `q` and run `vex run` again after changes that affect the native app around your code:
+
+- `package.toml`, including the app's name, identifier, permissions, icons and fonts
+- new or updated packages from `vex get`
+- native code in `ios/` or `android/`, or a package that contains native code
+- new files in `assets/` (changed files in an existing asset folder reload)
+
+## When a reload fails
+
+If the code doesn't compile, nothing is sent to the device. The errors appear in the terminal, and the app keeps running the last good version:
+
+```text
+lib/todo/task_row.vx:14:25: error: Text has no modifier 'colour'
+    Text(task.title).colour(.secondary)
+                     ^^^^^^
+    did you mean 'color'?
+
+Reload skipped: fix the error and save again.
+```
+
+If your code stops with a runtime error during a reload, the app shows the error and its stack trace on screen in debug builds. Fix the code and save: the next reload replaces the error screen.
+
+## Tips
+
+- Keep `vex run` open in a terminal next to your editor, or start it from the editor; see [Editor setup](/docs/get-started/editor-setup).
+- Run on iOS and Android at the same time by starting `vex run` in two terminals. Each session reloads its own device on every save.
+- Hot reload works best when screens are split into small views, because state stays attached to each view's place in the tree.
+
+## See also
+
+- [`vex run`](/docs/reference/cli#vex-run)
+- [DevTools](/docs/testing/devtools)
+- [State](/docs/state/state)
+- [Debugging](/docs/testing/debugging)

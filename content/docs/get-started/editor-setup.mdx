@@ -1,0 +1,96 @@
+---
+title: Editor setup
+description: Set up VS Code, Android Studio, IntelliJ IDEA or any editor with a language server for completion, errors, formatting, hot reload and debugging.
+---
+
+Editor support for Vex comes from the `vex` command itself. `vex lsp` is a language server that gives any editor errors as you type, completion, hover documentation, go to definition, rename and formatting, and the editor plugins add run buttons, hot reload on save and a debugger on top. The Vex UI SDK includes the same server, so it knows about `package:ui` and your app's modules with no extra setup.
+
+## Choose your editor
+
+<Tabs items={['VS Code', 'Android Studio and IntelliJ', 'Other editors']}>
+  <Tab value="VS Code">
+    1. Install the **Vex** extension from the Extensions view (search for "Vex"), or from the VS Code Marketplace or Open VSX.
+    2. Open your project folder, the one that contains `package.toml`.
+    3. If `vex` isn't on the `PATH` that VS Code sees, set **Vex: Sdk Path** in the settings to the `vex-ui-sdk` folder.
+
+    The extension starts `vex lsp` for you and adds:
+
+    - a device picker in the status bar, listing the same devices as `vex devices`
+    - **Run** and **Debug** for the app, with hot reload on save and **Hot Restart** in the debug toolbar
+    - a test explorer for `vex test`, with links to failed `expect` lines
+    - formatting on save with `vex format`
+    - a command to open [DevTools](/docs/testing/devtools) for the running app
+
+    To start the app with **F5**, add a launch configuration:
+
+    ```json title=".vscode/launch.json"
+    {
+      "version": "0.2.0",
+      "configurations": [
+        { "name": "Todo (iOS)", "type": "vex", "request": "launch", "platform": "ios" },
+        { "name": "Todo (Android)", "type": "vex", "request": "launch", "platform": "android" }
+      ]
+    }
+    ```
+  </Tab>
+  <Tab value="Android Studio and IntelliJ">
+    1. Open **Settings → Plugins → Marketplace** and install the **Vex** plugin. It works in Android Studio, IntelliJ IDEA and the other JetBrains IDEs.
+    2. Restart the IDE and open your project folder.
+    3. If the plugin can't find the SDK, set its path under **Settings → Languages & Frameworks → Vex**.
+
+    The plugin adds run configurations for iOS and Android, a device selector in the toolbar, hot reload on save, a debugger, a test runner and formatting. Android Studio is a good choice if you already use it for its emulator and Logcat, since everything stays in one window.
+  </Tab>
+  <Tab value="Other editors">
+    Any editor that speaks the Language Server Protocol can use `vex lsp`. Configure it to start the command `vex lsp` for files ending in `.vx`, with the folder that contains `package.toml` as the root.
+
+    ```lua title="Neovim (init.lua)"
+    vim.lsp.config("vex", {
+      cmd = { "vex", "lsp" },
+      filetypes = { "vex" },
+      root_markers = { "package.toml" },
+    })
+    vim.filetype.add({ extension = { vx = "vex" } })
+    vim.lsp.enable("vex")
+    ```
+
+    Zed, Helix, Sublime Text and Emacs work the same way. Run the app with `vex run` in a terminal next to the editor: saving a file in any editor triggers a hot reload.
+  </Tab>
+</Tabs>
+
+## What the language server does
+
+| Feature | What you get |
+|---|---|
+| Diagnostics | The compiler's errors and warnings as you type, with its suggested fixes as quick fixes. |
+| Completion | Views, modifiers, enum cases after a `.`, and named arguments with their types. |
+| Hover | The doc comment and declaration of whatever is under the cursor, including every view and modifier in `package:ui`. |
+| Signature help | The parameters of the call you are typing, such as `Button(_ title: string, style: ButtonStyle, ...)`. |
+| Navigation | Go to definition, find references and rename across the project and into packages. |
+| Formatting | The same result as `vex format`, for the whole file or a selection. |
+
+Completion is especially useful for modifiers. Type `.` after a view to see every modifier that applies, and `.` inside an argument such as `.font(` to see the cases of `Font`.
+
+## Format and analyse from the terminal
+
+`vex format` formats every `.vx` file in the project, and `vex analyze` reports errors and warnings without building. Both are handy in a pre-commit hook or in [continuous delivery](/docs/deploy/continuous-delivery):
+
+```sh
+vex format
+vex analyze
+```
+
+```text
+lib/todo/task_row.vx:8:9: warning: 'formatter' is never used
+1 warning, 0 errors.
+```
+
+## Native editors
+
+You don't need Xcode or Android Studio open to work on a Vex UI app. Open them for platform tools: Instruments and the memory graph in Xcode, or Logcat and the profilers in Android Studio. [Run on iOS](/docs/get-started/run-on-ios#open-the-xcode-project) and [Run on Android](/docs/get-started/run-on-android#open-the-gradle-project) explain how to open the host projects.
+
+## See also
+
+- [Hot reload](/docs/get-started/hot-reload)
+- [Debugging](/docs/testing/debugging)
+- [DevTools](/docs/testing/devtools)
+- [CLI reference](/docs/reference/cli)

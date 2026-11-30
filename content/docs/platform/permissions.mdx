@@ -1,0 +1,297 @@
+---
+title: Permissions
+description: Declare, check and request access to the camera, location, photos, notifications and other protected features on iOS and Android.
+---
+
+Both platforms keep sensitive features behind a permission the user grants: the camera, the microphone, the photo library, location, contacts, calendars, Bluetooth and notifications. An app has to say in its manifest why it needs each one, and ask the user at run time before using it.
+
+Vex UI gives you one API for both platforms, [`Permission`](/docs/api/platform/permissions), and one place to declare permissions, `package.toml`. This guide walks through the whole flow in the Todo app: scanning a document into a task with the camera, and place-based reminders with location.
+
+## The flow
+
+<Steps>
+<Step>
+
+### Declare the permission in the manifest
+
+Add a usage entry for each permission to `package.toml`. Without it, iOS refuses to ask and Android never grants access.
+
+</Step>
+<Step>
+
+### Check the status before showing the feature
+
+`status()` tells you whether the app may use the feature, has been refused, or hasn't asked yet.
+
+</Step>
+<Step>
+
+### Request access when the user asks for the feature
+
+`request()` shows the system prompt at the moment the user taps the button that needs it.
+
+</Step>
+<Step>
+
+### Handle every answer, including no
+
+Explain what is missing and offer a way to Settings, instead of a button that silently does nothing.
+
+</Step>
+</Steps>
+
+The sections below cover each step.
+
+## Declaring permissions
+
+Every permission you request needs an entry under `[app.ios]` and `[app.android]`. On iOS the entry is the sentence the system shows in its prompt; on Android it is `true`, because Android writes its own prompt text:
+
+```toml title="package.toml"
+[app.ios]
+usage.camera = "Todo uses the camera to scan documents into tasks."
+usage.location = "Todo uses your location to remind you of tasks when you arrive somewhere."
+
+[app.android]
+usage.camera = true
+usage.location = true
+```
+
+Write the iOS sentence for the user, not for the reviewer: say what they get, in plain words. App Review rejects vague text such as "This app needs the camera".
+
+`vex build` turns each entry into the native declarations, so you never edit the host projects by hand:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```xml title="ios/Runner/Info.plist (generated)"
+<key>NSCameraUsageDescription</key>
+<string>Todo uses the camera to scan documents into tasks.</string>
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Todo uses your location to remind you of tasks when you arrive somewhere.</string>
+```
+
+  </Tab>
+  <Tab value="Android">
+
+```xml title="android/app/src/main/AndroidManifest.xml (generated)"
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+```
+
+  </Tab>
+</Tabs>
+
+### What each permission generates
+
+| `Permission` | iOS `Info.plist` key | Android permissions |
+|---|---|---|
+| `camera` | `NSCameraUsageDescription` | `CAMERA` |
+| `microphone` | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
+| `photos` | `NSPhotoLibraryUsageDescription` | `READ_MEDIA_IMAGES`, and `READ_EXTERNAL_STORAGE` up to Android 12 |
+| `location` | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| `locationAlways` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `ACCESS_BACKGROUND_LOCATION` |
+| `notifications` | none | `POST_NOTIFICATIONS` |
+| `contacts` | `NSContactsUsageDescription` | `READ_CONTACTS` |
+| `calendar` | `NSCalendarsFullAccessUsageDescription` | `READ_CALENDAR`, `WRITE_CALENDAR` |
+| `bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT`, and `BLUETOOTH` up to Android 11 |
+
+<Callout type="error" title="A missing usage string stops the app">
+  On iOS, requesting a permission without its usage string ends the app immediately. `vex build` warns when code calls `request()` on a permission that has no entry in the manifest, so check the build output.
+</Callout>
+
+Only declare what you use. Google Play and App Review both ask about declared permissions, and a permission you never request is a reason for a rejection.
+
+## Checking the status
+
+`status()` returns the current state without showing anything. Use it to decide what to show before asking:
+
+```vex
+let status = Permission.camera.status()
+```
+
+| `PermissionStatus` | What to show |
+|---|---|
+| `notDetermined` | The feature, normally. Ask when the user taps it. |
+| `granted` | The feature. |
+| `limited` | The feature, with a note about partial access where it matters. |
+| `denied` | The feature with an explanation and a button to open Settings. |
+| `restricted` | An explanation that access is blocked on this device. No button: the user can't change it. |
+
+## Requesting at the right moment
+
+Ask when the user does something that needs the feature, so the prompt makes sense. A prompt on launch, before the user knows what the app does, is the most common reason permissions are denied, and both platforms limit how often you can ask.
+
+```vex
+import "package:ui"
+
+struct ScanButton: View {
+    let showDenied = State(false)
+
+    async fn scan() {
+        let status = await Permission.camera.request()
+        if status == .granted || status == .limited {
+            navigate(to: ScannerScreen())
+        } else {
+            showDenied.value = true
+        }
+    }
+
+    fn body() -> View => Button("Scan document", style: .tonal) { scan() }
+        .alert("Camera access is off", isPresented: showDenied,
+            message: "Turn on camera access for Todo in Settings to scan documents.",
+            actions: [
+                AlertAction("Not now", role: .cancel),
+                AlertAction("Open Settings") { openSettings() },
+            ])
+}
+```
+
+`request()` shows the system prompt only when the status is `notDetermined`. In every other state it returns the current status straight away, so you can call it every time the user taps the button and handle the result the same way.
+
+### Explaining before you ask
+
+For permissions whose value isn't obvious, show your own short explanation first, then the system prompt. Users who understand why are far more likely to say yes, and a user who taps "Not now" on your screen can still be asked later, because the system prompt was never used:
+
+```vex
+struct RemindersIntro: View {
+    let onDone: fn()
+
+    async fn enable() {
+        await Permission.location.request()
+        onDone()
+    }
+
+    fn body() -> View => Column(spacing: 16) {
+        Icon("location", size: 48).foregroundColor(.accent)
+        Text("Reminders where you need them").font(.title2)
+        Text("Todo can remind you to buy milk when you reach the shop. Your location never leaves your phone.")
+            .align(.center)
+            .color(.secondary)
+        Button("Turn on location") { enable() }
+        Button("Not now", style: .plain, action: onDone)
+    }
+    .padding(24)
+}
+```
+
+## When the user says no
+
+After a denial, the system won't show its prompt again, and the only way back is the Settings app. Make the feature explain itself rather than silently doing nothing, and offer `openSettings()`.
+
+The user may change a permission in Settings while your app is in the background. Check the status again when the app becomes active, so the screen updates when they come back:
+
+```vex
+struct ScannerGate: View {
+    let status = State(Permission.camera.status())
+
+    fn body() -> View {
+        let content: View = if status.value == .granted || status.value == .limited {
+            ScannerScreen()
+        } else {
+            CameraOffNotice()
+        }
+        return content.onAppPhase { phase in
+            if phase == .active { status.value = Permission.camera.status() }
+        }
+    }
+}
+```
+
+`CameraOffNotice` is a small view that explains what is missing:
+
+```vex
+struct CameraOffNotice: View {
+    fn body() -> View => Column(spacing: 12) {
+        Icon("camera", size: 40).foregroundColor(.secondary)
+        Text("Camera access is off").font(.headline)
+        Text("Scanning needs the camera. You can turn it on for Todo in Settings.")
+            .align(.center)
+            .color(.secondary)
+        Button("Open Settings", style: .tonal) { openSettings() }
+    }
+    .padding(24)
+}
+```
+
+On iOS, changing a permission in Settings while the app runs ends the app, so it starts fresh when the user returns. On Android the app keeps running and the check above picks up the change.
+
+## Limited access
+
+Two permissions can be granted partly:
+
+- **Photos.** On iOS 14 and later, and on Android 14 and later, the user can share only selected photos. `request()` returns `limited`, and the library shows only those photos. If you only need the user to pick one image, use the system photo picker instead, which needs no permission at all.
+- **Location.** Both platforms let the user share approximate location only. `request()` returns `limited`. Approximate location is accurate to a few kilometres, which is enough for weather but not for "remind me at the shop".
+
+## Location in the background
+
+Reminders that fire when the user arrives somewhere need location while the app is closed. Both platforms require a two-step request: first `location`, then `locationAlways`, ideally after the user has used the feature once:
+
+```toml title="package.toml"
+[app.ios]
+usage.location = "Todo uses your location to remind you of tasks when you arrive somewhere."
+usage.locationAlways = "Todo checks your location in the background so place reminders work when the app is closed."
+
+[app.android]
+usage.location = true
+usage.locationAlways = true
+```
+
+```vex
+async fn enableBackgroundReminders() -> bool {
+    let foreground = await Permission.location.request()
+    if foreground != .granted {
+        return false
+    }
+    return await Permission.locationAlways.request() == .granted
+}
+```
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The first request offers "Allow Once" and "Allow While Using App". Requesting `locationAlways` afterwards shows a second prompt offering "Change to Always Allow". iOS may also show that prompt later on its own, after the app has used location in the background.
+  </Tab>
+  <Tab value="Android">
+    On Android 11 and later the system can't grant background location from a prompt. `request()` on `locationAlways` opens the app's location settings page, where the user picks "Allow all the time", and returns the new status when they come back. Google Play also asks you to justify background location in the Play Console.
+  </Tab>
+</Tabs>
+
+## Notifications
+
+Notifications follow the same flow, with two differences:
+
+- iOS needs no usage string, but Android 13 and later needs the permission declared with `usage.notifications = true` under `[app.android]`.
+- Before Android 13, notifications are allowed by default and `status()` reports `granted`.
+
+Ask for notifications when the user sets their first due date, not on launch. The [push notifications guide](/docs/platform/push-notifications) covers the rest.
+
+## Testing permission flows
+
+Each flow has at least three paths: granted, denied and limited. Reset permissions to test them again:
+
+```sh
+# iOS Simulator: reset every permission for the app
+xcrun simctl privacy booted reset all com.example.todo
+
+# Android emulator or device
+adb shell pm reset-permissions -p com.example.todo
+```
+
+In view tests there is no system prompt. Keep the permission check out of the view you test, and pass the status in, so you can render each branch:
+
+```vex title="test/scanner_gate_test.vx"
+import "package:ui"
+
+test "explains how to turn the camera on" {
+    let tester = ViewTester(CameraOffNotice())
+    expect(tester.find(text: "Open Settings").exists)
+}
+```
+
+## See also
+
+- [`Permission`](/docs/api/platform/permissions) API reference
+- [Manifest reference](/docs/reference/manifest) for `usage` keys
+- [Push notifications](/docs/platform/push-notifications)
+- [Device features](/docs/platform/device-features)
+- [Alert](/docs/api/navigation/alert)

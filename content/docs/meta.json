@@ -1,0 +1,14 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "get-started",
+    "ui",
+    "state",
+    "platform",
+    "testing",
+    "deploy",
+    "reference",
+    "api"
+  ]
+}

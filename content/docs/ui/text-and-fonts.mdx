@@ -1,0 +1,162 @@
+---
+title: Text and fonts
+description: Show text with the platform's text styles, support Dynamic Type and font scaling, mix styles in one paragraph, and add custom fonts.
+---
+
+[`Text`](/docs/api/text/text) shows read-only text with the platform's own text rendering: a `UILabel` on iOS and a `TextView` on Android. It uses the system font by default, wraps onto as many lines as it needs, and scales with the size the user picks in the system settings.
+
+## Showing text
+
+Pass a string to `Text`. Interpolation puts values in it, with format specs for numbers:
+
+```vex
+Text("Buy milk")
+Text("{remaining} of {total} left")
+Text("Progress: {progress * 100.0:.0}%")
+```
+
+Text takes the width it needs and wraps when it is offered less. Limit the number of lines with `.lineLimit`, and choose where the ellipsis goes with `.truncation`:
+
+```vex
+Text(task.title)
+    .lineLimit(1)
+    .truncation(.middle)
+```
+
+`.align` sets how lines line up within the text's width, which matters for text that wraps: `.start`, `.center`, `.end` or `.justified`. `start` and `end` follow the reading direction of the language.
+
+## Text styles
+
+Use the named text styles of [`Font`](/docs/api/text/font) rather than fixed sizes. Each style maps to the platform's matching style, so your app's headings and body text look at home on each platform and grow with the user's preferred text size:
+
+```vex
+Column(spacing: 6, alignment: .leading) {
+    Text("Todo").font(.largeTitle)
+    Text("This week").font(.title2)
+    Text("Buy milk").font(.headline)
+    Text("Before the shop closes at 8.").font(.body)
+    Text("Added yesterday").font(.footnote).color(.secondary)
+}
+```
+
+| Style | Typical use |
+|---|---|
+| `.largeTitle` | The title at the top of a screen |
+| `.title`, `.title2` | Section and card headings |
+| `.headline` | Emphasised row titles |
+| `.body` | Normal reading text (the default) |
+| `.callout`, `.subheadline` | Secondary text next to body text |
+| `.footnote`, `.caption` | Small print, timestamps and labels |
+
+Change the weight or size of a style with `.weight` and `.size`, and the colour with `.color`:
+
+```vex
+Text("3 overdue").font(.subheadline).weight(.semibold).color(.error)
+Text("42").size(48).weight(.bold)
+```
+
+For a fixed font, use `Font.system(size: 15, weight: .medium)` or `Font.monospaced(size: 13)`.
+
+## Dynamic Type and font scaling
+
+People choose larger or smaller text in **Settings → Accessibility** on iOS and **Settings → Display → Font size** on Android. Text styles follow that choice automatically: `.body` might be 17 points at the default setting and 23 at a larger one. Sizes set with `.size` or `Font.system` scale too, relative to the default.
+
+Design for scaling from the start:
+
+- Let text wrap instead of fixing heights. Prefer `.frame(minHeight:)` over `.frame(height:)` around text.
+- Put long labels in a `Column` rather than a `Row` when they may not fit side by side. [Adaptive layouts](/docs/ui/adaptive-layouts) shows how to switch based on `Environment.current.textScale`.
+- Check your screens at the largest sizes. [DevTools](/docs/testing/devtools) can change the text scale of a running app, and [view tests](/docs/testing/testing) can render at any scale.
+
+## Labels with icons
+
+[`Label`](/docs/api/text/label) pairs an icon with text, spaced and aligned for you. It is the right choice for menu items, list rows and buttons:
+
+```vex
+Label("Due tomorrow", icon: "calendar")
+Label("Shared with 2 people", icon: "person.2").font(.footnote).color(.secondary)
+```
+
+## Mixing styles
+
+[`StyledText`](/docs/api/text/styled-text) shows one paragraph made of spans with different fonts, colours, weights or links. It wraps as one piece of text, which separate `Text` views in a `Row` can't do:
+
+```vex
+StyledText {
+    Span(text: "Buy milk ", weight: .semibold)
+    Span(text: "is due ", color: .secondary)
+    Span(text: "today", color: .error, weight: .semibold)
+    Span(text: ". ")
+    Span(text: "Snooze", color: .accent, link: "todo://snooze")
+}
+```
+
+A span with `link` opens the URL when tapped; links to your own app's scheme are handled by [routes](/docs/api/navigation/deep-link-routing).
+
+## Selectable text
+
+Text can't be selected by default. Allow it for content people may want to copy, such as an address or a code:
+
+```vex
+Text(invite.code).font(.monospaced(size: 17)).selectable()
+```
+
+## Custom fonts
+
+Bundle a font with the app in three steps.
+
+<Steps>
+<Step>
+
+### Add the files
+
+Put the font files in `assets/fonts/`:
+
+<Files>
+  <Folder name="assets" defaultOpen>
+    <Folder name="fonts" defaultOpen>
+      <File name="Inter-Regular.ttf" />
+      <File name="Inter-SemiBold.ttf" />
+      <File name="Inter-Bold.ttf" />
+    </Folder>
+  </Folder>
+</Files>
+
+</Step>
+<Step>
+
+### Register them in the manifest
+
+```toml title="package.toml"
+[fonts]
+Inter = [
+    "assets/fonts/Inter-Regular.ttf",
+    "assets/fonts/Inter-SemiBold.ttf",
+    "assets/fonts/Inter-Bold.ttf",
+]
+```
+
+The key is the family name you use in code. Vex UI reads each file's weight, so `.weight(.semibold)` picks `Inter-SemiBold.ttf`.
+
+</Step>
+<Step>
+
+### Use the family
+
+```vex
+Text("Todo").font(.custom("Inter", size: 28)).weight(.bold)
+```
+
+To use the font throughout the app, set it in the [theme](/docs/ui/styling-and-themes) instead of on each `Text`.
+
+</Step>
+</Steps>
+
+Custom fonts scale with the user's text size like the built-in styles. A full rebuild is needed after adding font files; see [Hot reload](/docs/get-started/hot-reload#what-needs-a-full-rebuild).
+
+## See also
+
+- [`Text`](/docs/api/text/text)
+- [`Font`](/docs/api/text/font)
+- [`Label`](/docs/api/text/label)
+- [`StyledText`](/docs/api/text/styled-text)
+- [Accessibility](/docs/platform/accessibility)

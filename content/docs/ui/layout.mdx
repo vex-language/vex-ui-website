@@ -1,0 +1,218 @@
+---
+title: Layout
+description: Arrange views with Column, Row, Stack, Grid and Spacer, control their size with frame and flex, and align them on both platforms.
+---
+
+Vex UI has one layout model, computed in Vex, that works the same on iOS and Android. You arrange views in columns, rows and stacks, give them padding and spacing, and let flexible views share the remaining space. A screen has the same sizes and positions on both platforms, while each widget keeps its native appearance.
+
+## How layout works
+
+Layout is a conversation between a parent and its children, in three steps:
+
+1. The parent offers each child a size it may use.
+2. Each child picks its own size within that offer. A `Text` takes what its text needs, a `Spacer` takes everything it is offered, and a view with `.frame(width: 120)` takes 120.
+3. The parent places the children according to its alignment and spacing.
+
+Every view is as small as its content unless you tell it to grow. That one rule explains most layouts: a button is as wide as its title, a column is as wide as its widest child, and you add [`.fill()`](/docs/api/layout/frame-and-flex), [`.flex()`](/docs/api/layout/frame-and-flex) or a [`Spacer`](/docs/api/layout/spacer) when you want something to stretch.
+
+Sizes are plain numbers: points on iOS and density-independent pixels (dp) on Android, which are the same physical size on typical screens.
+
+## Columns and rows
+
+[`Column`](/docs/api/layout/column) places its children top to bottom, and [`Row`](/docs/api/layout/row) places them side by side. Both take `spacing` between children and an `alignment` across their axis:
+
+```vex
+Column(spacing: 4, alignment: .leading) {
+    Text("Buy milk").font(.headline)
+    Text("Due tomorrow").font(.caption).color(.secondary)
+}
+```
+
+```vex
+Row(spacing: 12) {
+    Icon("circle")
+    Text("Buy milk")
+    Spacer()
+    Text("Tomorrow").color(.secondary)
+}
+```
+
+A column's `alignment` is horizontal (`.leading`, `.center`, `.trailing`) and a row's is vertical (`.top`, `.center`, `.bottom`, `.firstBaseline`). Use `.firstBaseline` to line up text of different sizes along its baseline. See [Alignment](/docs/api/layout/alignment).
+
+`leading` and `trailing` mean left and right in left-to-right languages, and flip automatically in right-to-left languages such as Arabic and Hebrew. Prefer them to fixed directions.
+
+## Spacers and flex
+
+A [`Spacer`](/docs/api/layout/spacer) takes all the free space along its container's axis. Several spacers share it equally:
+
+```vex
+Row {
+    Button("Cancel", style: .plain) { dismiss() }
+    Spacer()
+    Button("Save") { save() }
+}
+```
+
+`.flex()` lets any view grow to fill the free space, like a spacer that has content. With several flexible children, the number you pass sets each one's share:
+
+```vex
+Row(spacing: 8) {
+    TextField("New task", text: draft).flex()   // takes what the button leaves
+    Button("Add") { submit() }
+}
+
+Row(spacing: 8) {
+    StatCard(title: "Open", value: open).flex(2)    // two thirds
+    StatCard(title: "Done", value: done).flex(1)    // one third
+}
+```
+
+## Size with frame
+
+[`.frame`](/docs/api/layout/frame-and-flex) sets a fixed size, or limits how small or large a view may be:
+
+```vex
+Image("avatar").resizable().frame(width: 48, height: 48)
+
+Text(task.title).frame(maxWidth: 480)
+
+Text("No tasks yet").frame(minHeight: 200, alignment: .top)
+```
+
+`.fill()` is short for `.frame(maxWidth: float.infinity, maxHeight: float.infinity)`, so the view takes all the space its parent offers. To fill only the width, write `.frame(maxWidth: float.infinity)`. A full-width button is a common case:
+
+```vex
+Button("Add task") { submit() }.frame(maxWidth: float.infinity)
+```
+
+`.aspectRatio(16.0 / 9.0)` keeps a view's proportions while it fits the space offered.
+
+## Padding
+
+[`.padding`](/docs/api/layout/padding) adds space around a view, inside any background you add after it:
+
+```vex
+Text("All edges").padding()                          // 16 on every edge
+Text("Even").padding(8)
+Text("Axis").padding(horizontal: 16, vertical: 8)
+Text("Custom").padding(EdgeInsets(top: 4, leading: 16, bottom: 12))
+```
+
+Use the theme's spacing for consistent gaps across the app: `.padding(Theme.current.spacing * 2)`. See [Styling and themes](/docs/ui/styling-and-themes).
+
+## Layering with Stack
+
+[`Stack`](/docs/api/layout/stack) layers its children back to front, the first child at the back. Its `alignment` positions children that are smaller than the stack:
+
+```vex
+Stack(alignment: .bottomTrailing) {
+    Image("cover").resizable().contentMode(.fill).frame(height: 180)
+    Text("3 tasks")
+        .font(.caption)
+        .padding(horizontal: 8, vertical: 4)
+        .background(.surface)
+        .cornerRadius(6)
+        .padding(8)
+}
+```
+
+For a single background or overlay, `.background(content:)` is often simpler than a stack, because the background takes the size of the view it is attached to.
+
+## Grids
+
+[`Grid`](/docs/api/layout/grid) arranges children in rows and columns. Give it a fixed number of columns, or a minimum item width and let it fit as many columns as the width allows:
+
+```vex
+Grid(columns: 2, spacing: 12) {
+    for project in projects {
+        ProjectCard(project: project)
+    }
+}
+
+Grid(minItemWidth: 160, spacing: 12) {
+    for project in projects {
+        ProjectCard(project: project)
+    }
+}
+```
+
+The adaptive form shows two columns on a phone and more on a tablet with no extra code. For long collections, use a [`List`](/docs/ui/lists), which recycles native cells.
+
+## Scrolling
+
+Content that may not fit goes in a [`ScrollView`](/docs/api/layout/scroll-view):
+
+```vex
+ScrollView {
+    Column(spacing: 16, alignment: .leading) {
+        Text(task.title).font(.title)
+        if let due = task.due {
+            Text("Due {Format.date(due, style: .long)}").color(.secondary)
+        }
+        Divider()
+        HistoryList(task: task)
+    }
+    .padding()
+}
+```
+
+Inside a vertical scroll view, children are offered unlimited height, so a `Spacer` there has nothing to fill. Use `ScrollView(axis: .horizontal)` for a horizontal strip, such as a row of filter chips. On iOS it is a `UIScrollView` and on Android a `ScrollView` or `HorizontalScrollView`, so scrolling physics and indicators are native.
+
+## Safe areas
+
+By default, Vex UI keeps content out of the areas covered by the status bar, the notch or camera cut-out, the home indicator and the navigation bar. A background that should run to the edges of the screen uses [`.ignoresSafeArea`](/docs/api/layout/safe-area):
+
+```vex
+Stack {
+    Rectangle().fill(.accent).ignoresSafeArea()
+    Column(spacing: 12) {
+        Icon("checkmark.circle", size: 64).color(.white)
+        Text("All done").font(.title).color(.white)
+    }
+}
+```
+
+Here only the coloured [`Rectangle`](/docs/api/styling/shapes) extends under the system bars; the column stays in the safe area.
+
+## Putting it together
+
+The task row from the Todo app combines most of these pieces:
+
+```vex
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Button(style: .plain, action: fn() => toggle(task)) {
+            Icon(if task.done { "checkmark.circle" } else { "circle" })
+        }
+        .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
+
+        Column(spacing: 2, alignment: .leading) {
+            Text(task.title)
+                .lineLimit(2)
+                .color(if task.done { .secondary } else { .primary })
+            if let due = task.due {
+                Text(Format.date(due, style: .short))
+                    .font(.caption)
+                    .color(.secondary)
+            }
+        }
+        .flex()
+
+        if task.done {
+            Icon("checkmark", size: 16).color(.success)
+        }
+    }
+    .padding(vertical: 8)
+}
+```
+
+The text column flexes to take the width between the checkbox and the icon, long titles wrap onto a second line, and tapping the circle calls `toggle` from the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides).
+
+## See also
+
+- [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row), [`Stack`](/docs/api/layout/stack)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [`GeometryReader`](/docs/api/layout/geometry-reader)
+- [Adaptive layouts](/docs/ui/adaptive-layouts)

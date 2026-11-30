@@ -1,0 +1,148 @@
+---
+title: Coming from other frameworks
+description: How Flutter, SwiftUI, Jetpack Compose and React Native concepts map to Vex UI, with the same screen written in each.
+---
+
+Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and React Native: you describe what the screen should look like for the current state, and the framework works out what to change. If you know one of them, most of what you know carries over. This page maps the names you already use to their Vex UI equivalents and points out the few ideas that work differently.
+
+## What is the same
+
+- **Views are values.** A screen is built from small views that you compose. A custom view is a struct with a `body`, like a SwiftUI `View`, a Flutter widget's `build` or a composable function.
+- **State drives the interface.** You change state, and the views that read it update. You never set a label's text by hand.
+- **Modifiers and parameters style things.** Size, padding, colour and behaviour are attached to views, much like SwiftUI modifiers or Compose's `Modifier`.
+- **Layout is rows, columns and stacks.** `Column`, `Row` and `Stack` cover most screens.
+
+## What is different
+
+- **Real native widgets.** A Vex UI `Button` is a `UIButton` on iOS and a `MaterialButton` on Android. There is no drawing engine, so text, scrolling, accessibility and input behave exactly like other apps on each platform. This is closest to React Native's model, without a JavaScript runtime or a bridge.
+- **One language, compiled ahead of time.** Your views, state and business logic are Vex code compiled to machine code. There is no separate markup, styling language or build-time code generator.
+- **One layout model on both platforms.** Layout is computed in Vex with a flex-style model, so a screen has the same size and position on iOS and Android, even though each widget looks native.
+- **State is an explicit value.** `State`, `Store` and `Observable` hold data. Reading `count.value` registers the dependency, and assigning to it schedules the update, with no annotations or wrappers.
+
+## Name mapping
+
+<Tabs items={['SwiftUI', 'Jetpack Compose', 'Flutter', 'React Native']}>
+  <Tab value="SwiftUI">
+    | SwiftUI | Vex UI |
+    |---|---|
+    | `struct ContentView: View` with `var body: some View` | `struct ContentView: View` with `fn body() -> View` |
+    | `VStack`, `HStack`, `ZStack` | [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row), [`Stack`](/docs/api/layout/stack) |
+    | `@State var count = 0` | `count = State(0)`, read as `count.value` |
+    | `@Binding var isOn: Bool` | `isOn: Binding<bool>` |
+    | `@Observable class Model` | `struct Model: Observable`, calling `notify()` after changes |
+    | `@Environment(\.colorScheme)` | `Environment.current.colorScheme` |
+    | `List`, `ForEach` | [`List`](/docs/api/lists/list), `for` in a builder block |
+    | `NavigationStack`, `NavigationLink` | [`NavigationStack`](/docs/api/navigation/navigation-stack), [`NavigationLink`](/docs/api/navigation/navigator) |
+    | `.sheet`, `.alert` | [`.sheet`](/docs/api/navigation/sheet), [`.alert`](/docs/api/navigation/alert) |
+    | `.task`, `.onAppear`, `.onChange` | [`.task`, `.onAppear`, `.onChange`](/docs/api/state/effects) |
+    | `withAnimation { }` | [`animate { }`](/docs/api/animation/animate) |
+    | `Image(systemName:)` | [`Icon`](/docs/api/images/icon) |
+    | `#Preview` | [View tests](/docs/testing/testing) with snapshots, and hot reload |
+
+    Modifiers read the same way and order matters in both: `.padding(16).background(.surface)` pads first, then fills the padded area.
+  </Tab>
+  <Tab value="Jetpack Compose">
+    | Jetpack Compose | Vex UI |
+    |---|---|
+    | `@Composable fun Greeting()` | `struct Greeting: View` with `fn body() -> View` |
+    | `Column`, `Row`, `Box` | [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row), [`Stack`](/docs/api/layout/stack) |
+    | `var count by remember { mutableStateOf(0) }` | `count = State(0)`, read as `count.value` |
+    | State hoisting with `value` and `onValueChange` | A `Binding<T>` parameter |
+    | `ViewModel` with `StateFlow` | `struct Model: Observable` or a top-level [`Store`](/docs/api/state/store) |
+    | `CompositionLocal` | [`Environment`](/docs/api/app/environment) |
+    | `LazyColumn` with `items(key = ...)` | [`List`](/docs/api/lists/list) with `id:` |
+    | `LazyVerticalGrid` | [`Grid`](/docs/api/layout/grid) |
+    | `Modifier.padding(16).fillMaxWidth()` | `.padding(16).fill()` |
+    | `Modifier.weight(1f)` | [`.flex()`](/docs/api/layout/frame-and-flex) |
+    | `Scaffold` with `TopAppBar` | [`NavigationStack`](/docs/api/navigation/navigation-stack) with [`.toolbar`](/docs/api/navigation/toolbar) |
+    | `NavHost` | [`NavigationStack`](/docs/api/navigation/navigation-stack) and [`Router`](/docs/api/navigation/deep-link-routing) |
+    | `LaunchedEffect` | [`.task`](/docs/api/state/effects) |
+    | `animate*AsState` | [`.animation(_:value:)`](/docs/api/animation/animate) |
+    | `MaterialTheme` | [`Theme`](/docs/api/styling/theme) |
+
+    On Android, Vex UI uses Material Components views, so your app keeps the Material look of the platform. Recomposition and Vex UI's rebuild are the same idea: only views that read changed state run again.
+  </Tab>
+  <Tab value="Flutter">
+    | Flutter | Vex UI |
+    |---|---|
+    | `StatelessWidget` with `build` | `struct MyView: View` with `fn body() -> View` |
+    | `StatefulWidget` and `setState` | `State` fields; assigning `.value` updates the view |
+    | `Column`, `Row`, `Stack` | [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row), [`Stack`](/docs/api/layout/stack) |
+    | `Expanded`, `Flexible` | [`.flex()`](/docs/api/layout/frame-and-flex) |
+    | `SizedBox`, `Container` | [`.frame`](/docs/api/layout/frame-and-flex), [`.padding`](/docs/api/layout/padding), [`.background`](/docs/api/styling/visual-modifiers) |
+    | `Padding(padding: EdgeInsets.all(16), child: ...)` | `.padding(16)` |
+    | `ListView.builder` | [`List`](/docs/api/lists/list) |
+    | `ChangeNotifier`, Provider, Riverpod | [`Observable`](/docs/api/state/observable), [`Store`](/docs/api/state/store) |
+    | `InheritedWidget`, `Theme.of(context)` | [`Environment.current`](/docs/api/app/environment), [`Theme.current`](/docs/api/styling/theme) |
+    | `Navigator.push` | [`navigate(to:)`](/docs/api/navigation/navigator) |
+    | `showModalBottomSheet` | [`.sheet`](/docs/api/navigation/sheet) |
+    | `GestureDetector` | [`.onTap`](/docs/api/gestures/tap), [`.onDrag`](/docs/api/gestures/drag) |
+    | `AnimatedContainer` | [`.animation(_:value:)`](/docs/api/animation/animate) |
+    | `pubspec.yaml`, `flutter pub get` | `package.toml`, `vex get` |
+    | `flutter run`, `flutter doctor` | `vex run`, `vex doctor` |
+
+    The command line will feel familiar: `vex run`, `vex devices`, `vex test` and `vex build` work like their Flutter counterparts, including `r` and `R` for hot reload and restart. The difference is on screen: Vex UI shows native platform widgets rather than drawing its own, so there is no need for separate Material and Cupertino widget sets.
+  </Tab>
+  <Tab value="React Native">
+    | React Native | Vex UI |
+    |---|---|
+    | Function component returning JSX | `struct MyView: View` with `fn body() -> View` |
+    | `<View style={{ flexDirection: 'column' }}>` | [`Column`](/docs/api/layout/column) |
+    | `<View style={{ flexDirection: 'row' }}>` | [`Row`](/docs/api/layout/row) |
+    | `useState` | `State` fields |
+    | Props | Struct fields, set with named arguments |
+    | Context, Redux, Zustand | [`Environment`](/docs/api/app/environment), [`Store`](/docs/api/state/store), [`Observable`](/docs/api/state/observable) |
+    | `useEffect` | [`.onAppear`, `.task`, `.onChange`](/docs/api/state/effects) |
+    | `<Text>`, `<TextInput>`, `<Pressable>` | [`Text`](/docs/api/text/text), [`TextField`](/docs/api/input/text-field), [`Button`](/docs/api/controls/button) |
+    | `FlatList` with `keyExtractor` | [`List`](/docs/api/lists/list) with `id:` |
+    | `StyleSheet` | Modifiers and [`Theme`](/docs/api/styling/theme) |
+    | `flex: 1` | [`.flex()`](/docs/api/layout/frame-and-flex) |
+    | React Navigation | [`NavigationStack`](/docs/api/navigation/navigation-stack), [`TabView`](/docs/api/navigation/tab-view) |
+    | Native modules | [C interop](https://vexlang.org/docs/projects/c-interop) and [`PlatformView`](/docs/api/platform/platform-view) |
+
+    Like React Native, Vex UI shows real native views and lays them out with a flexbox-like model. The main difference is that your code is compiled to machine code and calls UIKit and Android directly, so there is no JavaScript engine and no asynchronous bridge between your logic and the views.
+  </Tab>
+</Tabs>
+
+## The same screen in Vex UI
+
+A small profile card shows most of the mapping at once: a custom view with a parameter, local state, a column and a row, modifiers, and a button that changes state.
+
+```vex
+import "package:ui"
+
+struct ProfileCard: View {
+    name: string
+    following = State(false)
+
+    fn body() -> View => Column(spacing: 12, alignment: .leading) {
+        Row(spacing: 12) {
+            Icon("person", size: 32)
+            Text(name).font(.headline)
+            Spacer()
+        }
+        Button(if following.value { "Following" } else { "Follow" },
+               style: if following.value { .tonal } else { .filled }) {
+            following.value = !following.value
+        }
+    }
+    .padding(16)
+    .background(.surface)
+    .cornerRadius(12)
+}
+```
+
+Create it like any struct: `ProfileCard(name: "Ann")`. `name` is a parameter set by the parent, and `following` is state that belongs to this card.
+
+## Where to go next
+
+<Cards>
+  <Card title="Views" href="/docs/ui/views" description="How views, body and modifiers fit together." />
+  <Card title="Layout" href="/docs/ui/layout" description="Columns, rows, stacks, flex and alignment." />
+  <Card title="State" href="/docs/state/state" description="How state, bindings and rebuilding work." />
+</Cards>
+
+## See also
+
+- [Glossary](/docs/reference/glossary)
+- [The Vex language tour](https://vexlang.org/docs/tour)

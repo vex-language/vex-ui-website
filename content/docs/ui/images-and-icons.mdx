@@ -1,0 +1,217 @@
+---
+title: Images and icons
+description: Show bundled and downloaded images, size and crop them, and use one set of icon names that draws SF Symbols on iOS and Material Symbols on Android.
+---
+
+[`Image`](/docs/api/images/image) shows a bitmap or vector picture from your app's assets, from a URL or from bytes you already hold. [`Icon`](/docs/api/images/icon) shows a symbol from the platform's own icon set: SF Symbols on iOS and Material Symbols on Android. Both are native image views, so decoding, caching and scaling are done by the platform.
+
+This page adds pictures to the Todo app: an illustration for the empty list, avatars for people a task is shared with, and icons throughout the task rows.
+
+## Bundled images
+
+Put image files in the `assets/` folder and refer to them by name, without the extension:
+
+<Files>
+  <Folder name="assets" defaultOpen>
+    <File name="empty-tasks.svg" />
+    <File name="logo.png" />
+    <File name="logo@2x.png" />
+    <File name="logo@3x.png" />
+  </Folder>
+</Files>
+
+```vex
+Image("logo")
+```
+
+A bitmap can come at three scales, with `@2x` and `@3x` suffixes for denser screens, and each device gets the file that matches it. Vector images in SVG or PDF need only one file and stay sharp at any size. The `[assets]` table in `package.toml` lists the folders to bundle; [Assets](/docs/api/images/assets) explains the folder in detail.
+
+<Platforms ios="UIImageView" android="ImageView" />
+
+## Sizing images
+
+An image shows at its natural size by default, measured in points or dp. To fit it into a different size, make it `.resizable()` and give it a frame. `.contentMode` decides what happens when the frame has a different shape from the image:
+
+```vex
+Image("empty-tasks")
+    .resizable()
+    .contentMode(.fit)
+    .frame(height: 160)
+```
+
+| Mode | Result |
+|---|---|
+| `.fit` | The whole image is visible, scaled down to fit inside the frame. Empty space may remain on two sides. |
+| `.fill` | The image covers the whole frame, scaled up as needed. Parts outside the frame are cropped. |
+
+A `.fill` image can draw outside its frame. Clip it to the frame, or to a shape, with [`.clip`](/docs/api/styling/visual-modifiers) or `.cornerRadius`:
+
+```vex
+Image("covers/groceries")
+    .resizable()
+    .contentMode(.fill)
+    .frame(height: 140)
+    .cornerRadius(12)
+```
+
+Without `.resizable()`, a `.frame` only changes the space around the image, not the image itself.
+
+## The empty state
+
+The Todo app shows an illustration when there are no tasks. Vector illustrations take the colour you give with `.tint`, so one file works in light and dark mode:
+
+```vex
+struct EmptyTasks: View {
+    fn body() -> View => Column(spacing: 16) {
+        Image("empty-tasks")
+            .resizable()
+            .contentMode(.fit)
+            .frame(width: 180)
+            .tint(.accent)
+            .accessibilityHidden()
+        Text("No tasks yet").font(.title2)
+        Text("Tap + to add your first task.").color(.secondary)
+    }
+    .padding(32)
+}
+```
+
+The illustration is decorative, so it is hidden from screen readers; the text says everything that matters. When an image has a different look for each colour scheme, read `Environment.current.colorScheme` and pick the asset by name; see [Colour scheme](/docs/api/styling/color-scheme).
+
+## Images from the web
+
+`Image(url:)` downloads an image and shows a placeholder until it arrives. The Todo app shows the avatar of the person a task is assigned to, with their initials while the photo loads:
+
+```vex
+import "package:ui"
+
+struct Person {
+    let id: string
+    name: string
+    avatarUrl: string? = nil
+
+    fn initials() -> string => name.split(" ").filter { !it.isEmpty }.map { it[..1] }.join("").upper()
+}
+
+struct Avatar: View {
+    person: Person
+    size: float = 32
+
+    fn body() -> View {
+        let initials = Text(person.initials())
+            .font(.caption)
+            .weight(.semibold)
+            .color(.white)
+            .frame(width: size, height: size)
+            .background(.accent)
+
+        if let url = person.avatarUrl {
+            return Image(url: url, placeholder: initials)
+                .resizable()
+                .contentMode(.fill)
+                .frame(width: size, height: size)
+                .clip(Circle())
+                .accessibilityLabel(person.name)
+        }
+        return initials.clip(Circle()).accessibilityLabel(person.name)
+    }
+}
+```
+
+Downloads run off the main thread and are decoded at the size they are shown, so a large photo in a small avatar doesn't take full-size memory. Images are cached in memory and on disk: scrolling back to a row shows its avatar straight away, and the cache survives restarts. When a list row is recycled for another task, its download is cancelled.
+
+Only `https` URLs load. The placeholder stays if the download fails, so choose one that still makes sense on its own.
+
+## Images from bytes
+
+`Image(bytes:)` shows data you already have in memory, such as a photo the user attached to a task:
+
+```vex
+struct AttachmentPreview: View {
+    data: Bytes
+
+    fn body() -> View => Image(bytes: data)
+        .resizable()
+        .contentMode(.fit)
+        .frame(maxHeight: 240)
+        .cornerRadius(12)
+}
+```
+
+## Icons
+
+`Icon` takes a name from the shared icon set and draws the matching symbol on each platform. `Icon("trash")` is an SF Symbol trash can on iOS and the Material `delete` symbol on Android:
+
+```vex
+Row(spacing: 16) {
+    Icon("plus")
+    Icon("bell")
+    Icon("calendar", size: 16)
+    Icon("checkmark.circle.fill", size: 28).foregroundColor(.success)
+}
+```
+
+`size` is the symbol's size in points or dp, 20 by default. Icons take the current foreground colour, so an icon inside a button takes the button's tint and an icon next to secondary text can use `.foregroundColor(.secondary)` to match it.
+
+| Name | iOS | Android |
+|---|---|---|
+| `house` | `house` | `home` |
+| `magnifyingglass` | `magnifyingglass` | `search` |
+| `gear` | `gearshape` | `settings` |
+| `plus` | `plus` | `add` |
+| `trash` | `trash` | `delete` |
+| `bell` | `bell` | `notifications` |
+| `share` | `square.and.arrow.up` | `share` |
+| `checkmark` | `checkmark` | `check` |
+
+The full table is on the [`Icon`](/docs/api/images/icon) page. Filled variants use the `.fill` suffix on both platforms.
+
+<Platforms ios="UIImageView with SF Symbol" android="ImageView with Material Symbol" />
+
+## Platform-specific icons
+
+Some ideas have different symbols by convention. The "more" button is a horizontal ellipsis on iOS and three vertical dots on Android. Name each symbol directly when the shared set doesn't have the pair you want:
+
+```vex
+Button(style: .plain, action: fn() => showActions.value = true) {
+    Icon(ios: "ellipsis.circle", android: "more_vert", size: 24)
+}
+.accessibilityLabel("More actions")
+```
+
+The iOS name must be an SF Symbol available on your minimum iOS version, and the Android name a Material Symbol. Only the Material Symbols you use are bundled into the Android app.
+
+## Icons in other views
+
+Many views take an icon name and draw the `Icon` for you, with the right size and spacing for that view: [`Label`](/docs/api/text/label), [`Button`](/docs/api/controls/button) labels, [`MenuItem`](/docs/api/controls/menu), [`SwipeAction`](/docs/api/lists/swipe-actions) and [`Tab`](/docs/api/navigation/tab-view). They all use the same names:
+
+```vex
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
+            .foregroundColor(if task.done { Color.success } else { Color.secondary })
+            .onTap { toggle(task) }
+            .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
+        Text(task.title).flex()
+        if task.due != nil {
+            Label("Due", icon: "calendar").font(.caption).color(.secondary)
+        }
+    }
+    .padding(vertical: 8)
+}
+```
+
+## Accessibility
+
+Screen readers describe an image or icon by its accessibility label. Label anything that carries meaning, especially icons that act as buttons, and hide decorative pictures with `.accessibilityHidden()`. Icons used inside `Label`, `MenuItem` and `SwipeAction` are already described by their title. See [Accessibility](/docs/platform/accessibility).
+
+## See also
+
+- [`Image`](/docs/api/images/image)
+- [`Icon`](/docs/api/images/icon)
+- [Assets](/docs/api/images/assets)
+- [Shapes](/docs/api/styling/shapes)
+- [App icons and splash](/docs/deploy/app-icons-and-splash)
+- [Styling and themes](/docs/ui/styling-and-themes)

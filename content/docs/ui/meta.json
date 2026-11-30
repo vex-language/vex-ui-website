@@ -1,0 +1,17 @@
+{
+  "title": "Building interfaces",
+  "pages": [
+    "views",
+    "layout",
+    "text-and-fonts",
+    "controls",
+    "input-and-forms",
+    "lists",
+    "images-and-icons",
+    "navigation",
+    "styling-and-themes",
+    "gestures",
+    "animation",
+    "adaptive-layouts"
+  ]
+}

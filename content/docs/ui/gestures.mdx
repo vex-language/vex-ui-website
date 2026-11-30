@@ -1,0 +1,213 @@
+---
+title: Gestures
+description: Respond to taps, long presses, drags, swipes, pinches and rotations with native gesture recognisers, and keep every gesture accessible.
+---
+
+Controls such as `Button` and `Toggle` handle touches for you. For everything else, gesture modifiers make any view respond to taps, long presses, drags, swipes, pinches and rotations. Each one is backed by a native recogniser, such as `UITapGestureRecognizer` on iOS and `GestureDetector` on Android, so gestures feel right and work alongside scrolling and system gestures.
+
+This page adds gestures to the Todo app: tappable rows, a long press for actions, a focus card the user drags to complete a task, swiping between days and zooming into an attached photo.
+
+## Taps
+
+[`.onTap`](/docs/api/gestures/tap) runs an action when the view is tapped:
+
+```vex
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
+            .foregroundColor(if task.done { Color.success } else { Color.tertiary })
+            .padding(10)
+            .onTap { toggle(task) }
+            .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
+        Text(task.title).flex()
+    }
+}
+```
+
+The padding before `.onTap` grows the touch area around the small icon. Make touch areas at least 44 by 44 points on iOS and 48 by 48 dp on Android, even when what you draw is smaller.
+
+A tap on a control inside a tappable view goes to the control. You can put a `Button` or `Checkbox` inside a row with its own `.onTap`, and both behave as expected.
+
+### Double taps
+
+Pass `count` for a double tap. When a view has both, attach the double tap first:
+
+```vex
+TaskRow(task: task)
+    .onTap(count: 2) {
+        Haptics.selection()
+        toggle(task)
+    }
+    .onTap { navigate(to: TaskDetailScreen(task: task)) }
+```
+
+The single tap then waits a moment to make sure no second tap follows. Without a double-tap handler, single taps run straight away, so only add one where it earns that small delay.
+
+## Long presses
+
+[`.onLongPress`](/docs/api/gestures/tap) runs when the finger stays down for half a second, or for `minimumDuration` milliseconds. Pair it with a haptic so the user feels it register:
+
+```vex
+struct TaskRowWithActions: View {
+    task: Task
+    showActions = State(false)
+
+    fn body() -> View => TaskRow(task: task)
+        .onLongPress {
+            Haptics.impact(.medium)
+            showActions.value = true
+        }
+        .confirmationDialog(task.title, isPresented: showActions) {
+            AlertAction("Edit") { navigate(to: EditTaskScreen(task: task)) }
+            AlertAction("Delete", role: .destructive) { removeTask(task) }
+            AlertAction("Cancel", role: .cancel)
+        }
+}
+```
+
+For a plain list of actions, a [`Menu`](/docs/api/controls/menu) or [swipe actions](/docs/api/lists/swipe-actions) are often easier to discover than a long press.
+
+## Drags
+
+[`.onDrag`](/docs/api/gestures/drag) reports a finger moving across the view. `onChanged` runs on every movement and `onEnded` once when the finger lifts. Each call receives a `DragEvent` with the start point, the current location, the `translation` since the start and the `velocity` in points per second.
+
+The Todo app's focus card shows the next task. Dragging it to the right completes the task; letting go early springs it back:
+
+```vex
+import "package:ui"
+import "vex:math"
+
+struct FocusCard: View {
+    task: Task
+    offset = State(0.0)
+
+    fn body() -> View {
+        let progress = math.min(math.absf(offset.value) / 120.0, 1.0)
+
+        return Column(spacing: 8, alignment: .leading) {
+            Text("Up next").font(.caption).color(.secondary)
+            Text(task.title).font(.title2)
+        }
+        .padding(24)
+        .frame(maxWidth: float.infinity, alignment: .leading)
+        .background(Color.success.opacity(progress))
+        .background(.surface)
+        .cornerRadius(20)
+        .offset(x: offset.value)
+        .onDrag(
+            onChanged: { e in offset.value = math.max(e.translation.x, 0.0) },
+            onEnded: { e in
+                let projected = e.translation.x + e.velocity.x * 0.2
+                if projected > 120 {
+                    Haptics.notify(.success)
+                    animate(.easeOut, duration: 200) { offset.value = 500.0 }
+                    toggle(task)
+                } else {
+                    animate(.spring()) { offset.value = 0.0 }
+                }
+            },
+        )
+        .accessibilityAction("Complete") { toggle(task) }
+    }
+}
+```
+
+`.offset` moves the card while it is dragged without moving the views around it, and the background fills with green as it nears the threshold. Adding a fraction of the velocity lets a quick flick complete the task even when the finger has not travelled far. [Animation](/docs/ui/animation) explains `animate` and springs.
+
+A drag starts after the finger moves about 10 points, so taps on the same view still work. Inside a vertical `List` or `ScrollView`, vertical drags scroll and horizontal drags reach your handler.
+
+## Swipes
+
+[`.onSwipe`](/docs/api/gestures/swipe-and-pinch) fires once for a quick flick in one direction. It suits paging between items, where you don't need to track the finger. Attach one modifier per direction:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct DayScreen: View {
+    day = State(datetime.now())
+
+    fn body() -> View {
+        let rtl = Environment.current.layoutDirection == .rightToLeft
+        let dayTasks = tasks.value.filter { t in
+            if let due = t.due { due.day == day.value.day && due.month == day.value.month } else { false }
+        }
+
+        return Column(spacing: 12, alignment: .leading) {
+            Text(Format.date(day.value, style: .full)).font(.headline)
+            for task in dayTasks {
+                TaskRow(task: task)
+            }
+            Spacer()
+        }
+        .padding()
+        .fill()
+        .onSwipe(direction: if rtl { .right } else { .left }) { day.value = day.value + 1.days }
+        .onSwipe(direction: if rtl { .left } else { .right }) { day.value = day.value - 1.days }
+        .accessibilityAction("Next day") { day.value = day.value + 1.days }
+        .accessibilityAction("Previous day") { day.value = day.value - 1.days }
+    }
+}
+```
+
+In right-to-left languages, the next day is to the left, so the directions flip with `layoutDirection`. Avoid putting `onSwipe` and `onDrag` on the same view: the two compete for the same movement.
+
+## Pinch and rotate
+
+`.onPinch` reports a scale factor while two fingers move apart or together: 1.0 at the start, above 1.0 as they spread. `.onRotate` reports the angle the fingers have turned, in radians. Both can run at once on the same view. The Todo app uses pinch to zoom into a photo attached to a task:
+
+```vex
+import "package:ui"
+import "vex:math"
+
+struct AttachmentViewer: View {
+    url: string
+    scale = State(1.0)
+
+    fn body() -> View => Image(url: url)
+        .resizable()
+        .contentMode(.fit)
+        .scale(scale.value)
+        .onPinch { s in scale.value = math.clamp(s, 1.0, 4.0) }
+        .onTap(count: 2) {
+            animate(.spring()) { scale.value = if scale.value > 1.0 { 1.0 } else { 2.0 } }
+        }
+        .fill()
+        .background(.black)
+        .accessibilityAction("Zoom in") { scale.value = 2.0 }
+        .accessibilityAction("Zoom out") { scale.value = 1.0 }
+}
+```
+
+To rotate a view, pass the angle to `.rotation(degrees:)`, converting with `radians * 180.0 / math.pi()`.
+
+## Gestures and accessibility
+
+Screen readers use gestures of their own: a swipe moves between elements, and a double tap activates the focused one. That has two consequences:
+
+- `.onTap` works with a screen reader, because the double tap runs the single-tap handler. Views with `.onTap` are announced as buttons on iOS and as clickable on Android.
+- Double taps, long presses, drags, swipes, pinches and rotations can't be performed on your view directly. Offer each one another way, as the examples above do with [`.accessibilityAction`](/docs/api/accessibility/accessibility-modifiers). Named actions appear in the VoiceOver rotor and the TalkBack actions menu.
+
+See [Accessibility](/docs/platform/accessibility) for testing with VoiceOver and TalkBack.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Gestures use UIKit gesture recognisers. The navigation stack's back swipe takes priority near the leading edge of the screen, and the system's swipe up for the home screen takes priority at the bottom edge.
+</Tab>
+<Tab value="Android">
+Gestures use `GestureDetector` and `ScaleGestureDetector`, with `VelocityTracker` for drag velocity. With gesture navigation on, swipes that start at the left or right edge go to the system back gesture, so keep important drags away from the edges.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Tap and long press](/docs/api/gestures/tap)
+- [Drag](/docs/api/gestures/drag)
+- [Swipe, pinch and rotate](/docs/api/gestures/swipe-and-pinch)
+- [Haptics](/docs/api/platform/haptics)
+- [Animation](/docs/ui/animation)
+- [Accessibility](/docs/platform/accessibility)
