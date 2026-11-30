@@ -438,7 +438,7 @@ export const posts = [
     date: '18 Nov 2026',
     title: 'Introducing Vex UI: native apps, one codebase',
     icon: Megaphone,
-    cover: 'bg-ember text-white',
+    cover: 'bg-ember/10 text-ember',
   },
   {
     slug: 'native-widgets',
@@ -446,7 +446,7 @@ export const posts = [
     date: '25 Nov 2026',
     title: "Why Vex UI draws with the platform's own widgets",
     icon: Code,
-    cover: 'bg-apricot text-rust',
+    cover: 'bg-apricot/15 text-rust dark:text-apricot',
   },
   {
     slug: 'road-to-1-0',
@@ -454,7 +454,7 @@ export const posts = [
     date: '28 Nov 2026',
     title: 'The road to Vex UI 1.0',
     icon: Route,
-    cover: 'bg-rust text-apricot',
+    cover: 'bg-rust/10 text-rust dark:bg-rust/20 dark:text-apricot',
   },
 ];
 
@@ -470,8 +470,8 @@ export function LatestNews() {
         {posts.map((p) => (
           <Link key={p.slug} href={`/blog/${p.slug}`} className="group">
             <Card className="flex h-full flex-col overflow-hidden transition-colors group-hover:border-accent/40">
-              <div className={`flex h-[180px] items-center justify-center ${p.cover}`}>
-                <p.icon className="size-14" strokeWidth={1.6} />
+              <div className={`flex h-[180px] items-center justify-center border-b border-line ${p.cover}`}>
+                <p.icon className="size-12" strokeWidth={1.5} />
               </div>
               <div className="flex flex-1 flex-col gap-2.5 px-6 pt-6 pb-7">
                 <p className="text-[11px] font-semibold tracking-[0.08em] text-faint uppercase">
@@ -495,16 +495,16 @@ export function GetStartedBand() {
   return (
     <section className="bg-bg">
       <div className="mx-auto max-w-[1200px] px-4 pt-4 pb-20 md:px-0 md:pb-28">
-        <div className="flex flex-col justify-between gap-8 rounded-3xl bg-ember p-10 md:flex-row md:items-center md:p-16">
+        <div className="flex flex-col justify-between gap-8 rounded-3xl border border-ember/25 bg-ember/[0.07] p-10 md:flex-row md:items-center md:p-16">
           <div className="flex flex-col gap-3">
-            <h2 className="font-display text-4xl font-light text-white md:text-5xl">Get started</h2>
-            <p className="text-lg leading-7 text-white/90">Install the SDK and run your first native app on iOS and Android in minutes.</p>
+            <h2 className="font-display text-4xl font-light md:text-5xl">Get started</h2>
+            <p className="text-lg leading-7 text-muted">Install the SDK and run your first native app on iOS and Android in minutes.</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/docs/get-started/install" className="rounded-xl bg-white px-6 py-3.5 text-[15px] font-semibold text-rust transition-opacity hover:opacity-90">
+            <Link href="/docs/get-started/install" className="rounded-xl bg-ember px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-ember/90">
               Install
             </Link>
-            <Link href="/docs" className="rounded-xl border border-white/60 px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-white/10">
+            <Link href="/docs" className="rounded-xl border border-line bg-bg px-6 py-3.5 text-[15px] font-semibold text-text transition-colors hover:bg-chip">
               Read the docs
             </Link>
           </div>
