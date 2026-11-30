@@ -1,0 +1,182 @@
+---
+title: Form
+description: Arranges input controls in grouped, scrolling sections styled like the platform's settings screens.
+---
+
+<Platforms ios="UICollectionView (inset grouped list)" android="RecyclerView with Material form rows" />
+
+`Form` is a scrolling container for controls that collect input. Its children are usually [`Section`](/docs/api/lists/section) views, each with an optional header and footer. Rows get the platform's standard spacing, separators and backgrounds, so a form looks at home on both iOS and Android without extra styling.
+
+Use a form for settings screens, editors and sign-up flows. For read-only collections of data, use a [`List`](/docs/api/lists/list).
+
+## Declaration
+
+```vex
+struct Form: View {
+    init(children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  children: { description: "The rows and sections of the form. Written as a trailing builder block.", type: "[View]", required: true },
+}} />
+
+## Example
+
+The Todo app's edit screen groups the task's fields into sections:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct EditTaskForm: View {
+    task: Task
+    title: State<string> = State("")
+    done: State<bool> = State(false)
+    hasDue: State<bool> = State(false)
+    due: State<DateTime> = State(datetime.now())
+
+    fn body() -> View => Form {
+        Section(header: "Task") {
+            TextField("Title", text: title)
+            Checkbox("Completed", checked: done)
+        }
+        Section(header: "Due date", footer: "You get a reminder 15 minutes before.") {
+            Toggle("Has a due date", isOn: hasDue)
+            if hasDue.value {
+                DatePicker("Due", selection: due, mode: .dateAndTime)
+            }
+        }
+        Section {
+            Button("Save") { save() }
+                .disabled(title.value.trim().isEmpty)
+            Button("Delete task", style: .plain, role: .destructive) { delete() }
+        }
+    }
+    .navigationTitle("Edit task")
+    .onAppear {
+        title.value = task.title
+        done.value = task.done
+        if let d = task.due {
+            hasDue.value = true
+            due.value = d
+        }
+    }
+
+    fn save() {
+        task.title = title.value.trim()
+        task.done = done.value
+        task.due = if hasDue.value { due.value } else { nil }
+        TaskRepository.save(task)
+        back()
+    }
+
+    fn delete() {
+        TaskRepository.delete(task.id)
+        back()
+    }
+}
+```
+
+## Validation
+
+Forms validate with ordinary state and functions. Compute errors from the current values, show them under the field, and disable the submit button until the form is valid. Show errors only after the user has tried to submit or has left the field, so they are not shouted at while typing.
+
+```vex
+struct SignUpForm: View {
+    email: State<string> = State("")
+    password: State<string> = State("")
+    submitted: State<bool> = State(false)
+
+    fn emailError() -> string? {
+        if email.value.isEmpty { return "Enter your email address." }
+        if !email.value.contains("@") { return "Enter a valid email address." }
+        return nil
+    }
+
+    fn passwordError() -> string? {
+        if password.value.len < 8 { return "Use at least 8 characters." }
+        return nil
+    }
+
+    fn isValid() -> bool => emailError() == nil && passwordError() == nil
+
+    fn body() -> View => Form {
+        Section(header: "Account") {
+            TextField("Email", text: email, keyboard: .email).contentType(.email)
+            if submitted.value, let message = emailError() {
+                Text(message).font(.footnote).color(.error)
+            }
+            SecureField("Password", text: password).contentType(.newPassword)
+            if submitted.value, let message = passwordError() {
+                Text(message).font(.footnote).color(.error)
+            }
+        }
+        Section {
+            Button("Create account") {
+                submitted.value = true
+                if isValid() { createAccount(email.value, password.value) }
+            }
+        }
+    }
+}
+```
+
+## Modifiers
+
+### `formStyle(_ style: FormStyle)`
+
+Chooses how sections are drawn. The default is `.grouped`, which matches the system settings app on each platform.
+
+```vex
+extension View {
+    fn formStyle(_ style: FormStyle) -> View
+}
+
+enum FormStyle { grouped, plain }
+```
+
+```vex
+Form {
+    TextField("Search", text: query)
+}
+.formStyle(.plain)
+```
+
+| Case | Meaning |
+| --- | --- |
+| `grouped` | Sections sit on separate rounded backgrounds with headers above. The default. |
+| `plain` | Rows run edge to edge with separators and no section backgrounds. |
+
+### `scrollDismissesKeyboard(_ enabled: bool = true)`
+
+Hides the keyboard when the user scrolls the form. On by default for forms; pass `false` to keep the keyboard up.
+
+```vex
+Form {
+    TextField("Title", text: title)
+    TextEditor(text: notes, placeholder: "Notes")
+}
+.scrollDismissesKeyboard(false)
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+A form is a `UICollectionView` with the inset grouped list layout. Controls are placed in cells with the label on the leading side and the control on the trailing side, as in Settings. The form scrolls focused fields above the keyboard.
+</Tab>
+<Tab value="Android">
+A form is a `RecyclerView` of rows. Text inputs use full-width outlined `TextInputLayout`s, and toggles and checkboxes sit at the end of a row with their label at the start. Section headers use the Material label style.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Section](/docs/api/lists/section)
+- [Focus](/docs/api/input/focus)
+- [TextField](/docs/api/input/text-field)
+- [List](/docs/api/lists/list)
+- [Input and forms guide](/docs/ui/input-and-forms)

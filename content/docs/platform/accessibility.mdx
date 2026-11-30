@@ -1,0 +1,257 @@
+---
+title: Accessibility
+description: Make every screen usable with VoiceOver, TalkBack, larger text and reduced motion, and check it in tests.
+---
+
+Vex UI draws real platform widgets, so a `Button` is a `UIButton` on iOS and a `MaterialButton` on Android, and screen readers already know how to describe and activate it. Most of an app is accessible without extra work. What the framework can't know is what your custom views mean: that an icon on its own marks a task as done, that a row of three texts is one task, or that a heading starts a new part of the screen.
+
+This guide covers the gaps you fill yourself: labels for icons and images, grouping, headings, custom actions, announcements, text size and motion. It uses the task row of the Todo app throughout.
+
+## How screen readers see your views
+
+VoiceOver on iOS and TalkBack on Android move through the screen one element at a time and read each element's label, its value, its role and any hint. Vex UI fills these from your views:
+
+| View | Read as |
+|---|---|
+| `Text("Buy milk")` | "Buy milk" |
+| `Button("Add")` | "Add, button" |
+| `Toggle("Show finished", isOn: showDone)` | "Show finished, switch, on" |
+| `TextField("New task", text: draft)` | "New task, text field" |
+| `Image("confetti")` | Nothing useful until you give it a label |
+| `Icon("trash")` | Nothing useful until you give it a label |
+
+Controls take their label from the title you already pass. Images, icons and your own composed views are where you need to step in.
+
+<Platforms ios="UIAccessibility properties on each UIView" android="AccessibilityNodeInfo on each View" />
+
+## Labels for icons and images
+
+An icon that acts on its own needs a label that says what it does, not what it looks like:
+
+```vex
+import "package:ui"
+
+struct TaskCheck: View {
+    task: Task
+    onToggle: fn()
+
+    fn body() -> View => Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
+        .onTap(action: onToggle)
+        .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
+        .accessibilityRole(.button)
+}
+```
+
+`.onTap` makes the icon tappable but doesn't make it a button for screen readers, so `.accessibilityRole(.button)` tells VoiceOver and TalkBack that it can be activated.
+
+Hide images and icons that only decorate, or that repeat text next to them:
+
+```vex
+Row(spacing: 8) {
+    Icon("bell").accessibilityHidden()
+    Text("Reminders")
+}
+```
+
+Without `.accessibilityHidden()`, a screen reader stops on the bell, says nothing helpful, then moves to "Reminders".
+
+## Grouping a row into one element
+
+A task row often holds several views: a title, a due date and a status icon. Read one by one, they take three swipes and lose their connection. Combine them into one element:
+
+```vex
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
+        Column(alignment: .leading, spacing: 2) {
+            Text(task.title)
+            if let due = task.due {
+                Text("Due {Format.relative(due)}").font(.caption).color(.secondary)
+            }
+        }
+        Spacer()
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityValue(if task.done { "Done" } else { "Not done" })
+}
+```
+
+`.combine` joins the labels of the children into one, in reading order: "Buy milk, Due tomorrow, Not done". The three choices are:
+
+| `AccessibilityChildren` | Effect |
+|---|---|
+| `combine` | The view becomes one element whose label joins its children's labels. |
+| `ignore` | The view becomes one element and its children are hidden. Give it your own `.accessibilityLabel`. |
+| `contain` | The children stay separate elements, grouped for navigation. This is the default for containers. |
+
+Use `.ignore` with your own label when the joined text reads badly, for example when a row shows "3/5" that should be read as "3 of 5 subtasks done".
+
+## Headings
+
+Screen reader users jump between headings to skim a screen. Mark section titles that you build from plain text:
+
+```vex
+Text("Today").font(.title2).accessibilityRole(.header)
+```
+
+`Section(header:)`, navigation titles and alert titles are headings already.
+
+## Custom actions
+
+Swipe actions, long presses and drag gestures are hard or impossible for some users. Offer the same operations as accessibility actions, which VoiceOver lists in its actions rotor and TalkBack in its actions menu:
+
+```vex
+TaskRow(task: task)
+    .accessibilityAction("Complete") { todo.toggle(task.id) }
+    .accessibilityAction("Delete") { todo.remove(task.id) }
+```
+
+Actions created with [`.swipeActions`](/docs/api/lists/swipe-actions) are added for you, so you only need `.accessibilityAction` for gestures you handle yourself with `.onDrag`, `.onSwipe` or `.onLongPress`.
+
+## Values and adjustable views
+
+A view that shows a value the user can change, such as a custom rating control, should report the value and respond to the adjust gestures (swipe up or down in VoiceOver, volume keys in TalkBack):
+
+```vex
+struct PriorityDots: View {
+    let priority: Binding<int>
+
+    fn body() -> View => Row(spacing: 4) {
+        for i in 1..=5 {
+            Circle()
+                .fill(if i <= priority.value { .accent } else { .separator })
+                .frame(width: 10, height: 10)
+                .onTap { priority.value = i }
+        }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Priority")
+    .accessibilityValue("{priority.value} of 5")
+    .accessibilityRole(.adjustable)
+    .accessibilityAction("Increment") { priority.value = min(priority.value + 1, 5) }
+    .accessibilityAction("Decrement") { priority.value = max(priority.value - 1, 1) }
+}
+```
+
+For an adjustable view, actions named "Increment" and "Decrement" are wired to the adjust gestures instead of appearing in the actions list. Prefer the built-in [`Stepper`](/docs/api/controls/stepper) or [`Slider`](/docs/api/controls/slider) when they fit; they do all of this already.
+
+## Announcing changes
+
+When something happens that the user can't see, such as a task being deleted from a list they aren't looking at, or a sync finishing, say it:
+
+```vex
+fn delete(_ task: Task) {
+    todo.remove(task.id)
+    announce("Deleted {task.title}")
+}
+```
+
+`announce` speaks the message when a screen reader is running and does nothing otherwise. Keep messages short and don't announce changes the user caused and can already hear, such as a toggle switching on.
+
+## Larger text
+
+Text styles such as `.body` and `.headline` follow the user's text size setting, and so do sizes set with `.size` or `Font.system`. Your job is to make sure layouts survive it:
+
+- Let text wrap. Avoid `.lineLimit(1)` on titles unless truncating is really better than wrapping.
+- Avoid fixed heights on views that contain text. Use `minHeight` in [`.frame`](/docs/api/layout/frame-and-flex) instead.
+- Switch from a row to a column when text gets large, using `Environment.current.textScale`:
+
+```vex
+fn body() -> View {
+    let large = Environment.current.textScale > 1.3
+    if large {
+        return Column(alignment: .leading, spacing: 4) {
+            Text(task.title)
+            DueLabel(task: task)
+        }
+    }
+    return Row(spacing: 8) {
+        Text(task.title)
+        Spacer()
+        DueLabel(task: task)
+    }
+}
+```
+
+See [Text and fonts](/docs/ui/text-and-fonts) for how text styles scale.
+
+## Touch targets
+
+Make every tappable area at least 44 by 44 points on iOS and 48 by 48 dp on Android. Small icons need a larger frame around them:
+
+```vex
+Icon("xmark", size: 16)
+    .frame(minWidth: 48, minHeight: 48)
+    .onTap(action: close)
+    .accessibilityLabel("Close")
+    .accessibilityRole(.button)
+```
+
+Controls such as `Button` and `Toggle` already meet each platform's minimum.
+
+## Colour and contrast
+
+Semantic colours such as `.primary`, `.secondary` and `.accent` meet contrast guidelines in light and dark mode, and switch to higher-contrast values when the user turns on Increase Contrast on iOS or high-contrast text on Android. When you choose your own colours with `Color(hex:)`, check a contrast ratio of at least 4.5 to 1 for body text.
+
+Never use colour alone to carry meaning. An overdue task shown only in red is invisible to many colour-blind users; add an icon or the word "Overdue".
+
+## Reduced motion
+
+Users who get motion sickness turn on Reduce Motion on iOS or Remove animations on Android. Read it from the environment and replace movement with a fade, or skip the animation:
+
+```vex
+fn complete(_ task: Task) {
+    if Environment.current.reduceMotion {
+        todo.toggle(task.id)
+    } else {
+        animate(.spring()) { todo.toggle(task.id) }
+    }
+}
+```
+
+System transitions, such as pushing a screen or presenting a sheet, follow the setting on their own.
+
+## Platform details
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Labels, values and hints map to `accessibilityLabel`, `accessibilityValue` and `accessibilityHint` on the `UIView`. Roles map to `accessibilityTraits`: `.button` to `.button`, `.header` to `.header`, `.adjustable` to `.adjustable`. Custom actions become `UIAccessibilityCustomAction`s, and `announce` posts an announcement notification. Combined views are a single accessibility element whose children are hidden from VoiceOver.
+  </Tab>
+  <Tab value="Android">
+    Labels map to `contentDescription`, and values and roles are set on the `AccessibilityNodeInfo` through an accessibility delegate, so TalkBack reads them as it would for a native widget. Custom actions become `AccessibilityAction`s in TalkBack's actions menu, and `announce` sends an announcement event. Combined views are marked as screen reader focusable with their children excluded.
+  </Tab>
+</Tabs>
+
+## Testing accessibility
+
+`ViewTester` finds views by accessibility label, so a test that taps by label fails when a label goes missing:
+
+```vex title="test/task_row_test.vx"
+import "package:ui"
+
+test "the check icon has a label" {
+    let task = Task(title: "Buy milk")
+    let tester = ViewTester(TaskCheck(task: task, onToggle: fn() {}))
+    expect(tester.find(label: "Mark as done").exists)
+}
+
+test "the row still lays out at the largest text size" {
+    let tester = ViewTester(
+        TaskRow(task: Task(title: "Book the car service before the long weekend"))
+            .environment { env in env.textScale = 2.0 }
+    )
+    expectSnapshot(tester, "task_row_large_text")
+}
+```
+
+On a device, turn on VoiceOver or TalkBack and use the app with your eyes closed for a few minutes. Xcode's Accessibility Inspector and Google's Accessibility Scanner app also point out missing labels and small touch targets.
+
+## See also
+
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers) API reference
+- [Environment](/docs/state/environment) for text size and reduced motion
+- [Text and fonts](/docs/ui/text-and-fonts)
+- [Internationalisation](/docs/platform/internationalization)
+- [Testing](/docs/testing/testing)

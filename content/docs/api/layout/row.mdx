@@ -1,0 +1,120 @@
+---
+title: Row
+description: Arranges its children in a horizontal line, leading to trailing.
+---
+
+<Platforms ios="UIView" android="ViewGroup" />
+
+`Row` places its children side by side. Use it for list rows, toolbars inside a screen, icon and text pairs, and any group of controls that belongs on one line. It is the horizontal counterpart of [`Column`](/docs/api/layout/column), and matches SwiftUI's `HStack` or Flutter's `Row`.
+
+Children are placed from the leading edge to the trailing edge. In a left-to-right locale that is left to right; in a right-to-left locale such as Arabic or Hebrew, the order flips automatically. A row is as tall as its tallest child; shorter children are placed according to `alignment`.
+
+## Declaration
+
+```vex
+struct Row: View {
+    init(spacing: float = 0, alignment: VerticalAlignment = .center, children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    spacing: {
+      description: 'The gap between adjacent children, in points on iOS and dp on Android.',
+      type: 'float',
+      default: '0',
+    },
+    alignment: {
+      description: 'How children shorter than the row are placed vertically.',
+      type: 'VerticalAlignment',
+      default: '.center',
+    },
+    children: {
+      description: 'The views to place side by side, written as a builder block.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The row that shows one task in the Todo app. A [`Spacer`](/docs/api/layout/spacer) pushes the due date to the trailing edge.
+
+```vex
+import "package:ui"
+
+struct TaskRow: View {
+    task: Task
+    onToggle: fn()
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
+            .foregroundColor(if task.done { Color.success } else { Color.secondary })
+            .onTap(action: onToggle)
+        Text(task.title)
+            .color(if task.done { Color.secondary } else { Color.primary })
+            .lineLimit(1)
+        Spacer()
+        if let due = task.due {
+            Text(Format.date(due, style: .short))
+                .font(.caption)
+                .color(.secondary)
+        }
+    }
+    .padding(horizontal: 16, vertical: 12)
+}
+```
+
+## Aligning text on its baseline
+
+When a row mixes text of different sizes, `.center` places their boxes on the same middle line, which can look uneven. `.firstBaseline` lines up the first line of text in each child instead:
+
+```vex
+Row(spacing: 6, alignment: .firstBaseline) {
+    Text("12").font(.largeTitle)
+    Text("tasks left").font(.subheadline).color(.secondary)
+}
+```
+
+## Sharing width
+
+A row gives each child the width it asks for. When the children together are wider than the row, text truncates according to its `.truncation` setting. To split the width deliberately, give children `.flex()`:
+
+```vex
+Row(spacing: 12) {
+    Button("Cancel", style: .outlined) { dismiss() }.flex()
+    Button("Save") { save() }.flex()
+}
+```
+
+Both buttons now take half of the available width. `.flex(2)` on one of them would give it two thirds. See [Size and flex](/docs/api/layout/frame-and-flex).
+
+## Rows that wrap
+
+A row never wraps onto a second line. For a set of items that should flow onto several lines, such as tags, use an adaptive [`Grid`](/docs/api/layout/grid). For content wider than the screen, wrap the row in a horizontal [`ScrollView`](/docs/api/layout/scroll-view):
+
+```vex
+ScrollView(axis: .horizontal, showsIndicators: false) {
+    Row(spacing: 8) {
+        for tag in ["Home", "Work", "Errands", "Health", "Someday"] {
+            Text(tag)
+                .padding(horizontal: 12, vertical: 6)
+                .background(.surface)
+                .cornerRadius(16)
+        }
+    }
+    .padding(horizontal: 16)
+}
+```
+
+## See also
+
+- [Column](/docs/api/layout/column)
+- [Spacer](/docs/api/layout/spacer)
+- [Alignment](/docs/api/layout/alignment)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Grid](/docs/api/layout/grid)
+- [Layout guide](/docs/ui/layout)

@@ -1,0 +1,14 @@
+{
+  "title": "Platform integration",
+  "pages": [
+    "accessibility",
+    "internationalization",
+    "permissions",
+    "device-features",
+    "native-views",
+    "packages",
+    "force-update",
+    "deep-links",
+    "push-notifications"
+  ]
+}

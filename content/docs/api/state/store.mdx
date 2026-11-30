@@ -1,0 +1,165 @@
+---
+title: Store
+description: Holds app-wide state that any view can read and change.
+---
+
+A `Store<T>` is state that does not belong to a single view. You declare it once as a top-level `let`, and any view in the app can read `value` or change it. Every view that read the store rebuilds after a change, wherever it sits in the tree.
+
+Use a store for data several screens share: the Todo list itself, the signed-in user, settings. Keep state that only one view needs in a [`State`](/docs/api/state/state). If you know Redux, Riverpod or a SwiftUI environment object, a store fills the same role with less ceremony: there is no provider to wrap your app in.
+
+## Declaration
+
+```vex
+struct Store<T>: Binding<T> {
+    init(_ initial: T)
+    value: T
+    fn update(_ change: fn(T) -> T)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    initial: {
+      description: 'The value the store holds when the app starts.',
+      type: 'T',
+      required: true,
+    },
+    value: {
+      description: 'The current value. Reading it subscribes the reading view; assigning it rebuilds every subscribed view.',
+      type: 'T',
+    },
+  }}
+/>
+
+### `update`
+
+<TypeTable
+  type={{
+    change: {
+      description: 'Receives the current value and returns the new one. The result is assigned to value in one step.',
+      type: 'fn(T) -> T',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app keeps its tasks in one store, defined in `lib/tasks.vx`:
+
+```vex
+import "vex:datetime"
+
+struct Task {
+    let id: int
+    title: string
+    done = false
+    due: DateTime? = nil
+}
+
+let tasks = Store<[Task]>([])
+
+fn addTask(_ title: string, due: DateTime? = nil) {
+    tasks.update { list in
+        [...list, Task(id: list.len + 1, title: title, due: due)]
+    }
+}
+
+fn toggleTask(_ id: int) {
+    tasks.update { list in
+        list.map { t in
+            if t.id == id { Task(id: t.id, title: t.title, done: !t.done, due: t.due) } else { t }
+        }
+    }
+}
+
+fn clearDone() {
+    tasks.update { list in list.filter { !it.done } }
+}
+```
+
+Any screen can now show or change the list. The badge on the tab bar and the list itself stay in sync because both read `tasks.value`:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        List(tasks.value, id: { it.id }) { task in
+            Row(spacing: 12) {
+                Checkbox(task.title, checked: constant(task.done))
+                    .onTap { toggleTask(task.id) }
+            }
+        }
+        .toolbar(items: [
+            ToolbarItem { Button("Clear done", style: .plain, action: clearDone) },
+        ])
+    }
+}
+
+struct DoneScreen: View {
+    fn body() -> View => List(tasks.value.filter { it.done }, id: { it.id }) { task in
+        Text(task.title).color(.secondary)
+    }
+}
+
+struct RootView: View {
+    fn body() -> View {
+        let open = tasks.value.filter { !it.done }.len
+        return TabView(tabs: [
+            Tab("Tasks", icon: "checkmark", badge: if open > 0 { "{open}" } else { nil }) { TaskListScreen() },
+            Tab("Done", icon: "star") { DoneScreen() },
+        ])
+    }
+}
+```
+
+## `update` versus assigning `value`
+
+Both notify subscribers. `update` reads and writes in one step, which keeps the change in one place and reads well for transformations:
+
+```vex
+tasks.update { list in list.filter { !it.done } }
+tasks.value = tasks.value.filter { !it.done }   // same result
+```
+
+As with `State`, changing the value in place (`tasks.value.push(t)`) does not notify anyone. Return or assign a new value.
+
+## Binding to a store
+
+A store is a `Binding<T>`, so a control can edit it directly:
+
+```vex
+let username = Store("")
+
+struct ProfileForm: View {
+    fn body() -> View => Form {
+        TextField("Name", text: username)
+    }
+}
+```
+
+To bind a control to one field of a store, derive a binding with [`map`](/docs/api/state/binding).
+
+## Testing
+
+Stores are plain values, so tests can set them up and check them without any view:
+
+```vex
+test "clearDone removes finished tasks" {
+    tasks.value = [Task(id: 1, title: "A", done: true), Task(id: 2, title: "B")]
+    clearDone()
+    expect(tasks.value.len == 1)
+    expect(tasks.value[0].title == "B")
+}
+```
+
+## See also
+
+- [State](/docs/api/state/state)
+- [Observable](/docs/api/state/observable)
+- [Binding](/docs/api/state/binding)
+- [Shared state guide](/docs/state/shared-state)
+- [Persistence](/docs/state/persistence)

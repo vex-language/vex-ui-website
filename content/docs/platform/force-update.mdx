@@ -1,0 +1,198 @@
+---
+title: Force update
+description: Ask users to update, or block versions you no longer support, with a remote config file and UpdatePolicy.
+---
+
+Once an app is in the stores, you no longer control which version people run. Some users update the day a release ships; others keep a version for years. That becomes a problem when you retire an old API, change a data format or fix a serious bug, because old versions keep calling the server the old way.
+
+Vex UI has force update built in. You host a small JSON file that names the oldest version you still support and the newest one in the stores, and turn on [`UpdatePolicy`](/docs/api/platform/update-policy) in the app config. Each time the app becomes active it reads the file and, when needed, shows a native prompt that sends the user to the store. Because the file lives on your server, you can raise the minimum at any time without shipping a build.
+
+## How the check works
+
+When the app becomes active, Vex UI fetches the config file and compares its versions with [`AppInfo.version`](/docs/api/platform/app-info), the `version` from your manifest:
+
+| Installed version | Result |
+|---|---|
+| Lower than `minimumVersion` | A blocking prompt. Its only action opens the store page, and it returns every time the app becomes active until the user updates. |
+| Lower than `latestVersion` | A prompt the user can dismiss. It is shown once for each `latestVersion`. |
+| Equal or higher | Nothing. |
+
+Versions compare part by part as numbers, so `2.10.0` is newer than `2.9.3`. If the file can't be fetched or parsed, for example when the device is offline, the check counts as up to date. A network problem never locks anyone out.
+
+## Setting it up
+
+<Steps>
+<Step>
+
+### Host the config file
+
+Create a JSON file and serve it over HTTPS from anywhere you control: your API, a storage bucket or a static hosting site.
+
+```json title="app-version.json"
+{
+  "minimumVersion": "1.0.0",
+  "latestVersion": "1.2.0",
+  "message": "This version adds shared lists and faster sync."
+}
+```
+
+`message` is optional and appears under the prompt's title. Keep it to one or two sentences about what the user gains.
+
+Serve the file with a short cache lifetime, such as `Cache-Control: max-age=300`, so that raising the minimum takes effect within minutes.
+
+</Step>
+<Step>
+
+### Find your store links
+
+You need the App Store and Google Play pages of your app. The App Store link uses the numeric app ID from App Store Connect; the Google Play link uses your application ID from `[app]` in `package.toml`:
+
+```text
+https://apps.apple.com/app/id1234567890
+https://play.google.com/store/apps/details?id=com.example.todo
+```
+
+</Step>
+<Step>
+
+### Turn on the policy
+
+Pass an `UpdatePolicy` in [`AppConfig`](/docs/api/app/app-config):
+
+```vex title="main.vx"
+import "package:ui"
+
+fn main() {
+    todo.load()
+    app(RootView(), config: AppConfig(
+        name: "Todo",
+        update: UpdatePolicy(
+            configUrl: "https://todo.example.com/app-version.json",
+            storeUrl: StoreUrls(
+                ios: "https://apps.apple.com/app/id1234567890",
+                android: "https://play.google.com/store/apps/details?id=com.example.todo"
+            )
+        )
+    ))
+}
+```
+
+That's all. The app now checks on launch and every time it returns to the foreground.
+
+</Step>
+</Steps>
+
+## Releasing with force update
+
+The config file only helps if you update it at the right moments. A safe routine for each release:
+
+1. **Ship the build.** Submit the new version, say `1.3.0`, to both stores and wait until it is live in both. Review times differ, so the two stores rarely go live on the same day.
+2. **Raise `latestVersion`.** Set it to `1.3.0`. Users on older versions see the optional prompt once.
+3. **Raise `minimumVersion` only when you must.** Do it when an old version can no longer work, for example when the server stops answering an old endpoint, not to push adoption. A blocking prompt interrupts users in the middle of something.
+
+<Callout type="warn" title="Never raise a version before the store has it">
+  If `latestVersion` or `minimumVersion` names a version that isn't live in a store yet, the prompt sends users to a store page that still offers the old version. With a blocking prompt, they are stuck until the store catches up.
+</Callout>
+
+### Separate files per flavor
+
+A staging build should read a staging file, so you can test a blocking prompt without blocking real users. Choose the URL from the app's identity:
+
+```vex
+let isStaging = AppInfo.bundleId.endsWith(".staging")
+
+fn updatePolicy() -> UpdatePolicy => UpdatePolicy(
+    configUrl: if isStaging {
+        "https://todo.example.com/app-version-staging.json"
+    } else {
+        "https://todo.example.com/app-version.json"
+    },
+    storeUrl: StoreUrls(
+        ios: "https://apps.apple.com/app/id1234567890",
+        android: "https://play.google.com/store/apps/details?id=com.example.todo"
+    )
+)
+```
+
+## Your own update screen
+
+The built-in prompt suits most apps. When you want the update message to match your design, or appear inside a screen, call [`checkForUpdate`](/docs/api/platform/update-policy#checkforupdate) yourself. It runs the same check and returns the result without showing anything:
+
+```vex
+struct UpdateBanner: View {
+    let status = State<UpdateStatus>(.upToDate)
+
+    fn body() -> View {
+        let content: View = match status.value {
+            upToDate => EmptyView()
+            optional(latest) => Row(spacing: 12) {
+                Icon("arrow.down.circle").foregroundColor(.accent)
+                Text("Todo {latest} is available.").flex()
+                Button("Update", style: .tonal) { openStore() }
+            }
+            .padding(12)
+            .background(.surface)
+            .cornerRadius(12)
+            required(minimum) => UpdateRequiredScreen()
+        }
+        return content.task { status.value = await checkForUpdate() }
+    }
+}
+
+fn openStore() {
+    if Platform.isIOS {
+        openURL("https://apps.apple.com/app/id1234567890")
+    } else {
+        openURL("https://play.google.com/store/apps/details?id=com.example.todo")
+    }
+}
+```
+
+If you show your own UI everywhere, turn off the built-in prompt so users don't see two. `checkForUpdate` reads the config URL from the policy in `AppConfig`, so keep the policy and set `checkOn` to an empty list:
+
+```vex
+update: UpdatePolicy(
+    configUrl: "https://todo.example.com/app-version.json",
+    checkOn: [],
+    storeUrl: StoreUrls(
+        ios: "https://apps.apple.com/app/id1234567890",
+        android: "https://play.google.com/store/apps/details?id=com.example.todo"
+    )
+)
+```
+
+With `checkOn: []` the framework never shows its own prompt, and `checkForUpdate` still works.
+
+A "Check for updates" row in Settings is a good use too: it gives users a way to confirm they are current without waiting for the next launch.
+
+## What the prompt looks like
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The prompt is a `UIAlertController` titled "Update available" or "Update required", with your `message` below. "Update" opens the App Store page from `storeUrl.ios`. The optional prompt also has "Not now". The required prompt has no other action and returns as soon as the app becomes active again.
+  </Tab>
+  <Tab value="Android">
+    The prompt is a `MaterialAlertDialog` with the same title and message. "Update" opens the Google Play page from `storeUrl.android`. When the update is required, the dialog can't be dismissed with the back button or by tapping outside it.
+  </Tab>
+</Tabs>
+
+The titles and buttons are translated into the languages listed in your `l10n/` folder. See [Internationalisation](/docs/platform/internationalization).
+
+## Testing the prompts
+
+You don't need a store release to see the prompts. Point a debug build at a test file and set versions relative to the `version` in your manifest:
+
+| To see | Set |
+|---|---|
+| The optional prompt | `latestVersion` higher than your app's version |
+| The blocking prompt | `minimumVersion` higher than your app's version |
+| No prompt | Both at or below your app's version |
+
+The optional prompt is remembered once dismissed. Reinstall the app, or change `latestVersion`, to see it again.
+
+## See also
+
+- [`UpdatePolicy`](/docs/api/platform/update-policy) API reference
+- [`AppConfig`](/docs/api/app/app-config) and [`AppInfo`](/docs/api/platform/app-info)
+- [Release checklist](/docs/deploy/release-checklist)
+- [Manifest reference](/docs/reference/manifest) for `version` and `build`

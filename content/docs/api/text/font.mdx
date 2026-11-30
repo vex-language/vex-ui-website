@@ -1,0 +1,126 @@
+---
+title: Font
+description: Describes a typeface, size and weight, with semantic styles that scale with the user's settings.
+---
+
+`Font` describes how text is drawn. Most of the time you use one of the semantic styles, such as `.title` or `.body`. They pick the right size and weight for each platform and scale with the user's preferred text size, which is called Dynamic Type on iOS and font size on Android.
+
+For precise control, create a font with a fixed point size, a custom typeface bundled with the app, or a monospaced face. All fonts scale with the user's setting, including custom ones.
+
+## Declaration
+
+```vex
+struct Font {
+    static largeTitle: Font
+    static title: Font
+    static title2: Font
+    static headline: Font
+    static body: Font
+    static callout: Font
+    static subheadline: Font
+    static footnote: Font
+    static caption: Font
+
+    static fn system(size: float, weight: FontWeight = .regular) -> Font
+    static fn custom(_ name: string, size: float) -> Font
+    static fn monospaced(size: float) -> Font
+}
+
+enum FontWeight { thin, light, regular, medium, semibold, bold, heavy }
+```
+
+## Parameters
+
+<TypeTable type={{
+  size: { description: "The base size in points on iOS and sp on Android, before the user's text scale is applied.", type: "float", required: true },
+  weight: { description: "The stroke weight of a system font.", type: "FontWeight", default: ".regular" },
+  name: { description: "The family name of a font registered in the manifest's fonts section.", type: "string", required: true },
+}} />
+
+## Semantic styles
+
+| Style | Typical use | Base size iOS | Base size Android |
+| --- | --- | --- | --- |
+| `largeTitle` | Screen titles at the top of scrolling content | 34 | 32 |
+| `title` | Section and card titles | 28 | 28 |
+| `title2` | Secondary titles | 22 | 24 |
+| `headline` | Emphasised row titles | 17, semibold | 16, medium |
+| `body` | Paragraphs and most text. The default. | 17 | 16 |
+| `callout` | Secondary paragraphs | 16 | 15 |
+| `subheadline` | Subtitles under a headline | 15 | 14 |
+| `footnote` | Notes and metadata | 13 | 12 |
+| `caption` | Timestamps and small labels | 12 | 12 |
+
+Sizes are the defaults at the standard text size. The theme can replace the main styles through its font tokens; see [Theme](/docs/api/styling/theme).
+
+## Example
+
+A task detail screen uses semantic styles for hierarchy and a monospaced font for a reference code:
+
+```vex
+struct TaskDetail: View {
+    task: Task
+
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        Text(task.title).font(.title)
+        if let due = task.due {
+            Text("Due {Format.date(due, style: .long)}").font(.subheadline).color(.secondary)
+        }
+        Text("TASK-{task.id}").font(.monospaced(size: 13)).color(.tertiary)
+    }
+    .padding(16)
+}
+```
+
+A brand font for the app's welcome screen, bundled in `assets/fonts` and registered in `package.toml`:
+
+```toml
+[fonts]
+Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
+```
+
+```vex
+Text("Plan your day").font(.custom("Inter", size: 32)).weight(.semibold)
+```
+
+## Font weight
+
+| Case | Meaning |
+| --- | --- |
+| `thin` | The lightest stroke. Use only at large sizes. |
+| `light` | A light stroke. |
+| `regular` | The normal stroke. The default. |
+| `medium` | Slightly heavier than regular. |
+| `semibold` | Between medium and bold; good for emphasis in body text. |
+| `bold` | A bold stroke. |
+| `heavy` | The heaviest stroke. Use only at large sizes. |
+
+For custom fonts, Vex UI picks the registered file whose weight is closest to the one you ask for. Register one file per weight you use.
+
+## Text scaling
+
+Every font scales with the user's text size setting. Read the current multiplier from [`Environment.current.textScale`](/docs/api/app/environment) to adapt layouts at large sizes, for example by stacking a row vertically.
+
+- Prefer semantic styles over fixed sizes; they scale with the curve each platform recommends.
+- `Font.system(size:)` and `Font.custom` scale linearly with the text scale.
+- Test layouts at the largest accessibility sizes. `.environment { env in env.textScale = 2.0 }` previews this without changing device settings.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+System fonts use San Francisco through `UIFont.preferredFont(forTextStyle:)`, scaled with `UIFontMetrics`. `monospaced` uses SF Mono.
+</Tab>
+<Tab value="Android">
+System fonts use Roboto, or the device's system font, at Material type scale sizes in sp. `monospaced` uses the system monospace family.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Text](/docs/api/text/text)
+- [Theme](/docs/api/styling/theme)
+- [Assets](/docs/api/images/assets)
+- [Manifest reference](/docs/reference/manifest)
+- [Text and fonts guide](/docs/ui/text-and-fonts)
+- [Accessibility](/docs/platform/accessibility)

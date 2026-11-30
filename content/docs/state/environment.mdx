@@ -1,0 +1,140 @@
+---
+title: Environment
+description: Read system values such as colour scheme, locale, text size and safe area, and override them for part of the view tree.
+---
+
+Some values that shape the UI don't come from your app at all. The user picks dark mode, a language and a text size in the system settings; the device has a notch and a home indicator; the user may ask for reduced motion. Vex UI gathers these into one value, the environment, and makes it available to every view.
+
+## Reading the environment
+
+`Environment.current` gives the environment of the view whose `body` is running:
+
+```vex
+struct TaskRow: View {
+    let task: Task
+
+    fn body() -> View {
+        let env = Environment.current
+        let large = env.textScale > 1.3
+
+        return if large {
+            Column(alignment: .leading, spacing: 4) {
+                Text(task.title)
+                if let due = task.due { Text(Format.date(due)).font(.caption) }
+            }
+        } else {
+            Row(spacing: 8) {
+                Text(task.title)
+                Spacer()
+                if let due = task.due { Text(Format.date(due)).font(.caption) }
+            }
+        }
+    }
+}
+```
+
+At large text sizes the due date moves under the title instead of squeezing beside it.
+
+Reading an environment value works like reading state: the view rebuilds when that value changes. When the user switches to dark mode or changes the text size while the app is open, only the views that read those values rebuild.
+
+## What the environment holds
+
+| Field | Type | Meaning |
+|---|---|---|
+| `colorScheme` | `ColorScheme` | `.light` or `.dark`, as currently shown |
+| `locale` | `Locale` | The language and region used for text and formatting |
+| `layoutDirection` | `LayoutDirection` | `.leftToRight` or `.rightToLeft` |
+| `textScale` | `float` | The user's text size, where `1.0` is the default |
+| `safeArea` | `EdgeInsets` | Insets for the notch, status bar, home indicator and keyboard |
+| `platform` | `Platform` | The platform the app runs on |
+| `reduceMotion` | `bool` | Whether the user asked for less motion |
+
+The full declaration is on the [Environment](/docs/api/app/environment) API page.
+
+## Common uses
+
+### Respecting reduced motion
+
+When `reduceMotion` is on, replace movement with a fade or skip the animation:
+
+```vex
+fn complete(_ task: Task) {
+    if Environment.current.reduceMotion {
+        todo.toggle(task.id)
+    } else {
+        animate(.spring()) { todo.toggle(task.id) }
+    }
+}
+```
+
+### Adapting to the colour scheme
+
+Semantic colours such as `.primary`, `.background` and `.surface` already adapt to light and dark, so most views never read `colorScheme`. Read it when you need a different asset rather than a different colour:
+
+```vex
+Image(Environment.current.colorScheme == .dark ? "empty-dark" : "empty-light")
+```
+
+### Platform differences
+
+`platform` and the static members of `Platform` let one view adjust small details per platform. For larger differences, prefer separate views:
+
+```vex
+Text("Swipe left on a task to delete it")
+    .font(Platform.isIOS ? .footnote : .caption)
+```
+
+See [Platform](/docs/api/platform/platform) for the fields available.
+
+## Overriding the environment
+
+`.environment { env in ... }` changes values for a view and everything inside it. The rest of the app is unaffected:
+
+```vex
+struct ThemePreview: View {
+    fn body() -> View => Row(spacing: 16) {
+        TaskCard(task: sample)
+            .environment { env in env.colorScheme = .light }
+        TaskCard(task: sample)
+            .environment { env in env.colorScheme = .dark }
+    }
+}
+```
+
+Overrides are useful in three places:
+
+- **Previews and settings screens.** Show the same view in light and dark, or in another language, side by side.
+- **Tests.** Render a view at the largest text size or in a right-to-left locale to check that it still lays out. See [Testing](/docs/testing/testing).
+- **Fixed regions.** Keep a chart's axis left-to-right even in a right-to-left app.
+
+```vex
+ChartView(points: history)
+    .environment { env in env.layoutDirection = .leftToRight }
+```
+
+<Callout type="warn" title="Don't fight the user's settings">
+  Overriding `textScale` or `colorScheme` for a whole screen ignores choices the user made for good reasons, often accessibility. Use overrides for previews, tests and genuinely fixed content, not to stop text from growing.
+</Callout>
+
+## App-wide configuration
+
+The environment carries values from the system. Your own app-wide values, such as the API client or the signed-in user, are better as top-level `let` values or [stores](/docs/state/shared-state), which every file can reach and every test can replace.
+
+App settings that the framework applies at launch, such as the theme, the default colour scheme and supported orientations, go in [`AppConfig`](/docs/api/app/app-config):
+
+```vex
+fn main() {
+    app(RootView(), config: AppConfig(
+        name: "Todo",
+        colorScheme: .system,
+        orientations: [.portrait]
+    ))
+}
+```
+
+## See also
+
+- [Environment](/docs/api/app/environment) API reference
+- [Color scheme](/docs/api/styling/color-scheme) and [Theme](/docs/api/styling/theme)
+- [Safe area](/docs/api/layout/safe-area)
+- [Accessibility](/docs/platform/accessibility) and [Internationalisation](/docs/platform/internationalization)

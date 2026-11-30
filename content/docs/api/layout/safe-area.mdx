@@ -1,0 +1,131 @@
+---
+title: Safe area
+description: Modifiers and values for keeping content clear of the status bar, notch, home indicator and system bars.
+---
+
+The safe area is the part of the screen not covered by system UI: the status bar, the camera cut-out, the home indicator on iOS, and the navigation bar on Android. Vex UI keeps your content inside the safe area by default. Backgrounds and full-bleed images can extend beyond it with `.ignoresSafeArea`.
+
+On iOS the insets come from the window's safe area. On Android they come from the window insets for system bars and display cut-outs, with edge-to-edge drawing turned on for you. Either way your code sees the same values.
+
+## Declaration
+
+```vex
+extension View {
+    fn ignoresSafeArea(edges: [Edge] = [.top, .bottom, .leading, .trailing]) -> View
+    fn safeAreaPadding() -> View
+}
+
+enum Edge { top, bottom, leading, trailing }
+```
+
+The current insets are available as `Environment.current.safeArea`, an [`EdgeInsets`](/docs/api/layout/padding#edgeinsets) value.
+
+## Parameters
+
+<TypeTable
+  type={{
+    edges: {
+      description: 'The edges on which the view may extend into the unsafe area.',
+      type: '[Edge]',
+      default: '[.top, .bottom, .leading, .trailing]',
+    },
+  }}
+/>
+
+## Example
+
+The Todo app's welcome screen has an image that runs under the status bar, while the text and button stay inside the safe area:
+
+```vex
+import "package:ui"
+
+struct Welcome: View {
+    onStart: fn()
+
+    fn body() -> View => Stack {
+        Image("welcome-background")
+            .resizable()
+            .contentMode(.fill)
+            .ignoresSafeArea()
+        Column(spacing: 16) {
+            Spacer()
+            Text("Todo").font(.largeTitle).color(.white)
+            Text("Plan your day in seconds.").color(.white)
+            Button("Get started", action: onStart).frame(maxWidth: float.infinity)
+        }
+        .padding(24)
+    }
+}
+```
+
+Only the image ignores the safe area. The column is laid out inside it, so the button never sits under the home indicator.
+
+## Modifiers
+
+### `.ignoresSafeArea(edges:)`
+
+Lets the view extend under system UI on the listed edges. Use it on backgrounds, maps and images; keep text and controls inside the safe area.
+
+```vex
+Rectangle().fill(.background).ignoresSafeArea(edges: [.bottom])
+```
+
+### `.safeAreaPadding()`
+
+Adds padding equal to the current safe area insets. Use it on a view that already ignores the safe area but has content that must stay clear, such as a custom bar at the bottom of the screen:
+
+```vex
+Row(spacing: 12) {
+    TextField("New task", text: title, onSubmit: add).flex()
+    Button("Add", action: add)
+}
+.padding(horizontal: 16, vertical: 8)
+.safeAreaPadding()
+.background(.surface)
+.ignoresSafeArea(edges: [.bottom])
+```
+
+The background reaches the bottom of the screen, and the text field stays above the home indicator.
+
+## Edge
+
+| Case | Meaning |
+|---|---|
+| `top` | The top edge: status bar and camera cut-out. |
+| `bottom` | The bottom edge: home indicator on iOS, navigation bar on Android. |
+| `leading` | The leading edge. In landscape this can hold a camera cut-out. |
+| `trailing` | The trailing edge. |
+
+## Reading the insets
+
+`Environment.current.safeArea` gives the inset on each side. The view rebuilds when the insets change, for example on rotation.
+
+```vex
+struct ActionBar: View {
+    onAdd: fn()
+
+    fn body() -> View {
+        let insets = Environment.current.safeArea
+        return Row {
+            Spacer()
+            Button("Add task", action: onAdd)
+        }
+        .padding(horizontal: 16)
+        .frame(height: 56 + insets.bottom, alignment: .top)
+        .background(.surface)
+        .ignoresSafeArea(edges: [.bottom])
+    }
+}
+```
+
+## Keyboard
+
+When a text field has focus, the on-screen keyboard counts as part of the unsafe area at the bottom. Content inside the safe area moves up so the field stays visible. A view that ignores the bottom edge stays where it is and the keyboard covers it.
+
+## See also
+
+- [Padding](/docs/api/layout/padding)
+- [Environment](/docs/api/app/environment)
+- [ScrollView](/docs/api/layout/scroll-view)
+- [NavigationStack](/docs/api/navigation/navigation-stack)
+- [Adaptive layouts](/docs/ui/adaptive-layouts)

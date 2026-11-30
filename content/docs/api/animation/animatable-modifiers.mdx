@@ -1,0 +1,155 @@
+---
+title: Animatable properties
+description: The modifiers whose changes animate, and the offset, scale and rotation modifiers for moving views without changing layout.
+---
+
+When state changes inside [`animate`](/docs/api/animation/animate), or under an `.animation` modifier, the framework compares each view's properties before and after the rebuild. Properties that can animate move smoothly to their new value; everything else changes at the end of the first frame. The animations run on Core Animation on iOS and on property animators (`ViewPropertyAnimator` and `ValueAnimator`) on Android, off the Vex code path, so they stay smooth even while your code is busy.
+
+This page lists which properties animate and documents three modifiers made for animation: `offset`, `scale` and `rotation`. They change where and how a view is drawn without affecting the layout of its neighbours.
+
+## Declaration
+
+```vex
+extension View {
+    fn offset(x: float = 0, y: float = 0) -> View
+    fn scale(_ factor: float) -> View
+    fn rotation(degrees: float) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    x: {
+      description: 'Horizontal shift in points or dp. Positive moves towards the trailing edge in left-to-right layouts.',
+      type: 'float',
+      default: '0',
+    },
+    y: {
+      description: 'Vertical shift. Positive moves down.',
+      type: 'float',
+      default: '0',
+    },
+    factor: {
+      description: 'Scale around the view’s centre. 1.0 is normal size, 0.5 half, 2.0 double.',
+      type: 'float',
+      required: true,
+    },
+    degrees: {
+      description: 'Rotation around the view’s centre. Positive is clockwise.',
+      type: 'float',
+      required: true,
+    },
+  }}
+/>
+
+## What animates
+
+| Property | Set with | Notes |
+| --- | --- | --- |
+| Opacity | `.opacity` | Also used by the `.opacity` transition. |
+| Offset | `.offset` | Drawn position only; layout is unchanged. |
+| Scale | `.scale` | Around the centre; layout is unchanged. |
+| Rotation | `.rotation` | Around the centre; layout is unchanged. |
+| Frame | `.frame`, `.padding`, `.fill`, `.flex`, layout changes | Size and position from layout. Neighbours move along with it. |
+| Background colour | `.background(Color)` | Interpolated in the sRGB colour space. |
+| Corner radius | `.cornerRadius` | Also on `RoundedRectangle`. |
+| Border | `.border` | Colour and width. |
+| Shadow | `.shadow` | Colour, radius and offset. |
+| Text colour | `.color`, `.foregroundColor` | Cross-fades on Android. |
+| Tint | `.tint` | Controls cross-fade to the new tint. |
+
+Changes to text content, fonts, images and icons do not interpolate. They switch at once; to soften the switch, give the old and new content different identities with `.id` and a `.opacity` transition.
+
+## Example
+
+A floating "Add" button for the Todo app that turns into a close button when the quick-add panel opens. It rotates, changes colour and lifts slightly:
+
+```vex
+import "package:ui"
+
+struct AddButton: View {
+    let isOpen: Binding<bool>
+
+    fn body() -> View => Icon("plus", size: 24)
+        .foregroundColor(.white)
+        .rotation(degrees: if isOpen.value { 45.0 } else { 0.0 })
+        .frame(width: 56, height: 56)
+        .background(if isOpen.value { Color.gray } else { Color.accent })
+        .clip(Circle())
+        .shadow(radius: if isOpen.value { 4.0 } else { 10.0 }, y: if isOpen.value { 1.0 } else { 4.0 })
+        .offset(y: if isOpen.value { -8.0 } else { 0.0 })
+        .onTap {
+            animate(.spring(response: 0.35, damping: 0.75)) { isOpen.value = !isOpen.value }
+        }
+        .accessibilityLabel(if isOpen.value { "Close" } else { "Add task" })
+}
+```
+
+One `animate` call moves all five properties together on the same spring.
+
+## Modifiers
+
+### `offset(x:y:)`
+
+Shifts where the view is drawn. Siblings keep their positions, as if the view had not moved. Use it for drag feedback, nudges and shake effects.
+
+```vex
+struct ShakeField: View {
+    let text: Binding<string>
+    let invalid: bool
+
+    fn body() -> View => TextField("Task title", text: text)
+        .offset(x: if invalid { 6.0 } else { 0.0 })
+        .animation(.spring(response: 0.15, damping: 0.2), value: invalid)
+}
+```
+
+A low damping makes the spring overshoot back and forth, giving a short shake.
+
+### `scale(_:)`
+
+Draws the view larger or smaller around its centre. Good for press feedback and pop-in effects.
+
+```vex
+struct CheckMark: View {
+    let done: bool
+
+    fn body() -> View => Icon(if done { "checkmark" } else { "circle" })
+        .color(if done { .success } else { .tertiary })
+        .scale(if done { 1.0 } else { 0.85 })
+        .animation(.spring(response: 0.3, damping: 0.5), value: done)
+}
+```
+
+### `rotation(degrees:)`
+
+Rotates the view around its centre. Use it for disclosure chevrons, refresh icons and playful effects.
+
+```vex
+Row {
+    Text("Completed ({doneCount})").font(.headline)
+    Spacer()
+    Icon("chevron.right", size: 14)
+        .rotation(degrees: if expanded.value { 90.0 } else { 0.0 })
+}
+.onTap { animate { expanded.value = !expanded.value } }
+```
+
+## Layout or drawing
+
+`offset`, `scale` and `rotation` change drawing only: the view keeps its original frame, so it can overlap neighbours, and touches still use the frame from layout. When you want neighbours to make room, animate a layout property instead, such as `.frame` or `.padding`. Use [`.zIndex`](/docs/api/styling/visual-modifiers) to keep a moved view above its siblings.
+
+## Reduce motion
+
+When the user turns on Reduce Motion (iOS) or Remove animations (Android), offset, scale, rotation and frame changes inside `animate` snap to their final values and the view cross-fades instead. Opacity and colour changes still animate. Read `Environment.current.reduceMotion` if your own effects should change too.
+
+## See also
+
+- [animate](/docs/api/animation/animate)
+- [Curve](/docs/api/animation/curve)
+- [Transition](/docs/api/animation/transition)
+- [Visual modifiers](/docs/api/styling/visual-modifiers)
+- [Drag](/docs/api/gestures/drag)
+- [Animation guide](/docs/ui/animation)

@@ -1,0 +1,157 @@
+---
+title: Performance
+description: Measure your app in release builds, keep rebuilds small, and make lists, images, start-up and app size fast.
+---
+
+A Vex UI app is compiled to machine code and draws with the platform's own widgets, so a straightforward app is fast without special effort. When a screen does stutter, the cause is almost always one of a few things: too much rebuilding, slow work inside `body`, lists without stable identity, or large images. This page shows how to find each one and fix it.
+
+## Measure first
+
+Always measure a release build on a physical device. Debug builds include hot reload, DevTools support and run-time checks, and simulators run on your computer's processor, so neither tells you what users will see.
+
+```sh
+vex run ios --release --device "Ann's iPhone"
+vex run android --release --device R5CT1234ABC
+```
+
+Use a debug build with [DevTools](/docs/testing/devtools) to find out *what* is slow: the **Frames** tab shows slow frames and which views rebuilt in them, and the **Rebuilds** tab counts how often each view's `body` runs. Then confirm the improvement in a release build.
+
+For deeper profiling, open the host project in Xcode and use Instruments, or open it in Android Studio and use the CPU profiler. Vex functions appear in both with their Vex names.
+
+## How a frame is spent
+
+After a state change, Vex UI does four things before the next frame:
+
+1. runs `body` for each view that read the changed state
+2. diffs the new view tree against the previous one
+3. computes layout for the views whose size or content changed
+4. updates the native views whose properties changed
+
+Steps 2 to 4 are done by the framework and scale with how much changed, not with the size of the screen. Step 1 is your code. Keeping it small and cheap is where you have the most control.
+
+## Keep rebuilds small
+
+Only views that read a state value during `body` rebuild when it changes. Hold state in the smallest view that uses it.
+
+Here typing in the field rebuilds the whole screen, including every row, because the draft lives at the top:
+
+```vex
+struct TaskListScreen: View {
+    let draft = State("")
+
+    fn body() -> View => Column {
+        TextField("New task", text: draft)
+        Button("Add") { addTask(title: draft.value) }
+        List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+    }
+}
+```
+
+Move the draft into its own view, and typing rebuilds only that view:
+
+```vex
+struct NewTaskBar: View {
+    let draft = State("")
+
+    fn body() -> View => Row(spacing: 8) {
+        TextField("New task", text: draft)
+        Button("Add") {
+            addTask(title: draft.value)
+            draft.value = ""
+        }
+    }
+}
+
+struct TaskListScreen: View {
+    fn body() -> View => Column {
+        NewTaskBar()
+        List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+    }
+}
+```
+
+The same applies to shared state. A view that reads a [`Store`](/docs/api/state/store) rebuilds whenever any part of it changes. If a screen only needs a count, compute it in a small view of its own, so other parts of the screen don't rebuild with it. See [Shared state](/docs/state/shared-state).
+
+Turn on **Highlight rebuilds** in DevTools and use the app. Anything that flashes when it shouldn't is worth a look.
+
+## Keep body cheap
+
+`body` can run many times a second during scrolling, typing and animation. It should describe views from data you already have, not fetch or compute that data.
+
+- **Don't start work in `body`.** Load data in `.task` or `.onAppear`, store the result in state, and read it in `body`. See [Effects and async work](/docs/state/effects-and-async).
+- **Move heavy computation out.** Sorting a few dozen tasks is fine. Parsing a large file or sorting thousands of items on every rebuild is not; do it once when the data changes and keep the result.
+- **Don't create formatters per row.** Use [`Format`](/docs/api/localization/formatting), which reuses the platform formatters, instead of building your own in each row.
+
+```vex
+struct TaskStats: View {
+    let summary = State("")
+
+    fn refresh() {
+        summary.value = buildSummary(tasks.value)
+    }
+
+    fn body() -> View => Text(summary.value)
+        .onAppear { refresh() }
+        .onChange(of: tasks.value.len) { old, new in refresh() }
+}
+```
+
+`buildSummary` runs when the view appears and when the number of tasks changes, not on every rebuild.
+
+## Lists
+
+[`List`](/docs/api/lists/list) uses `UICollectionView` on iOS and `RecyclerView` on Android, so only the rows on screen exist as native views, and rows are reused as you scroll. Lists of thousands of items scroll smoothly as long as each row is cheap.
+
+- **Give every list a stable `id:`.** With a stable ID, Vex UI moves, inserts and removes only the rows that changed. Without one, every change rebuilds every visible row and loses their state.
+- **Use `List`, not `ScrollView` with `for`, for long content.** A `ScrollView` creates every child up front, which is fine for a settings screen and slow for a feed.
+- **Keep rows flat.** A row with a few views in a `Row` is faster to lay out than one with several levels of nested containers.
+- **Load more as the user scrolls.** For long or remote lists, use [`.onReachEnd`](/docs/api/lists/refresh-and-pagination) to fetch the next page.
+
+## Images
+
+Decoding a large image takes time and memory. A photo from a modern phone is 12 megapixels, about 48 MB once decoded.
+
+- Ship assets at the size they are shown, with `@2x` and `@3x` variants. See [Assets](/docs/api/images/assets).
+- For images from the network, ask the server for a size close to the size on screen. [`Image(url:)`](/docs/api/images/image) decodes off the main thread and caches the result.
+- Give images a fixed `.frame` or `.aspectRatio` so the layout doesn't jump when they load.
+
+## Animations
+
+Animations of opacity, offset, scale, rotation and colour run on Core Animation on iOS and property animators on Android, without running `body` on each frame. Prefer them to changing state on a timer. See [Animatable properties](/docs/api/animation/animatable-modifiers).
+
+Respect **Reduce motion**: check `Environment.current.reduceMotion` and use a simple fade, or no animation, when it is on.
+
+## Start-up time
+
+Users notice start-up time more than anything else. Measure it from tapping the icon to the first screen being usable, on a release build of an older device.
+
+- Keep `main` short. Show the first screen at once, and load data in that screen's `.task` with a loading state.
+- Don't read large files or open databases before the first frame. Open them in the background when the first screen appears.
+- Keep the splash screen simple. It is shown by the platform before your code runs, so it can't hide slow start-up; see [App icons and splash](/docs/deploy/app-icons-and-splash).
+
+## App size
+
+A release build contains your compiled Vex code, `package:ui`, the packages you use and your assets. Assets are usually the largest part.
+
+- Compress images, and remove assets the app no longer uses.
+- Bundle only the font weights you use in `[fonts]`.
+- Upload an App Bundle to Google Play, which delivers only the code and resources each device needs. See [Build for Android](/docs/deploy/build-for-android).
+
+Check the size of each release in App Store Connect and the Play Console, which show the download size per device.
+
+## Checklist
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Typing is laggy | State held high in the tree | Move it into the smallest view that uses it |
+| Scrolling stutters | Missing `id:`, heavy rows or `ScrollView` with many children | Stable IDs, flatter rows, `List` |
+| A screen is slow to open | Work in `body` or before the first frame | Load in `.task`, show a loading state |
+| Memory warnings with images | Large images decoded at full size | Ship and request images at display size |
+| Slow start | Work in `main` | Defer it to the first screen |
+
+## See also
+
+- [DevTools](/docs/testing/devtools)
+- [Managing state](/docs/state/state)
+- [Lists](/docs/ui/lists)
+- [Animation](/docs/ui/animation)

@@ -1,0 +1,213 @@
+---
+title: Accessibility modifiers
+description: Describes views to VoiceOver and TalkBack, groups elements and adds custom actions.
+---
+
+Vex UI views are real platform widgets, so VoiceOver on iOS and TalkBack on Android read them without extra work. A `Text` is read as text, a `Button` as a button with its title, a `Toggle` as a switch with its state. The accessibility modifiers fill the gaps: they name icon-only controls, describe values, group related views into one element, hide decoration, and expose actions that would otherwise need a gesture.
+
+Each modifier sets the matching property on the native view: `accessibilityLabel`, `accessibilityHint`, `accessibilityTraits` and custom actions on iOS, and `contentDescription`, `stateDescription`, role info and accessibility actions on Android.
+
+## Declaration
+
+```vex
+extension View {
+    fn accessibilityLabel(_ label: string) -> View
+    fn accessibilityHint(_ hint: string) -> View
+    fn accessibilityValue(_ value: string) -> View
+    fn accessibilityHidden(_ hidden: bool = true) -> View
+    fn accessibilityRole(_ role: AccessibilityRole) -> View
+    fn accessibilityAction(_ name: string, action: fn()) -> View
+    fn accessibilityElement(children: AccessibilityChildren) -> View
+}
+
+enum AccessibilityRole {
+    button
+    header
+    link
+    image
+    text
+    adjustable
+    tab
+    none
+}
+
+enum AccessibilityChildren {
+    combine
+    ignore
+    contain
+}
+
+fn announce(_ message: string)
+```
+
+## Example
+
+A Todo row is read as one element, with a clear label, the due date as its value, and a named action to complete it without finding the checkbox:
+
+```vex
+import "package:ui"
+
+struct TaskRow: View {
+    let task: Task
+    let onToggle: fn()
+
+    fn body() -> View => Row(spacing: 12) {
+        Button(style: .plain, action: onToggle) {
+            Icon(if task.done { "checkmark" } else { "circle" })
+        }
+        .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
+        Column(alignment: .leading) {
+            Text(task.title)
+            if let due = task.due {
+                Text(Format.relative(due)).font(.caption).color(.secondary)
+            }
+        }
+        Spacer()
+        Icon("chevron.right", size: 14).color(.tertiary).accessibilityHidden()
+    }
+    .padding(horizontal: 16, vertical: 12)
+    .accessibilityElement(children: .combine)
+    .accessibilityAction(if task.done { "Mark as not done" } else { "Complete" }) { onToggle() }
+}
+```
+
+VoiceOver reads this row as "Buy milk, tomorrow", and the rotor offers the "Complete" action. TalkBack reads the same text and lists the action in its actions menu.
+
+## Modifiers
+
+### `accessibilityLabel(_ label: string)`
+
+Replaces what the screen reader says for the view. Every icon-only button and image that carries meaning needs one. Describe the purpose, not the appearance: "Add task", not "Plus".
+
+```vex
+Button(style: .plain, action: addTask) { Icon("plus") }
+    .accessibilityLabel("Add task")
+```
+
+Don't include the role in the label. The screen reader already says "button".
+
+### `accessibilityHint(_ hint: string)`
+
+A short sentence read after a pause, describing what happens when the user activates the view. Use it only when the label alone leaves the result unclear.
+
+```vex
+Button("Archive", style: .tonal, action: archive)
+    .accessibilityHint("Moves completed tasks out of this list.")
+```
+
+### `accessibilityValue(_ value: string)`
+
+The current value of a view whose state is not in its label, such as a custom slider, a rating, or a progress ring.
+
+```vex
+ProgressRing(progress: doneRatio)
+    .accessibilityLabel("Tasks completed")
+    .accessibilityValue("{int(doneRatio * 100)} percent")
+```
+
+### `accessibilityHidden(_ hidden: bool = true)`
+
+Hides the view and its children from screen readers. Use it for purely decorative images, dividers drawn with shapes, and icons repeated by nearby text. The view stays visible on screen.
+
+```vex
+Image("illustrations/empty").accessibilityHidden()
+```
+
+### `accessibilityRole(_ role: AccessibilityRole)`
+
+Tells the screen reader what kind of element a custom view is. Built-in controls already have the right role; set it on views you make interactive with `onTap`, or on text that acts as a section heading.
+
+```vex
+Text("Overdue").font(.headline).accessibilityRole(.header)
+```
+
+| Case | Meaning |
+| --- | --- |
+| `button` | Performs an action when activated. |
+| `header` | A heading. Screen reader users can jump between headings. |
+| `link` | Opens a web page or another part of the app. |
+| `image` | A meaningful image; give it a label. |
+| `text` | Static text. |
+| `adjustable` | A value the user changes by swiping up or down. Pair it with `accessibilityValue` and two actions named "Increment" and "Decrement". |
+| `tab` | One tab in a custom tab bar. |
+| `none` | No role. Removes the role a view would get automatically. |
+
+### `accessibilityAction(_ name: string, action: fn())`
+
+Adds a named action the user can pick from the VoiceOver rotor or the TalkBack actions menu. Use it for anything that needs a gesture: swipe actions, long presses, double taps and drags. Add the modifier once per action.
+
+```vex
+TaskRow(task: task, onToggle: { toggleTask(task.id) })
+    .swipeActions(actions: [
+        SwipeAction("Delete", icon: "trash", role: .destructive) { deleteTask(task.id) },
+    ])
+    .accessibilityAction("Delete") { deleteTask(task.id) }
+```
+
+An adjustable custom control uses the two reserved names:
+
+```vex
+PriorityStars(priority: priority)
+    .accessibilityLabel("Priority")
+    .accessibilityRole(.adjustable)
+    .accessibilityValue("{priority.value} of 3")
+    .accessibilityAction("Increment") { priority.value = min(priority.value + 1, 3) }
+    .accessibilityAction("Decrement") { priority.value = max(priority.value - 1, 1) }
+```
+
+### `accessibilityElement(children: AccessibilityChildren)`
+
+Controls how a container and its children appear to the screen reader.
+
+| Case | Meaning |
+| --- | --- |
+| `combine` | The container becomes one element whose label joins its children's labels in order. Child controls' actions remain available as actions of the combined element. |
+| `ignore` | The container becomes one element and its children are skipped. Give the container its own label. |
+| `contain` | The children stay separate elements, grouped so the screen reader moves through them together before leaving the container. |
+
+```vex
+Row(spacing: 8) {
+    Icon("person")
+    Text(owner.name)
+}
+.accessibilityElement(children: .ignore)
+.accessibilityLabel("Assigned to {owner.name}")
+```
+
+## Announcements
+
+`announce` asks the screen reader to speak a message now, without moving focus. Use it for changes the user can't see happening, such as a background save finishing or a filter changing the number of results. When no screen reader is running, it does nothing.
+
+```vex
+fn clearDone() {
+    let count = tasks.value.filter { it.done }.len
+    tasks.update { list in list.filter { !it.done } }
+    announce("Removed {count} completed tasks")
+}
+```
+
+[`showToast`](/docs/api/navigation/toast) already announces its message, so don't call both.
+
+## Text size and motion
+
+Text styles such as `.body` and `.headline` scale with the user's text size setting. Read `Environment.current.textScale` to adapt a layout at large sizes, and `Environment.current.reduceMotion` to replace large animations with fades. See [Environment](/docs/api/app/environment) and [Font](/docs/api/text/font).
+
+## Testing accessibility
+
+[`ViewTester`](/docs/api/testing/view-tester) finds views by their accessibility label, so tests that use `find(label:)` also check that the labels exist:
+
+```vex
+test "add button has a label" {
+    let tester = ViewTester(TaskListScreen())
+    expect(tester.find(label: "Add task").exists)
+}
+```
+
+## See also
+
+- [Accessibility guide](/docs/platform/accessibility)
+- [Environment](/docs/api/app/environment)
+- [Font](/docs/api/text/font)
+- [Tap and long press](/docs/api/gestures/tap)
+- [Swipe actions](/docs/api/lists/swipe-actions)
+- [ViewTester](/docs/api/testing/view-tester)

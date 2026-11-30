@@ -1,0 +1,63 @@
+---
+title: The road to Vex UI 1.0
+description: How Vex UI gets from preview to 1.0, in the order the work happens, and what stability means once 1.0 ships.
+---
+
+Vex UI is in preview. The documentation on this site describes the 1.0 API, and this post explains how we get there and what you can rely on along the way.
+
+## Language first
+
+Vex UI is built entirely from general language features, so the language comes first. The features the framework depends on are generics, interfaces, builder blocks, property setters, modules and C interop, along with cross-compilation for iOS and Android and the runtime support that hot reload needs. You can follow that work on the [Vex roadmap](https://vexlang.org/roadmap).
+
+Holding the framework back until the language is ready is deliberate. It keeps UI-specific shortcuts out of the compiler, and it means every feature Vex UI uses is also available to anyone writing tools, servers or libraries in Vex.
+
+## Then the framework, in stages
+
+Once the language foundation is complete, the framework is built in this order.
+
+<Steps>
+<Step>
+
+### A headless core
+
+The first version of the framework renders the view tree to text instead of a screen. That lets views, state and layout be developed and unit-tested on a laptop before any phone is involved, and it becomes the engine behind [view tests](/docs/testing/testing) in your own projects.
+
+</Step>
+<Step>
+
+### The iOS layer
+
+Next, the platform layer for iOS maps each view to UIKit, followed by navigation, input, lists and accessibility.
+
+</Step>
+<Step>
+
+### The Android layer
+
+The Android layer follows, mapping the same views to Android views and Material components, with the same tests running against both.
+
+</Step>
+<Step>
+
+### Tools that need both
+
+Finally, the developer tools that only make sense once both platforms exist: hot reload on devices, `vex new` project templates, DevTools and store-ready builds.
+
+</Step>
+</Steps>
+
+## Previews along the way
+
+We will publish preview releases at each stage. Each one is announced on [GitHub releases](https://github.com/vex-language/vex-lang/releases), with notes on what changed in the API and how to update. During the preview, APIs can still change when real apps show that a design does not work.
+
+## What 1.0 promises
+
+When 1.0 ships, Vex UI follows semantic versioning:
+
+- **No breaking changes within a major version.** Code written for 1.0 keeps compiling on every 1.x release.
+- **Deprecation before removal.** An API is marked deprecated, with the replacement named in the warning, for at least one minor release before it can be removed in a major release.
+- **Migration guides.** Every release that deprecates an API explains how to move to its replacement, with before and after code.
+
+## How to take part
+
+The best way to shape 1.0 is to read the API and tell us where it does not fit your app. Start with the [API reference](/docs/api), try building a screen from your own product with the [guides](/docs/ui/views), and open a discussion on [GitHub](https://github.com/vex-language) with what you find.

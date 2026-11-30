@@ -1,0 +1,135 @@
+---
+title: NavigationStack
+description: Hosts a stack of screens with a navigation bar and a back button.
+---
+
+<Platforms ios="UINavigationController" android="Fragment back stack with MaterialToolbar" />
+
+`NavigationStack` is the container for drill-down navigation. Its children form the root screen. When you push a screen with [`navigate(to:)`](/docs/api/navigation/navigator) or a [`NavigationLink`](/docs/api/navigation/navigator#navigationlink), it slides in on top, the bar shows a back button, and the system back gesture returns to the previous screen.
+
+Put one `NavigationStack` at the root of each independent flow: once for a single-screen-flow app, or once inside each tab of a [`TabView`](/docs/api/navigation/tab-view). Screens you push don't need their own stack; they set their title with `.navigationTitle`.
+
+## Declaration
+
+```vex
+struct NavigationStack: View {
+    init(title: string? = nil, children: [View])
+}
+
+enum TitleDisplayMode {
+    large
+    inline
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    title: {
+      description: 'The title of the root screen, shown in the navigation bar. Same as calling .navigationTitle on the root content.',
+      type: 'string?',
+      default: 'nil',
+    },
+    children: {
+      description: 'The root screen, written as a builder block.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app's main screen lists tasks and opens a detail screen when a row is tapped:
+
+```vex
+import "package:ui"
+
+struct TasksScreen: View {
+    tasks: State<[Task]> = State([])
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        List(tasks.value, id: { it.id }) { task in
+            NavigationLink(destination: { TaskDetail(task: task) }) {
+                TaskRow(task: task)
+            }
+        }
+    }
+}
+
+struct TaskDetail: View {
+    let task: Task
+
+    fn body() -> View => ScrollView {
+        Column(spacing: 12, alignment: .leading) {
+            Text(task.title).font(.title2)
+            if let due = task.due {
+                Label(Format.date(due, style: .long), icon: "calendar")
+            }
+        }
+        .padding(16)
+    }
+    .navigationTitle("Task")
+    .titleDisplayMode(.inline)
+}
+```
+
+## Modifiers
+
+### `navigationTitle(_ title: string)`
+
+Sets the title shown in the bar while this screen is on top. Apply it to the screen's outermost view.
+
+```vex
+SettingsForm().navigationTitle("Settings")
+```
+
+### `titleDisplayMode(_ mode: TitleDisplayMode)`
+
+Chooses between a large title that collapses into the bar as the content scrolls, and a small title that stays in the bar. Root screens usually use `.large`; detail screens use `.inline`.
+
+```vex
+TaskList().navigationTitle("Today").titleDisplayMode(.large)
+```
+
+| Case | Meaning |
+| --- | --- |
+| `large` | A large title below the bar that shrinks into it on scroll. |
+| `inline` | A standard-size title inside the bar. |
+
+### `navigationBarHidden(_ hidden: bool)`
+
+Hides the bar for this screen, for example on a full-bleed photo viewer. The back gesture still works; give the user another visible way back.
+
+```vex
+Stack(alignment: .topLeading) {
+    PhotoViewer(photo: photo)
+    Button(style: .plain, action: { back() }) {
+        Icon("xmark")
+    }
+    .padding(16)
+}
+.navigationBarHidden(true)
+```
+
+To add buttons to the bar, use [`.toolbar`](/docs/api/navigation/toolbar).
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The stack is a `UINavigationController`. `.large` maps to large titles that collapse on scroll, and the edge swipe from the leading side pops the top screen.
+  </Tab>
+  <Tab value="Android">
+    Each screen is a fragment on the back stack, with a `MaterialToolbar` at the top. `.large` uses a collapsing large top app bar. The system back gesture and back button pop the top screen; on the root screen they leave the app as usual.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Navigator and NavigationLink](/docs/api/navigation/navigator)
+- [TabView](/docs/api/navigation/tab-view)
+- [Toolbar](/docs/api/navigation/toolbar)
+- [Routes and deep links](/docs/api/navigation/deep-link-routing)
+- [Navigation guide](/docs/ui/navigation)

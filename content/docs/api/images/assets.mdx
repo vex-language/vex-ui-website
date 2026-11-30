@@ -1,0 +1,145 @@
+---
+title: Assets
+description: Bundles images, fonts and data files with your app and reads them at runtime.
+---
+
+Assets are files that ship inside your app: images, fonts, JSON seed data, sounds. They live in the `assets/` folder of your project, are listed in `package.toml`, and are copied into the iOS app bundle and the Android APK or AAB when you build. At runtime you load images by name with [`Image`](/docs/api/images/image), and read any other file with `Asset`.
+
+## The assets folder
+
+A new project created with `vex new` already has an `assets/` folder and the manifest entry for it.
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <File name="package.toml" />
+    <File name="main.vx" />
+    <Folder name="assets" defaultOpen>
+      <File name="logo.png" />
+      <File name="logo@2x.png" />
+      <File name="logo@3x.png" />
+      <File name="empty-tasks.svg" />
+      <Folder name="covers">
+        <File name="groceries@2x.jpg" />
+        <File name="groceries@3x.jpg" />
+      </Folder>
+      <Folder name="fonts">
+        <File name="Inter-Regular.ttf" />
+        <File name="Inter-SemiBold.ttf" />
+      </Folder>
+      <File name="sample-tasks.json" />
+    </Folder>
+  </Folder>
+</Files>
+
+List the folders to bundle in the `[assets]` table of `package.toml`:
+
+```toml
+[assets]
+paths = ["assets/"]
+```
+
+Every file under a listed path is bundled, keeping its relative path. See [Manifest](/docs/reference/manifest) for all fields.
+
+## Image scales
+
+Screens have different pixel densities. Provide each bitmap at up to three scales by adding a suffix before the extension:
+
+| File | Used on |
+|---|---|
+| `logo.png` | 1x screens |
+| `logo@2x.png` | 2x screens: most iPhones and mid-density Android phones |
+| `logo@3x.png` | 3x screens: Plus and Pro iPhones and high-density Android phones |
+
+Refer to the image without the suffix or extension: `Image("logo")`. The build picks the right file for each device. On iOS the scales go into an asset catalog; on Android they are placed in the matching `drawable` density folders, so the store only delivers what each device needs.
+
+If you provide only one scale, it is scaled for the others. Vector images in SVG or PDF format need no scales: `Image("empty-tasks")` draws sharply at any size.
+
+Images in subfolders keep the folder in their name: `Image("covers/groceries")`.
+
+## Reading files
+
+`Asset` reads bundled files that aren't images, such as JSON data or a licence text.
+
+```vex
+struct Asset {
+    static fn path(_ name: string) -> string
+    static fn read(_ name: string) throws -> Bytes
+}
+```
+
+### `Asset.read(_ name: string)`
+
+Returns the contents of a bundled file. The name is the path inside `assets/`. It throws if the file isn't bundled.
+
+<TypeTable
+  type={{
+    name: {
+      description: 'The path of the file inside the assets folder, including the extension.',
+      type: 'string',
+      required: true,
+    },
+  }}
+/>
+
+**Returns** the file contents as `Bytes`.
+
+### `Asset.path(_ name: string)`
+
+Returns the absolute file system path of a bundled file, for APIs that take a path rather than bytes, such as a database that opens a file. The file is read-only.
+
+**Returns** the path as a `string`.
+
+## Example
+
+The Todo app loads sample tasks from a bundled JSON file the first time it runs:
+
+```vex
+import "package:ui"
+import "vex:json"
+import "vex:crypto"
+
+struct SampleTask: Codable {
+    title: string
+    done: bool = false
+}
+
+fn loadSampleTasks() -> [Task] {
+    let text = (try? Asset.read("sample-tasks.json"))?.decodeUtf8() ?? "[]"
+    let samples = (try? json.decode<[SampleTask]>(text)) ?? []
+    return samples.map { s in Task(id: crypto.uuid(), title: s.title, done: s.done) }
+}
+```
+
+## Fonts
+
+Put font files in `assets/fonts/` and register each family in the `[fonts]` table of `package.toml`. The key is the family name you use in code; the value lists the files for each weight and style:
+
+```toml
+[fonts]
+Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
+```
+
+Then use the family with [`Font.custom`](/docs/api/text/font):
+
+```vex
+Text("Tasks").font(.custom("Inter", size: 28)).weight(.semibold)
+```
+
+The build registers the fonts with the platform: in the iOS `Info.plist`, and as font resources on Android. The weight you ask for picks the matching file in the family. Custom fonts still scale with the user's text size setting.
+
+## App icon and splash screen
+
+The app icon and launch screen are also images in `assets/`, but they are set in the `[app.icon]` and `[app.splash]` tables and generated with `vex icons`. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+
+## Size
+
+Everything in the listed paths ends up in your app. Keep large files out of `assets/` when they aren't needed offline, and load them from a URL instead. Use WebP or HEIF for photos, and SVG for illustrations, to keep downloads small.
+
+## See also
+
+- [Image](/docs/api/images/image)
+- [Font](/docs/api/text/font)
+- [Manifest](/docs/reference/manifest)
+- [Project structure](/docs/get-started/project-structure)
+- [App icons and splash](/docs/deploy/app-icons-and-splash)
+- [Images and icons guide](/docs/ui/images-and-icons)

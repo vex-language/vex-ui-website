@@ -1,0 +1,111 @@
+---
+title: Environment
+description: Holds system values such as colour scheme, locale, text scale and safe area that every view can read.
+---
+
+`Environment` collects the values the system gives your app: whether the device is in light or dark mode, the user's locale and reading direction, the preferred text size, the safe area insets, the platform and the reduce motion setting. Read the values for the current position in the tree with `Environment.current`.
+
+A view that reads `Environment.current` rebuilds when a value it read changes. When the user turns on dark mode or changes the text size, only the views that depend on it update.
+
+## Declaration
+
+```vex
+struct Environment {
+    colorScheme: ColorScheme
+    locale: Locale
+    layoutDirection: LayoutDirection
+    textScale: float
+    safeArea: EdgeInsets
+    platform: Platform
+    reduceMotion: bool
+
+    static current: Environment
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  colorScheme: { description: "The active appearance, light or dark. Never .system when read.", type: "ColorScheme", required: true },
+  locale: { description: "The user's language and region, used for translations and formatting.", type: "Locale", required: true },
+  layoutDirection: { description: "Left to right or right to left, from the locale. Leading and trailing alignment follow it.", type: "LayoutDirection", required: true },
+  textScale: { description: "The user's preferred text size as a multiplier, where 1.0 is the default size.", type: "float", required: true },
+  safeArea: { description: "The insets from the screen edges that system bars, the notch and the home indicator cover.", type: "EdgeInsets", required: true },
+  platform: { description: "Information about the operating system and device.", type: "Platform", required: true },
+  reduceMotion: { description: "True when the user asked the system to reduce motion. Replace large movements with fades.", type: "bool", required: true },
+}} />
+
+## Example
+
+A Todo row shows a compact layout at large text sizes and avoids sliding animations when reduce motion is on:
+
+```vex
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View {
+        let env = Environment.current
+        let compact = env.textScale > 1.4
+
+        return if compact {
+            Column(spacing: 4, alignment: .leading) {
+                Text(task.title).font(.body)
+                if let due = task.due {
+                    Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
+                }
+            }
+        } else {
+            Row(spacing: 12) {
+                Text(task.title).font(.body)
+                Spacer()
+                if let due = task.due {
+                    Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
+                }
+            }
+        }
+    }
+}
+```
+
+## Modifiers
+
+### `environment(change:)`
+
+Overrides environment values for a view and everything inside it. The closure receives a copy of the current environment; change the fields you want. Use it for previews, tests and screens that must always look a certain way.
+
+```vex
+extension View {
+    fn environment(change: fn(Environment)) -> View
+}
+```
+
+```vex
+TaskListScreen()
+    .environment { env in
+        env.colorScheme = .dark
+        env.textScale = 1.8
+    }
+```
+
+Overrides affect only the views inside the modified view. The system values for the rest of the app stay the same.
+
+## Reading values in tests
+
+[`ViewTester`](/docs/api/testing/view-tester) takes a colour scheme directly. For other values, wrap the view under test with `.environment`:
+
+```vex
+test "task row stacks at large text sizes" {
+    let task = Task(id: 1, title: "Buy milk")
+    let tester = ViewTester(TaskRow(task: task).environment { env in env.textScale = 2.0 })
+    expect(tester.find(text: "Buy milk").exists)
+}
+```
+
+## See also
+
+- [ColorScheme](/docs/api/styling/color-scheme)
+- [Locale and translations](/docs/api/localization/tr)
+- [Safe area](/docs/api/layout/safe-area)
+- [Platform](/docs/api/platform/platform)
+- [Environment guide](/docs/state/environment)
+- [Adaptive layouts](/docs/ui/adaptive-layouts)

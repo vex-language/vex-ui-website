@@ -1,0 +1,277 @@
+---
+title: Native views
+description: Embed your own UIKit and Android views in a Vex UI screen with PlatformView, and control them from Vex code.
+---
+
+Vex UI covers the controls most apps need, but sooner or later you meet a view it doesn't provide: a video player, a camera preview, a vendor's chart or signature pad, or a custom view your team already wrote in UIKit or for Android. [`PlatformView`](/docs/api/platform/platform-view) puts that native view inside your Vex UI layout, sized and positioned like any other view.
+
+There is no bridge or message channel involved. Vex calls C directly, so your native code is a few functions that create and update the view, and Vex code calls them like any other function. This guide builds a video player for task attachments in the Todo app, then covers lifecycle, layout and packaging.
+
+## When to use a native view
+
+| You need | Use |
+|---|---|
+| A control Vex UI already has | The Vex UI view. It is native already. |
+| A common feature such as maps | A [package](/docs/platform/packages), if one exists |
+| A system view or a vendor SDK's view | `PlatformView` |
+| A platform API with no UI, such as reading sensors | C interop alone, without `PlatformView` |
+
+## How it works
+
+`PlatformView` takes two factory functions, one per platform. On iOS, Vex UI calls the `ios` factory and expects a `UIView`; on Android, it calls the `android` factory and expects an `android.view.View`. Each returns a `NativeView`, an opaque handle that Vex code passes around without looking inside.
+
+<Platforms ios="Any UIView, added to the hierarchy Vex UI manages" android="Any android.view.View, added to the ViewGroup Vex UI manages" />
+
+From then on Vex UI treats the native view like its own: it gives it a frame from the layout, adds it to the native hierarchy, applies modifiers such as `.cornerRadius` and `.padding`, and removes it when it leaves the tree.
+
+## Building a video player
+
+<Steps>
+<Step>
+
+### Write the native code
+
+Give the iOS and Android implementations the same C function names. Vex code then declares each function once, and the build compiles only the file for the platform you target.
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```objc title="native/player_view.m"
+#import <AVFoundation/AVFoundation.h>
+#import <UIKit/UIKit.h>
+
+@interface PlayerView : UIView
+@end
+
+@implementation PlayerView
++ (Class)layerClass { return [AVPlayerLayer class]; }
+@end
+
+static AVPlayer *player_of(void *handle) {
+    PlayerView *view = (__bridge PlayerView *)handle;
+    return ((AVPlayerLayer *)view.layer).player;
+}
+
+void *player_view_new(const char *url) {
+    PlayerView *view = [[PlayerView alloc] initWithFrame:CGRectZero];
+    NSURL *u = [NSURL URLWithString:[NSString stringWithUTF8String:url]];
+    AVPlayerLayer *layer = (AVPlayerLayer *)view.layer;
+    layer.player = [AVPlayer playerWithURL:u];
+    layer.videoGravity = AVLayerVideoGravityResizeAspect;
+    return (__bridge_retained void *)view;
+}
+
+void player_play(void *handle) { [player_of(handle) play]; }
+void player_pause(void *handle) { [player_of(handle) pause]; }
+```
+
+  </Tab>
+  <Tab value="Android">
+
+```c title="native/player_view_android.c"
+#include "vexui_android.h"
+
+void *player_view_new(const char *url) {
+    JNIEnv *env = vexui_env();
+    jobject view = vexui_new_object(env, "android/widget/VideoView",
+        "(Landroid/content/Context;)V", vexui_context());
+
+    jclass uri_class = (*env)->FindClass(env, "android/net/Uri");
+    jmethodID parse = (*env)->GetStaticMethodID(env, uri_class, "parse",
+        "(Ljava/lang/String;)Landroid/net/Uri;");
+    jobject uri = (*env)->CallStaticObjectMethod(env, uri_class, parse,
+        (*env)->NewStringUTF(env, url));
+
+    vexui_call_void(env, view, "setVideoURI", "(Landroid/net/Uri;)V", uri);
+    return (*env)->NewGlobalRef(env, view);
+}
+
+void player_play(void *handle) {
+    vexui_call_void(vexui_env(), (jobject)handle, "start", "()V");
+}
+
+void player_pause(void *handle) {
+    vexui_call_void(vexui_env(), (jobject)handle, "pause", "()V");
+}
+```
+
+`vexui_android.h` ships with the SDK. It gives native code the current `JNIEnv`, the activity's `Context`, and helpers for creating objects and calling methods.
+
+  </Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### List the sources in the manifest
+
+```toml title="package.toml"
+[c.ios]
+sources = ["native/player_view.m"]
+frameworks = ["AVFoundation"]
+
+[c.android]
+sources = ["native/player_view_android.c"]
+```
+
+`.m` files are compiled with automatic reference counting. See the [`[c]` table](/docs/reference/manifest#c) in the manifest reference for libraries and compiler flags.
+
+</Step>
+<Step>
+
+### Declare the functions in Vex
+
+```vex title="lib/player_native.vx"
+import "package:ui"
+
+extern fn player_view_new(url: string) -> NativeView
+extern fn player_play(view: NativeView)
+extern fn player_pause(view: NativeView)
+```
+
+Vex converts `string` to a C string for the call and maps `NativeView` to `void *`.
+
+</Step>
+<Step>
+
+### Wrap it in a view
+
+```vex title="lib/video_player.vx"
+import "package:ui"
+
+/// Holds the native view once it has been created.
+struct PlayerHandle {
+    view: NativeView? = nil
+}
+
+/// Plays the video at [url], controlled by [playing].
+struct VideoPlayer: View {
+    url: string
+    playing: Binding<bool>
+    let handle = PlayerHandle()
+
+    fn make() -> NativeView {
+        let v = player_view_new(url)
+        handle.view = v
+        return v
+    }
+
+    fn body() -> View => PlatformView(
+        ios: fn() -> NativeView => make(),
+        android: fn() -> NativeView => make()
+    )
+    .aspectRatio(16.0 / 9.0)
+    .cornerRadius(12)
+    .accessibilityLabel("Video attachment")
+    .onChange(of: playing.value) { old, new in
+        if let v = handle.view {
+            if new { player_play(v) } else { player_pause(v) }
+        }
+    }
+}
+```
+
+The rest of the app uses `VideoPlayer` like any Vex UI view and never sees native code:
+
+```vex
+struct AttachmentView: View {
+    attachment: Attachment
+    let playing = State(false)
+
+    fn body() -> View => Column(spacing: 12) {
+        VideoPlayer(url: attachment.url, playing: playing)
+        Button(if playing.value { "Pause" } else { "Play" }, style: .tonal) {
+            playing.value = !playing.value
+        }
+    }
+    .padding(16)
+}
+```
+
+</Step>
+</Steps>
+
+## Updating the native view
+
+The factory runs once. Later re-renders keep the same native view, so passing a new `url` to `VideoPlayer` doesn't change what it plays. You have two ways to send changes:
+
+- **Call native functions on the handle**, as the `.onChange` above does for play and pause. This keeps the native view and its state, such as the playback position.
+- **Give the view a new identity** with `.id(...)`. Vex UI removes the old native view and runs the factory again. This is the simplest way to react to an input that changes everything:
+
+```vex
+VideoPlayer(url: attachment.url, playing: playing)
+    .id(attachment.url)
+```
+
+## Events from native code
+
+To report events back to Vex, such as playback finishing, pass a Vex closure to native code. A `fn(...)` parameter of an `extern fn` becomes two C parameters: a function pointer that takes a context first, and the context itself:
+
+```vex
+extern fn player_on_finish(view: NativeView, handler: fn())
+```
+
+```c
+void player_on_finish(void *view, void (*cb)(void *ctx), void *ctx);
+```
+
+Register the handler right after creating the view, and assign state from it like from any event handler:
+
+```vex
+fn make() -> NativeView {
+    let v = player_view_new(url)
+    player_on_finish(v) { playing.value = false }
+    handle.view = v
+    return v
+}
+```
+
+Native code keeps `cb` and `ctx` and calls `cb(ctx)` when playback ends. When it no longer needs the callback, for example when the view is deallocated, it passes the context to `vex_release` so the closure can be freed. The [C interop guide](https://vexlang.org/docs/projects/c-interop#callbacks) on the Vex site covers the parameter types callbacks accept.
+
+Callbacks must run on the main thread, which is the thread that runs your Vex code. Native code that is notified on another thread, such as an `AVPlayer` observer on a background queue, switches to the main queue on iOS, or posts to the main `Looper` on Android, before calling `cb`.
+
+## Lifecycle and threading
+
+- The factory runs on the main thread when the view first appears at its place in the tree. Native code can create and configure UIKit and Android views directly.
+- Re-renders of the parent keep the native view. Moving it within the same parent keeps it too, as long as its identity is unchanged.
+- When the view leaves the tree, Vex UI removes it from the hierarchy and releases the handle. Stop timers and players there by observing `.onDisappear`:
+
+```vex
+VideoPlayer(url: attachment.url, playing: playing)
+    .onDisappear { playing.value = false }
+```
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Return the view with `__bridge_retained`, as in the example. Vex UI takes ownership of that reference and releases it when the view leaves the tree, so the view is freed once UIKit no longer uses it. Don't release it yourself.
+  </Tab>
+  <Tab value="Android">
+    Return a JNI global reference from `NewGlobalRef`. Vex UI deletes the global reference when the view leaves the tree. Local references created inside the factory are freed when it returns, so don't keep them in static variables.
+  </Tab>
+</Tabs>
+
+## Layout
+
+A native view has no natural size in Vex UI's layout, so always give it one: a fixed [`.frame`](/docs/api/layout/frame-and-flex), `.aspectRatio`, `.fill()` or `.flex()`. Vex UI sets the native view's frame on every layout pass. Don't set the frame, Auto Layout constraints or layout parameters from native code; they are overwritten.
+
+Modifiers that Vex UI applies on top of the view work as usual: `.padding`, `.cornerRadius`, `.clip`, `.shadow`, `.opacity` and gestures. Content inside the native view, such as the video picture, is drawn by the view itself.
+
+## Accessibility
+
+Native views bring their own accessibility. A `UIButton` or a `VideoView` already describes itself to VoiceOver and TalkBack. For a custom view that draws everything itself, set labels with Vex modifiers such as `.accessibilityLabel`, or set accessibility properties in native code if the view has several elements inside. See [Accessibility](/docs/platform/accessibility).
+
+## Testing
+
+View tests run on the headless backend, where no UIKit or Android views exist. A `PlatformView` takes its place in the layout and appears in `ViewTester.render()` output with its size, but its factory is never called. Test the Vex logic around it, such as the play button's label, in view tests, and the native view itself in [integration tests](/docs/api/testing/integration-tests) on a simulator or emulator.
+
+## Sharing a native view as a package
+
+Once a native view works, move it into its own package so other apps can use it. `vex new --template plugin` creates a package with a `native/` folder for both platforms and an example app. The package's `package.toml` lists the native sources, and apps that depend on it compile them automatically. See [Packages](/docs/platform/packages).
+
+## See also
+
+- [`PlatformView`](/docs/api/platform/platform-view) API reference
+- [Platform](/docs/api/platform/platform) and compile-time checks with `os.target`
+- [Packages](/docs/platform/packages)
+- [Manifest reference](/docs/reference/manifest#c)
+- [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

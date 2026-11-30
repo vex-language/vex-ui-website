@@ -1,0 +1,104 @@
+---
+title: AppConfig
+description: Holds the app-wide settings passed to app when the program starts.
+---
+
+`AppConfig` groups the settings that apply to the whole app: the display name, the theme, the colour scheme, the orientations the app supports and the update policy. You create one in `main` and pass it to [`app`](/docs/api/app/app).
+
+Every field has a default, so you only name the ones you want to change. The default configuration uses the standard theme, follows the system's light or dark setting and allows portrait and landscape.
+
+## Declaration
+
+```vex
+struct AppConfig {
+    name: string? = nil
+    theme: Theme = Theme.standard
+    colorScheme: ColorScheme = .system
+    orientations: [Orientation] = [.portrait, .landscape]
+    update: UpdatePolicy? = nil
+}
+
+enum Orientation {
+    portrait
+    landscape
+    portraitUpsideDown
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  name: { description: "The name used in the app switcher and accessibility announcements at runtime. When nil, the name from the manifest's app section is used.", type: "string?", default: "nil" },
+  theme: { description: "The theme every view reads its colours, fonts, corner radius and spacing from.", type: "Theme", default: "Theme.standard" },
+  colorScheme: { description: "Forces light or dark appearance, or follows the system setting.", type: "ColorScheme", default: ".system" },
+  orientations: { description: "The interface orientations the app may rotate to.", type: "[Orientation]", default: "[.portrait, .landscape]" },
+  update: { description: "Checks a remote config file for a minimum and latest version and prompts the user to update. When nil, no checks run.", type: "UpdatePolicy?", default: "nil" },
+}} />
+
+## Example
+
+The Todo app sets its name and theme, stays in portrait and enables the built-in force update:
+
+```vex
+import "package:ui"
+
+fn main() {
+    let config = AppConfig(
+        name: "Todo",
+        theme: Theme.standard.copy(accent: Color(hex: 0xEA580C)),
+        orientations: [.portrait],
+        update: UpdatePolicy(
+            configUrl: "https://example.com/todo/version.json",
+            storeUrl: StoreUrls(
+                ios: "https://apps.apple.com/app/id1234567890",
+                android: "https://play.google.com/store/apps/details?id=com.example.todo",
+            ),
+        ),
+    )
+    app(TodoApp(), config: config)
+}
+```
+
+A reading app that always uses a dark appearance:
+
+```vex
+fn main() {
+    app(Reader(), config: AppConfig(colorScheme: .dark))
+}
+```
+
+## Orientation
+
+`orientations` lists the orientations the app allows. The cases are:
+
+| Case | Meaning |
+| --- | --- |
+| `portrait` | Upright, with the home indicator or navigation bar at the bottom. |
+| `landscape` | Rotated to either side. Both landscape directions are allowed. |
+| `portraitUpsideDown` | Upside down. iPhones without a home button ignore this case; iPads and Android devices honour it. |
+
+To support every orientation, list all three:
+
+```vex
+AppConfig(orientations: [.portrait, .landscape, .portraitUpsideDown])
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+`orientations` is written into the generated `Info.plist` at build time and also enforced at runtime. iPad apps that support multitasking must allow every orientation; `vex build ios` warns when they don't.
+</Tab>
+<Tab value="Android">
+`orientations` sets the activity's requested orientation at launch. On large screens and foldables, Android may ignore the restriction; design layouts that still work in landscape.
+</Tab>
+</Tabs>
+
+## See also
+
+- [app](/docs/api/app/app)
+- [Theme](/docs/api/styling/theme)
+- [ColorScheme](/docs/api/styling/color-scheme)
+- [UpdatePolicy](/docs/api/platform/update-policy)
+- [Force update](/docs/platform/force-update)
+- [Manifest reference](/docs/reference/manifest)

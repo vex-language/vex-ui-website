@@ -1,0 +1,182 @@
+---
+title: Size and flex
+description: Modifiers that set a view's size, stretch it to fill its parent, or share free space between siblings.
+---
+
+Every view has a natural size: the size its content needs. A `Text` is as wide as its string, an `Icon` is as large as its `size`. The modifiers on this page change that size. They work the same way on iOS and Android, because layout is computed in Vex with one flex-style model.
+
+Layout runs in two steps. A parent offers each child a size, and the child chooses its own size within that offer. `.frame` changes what a view chooses, `.flex` changes how a [`Row`](/docs/api/layout/row) or [`Column`](/docs/api/layout/column) shares its free space, and `.aspectRatio` locks a width-to-height ratio.
+
+## Declaration
+
+```vex
+extension View {
+    fn frame(
+        width: float? = nil,
+        height: float? = nil,
+        minWidth: float? = nil,
+        maxWidth: float? = nil,
+        minHeight: float? = nil,
+        maxHeight: float? = nil,
+        alignment: Alignment = .center
+    ) -> View
+    fn fill() -> View
+    fn flex(_ grow: float = 1) -> View
+    fn aspectRatio(_ ratio: float, mode: ContentMode = .fit) -> View
+}
+```
+
+## `.frame`
+
+`.frame` sets a fixed size, or limits on the size, for a view. Any parameter you leave as `nil` keeps the view's natural behaviour on that side.
+
+<TypeTable
+  type={{
+    width: {
+      description: 'A fixed width. Overrides minWidth and maxWidth.',
+      type: 'float?',
+      default: 'nil',
+    },
+    height: {
+      description: 'A fixed height. Overrides minHeight and maxHeight.',
+      type: 'float?',
+      default: 'nil',
+    },
+    minWidth: {
+      description: 'The smallest width the view may take.',
+      type: 'float?',
+      default: 'nil',
+    },
+    maxWidth: {
+      description: 'The largest width the view may take. Use float.infinity to fill the offered width.',
+      type: 'float?',
+      default: 'nil',
+    },
+    minHeight: {
+      description: 'The smallest height the view may take.',
+      type: 'float?',
+      default: 'nil',
+    },
+    maxHeight: {
+      description: 'The largest height the view may take. Use float.infinity to fill the offered height.',
+      type: 'float?',
+      default: 'nil',
+    },
+    alignment: {
+      description: 'Where the content sits when the frame is larger than the content.',
+      type: 'Alignment',
+      default: '.center',
+    },
+  }}
+/>
+
+A fixed frame:
+
+```vex
+Image(url: user.avatarUrl).resizable().contentMode(.fill)
+    .frame(width: 40, height: 40)
+    .clip(Circle())
+```
+
+A frame that stretches to the full width and keeps its text on the leading edge:
+
+```vex
+Text("Overdue")
+    .font(.headline)
+    .frame(maxWidth: float.infinity, alignment: .leading)
+```
+
+`float.infinity` means "as much as the parent offers". A view never grows beyond the space its parent offers, so `maxWidth: float.infinity` inside a 300-point column is 300 points wide.
+
+## `.fill()`
+
+`.fill()` is shorthand for `.frame(maxWidth: float.infinity, maxHeight: float.infinity)`. The view takes all the space its parent offers in both directions. Use it on the root of a screen, or on a background that should cover its container.
+
+```vex
+Column(spacing: 12) {
+    Icon("checkmark", size: 48).foregroundColor(.success)
+    Text("Nothing left to do").font(.headline)
+}
+.fill()
+.background(.background)
+```
+
+## `.flex(_ grow: float = 1)`
+
+Inside a `Row` or `Column`, `.flex` makes a child take a share of the free space along the container's axis. The free space is what remains after every child without `flex` has its natural size and the spacing is subtracted. It is then divided between flex children in proportion to their `grow` values.
+
+<TypeTable
+  type={{
+    grow: {
+      description: 'The share of free space this child takes, relative to its flex siblings.',
+      type: 'float',
+      default: '1',
+    },
+  }}
+/>
+
+```vex
+Row(spacing: 8) {
+    TextField("New task", text: title, onSubmit: add).flex()
+    Button("Add", action: add).disabled(title.value.isEmpty)
+}
+.padding(16)
+```
+
+The text field takes all the width the button doesn't need. With two flex children, `.flex(2)` and `.flex(1)` split the free space two to one:
+
+```vex
+Row(spacing: 4) {
+    Rectangle().fill(.success).frame(height: 6).flex(float(doneCount))
+    Rectangle().fill(.separator).frame(height: 6).flex(float(openCount))
+}
+.cornerRadius(3)
+```
+
+Outside a row or column, `.flex` has no effect. [`Spacer`](/docs/api/layout/spacer) is an empty view with `.flex()` applied.
+
+## `.aspectRatio(_ ratio: float, mode: ContentMode = .fit)`
+
+Keeps the view's width divided by its height equal to `ratio`. With `.fit`, the view is as large as possible while staying inside the offered space. With `.fill`, it covers the offered space and may extend beyond it on one axis; combine it with `.clip` to crop.
+
+<TypeTable
+  type={{
+    ratio: {
+      description: 'Width divided by height, for example 16.0 / 9.0 or 1 for a square.',
+      type: 'float',
+      required: true,
+    },
+    mode: {
+      description: 'Whether the view fits inside or fills the offered space.',
+      type: 'ContentMode',
+      default: '.fit',
+    },
+  }}
+/>
+
+```vex
+Image(url: list.coverUrl).resizable().contentMode(.fill)
+    .aspectRatio(16.0 / 9.0)
+    .cornerRadius(12)
+```
+
+`ContentMode` is documented on the [Image](/docs/api/images/image#contentmode) page.
+
+## Order of modifiers
+
+Modifiers wrap the view in order, so the same modifiers in a different order give a different result:
+
+```vex
+Text("Today").padding(12).background(.surface)
+Text("Today").background(.surface).padding(12)
+```
+
+In the first line the background covers the text and its padding. In the second the background hugs the text, and the padding adds clear space around it. Read a chain from the view outwards: each modifier wraps everything before it.
+
+## See also
+
+- [Padding](/docs/api/layout/padding)
+- [Alignment](/docs/api/layout/alignment)
+- [Spacer](/docs/api/layout/spacer)
+- [GeometryReader](/docs/api/layout/geometry-reader)
+- [Layout guide](/docs/ui/layout)

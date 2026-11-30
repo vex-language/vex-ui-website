@@ -1,0 +1,230 @@
+---
+title: Internationalisation
+description: Translate your app's text, format numbers and dates for each region, and support right-to-left languages.
+---
+
+An app that speaks the user's language feels native in a way no design detail can match. Internationalisation is the work that makes this possible: keeping user-facing text out of the code, formatting numbers, dates and prices the way each region expects, and laying screens out correctly in right-to-left languages such as Arabic and Hebrew.
+
+Vex UI keeps translations in plain JSON files, looks them up with one function, `tr`, and formats values with the platform's own formatters. Layout already mirrors for right-to-left languages, because every layout API speaks in leading and trailing edges rather than left and right.
+
+## Translation files
+
+Translations live in the `l10n/` folder at the root of the project, one JSON file per language, named by language code. English is the fallback for any key another file lacks:
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <Folder name="l10n" defaultOpen>
+      <File name="en.json" />
+      <File name="de.json" />
+      <File name="ar.json" />
+      <File name="pt-BR.json" />
+    </Folder>
+    <Folder name="lib" />
+    <File name="main.vx" />
+    <File name="package.toml" />
+  </Folder>
+</Files>
+
+Each file maps keys to messages:
+
+```json title="l10n/en.json"
+{
+  "tasks.title": "Tasks",
+  "tasks.add": "Add",
+  "tasks.placeholder": "New task",
+  "tasks.empty": "Nothing to do. Enjoy your day.",
+  "tasks.due": "Due {date}",
+  "tasks.left": "{count, plural, =0 {All done} one {# task left} other {# tasks left}}",
+  "tasks.deleted": "Deleted “{title}”"
+}
+```
+
+```json title="l10n/de.json"
+{
+  "tasks.title": "Aufgaben",
+  "tasks.add": "Hinzufügen",
+  "tasks.placeholder": "Neue Aufgabe",
+  "tasks.empty": "Nichts zu tun. Genieße den Tag.",
+  "tasks.due": "Fällig {date}",
+  "tasks.left": "{count, plural, =0 {Alles erledigt} one {Noch # Aufgabe} other {Noch # Aufgaben}}",
+  "tasks.deleted": "„{title}“ gelöscht"
+}
+```
+
+Group keys by screen with a dotted prefix, as above, so translators see context and you can find unused keys easily. A region-specific file such as `pt-BR.json` only needs the keys that differ from `pt.json`.
+
+## Looking up text with tr
+
+`tr` returns the message for a key in the user's language:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    let draft = State("")
+
+    fn body() -> View => NavigationStack(title: tr("tasks.title")) {
+        Row(spacing: 8) {
+            TextField(tr("tasks.placeholder"), text: draft)
+            Button(tr("tasks.add")) {
+                todo.add(draft.value)
+                draft.value = ""
+            }
+        }
+        .padding(horizontal: 16)
+
+        if todo.tasks.isEmpty {
+            Text(tr("tasks.empty")).color(.secondary)
+        }
+    }
+}
+```
+
+When a key is missing from every file, `tr` returns the key itself, so a mistake shows up as `tasks.titel` on screen instead of a blank. `vex analyze` warns about keys used in code that no file defines, and keys defined in `en.json` but never used.
+
+## Placeholders
+
+Messages name their placeholders in braces, and `tr` fills them from `values`:
+
+```vex
+Text(tr("tasks.due", values: ["date": Format.date(due)]))
+announce(tr("tasks.deleted", values: ["title": task.title]))
+```
+
+Pass whole values into a message rather than building sentences from pieces. "Due" plus a date works in English, but German, Japanese and Arabic each put the parts in a different order, and only a full message lets the translator choose it.
+
+## Plurals
+
+Plural rules differ widely: English has two forms, Polish has four, Arabic has six. Messages use the ICU plural syntax, so each translation lists the forms its language needs:
+
+```json
+"tasks.left": "{count, plural, =0 {All done} one {# task left} other {# tasks left}}"
+```
+
+`#` is replaced by the number, formatted for the locale. Pass the count as a string:
+
+```vex
+let remaining = todo.tasks.filter { !it.done }.len
+Text(tr("tasks.left", values: ["count": "{remaining}"])).font(.headline)
+```
+
+The `select` form handles other variations, such as grammatical gender:
+
+```json
+"share.assigned": "{gender, select, female {She assigned you a task} male {He assigned you a task} other {They assigned you a task}}"
+```
+
+## Formatting numbers, dates and prices
+
+Never format values by hand. Decimal separators, digit grouping, date order and currency placement all change between regions, even within one language. `Format` uses the platform's formatters for the user's locale:
+
+```vex
+Format.number(1234.5)                        // "1,234.5" in en-US, "1.234,5" in de-DE
+Format.number(0.4567, decimals: 1)           // "0.5" in en-US, "0,5" in fr-FR
+Format.currency(9.99, code: "EUR")           // "€9.99" in en-IE, "9,99 €" in de-DE
+Format.date(due, style: .medium)             // "12 Mar 2026" in en-GB, "Mar 12, 2026" in en-US
+Format.relative(due)                         // "tomorrow", "morgen", "غدًا"
+```
+
+| `DateStyle` | Example in en-GB |
+|---|---|
+| `short` | 12/03/2026 |
+| `medium` | 12 Mar 2026 |
+| `long` | 12 March 2026 |
+| `full` | Thursday, 12 March 2026 |
+
+The [`DatePicker`](/docs/api/controls/date-picker) control follows the same locale, including the first day of the week and 12 or 24-hour time.
+
+## The current locale
+
+`Locale.current` describes the language and region the app runs in, and `Environment.current.locale` gives the same value to views, rebuilding them when it changes:
+
+```vex
+let locale = Environment.current.locale
+let usesMiles = locale.regionCode == "US" || locale.regionCode == "GB"
+```
+
+| Field | Example |
+|---|---|
+| `identifier` | `"pt-BR"` |
+| `languageCode` | `"pt"` |
+| `regionCode` | `"BR"`, or `nil` when the user chose only a language |
+
+The language is the best match between the user's preferred languages and the files in `l10n/`. A user whose phone is set to Swiss German gets `de.json`; a user who prefers a language you don't support gets English.
+
+## Right-to-left languages
+
+In Arabic, Hebrew, Persian and Urdu, text and layout run from right to left. Vex UI mirrors layouts for you when the language is right-to-left:
+
+- A `Row` places its first child on the right.
+- `.leading` and `.trailing` alignment, `EdgeInsets` and padding flip sides.
+- Navigation bars, back buttons, swipe actions and list chevrons move to the mirrored side.
+- Directional icons such as `chevron.right` and `arrow.left` are mirrored by the platform.
+
+Your part is to use leading and trailing everywhere and avoid fixed left or right positions. When content must keep its direction, such as a chart's time axis, a media scrubber or a phone number, fix it for that view only:
+
+```vex
+ProgressTimeline(points: history)
+    .environment { env in env.layoutDirection = .leftToRight }
+```
+
+Read `Environment.current.layoutDirection` when you draw something yourself, such as a custom progress bar that fills from the leading edge.
+
+## Previewing other languages
+
+Override the locale for a view to check a translation or a right-to-left layout without changing the device language:
+
+```vex
+TaskListScreen()
+    .environment { env in
+        env.locale = Locale(identifier: "ar", languageCode: "ar", regionCode: nil)
+        env.layoutDirection = .rightToLeft
+    }
+```
+
+The same override works in view tests, so you can keep snapshots of important screens in a right-to-left language and in a language with long words, such as German:
+
+```vex title="test/task_list_test.vx"
+import "package:ui"
+
+test "task list in Arabic" {
+    let screen = TaskListScreen().environment { env in
+        env.locale = Locale(identifier: "ar", languageCode: "ar", regionCode: nil)
+        env.layoutDirection = .rightToLeft
+    }
+    expectSnapshot(ViewTester(screen), "task_list_ar")
+}
+```
+
+On a device, change the language for your app only: on iOS in **Settings → Todo → Language**, on Android 13 and later in **Settings → Apps → Todo → Language**.
+
+## Platform details
+
+`vex build` reads the file names in `l10n/` and declares those languages to each platform, so the stores list them and the system offers them in per-app language settings.
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Each language is added to `CFBundleLocalizations` in `Info.plist`. Translations are bundled as compiled resources and loaded at launch. Formatting uses `NumberFormatter`, `DateFormatter` and `RelativeDateTimeFormatter` for the current locale.
+  </Tab>
+  <Tab value="Android">
+    The build writes a `locale_config.xml` listing every language and points `android:localeConfig` in the Android manifest at it, which turns on the per-app language picker in Android 13 and later. Formatting uses ICU's `NumberFormat`, `DateFormat` and `RelativeDateTimeFormatter`.
+  </Tab>
+</Tabs>
+
+<Callout type="info" title="Permission prompts">
+  The usage strings you write in `package.toml` for [permissions](/docs/platform/permissions) are shown by the system in its own prompt. Add a translated copy of each under a `usage` key in the matching `l10n/` file, such as `"usage.camera"`, and the build writes it into the localised `InfoPlist.strings` on iOS.
+</Callout>
+
+## Working with translators
+
+- Send `en.json` as the source. JSON with ICU messages is supported by common translation tools without conversion.
+- Keep messages complete and add context where a word is ambiguous. "Open" as a verb and "Open" as a filter need two keys.
+- Leave room for growth. German and Finnish text is often 30 to 40 percent longer than English, so test with long translations before you fix any widths.
+
+## See also
+
+- [`tr` and `Locale`](/docs/api/localization/tr) API reference
+- [Formatting](/docs/api/localization/formatting) API reference
+- [Alignment](/docs/api/layout/alignment) for leading and trailing
+- [Environment](/docs/state/environment)
+- [Accessibility](/docs/platform/accessibility)

@@ -1,0 +1,131 @@
+---
+title: View
+description: The interface every visual element conforms to, from Text to your own screens.
+---
+
+`View` is the building block of every Vex UI interface. Built-in elements such as `Text`, `Button` and `Column` conform to it, and so do the screens and components you write. A view is a plain struct that describes what should appear; Vex UI turns that description into native widgets.
+
+You make a custom view by conforming a struct to `View` and implementing `body`. The body returns other views, so screens are built by composing small pieces. If you know SwiftUI's `View` protocol or Flutter's `StatelessWidget.build`, this is the same idea.
+
+## Declaration
+
+```vex
+interface View {
+    fn body() -> View
+}
+```
+
+## Requirements
+
+<TypeTable type={{
+  body: { description: "Returns the content of this view. Vex UI calls it when the view first appears and again whenever state it read changes.", type: "fn() -> View", required: true },
+}} />
+
+## Example
+
+The Todo app's row view takes a task and a callback, and composes built-in views:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+/// A task in the Todo app.
+struct Task {
+    let id: int
+    title: string
+    done: bool = false
+    due: DateTime? = nil
+}
+
+/// A single row in the task list.
+struct TaskRow: View {
+    task: Task
+    onToggle: fn()
+
+    fn body() -> View => Row(spacing: 12) {
+        Button(style: .plain, action: onToggle) {
+            Icon("checkmark", size: 18).tint(if task.done { .success } else { .separator })
+        }
+        Column(spacing: 2, alignment: .leading) {
+            Text(task.title)
+                .color(if task.done { .secondary } else { .primary })
+            if let due = task.due {
+                Text(Format.relative(due)).font(.caption).color(.secondary)
+            }
+        }
+        Spacer()
+    }
+    .padding(horizontal: 16, vertical: 10)
+}
+```
+
+You use it like any other view, passing fields as named arguments:
+
+```vex
+TaskRow(task: task) { toggle(task) }
+```
+
+## How body runs
+
+- `body` describes the view; it does not draw anything. Keep it fast and free of side effects such as network calls. Start work in [`.task` or `.onAppear`](/docs/api/state/effects) instead.
+- When a `State` value the body read changes, Vex UI calls `body` again, compares the new tree with the previous one and updates only the native views that changed.
+- A view's `State` fields belong to its place in the tree, not to the struct value. Rebuilding a parent creates a new `TaskRow` value, but the row keeps its state as long as it stays in the same position, or has the same `id` in a list.
+- Views are cheap to create. Split large bodies into smaller views freely; it makes each rebuild smaller, not larger.
+
+## Views with state
+
+Declare state as a field with a default. Reading `.value` in `body` subscribes the view to changes:
+
+```vex
+struct NewTaskBar: View {
+    title: State<string> = State("")
+    onAdd: fn(string)
+
+    fn body() -> View => Row(spacing: 8) {
+        TextField("New task", text: title, submitLabel: .done) { add() }
+        Button("Add", style: .tonal) { add() }
+            .disabled(title.value.trim().isEmpty)
+    }
+    .padding(16)
+
+    fn add() {
+        onAdd(title.value.trim())
+        title.value = ""
+    }
+}
+```
+
+## Modifiers
+
+Modifiers are methods on `View` that return a new view wrapping the original. They come from extensions of the interface, so every view has them. Order matters: each modifier wraps everything before it.
+
+```vex
+Text("Overdue")
+    .padding(horizontal: 8, vertical: 4)  // padding inside the background
+    .background(.error)
+    .cornerRadius(6)
+    .color(.white)
+```
+
+Write your own modifiers with an extension. They compose built-in ones and keep screens consistent:
+
+```vex
+extension View {
+    /// Returns this view inside a padded, rounded surface.
+    fn card() -> View => padding(16)
+        .background(.surface)
+        .cornerRadius(Theme.current.cornerRadius)
+        .shadow(radius: 4, y: 1)
+}
+
+Text("3 tasks due today").card()
+```
+
+## See also
+
+- [Views guide](/docs/ui/views)
+- [EmptyView](/docs/api/views/empty-view)
+- [Group](/docs/api/views/group)
+- [Conditional content](/docs/api/views/conditional-content)
+- [State](/docs/api/state/state)
+- [Visual modifiers](/docs/api/styling/visual-modifiers)

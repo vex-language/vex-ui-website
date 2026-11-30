@@ -1,0 +1,173 @@
+---
+title: Swipe actions
+description: Adds swipe buttons to list rows, swipe to delete, and drag to reorder.
+---
+
+List rows can reveal buttons when the user swipes them sideways, just like in the system Mail and Gmail apps. `.swipeActions` attaches buttons to one edge of a row. `.onDelete` adds the standard swipe to delete to every row of a [`List`](/docs/api/lists/list), and `.onMove` lets the user drag rows into a new order.
+
+All three use the platform's native list gestures, so they feel exactly like the rest of the system.
+
+## Declaration
+
+```vex
+extension View {
+    fn swipeActions(edge: HorizontalEdge = .trailing, actions: [SwipeAction]) -> View
+    fn onDelete(action: fn(int)) -> View
+    fn onMove(action: fn(int, int)) -> View
+}
+
+struct SwipeAction {
+    init(_ title: string, icon: string? = nil, role: ButtonRole = .normal, action: fn())
+}
+
+enum HorizontalEdge { leading, trailing }
+```
+
+## Parameters
+
+### `.swipeActions`
+
+<TypeTable
+  type={{
+    edge: {
+      description: 'The edge the actions appear from. Swiping from the trailing edge towards the leading edge reveals .trailing actions.',
+      type: 'HorizontalEdge',
+      default: '.trailing',
+    },
+    actions: {
+      description: 'The buttons to reveal, written as a builder block. The first action is closest to the edge.',
+      type: '[SwipeAction]',
+      required: true,
+    },
+  }}
+/>
+
+### `SwipeAction`
+
+<TypeTable
+  type={{
+    title: {
+      description: 'The button label. Screen readers read it even when only the icon is visible.',
+      type: 'string',
+      required: true,
+    },
+    icon: {
+      description: 'An icon name from the shared icon set, shown above or instead of the title.',
+      type: 'string?',
+      default: 'nil',
+    },
+    role: {
+      description: 'A .destructive action is drawn in the error colour and runs on a full swipe.',
+      type: 'ButtonRole',
+      default: '.normal',
+    },
+    action: {
+      description: 'Runs when the button is tapped. The row closes afterwards.',
+      type: 'fn()',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+In the Todo app, swiping a task from the trailing edge shows Delete and Snooze; swiping from the leading edge marks it done.
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct TasksScreen: View {
+    tasks: State<[Task]> = State([])
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task, onToggle: { toggle(task) })
+            .swipeActions(edge: .leading) {
+                SwipeAction(if task.done { "Undo" } else { "Done" }, icon: "checkmark") {
+                    toggle(task)
+                }
+            }
+            .swipeActions {
+                SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) }
+                SwipeAction("Snooze", icon: "bell") { snooze(task) }
+            }
+    }
+
+    fn toggle(task: Task) {
+        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
+    }
+
+    fn delete(task: Task) {
+        tasks.value = tasks.value.filter { it.id != task.id }
+    }
+
+    fn snooze(task: Task) {
+        let tomorrow = datetime.now() + 1.days
+        tasks.value = tasks.value.map { if it.id == task.id { it.copy(due: tomorrow) } else { it } }
+    }
+}
+```
+
+A full swipe runs the first action on that edge when its role is `.destructive`, so a long swipe from the trailing edge deletes the task straight away.
+
+## `.onDelete`
+
+`.onDelete` on a list adds a Delete action to every row, the native swipe to delete. The closure receives the index of the row in the list's items.
+
+```vex
+List(tasks.value, id: { it.id }) { task in
+    TaskRow(task: task, onToggle: { toggle(task) })
+}
+.onDelete { index in
+    var list = tasks.value.copy()
+    list.remove(at: index)
+    tasks.value = list
+}
+```
+
+If a row has its own `.trailing` swipe actions, they replace the Delete action for that row. In edit mode, `.onDelete` also shows the delete control at the start of each row; see [`.editMode`](/docs/api/lists/list-selection#editmode).
+
+## `.onMove`
+
+`.onMove` lets the user reorder rows. The closure receives the index the row came from and the index it was dropped at, in the list before the move. Update your data to match:
+
+```vex
+List(tasks.value, id: { it.id }) { task in
+    TaskRow(task: task, onToggle: { toggle(task) })
+}
+.onMove { from, to in
+    var list = tasks.value.copy()
+    let task = list.remove(at: from)
+    list.insert(task, at: if to > from { to - 1 } else { to })
+    tasks.value = list
+}
+```
+
+On iOS, rows show reorder handles while the list is in edit mode. On Android, the user long-presses a row and drags it. In both cases the list animates the other rows out of the way.
+
+## HorizontalEdge
+
+| Case | Meaning |
+|---|---|
+| `leading` | The leading edge: left in left-to-right locales, right in right-to-left ones. |
+| `trailing` | The trailing edge. This is where swipe to delete appears. |
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">Swipe actions use the collection view's native swipe actions configuration, with the same spring, full-swipe threshold and haptic feedback as system apps.</Tab>
+  <Tab value="Android">Swipe actions are drawn as Material buttons behind the row, revealed by the `RecyclerView` swipe gesture. A full swipe on a destructive action removes the row with the standard Material motion.</Tab>
+</Tabs>
+
+## Accessibility
+
+Swipe gestures are hard for some users to perform. Every swipe action is also available as a custom accessibility action on the row, so VoiceOver and TalkBack users can pick it from the actions menu. Give each action a clear `title` even if you show only an icon.
+
+## See also
+
+- [List](/docs/api/lists/list)
+- [Selection](/docs/api/lists/list-selection)
+- [Button](/docs/api/controls/button)
+- [Icon](/docs/api/images/icon)
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)
+- [Lists guide](/docs/ui/lists)

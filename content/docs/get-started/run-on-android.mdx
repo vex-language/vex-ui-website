@@ -1,0 +1,121 @@
+---
+title: Run on Android
+description: Run your app on an Android emulator or phone from macOS, Windows or Linux, and choose which device to use.
+---
+
+`vex run android` builds your app for Android, installs it on an emulator or a connected phone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). Android builds work on macOS, Windows and Linux, with Android Studio's SDK and NDK installed; see [Install](/docs/get-started/install).
+
+## Run on an emulator
+
+<Steps>
+<Step>
+
+### Create an emulator
+
+In Android Studio, open **Device Manager**, choose **Create Virtual Device**, pick a phone such as Pixel 9 and a recent system image, and finish the wizard. You only do this once.
+
+</Step>
+<Step>
+
+### Start it
+
+Start the emulator from Device Manager, or from the terminal:
+
+```sh
+vex emulators
+vex emulators --launch Pixel_9_API_36
+```
+
+</Step>
+<Step>
+
+### Run the app
+
+```sh
+vex run android
+```
+
+When exactly one Android emulator or phone is running, `vex run android` uses it. When there are several, it asks which one to use.
+
+</Step>
+</Steps>
+
+## Run on a phone
+
+<Steps>
+<Step>
+
+### Turn on developer options
+
+On the phone, open **Settings → About phone** and tap **Build number** seven times. Then open **Settings → System → Developer options** and turn on **USB debugging**.
+
+</Step>
+<Step>
+
+### Connect it
+
+Connect the phone with a USB cable and accept the **Allow USB debugging?** prompt on the phone. Check that it is listed:
+
+```sh
+vex devices
+```
+
+```text
+2 devices found:
+  Pixel 8 (USB)              38211FDJH00A1Y      android 16
+  Pixel 9 (emulator)         emulator-5554       android 16
+```
+
+</Step>
+<Step>
+
+### Run
+
+```sh
+vex run android --device "Pixel 8"
+```
+
+</Step>
+</Steps>
+
+Android 11 and newer can also debug over Wi-Fi: turn on **Wireless debugging** in developer options and pair the phone in Android Studio's Device Manager. It then appears in `vex devices` like a USB phone.
+
+Development builds are signed with a debug key that the Android tools create for you, so a phone needs no extra setup. Release signing is covered in [Signing](/docs/deploy/signing).
+
+## Debug and release builds
+
+`vex run` makes a **debug** build with hot reload, DevTools support and full runtime checks. Add `--release` for an optimised build:
+
+```sh
+vex run android --release
+```
+
+Debug and release builds both compile your Vex code to native machine code for the device's processor, so a debug build is not interpreted. Release builds turn on the C compiler's optimiser and leave out the development tools. Measure performance only in release builds on a physical phone; see [Performance](/docs/testing/performance).
+
+## Open the Gradle project
+
+The generated Gradle project lives in `android/`. Open that folder in Android Studio when you want its tools, such as Logcat filters, the Layout Inspector or the profilers. Run `vex run android` or `vex build android` once first, so the compiled Vex libraries are in place.
+
+## Troubleshooting
+
+<Accordions>
+  <Accordion title="No Android devices found">
+    Start an emulator with `vex emulators --launch`, or connect a phone with USB debugging on and accept the prompt on the phone. Then check `vex devices`.
+  </Accordion>
+  <Accordion title="NDK not found">
+    Install **NDK (Side by side)** under **Settings → Languages & Frameworks → Android SDK → SDK Tools** in Android Studio, then run `vex doctor`.
+  </Accordion>
+  <Accordion title="The phone shows as unauthorized">
+    Unlock the phone and accept the **Allow USB debugging?** prompt. If it doesn't appear, revoke USB debugging authorisations in developer options and reconnect the cable.
+  </Accordion>
+  <Accordion title="INSTALL_FAILED_UPDATE_INCOMPATIBLE">
+    A copy of the app signed with a different key is already installed, often a release build. Uninstall it from the phone and run again.
+  </Accordion>
+</Accordions>
+
+## See also
+
+- [Run on iOS](/docs/get-started/run-on-ios)
+- [Hot reload](/docs/get-started/hot-reload)
+- [Build for Android](/docs/deploy/build-for-android)
+- [`vex devices`](/docs/reference/cli#vex-devices)

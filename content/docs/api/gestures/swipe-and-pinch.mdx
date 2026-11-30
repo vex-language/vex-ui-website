@@ -1,0 +1,179 @@
+---
+title: Swipe, pinch and rotate
+description: Responds to directional swipes, two-finger pinches and two-finger rotation.
+---
+
+These modifiers recognise three common gestures. `onSwipe` fires once when the finger flicks in a given direction. `onPinch` reports a scale factor while two fingers move apart or together. `onRotate` reports an angle while two fingers turn around each other. Use them for photo viewers, zoomable diagrams, card stacks and quick navigation between items.
+
+All three use native gesture recognisers: `UISwipeGestureRecognizer`, `UIPinchGestureRecognizer` and `UIRotationGestureRecognizer` on iOS, and `GestureDetector` with `ScaleGestureDetector` and a rotation detector on Android.
+
+## Declaration
+
+```vex
+extension View {
+    fn onSwipe(direction: SwipeDirection, action: fn()) -> View
+    fn onPinch(action: fn(float)) -> View
+    fn onRotate(action: fn(float)) -> View
+}
+
+enum SwipeDirection {
+    left,
+    right,
+    up,
+    down,
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    direction: {
+      description: 'The direction the finger must move for onSwipe to fire. Attach one modifier per direction you handle.',
+      type: 'SwipeDirection',
+      required: true,
+    },
+    'onSwipe action': {
+      description: 'Called once when a swipe in the given direction is recognised.',
+      type: 'fn()',
+      required: true,
+    },
+    'onPinch action': {
+      description: 'Called on every change with the scale since the pinch began: 1.0 at the start, above 1.0 when the fingers spread, below 1.0 when they close.',
+      type: 'fn(float)',
+      required: true,
+    },
+    'onRotate action': {
+      description: 'Called on every change with the angle since the rotation began, in radians. Positive is clockwise.',
+      type: 'fn(float)',
+      required: true,
+    },
+  }}
+/>
+
+## SwipeDirection
+
+| Case | Meaning |
+| --- | --- |
+| `left` | The finger moves toward the left edge of the screen. |
+| `right` | The finger moves toward the right edge of the screen. |
+| `up` | The finger moves toward the top of the screen. |
+| `down` | The finger moves toward the bottom of the screen. |
+
+Swipe directions are physical and do not flip in right-to-left layouts. If a swipe means "next" or "previous", check `Environment.current.layoutDirection` and swap them.
+
+## Example
+
+A day view for the Todo app. Swiping left and right moves between days:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct DayView: View {
+    let day = State(datetime.now())
+
+    fn body() -> View {
+        let rtl = Environment.current.layoutDirection == .rightToLeft
+        let dayTasks = tasks.value.filter { t in
+            if let due = t.due { due.day == day.value.day && due.month == day.value.month } else { false }
+        }
+        return Column(spacing: 12) {
+            Text(Format.date(day.value, style: .full)).font(.headline)
+            if dayTasks.isEmpty {
+                Text("Nothing due").color(.secondary)
+            }
+            for task in dayTasks {
+                Text(task.title)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .fill()
+        .onSwipe(direction: if rtl { .right } else { .left }) {
+            animate { day.value = day.value + 1.days }
+        }
+        .onSwipe(direction: if rtl { .left } else { .right }) {
+            animate { day.value = day.value - 1.days }
+        }
+        .accessibilityAction("Next day") { day.value = day.value + 1.days }
+        .accessibilityAction("Previous day") { day.value = day.value - 1.days }
+    }
+}
+```
+
+## Modifiers
+
+### `onSwipe(direction:action:)`
+
+Fires once for a quick flick in `direction`. A slow drag does not count as a swipe. Attach several `onSwipe` modifiers to handle several directions.
+
+```vex
+TaskCard(task: task)
+    .onSwipe(direction: .up) { archiveTask(task.id) }
+```
+
+When you need to follow the finger, not just detect a flick, use [`onDrag`](/docs/api/gestures/drag).
+
+### `onPinch(action:)`
+
+Reports the scale factor relative to the start of the pinch. Multiply it by the scale the view had before the gesture to allow zooming in steps:
+
+```vex
+import "vex:math"
+
+struct AttachmentViewer: View {
+    let url: string
+    let scale = State(1.0)
+    let baseScale = State(1.0)
+
+    fn body() -> View => Image(url: url)
+        .contentMode(.fit)
+        .scale(scale.value)
+        .onPinch { s in
+            scale.value = math.clamp(baseScale.value * s, 1.0, 4.0)
+        }
+        .onTap(count: 2) {
+            animate(.spring()) { scale.value = 1.0 }
+            baseScale.value = 1.0
+        }
+        .onChange(of: scale.value) { _, s in baseScale.value = s }
+}
+```
+
+`onPinch` reports changes while the fingers move. The `onChange` handler keeps the last value as the base for the next pinch, so zooming continues from where it stopped.
+
+### `onRotate(action:)`
+
+Reports the angle in radians relative to the start of the rotation. [`.rotation`](/docs/api/animation/animatable-modifiers) takes degrees, so convert:
+
+```vex
+import "vex:math"
+
+struct RotatableSticker: View {
+    let angle = State(0.0)
+
+    fn body() -> View => Image("sticker-done")
+        .frame(width: 120, height: 120)
+        .rotation(degrees: angle.value)
+        .onRotate { radians in angle.value = radians * 180.0 / math.pi() }
+}
+```
+
+## Combining gestures
+
+Pinch and rotate can run at the same time on the same view, so a photo can be zoomed and turned in one movement. A swipe and a drag on the same view compete: the drag wins once the finger moves slowly enough to be tracked. Avoid putting `onSwipe` and `onDrag` on the same view.
+
+Inside a `ScrollView`, horizontal swipes still reach `onSwipe` when the scroll view only scrolls vertically, and the other way round.
+
+## Accessibility
+
+Screen reader users can't perform swipes, pinches or rotations on your view directly, because the screen reader uses those gestures itself. Offer every gesture action another way: a button, a menu item, or a named action with [`.accessibilityAction`](/docs/api/accessibility/accessibility-modifiers), as the example does.
+
+## See also
+
+- [Drag](/docs/api/gestures/drag)
+- [Tap and long press](/docs/api/gestures/tap)
+- [Animatable properties](/docs/api/animation/animatable-modifiers)
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)
+- [Gestures guide](/docs/ui/gestures)

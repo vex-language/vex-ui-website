@@ -1,0 +1,90 @@
+---
+title: Divider
+description: Draws a thin line that separates content.
+---
+
+<Platforms ios="hairline UIView" android="MaterialDivider" />
+
+`Divider` draws a hairline in the platform's separator colour. In a [`Column`](/docs/api/layout/column) it is a horizontal line across the column's width; in a [`Row`](/docs/api/layout/row) it is a vertical line across the row's height. Elsewhere it is horizontal.
+
+The line is one physical pixel thick on every screen density, and its colour is the semantic `Color.separator`, so it adapts to light and dark mode on its own.
+
+## Declaration
+
+```vex
+struct Divider: View {
+    init()
+}
+```
+
+## Parameters
+
+`Divider` takes no parameters. Style it with modifiers.
+
+## Example
+
+A settings card in the Todo app, with dividers between the options:
+
+```vex
+import "package:ui"
+
+struct TaskOptions: View {
+    showCompleted: State<bool> = State(true)
+    remindMe: State<bool> = State(false)
+
+    fn body() -> View => Column(alignment: .leading) {
+        Toggle("Show completed tasks", isOn: showCompleted).padding(16)
+        Divider().padding(EdgeInsets(leading: 16))
+        Toggle("Remind me on the due date", isOn: remindMe).padding(16)
+        Divider().padding(EdgeInsets(leading: 16))
+        Link("Help", url: "https://example.com/help").padding(16)
+    }
+    .background(.surface)
+    .cornerRadius(12)
+}
+```
+
+The leading padding insets the line so it starts at the text, as native grouped lists do.
+
+## Vertical dividers
+
+Inside a row, a divider becomes vertical:
+
+```vex
+Row(spacing: 12) {
+    Text("3 open")
+    Divider().frame(height: 16)
+    Text("5 done")
+}
+```
+
+## Modifiers
+
+`Divider` works with every general modifier. These are the ones you use most:
+
+### `.foregroundColor(Color)`
+
+Changes the line colour.
+
+```vex
+Divider().foregroundColor(.accent)
+```
+
+### `.frame(width:height:)`
+
+Sets the length of the line, or its thickness when you need a heavier rule.
+
+```vex
+Divider().frame(height: 2)
+```
+
+## Dividers in lists
+
+Rows in a [`List`](/docs/api/lists/list) already have native separators, so you don't add dividers between them. Use `Divider` in custom layouts built from columns and rows.
+
+## See also
+
+- [Column](/docs/api/layout/column)
+- [Row](/docs/api/layout/row)
+- [List](/docs/api/lists/list)
+- [Color](/docs/api/styling/color)

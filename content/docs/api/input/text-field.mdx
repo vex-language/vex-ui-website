@@ -1,0 +1,178 @@
+---
+title: TextField
+description: Lets the user enter a single line of text.
+---
+
+<Platforms ios="UITextField" android="TextInputLayout + TextInputEditText" />
+
+`TextField` is a one-line input bound to a `string`. As the user types, the binding's value changes and views that read it rebuild. The placeholder shows while the field is empty, and on Android it moves up into a floating label once the user starts typing.
+
+Choose a keyboard type to show the right keys, a submit label for the return key, and an `onSubmit` closure for what happens when the user presses it. For passwords use [`SecureField`](/docs/api/input/secure-field), and for several lines use [`TextEditor`](/docs/api/input/text-editor).
+
+## Declaration
+
+```vex
+struct TextField: View {
+    init(_ placeholder: string, text: Binding<string>, keyboard: KeyboardType = .text, submitLabel: SubmitLabel = .done, onSubmit: fn()? = nil)
+}
+
+enum KeyboardType { text, number, decimal, email, phone, url }
+enum SubmitLabel { done, go, next, search, send }
+enum Autocapitalization { none, words, sentences, characters }
+enum ContentType { username, password, newPassword, oneTimeCode, email, name, phone, address, postalCode }
+```
+
+## Parameters
+
+<TypeTable type={{
+  placeholder: { description: "Hint text shown while the field is empty. Also the accessibility label unless you set one.", type: "string", required: true },
+  text: { description: "The text the field reads and writes.", type: "Binding<string>", required: true },
+  keyboard: { description: "The on-screen keyboard layout.", type: "KeyboardType", default: ".text" },
+  submitLabel: { description: "The label of the keyboard's return key.", type: "SubmitLabel", default: ".done" },
+  onSubmit: { description: "Called when the user presses the return key. Usually written as a trailing block.", type: "fn()?", default: "nil" },
+}} />
+
+## Example
+
+The Todo app adds a task when the user presses the return key:
+
+```vex
+struct NewTaskBar: View {
+    title: State<string> = State("")
+
+    fn body() -> View => Row(spacing: 8) {
+        TextField("Add a task", text: title, submitLabel: .done) { add() }
+            .autocapitalize(.sentences)
+            .maxLength(120)
+        Button("Add", style: .tonal) { add() }
+            .disabled(title.value.trim().isEmpty)
+    }
+    .padding(16)
+
+    fn add() {
+        let text = title.value.trim()
+        if text.isEmpty { return }
+        TaskRepository.save(Task(id: TaskRepository.nextId(), title: text))
+        title.value = ""
+    }
+}
+```
+
+A search field that filters as the user types:
+
+```vex
+struct TaskSearch: View {
+    query: State<string> = State("")
+    tasks: [Task]
+
+    fn body() -> View => Column(spacing: 8) {
+        TextField("Search tasks", text: query, submitLabel: .search)
+            .autocorrect(false)
+        List(tasks.filter { it.title.lower().contains(query.value.lower()) }, id: { it.id }) { task in
+            TaskRow(task: task)
+        }
+    }
+}
+```
+
+## Keyboard type
+
+| Case | Meaning |
+| --- | --- |
+| `text` | The standard keyboard. The default. |
+| `number` | Digits only, for counts and codes. |
+| `decimal` | Digits and the locale's decimal separator, for amounts. |
+| `email` | A keyboard with `@` and `.` easy to reach. Autocapitalisation is turned off. |
+| `phone` | A phone dial pad. |
+| `url` | A keyboard with `/` and `.` easy to reach. Autocapitalisation is turned off. |
+
+## Submit label
+
+| Case | Meaning |
+| --- | --- |
+| `done` | Finishes editing and hides the keyboard. The default. |
+| `go` | Starts an action, such as opening an address. |
+| `next` | Moves to the next field. Pair with [focus](/docs/api/input/focus) to move there. |
+| `search` | Runs a search. |
+| `send` | Sends a message. |
+
+## Modifiers
+
+### `autocapitalize(_ mode: Autocapitalization)`
+
+Controls automatic capital letters. The default is `.sentences`.
+
+```vex
+TextField("Full name", text: name).autocapitalize(.words)
+```
+
+| Case | Meaning |
+| --- | --- |
+| `none` | No automatic capitals. Use for usernames and codes. |
+| `words` | Capitalises the first letter of each word. Use for names. |
+| `sentences` | Capitalises the first letter of each sentence. The default. |
+| `characters` | Capitalises every letter. Use for codes such as postcodes in some regions. |
+
+### `autocorrect(_ enabled: bool)`
+
+Turns spelling correction and suggestions on or off. Turn it off for names, codes and search queries.
+
+```vex
+TextField("Username", text: username).autocorrect(false).autocapitalize(.none)
+```
+
+### `contentType(_ type: ContentType)`
+
+Tells the system what the field holds, so it can offer autofill from saved passwords, contacts and SMS codes.
+
+```vex
+TextField("Email", text: email, keyboard: .email).contentType(.email)
+TextField("Code", text: code, keyboard: .number).contentType(.oneTimeCode)
+```
+
+| Case | Meaning |
+| --- | --- |
+| `username` | An account name or email used to sign in. |
+| `password` | An existing password. Use with `SecureField`. |
+| `newPassword` | A new password; the system may suggest a strong one. |
+| `oneTimeCode` | A code from an SMS or email, offered above the keyboard when it arrives. |
+| `email` | An email address. |
+| `name` | A person's full name. |
+| `phone` | A phone number. |
+| `address` | A street address. |
+| `postalCode` | A postal code or ZIP code. |
+
+### `maxLength(_ length: int)`
+
+Limits the number of characters the user can enter. Pasted text is cut to fit.
+
+```vex
+TextField("Task title", text: title).maxLength(120)
+```
+
+### `disabled(_ disabled: bool = true)`
+
+Shows the field dimmed and stops editing.
+
+```vex
+TextField("Title", text: title).disabled(task.done)
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Uses `UITextField` with a rounded border. The placeholder stays inside the field and disappears as the user types. `contentType` maps to `UITextContentType`, which drives Password AutoFill and SMS code suggestions.
+</Tab>
+<Tab value="Android">
+Uses a Material `TextInputLayout` with an outlined box. The placeholder becomes a floating label above the text once the field has focus. `contentType` maps to autofill hints, and `maxLength` also shows a character counter below the field.
+</Tab>
+</Tabs>
+
+## See also
+
+- [SecureField](/docs/api/input/secure-field)
+- [TextEditor](/docs/api/input/text-editor)
+- [Focus](/docs/api/input/focus)
+- [Form](/docs/api/input/form)
+- [Input and forms guide](/docs/ui/input-and-forms)

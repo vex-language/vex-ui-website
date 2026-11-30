@@ -1,0 +1,286 @@
+---
+title: Persistence
+description: Save settings, secrets and app data on the device so they survive restarts, with Preferences, SecureStorage, JSON and SQLite.
+---
+
+State lives in memory, and memory is cleared when the system ends your app, which it does whenever it needs the resources. Anything the user expects to find again, such as their tasks, their settings or their signed-in session, has to be written to the device.
+
+Vex UI gives you two key-value stores backed by each platform's own storage, and the Vex language gives you JSON and C interop for everything larger. This guide picks the right one for each kind of data and saves the Todo app's tasks between launches.
+
+## Choosing a storage
+
+| Data | Use | Backed by |
+|---|---|---|
+| Small settings: flags, choices, counters | [`Preferences`](/docs/api/platform/secure-storage#preferences) | `UserDefaults` on iOS, `SharedPreferences` on Android |
+| Secrets: tokens, passwords, keys | [`SecureStorage`](/docs/api/platform/secure-storage) | Keychain on iOS, `EncryptedSharedPreferences` on Android |
+| A modest list of records | JSON in `Preferences` | As above |
+| Large or queried data | SQLite through C interop | A database file in the app's sandbox |
+| Read-only data shipped with the app | [Assets](/docs/api/images/assets) | The app bundle |
+
+## Settings with Preferences
+
+`Preferences` stores strings, integers and booleans under string keys. Reads are synchronous and fast, and writes are saved to disk in the background:
+
+```vex
+Preferences.setBool("showDone", true)
+Preferences.setInt("launchCount", (Preferences.getInt("launchCount") ?? 0) + 1)
+Preferences.setString("sortOrder", "due")
+
+let showDone = Preferences.getBool("showDone") ?? true
+```
+
+Each getter returns an optional, `nil` when the key was never set, so a default with `??` is always nearby. `Preferences.remove(key)` deletes a value.
+
+### Connecting a preference to a store
+
+A setting the UI reads should live in a [store](/docs/state/shared-state) so views rebuild when it changes. Load it once at start-up and write it back on every change:
+
+```vex
+/// Whether finished tasks are shown, saved between launches.
+let showDone = Store(Preferences.getBool("showDone") ?? true)
+
+struct SettingsScreen: View {
+    fn body() -> View => Form {
+        Section(header: "Lists") {
+            Toggle("Show finished tasks", isOn: showDone)
+        }
+    }
+    .onChange(of: showDone.value) { old, new in Preferences.setBool("showDone", new) }
+}
+```
+
+## Secrets with SecureStorage
+
+Tokens and passwords belong in `SecureStorage`, never in `Preferences`. Values there are encrypted by the system and, on iOS, can survive reinstalling the app:
+
+```vex
+try SecureStorage.set("token", session.token)
+
+if let token = SecureStorage.get("token") {
+    api.token = token
+}
+
+SecureStorage.remove("token")      // on sign out
+```
+
+`set` throws when the system refuses the write, which is rare but possible on a locked device. `get` returns `nil` when there is no value.
+
+## Saving the task list
+
+The Todo app keeps its tasks in the [`TodoModel`](/docs/state/shared-state#observable-models). A few hundred tasks as JSON take a few tens of kilobytes, comfortably within what `Preferences` handles well. Larger data sets belong in SQLite, covered below.
+
+<Steps>
+<Step>
+
+### Describe the stored format
+
+Reuse the `TaskJson` struct from [Networking and data](/docs/state/networking-and-data#turning-json-into-models), and wrap the list in a struct with a version number. The version lets a later release read data written by an earlier one:
+
+```vex title="saved_tasks.vx"
+/// The task list as it is written to disk.
+struct SavedTasks: Codable {
+    version: int = 1
+    tasks: [TaskJson] = []
+}
+```
+
+</Step>
+<Step>
+
+### Load at start-up
+
+```vex
+import "vex:json"
+
+extension TodoModel {
+    /// Replaces [tasks] with the saved list, if there is one.
+    fn load() {
+        if let text = Preferences.getString("tasks") {
+            if let saved = try? json.decode<SavedTasks>(text) {
+                tasks = saved.tasks.map { it.toTask() }
+                notify()
+            }
+        }
+    }
+}
+```
+
+A saved list that can't be read, for example after a bug wrote bad data, is ignored instead of crashing the app on every launch.
+
+</Step>
+<Step>
+
+### Save after each change
+
+Write the list from one place: the end of every method that changes it. A `save()` helper keeps that to one line:
+
+```vex
+extension TodoModel {
+    fn save() {
+        let saved = SavedTasks(tasks: tasks.map { TaskJson.from(it) })
+        Preferences.setString("tasks", json.encode(saved))
+    }
+}
+```
+
+Then call it next to `notify()`:
+
+```vex
+fn add(_ title: string) {
+    let trimmed = title.trim()
+    if trimmed.isEmpty { return }
+    tasks.push(Task(title: trimmed))
+    notify()
+    save()
+}
+```
+
+</Step>
+<Step>
+
+### Call `load` before the first screen
+
+```vex title="main.vx"
+import "package:ui"
+
+fn main() {
+    todo.load()
+    app(RootView(), config: AppConfig(name: "Todo"))
+}
+```
+
+</Step>
+</Steps>
+
+### Saving when the app goes to the background
+
+Saving after every change is the safest choice for small data. If saving is expensive, save when the app leaves the foreground instead, because the system may end a background app without warning:
+
+```vex
+RootView()
+    .onAppPhase { phase in
+        if phase == .background { todo.save() }
+    }
+```
+
+## Changing the stored format
+
+Sooner or later a release adds a field or renames one. Plan for it from the start:
+
+- **New fields need defaults.** A key missing from old data takes the field's default, so adding `priority: int = 0` to `TaskJson` reads old data without any extra code.
+- **Bump the version for real changes.** When the shape changes in a way defaults can't cover, change the default of `version` in `SavedTasks` to `2`, keep the old struct as `SavedTasksV1`, and convert old data on load:
+
+```vex
+fn load() {
+    let text = Preferences.getString("tasks") ?? ""
+    let doc = try? json.parse(text)
+    let version = doc?.get("version")?.asInt ?? 1
+
+    if version == 1 {
+        if let old = try? json.decode<SavedTasksV1>(text) {
+            tasks = old.tasks.map { it.toTask() }
+            save()                   // rewrite in the new format
+        }
+    } else if let saved = try? json.decode<SavedTasks>(text) {
+        tasks = saved.tasks.map { it.toTask() }
+    }
+    notify()
+}
+```
+
+`SavedTasksV1` is the old struct, kept in the code for as long as users may still have old data:
+
+```vex
+/// The task list as version 1 of the format stored it.
+struct SavedTasksV1: Codable {
+    version: int = 1
+    tasks: [TaskJson] = []
+}
+```
+
+`json.parse` reads JSON of any shape, so you can look at the version before choosing the struct to decode into.
+
+## Large data with SQLite
+
+When you have thousands of records, or need to search and sort without loading everything, use a database. SQLite is a small C library, and Vex calls C directly, with no bindings generator and no bridge. Add the SQLite amalgamation to the project and declare the functions you use:
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <Folder name="native" defaultOpen>
+      <File name="sqlite3.c" />
+      <File name="sqlite3.h" />
+      <File name="db_glue.c" />
+    </Folder>
+    <File name="db.vx" />
+    <File name="main.vx" />
+    <File name="package.toml" />
+  </Folder>
+</Files>
+
+```toml title="package.toml"
+[c]
+sources = ["native/sqlite3.c", "native/db_glue.c"]
+flags = ["-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_THREADSAFE=0", "-Inative"]
+```
+
+Bundling the source keeps the same SQLite version on both platforms. Android's NDK doesn't expose the system copy, so bundling it is the portable choice.
+
+A thin C file adapts SQLite's API to calls that are easy to declare from Vex, and the Vex side wraps those in a struct:
+
+```vex title="db.vx"
+extern type Db as "sqlite3"
+
+extern fn db_open(path: string) -> Db?
+extern fn db_exec(db: Db, sql: string) -> int
+extern fn db_close(db: Db)
+
+/// The app's local database.
+struct Database {
+    let handle: Db
+
+    static fn open(_ name: string) -> Database? {
+        if let db = db_open(name) {
+            return Database(handle: db)
+        }
+        return nil
+    }
+
+    fn exec(_ sql: string) -> bool => db_exec(handle, sql) == 0
+}
+```
+
+`db_open` in the C glue resolves the name against the app's documents folder on each platform, so the database lives inside the app's sandbox and is removed when the app is uninstalled. The [C interop guide](https://vexlang.org/docs/projects/c-interop) on the Vex site covers extern types, structs and callbacks in depth.
+
+<Callout type="info" title="Run queries off the UI">
+  A query that scans many rows can take longer than a frame. Run it in [`isolate.run`](/docs/state/effects-and-async#heavy-work-on-other-cores) and store the result in state when it comes back. C handles can't be copied between isolates, so open the database inside the isolate that uses it.
+</Callout>
+
+## Bundled data
+
+Data that ships with the app, such as a list of sample tasks for a first launch, goes in `assets/` and is read with `Asset.read`:
+
+```vex
+import "vex:json"
+
+fn sampleTasks() -> [Task] {
+    if let bytes = try? Asset.read("samples.json") {
+        if let saved = try? json.decode<SavedTasks>(bytes.decodeUtf8() ?? "") {
+            return saved.tasks.map { it.toTask() }
+        }
+    }
+    return []
+}
+```
+
+Assets are read-only. To change bundled data, copy it into `Preferences` or a database on first launch.
+
+## What is backed up
+
+Both platforms back up app data to the user's cloud account by default, so a user who moves to a new phone finds their tasks there. `Preferences` and files in the app's documents folder are included. `SecureStorage` follows each platform's rules: Keychain items move to a new iPhone through an encrypted backup, while Android's encrypted values are tied to a key on the device and are not restored. Design sign-in so that a missing token simply asks the user to sign in again.
+
+## See also
+
+- [Secure storage and Preferences](/docs/api/platform/secure-storage) API reference
+- [Assets](/docs/api/images/assets)
+- [Shared state](/docs/state/shared-state) for the `TodoModel` used here
+- [JSON](https://vexlang.org/docs/stdlib/json) in the Vex standard library docs

@@ -1,0 +1,157 @@
+---
+title: Text
+description: Displays one or more lines of read-only text.
+---
+
+<Platforms ios="UILabel" android="TextView" />
+
+`Text` shows a string. It wraps onto as many lines as it needs by default, uses the theme's body font and the primary text colour, and scales with the user's preferred text size. Use it for titles, labels, descriptions and any other text the user reads but does not edit.
+
+The string is plain text. Interpolate values with braces, and use [`StyledText`](/docs/api/text/styled-text) when parts of the text need different styles.
+
+## Declaration
+
+```vex
+struct Text: View {
+    init(_ content: string)
+}
+
+enum TextAlign { start, center, end, justified }
+enum Truncation { tail, head, middle }
+```
+
+## Parameters
+
+<TypeTable type={{
+  content: { description: "The string to display. Line breaks in the string start new lines.", type: "string", required: true },
+}} />
+
+## Example
+
+A task header in the Todo app combines a title, a count and a due date:
+
+```vex
+struct TaskHeader: View {
+    tasks: [Task]
+
+    fn body() -> View {
+        let left = tasks.filter { !it.done }.len
+        return Column(spacing: 4, alignment: .leading) {
+            Text("Today").font(.largeTitle)
+            Text("{left} of {tasks.len} tasks left")
+                .font(.subheadline)
+                .color(.secondary)
+        }
+    }
+}
+```
+
+A long task title that shows at most three lines and ends with an ellipsis:
+
+```vex
+Text(task.title)
+    .font(.callout)
+    .lineLimit(3)
+    .truncation(.tail)
+```
+
+## Modifiers
+
+### `font(_ font: Font)`
+
+Sets the font. Use the semantic styles such as `.title` and `.caption` so text scales with the user's settings. See [Font](/docs/api/text/font).
+
+```vex
+Text("Groceries").font(.headline)
+```
+
+### `weight(_ weight: FontWeight)`
+
+Changes the weight of the current font without changing its size.
+
+```vex
+Text("Overdue").font(.footnote).weight(.semibold)
+```
+
+### `size(_ size: float)`
+
+Changes the point size of the current font. The size still scales with the user's text size setting.
+
+```vex
+Text("{count.value}").size(48).weight(.bold)
+```
+
+### `color(_ color: Color)`
+
+Sets the text colour. Semantic colours such as `.secondary` adapt to light and dark mode. See [Color](/docs/api/styling/color).
+
+```vex
+Text("Completed").color(.success)
+```
+
+### `lineLimit(_ lines: int?)`
+
+Limits the number of lines. Text that doesn't fit is truncated. Pass `nil` for no limit, which is the default.
+
+```vex
+Text(task.title).lineLimit(1)
+```
+
+### `align(_ alignment: TextAlign)`
+
+Aligns lines within the text's frame. `start` and `end` follow the reading direction, so they flip in right-to-left languages.
+
+```vex
+Text("No tasks yet. Add one to get started.")
+    .align(.center)
+    .color(.secondary)
+```
+
+| Case | Meaning |
+| --- | --- |
+| `start` | Lines start at the leading edge. The default. |
+| `center` | Lines are centred. |
+| `end` | Lines end at the trailing edge. |
+| `justified` | Lines fill the full width, except the last line. |
+
+### `selectable(_ enabled: bool = true)`
+
+Lets the user select and copy the text with a long press.
+
+```vex
+Text("Order ID: {order.id}").selectable()
+```
+
+### `truncation(_ mode: Truncation)`
+
+Chooses where the ellipsis goes when text doesn't fit within its line limit.
+
+```vex
+Text(file.path).lineLimit(1).truncation(.middle)
+```
+
+| Case | Meaning |
+| --- | --- |
+| `tail` | Cuts the end: `Buy milk and br…`. The default. |
+| `head` | Cuts the start: `…and bread`. |
+| `middle` | Cuts the middle, keeping both ends: `/Users/…/notes.txt`. |
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Semantic fonts map to the system text styles and follow Dynamic Type. `selectable()` swaps the `UILabel` for a non-editable `UITextView` so the system selection menu works.
+</Tab>
+<Tab value="Android">
+Semantic fonts map to Material type scale styles and follow the system font size setting. `justified` uses `JUSTIFICATION_MODE_INTER_WORD`, available from API 26, which is the minimum Vex UI supports.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Font](/docs/api/text/font)
+- [StyledText](/docs/api/text/styled-text)
+- [Label](/docs/api/text/label)
+- [Text and fonts guide](/docs/ui/text-and-fonts)
+- [Color](/docs/api/styling/color)
+- [Translations](/docs/api/localization/tr)

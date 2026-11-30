@@ -1,0 +1,235 @@
+---
+title: Lists
+description: Show long, scrolling collections with List, group rows into sections, and add swipe actions, reordering, selection, pull to refresh and pagination.
+---
+
+[`List`](/docs/api/lists/list) shows a scrolling column of rows backed by the platform's recycling list: a `UICollectionView` with a list layout on iOS and a `RecyclerView` on Android. Only the rows on screen exist as native cells, so a list of ten thousand tasks scrolls as smoothly as a list of ten.
+
+This page builds the main screen of the Todo app: a list of tasks in sections, with swipe actions, reordering, multiple selection and syncing with a server.
+
+## A list from data
+
+Pass the items, an `id` closure and a row builder:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .navigationTitle("Tasks")
+}
+```
+
+`TaskRow` is the row from [Layout](/docs/ui/layout#putting-it-together), and `tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides). When `tasks` changes, the list compares the new items with the old ones by `id`. It updates the one cell whose task changed, inserts and removes rows with the platform's own animations, and keeps the scroll position.
+
+<Platforms ios="UICollectionView (list layout)" android="RecyclerView" />
+
+## Choosing an id
+
+The `id` must be stable and unique: the same task must return the same value in every render, and no two tasks may share one. The task's `id` field is ideal. Don't use the index in the list or the title:
+
+- With the index, deleting the first task makes every row look changed, and the platform can't animate the removal.
+- With the title, two tasks called "Buy milk" collide, and renaming a task looks like deleting one row and adding another.
+
+If you know `ForEach(tasks, id: \.id)` from SwiftUI or `items(tasks, key = { it.id })` from Compose, the `id` closure plays the same part.
+
+## Sections
+
+[`Section`](/docs/api/lists/section) groups rows under a header and an optional footer. To mix sections with rows from data, use the second form of `List`, which takes children, and build the rows with `for`:
+
+```vex
+struct TaskListScreen: View {
+    fn body() -> View {
+        let open = tasks.value.filter { !it.done }
+        let done = tasks.value.filter { it.done }
+
+        return List(style: .inset) {
+            Section(header: "To do") {
+                for task in open {
+                    TaskRow(task: task).id(task.id)
+                }
+            }
+            if !done.isEmpty {
+                Section(header: "Completed", footer: "{done.len} completed") {
+                    for task in done {
+                        TaskRow(task: task).id(task.id)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Tasks")
+    }
+}
+```
+
+Give each row an `.id` when you build rows in a loop, so the list can match them across renders as it does with the `id` closure. Completing a task now moves its row from one section to the other.
+
+The style sets the list's look:
+
+| Style | Look |
+|---|---|
+| `.plain` | Rows edge to edge with separators, headers that stick while their section scrolls. The default. |
+| `.inset` | Rows inset from the edges with rounded section corners. |
+| `.grouped` | Sections as separate groups on the background colour, like a settings screen. |
+
+## Swipe actions
+
+[`.swipeActions`](/docs/api/lists/swipe-actions) adds buttons that appear when the user swipes a row. Put destructive actions on the trailing edge and quick positive ones on the leading edge:
+
+```vex
+List(tasks.value, id: { it.id }) { task in
+    TaskRow(task: task)
+        .swipeActions(edge: .leading) {
+            SwipeAction(if task.done { "Undo" } else { "Done" }, icon: "checkmark") { toggle(task) }
+        }
+        .swipeActions {
+            SwipeAction("Delete", icon: "trash", role: .destructive) { removeTask(task) }
+        }
+}
+```
+
+A full swipe runs the first action on that edge, so a long swipe from the trailing edge deletes the task at once. Swipe actions are also offered to screen readers as custom actions on the row.
+
+## Reordering
+
+`.onMove` lets the user drag rows to a new position. The closure receives the row's old index and the index it was dropped at; update your data to match:
+
+```vex
+List(tasks.value, id: { it.id }) { task in
+    TaskRow(task: task)
+}
+.onMove { from, to in
+    var list = tasks.value.copy()
+    let task = list.remove(at: from)
+    list.insert(task, at: if to > from { to - 1 } else { to })
+    tasks.value = list
+}
+```
+
+On iOS rows show reorder handles in edit mode, and on Android a long press on a row starts the drag.
+
+## Selecting several rows
+
+Pass a `selection` binding to select rows, and [`.editMode`](/docs/api/lists/list-selection) to turn selection on and off. The binding holds a `Set` of ids:
+
+```vex
+struct TaskListScreen: View {
+    selected = State(Set<string>())
+    editing = State(false)
+
+    fn body() -> View => List(tasks.value, id: { it.id }, selection: selected) { task in
+        TaskRow(task: task)
+    }
+    .editMode(editing)
+    .toolbar {
+        ToolbarItem {
+            Button(if editing.value { "Done" } else { "Select" }, style: .plain) {
+                editing.value = !editing.value
+                selected.value = Set<string>()
+            }
+        }
+        if editing.value {
+            ToolbarItem(placement: .bottom) {
+                Button("Delete {selected.value.len}", style: .plain, role: .destructive) { deleteSelected() }
+                    .disabled(selected.value.isEmpty)
+            }
+        }
+    }
+
+    fn deleteSelected() {
+        tasks.update { list in list.filter { !selected.value.contains(it.id) } }
+        editing.value = false
+        selected.value = Set<string>()
+    }
+}
+```
+
+In edit mode, tapping a row selects it instead of opening it, and swipe actions are turned off. The [toolbar](/docs/api/navigation/toolbar) shows the bulk action at the bottom of the screen.
+
+## Pull to refresh and loading more
+
+When tasks come from a server, [`.onRefresh`](/docs/api/lists/refresh-and-pagination) adds the native pull to refresh, and `.onReachEnd` loads the next page as the user nears the bottom. Both take an `async` action, and the platform's spinner shows until it returns:
+
+```vex
+struct SyncedTaskList: View {
+    api: TaskApi
+    cursor = State<string?>(nil)
+    hasMore = State(true)
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .onRefresh { await refresh() }
+    .onReachEnd { await loadMore() }
+    .task { await refresh() }
+
+    async fn refresh() {
+        if let page = try? await api.tasks(after: nil) {
+            tasks.value = page.items
+            cursor.value = page.next
+            hasMore.value = page.next != nil
+        } else {
+            showToast("Couldn't refresh tasks")
+        }
+    }
+
+    async fn loadMore() {
+        if !hasMore.value { return }
+        if let page = try? await api.tasks(after: cursor.value) {
+            tasks.value = [...tasks.value, ...page.items]
+            cursor.value = page.next
+            hasMore.value = page.next != nil
+        }
+    }
+}
+```
+
+`TaskApi` is the app's own networking type; [Networking and data](/docs/state/networking-and-data) shows how to write it.
+
+## Empty lists
+
+A list with no rows shows nothing, which can look broken. Show a message instead when there is nothing to list:
+
+```vex
+struct TaskListScreen: View {
+    fn body() -> View => Group {
+        if tasks.value.isEmpty {
+            Column(spacing: 12) {
+                Icon("checkmark.circle", size: 48).color(.tertiary)
+                Text("No tasks yet").font(.headline)
+                Text("Add a task to get started.").color(.secondary)
+            }
+            .fill()
+        } else {
+            List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+        }
+    }
+    .navigationTitle("Tasks")
+}
+```
+
+## List or ScrollView
+
+Use a `List` for collections that can grow, rows that look like rows, and anything that needs swipe actions, selection or reordering. Use a [`ScrollView`](/docs/api/layout/scroll-view) with a `Column` or [`Grid`](/docs/api/layout/grid) for a short, fixed amount of content with a custom layout, such as a task's detail screen. A scroll view creates every child up front, so keep it for content that is a few screens long at most.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Swiping a row reveals the actions under it, as in Mail. Section headers in `.plain` lists stick to the top. Reordering uses the handles shown in edit mode, and tapping the status bar scrolls to the top.
+</Tab>
+<Tab value="Android">
+Swipe actions appear behind the row as it slides, with Material ripples on the buttons. Section headers scroll with their rows. Reordering starts with a long press and drag, and the overscroll effect is the system's stretch.
+</Tab>
+</Tabs>
+
+## See also
+
+- [`List`](/docs/api/lists/list), [`Section`](/docs/api/lists/section)
+- [Swipe actions](/docs/api/lists/swipe-actions)
+- [Selection](/docs/api/lists/list-selection)
+- [Refresh and pagination](/docs/api/lists/refresh-and-pagination)
+- [Navigation](/docs/ui/navigation)
+- [Performance](/docs/testing/performance)

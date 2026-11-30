@@ -1,0 +1,193 @@
+---
+title: Views
+description: How views, body, builder blocks and modifiers fit together, and how to split a screen into small reusable views.
+---
+
+Everything you see in a Vex UI app is a **view**: a text label, a button, a row of icons, a whole screen. A view is a struct that conforms to the [`View`](/docs/api/views/view) interface. Built-in views such as `Text` and `Button` map to native widgets, and your own views combine other views in their `body`.
+
+This page explains how views are written, how they nest, how modifiers change them, and how Vex UI turns them into native widgets.
+
+## Your own views
+
+A custom view is a struct with a `body` method that returns the view it is made of:
+
+```vex
+import "package:ui"
+
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle" } else { "circle" })
+        Text(task.title)
+        Spacer()
+    }
+}
+```
+
+`task` is an ordinary struct field. The parent sets it with a named argument, `TaskRow(task: task)`, just like creating any other struct. Fields are the view's inputs: when the parent passes a different task, `body` runs again with the new value.
+
+`body` can be a single expression after `=>`, as above, or a block that declares local values first and then returns the view:
+
+```vex
+fn body() -> View {
+    let overdue = if let due = task.due { due < datetime.now() } else { false }
+
+    return Row(spacing: 12) {
+        Text(task.title)
+        Spacer()
+        if overdue {
+            Text("Overdue").font(.caption).color(.error)
+        }
+    }
+}
+```
+
+## Builder blocks
+
+Containers such as [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row) and [`List`](/docs/api/lists/list) take their children as their last parameter, `children: [View]`. A trailing block after the call builds that list, one view per line:
+
+```vex
+Column(spacing: 8) {
+    Text("Today").font(.headline)
+    Text("3 tasks left").color(.secondary)
+}
+```
+
+Inside a builder block you can use `let`, `if`, `else`, `for` and `...` to spread a list, so the structure of your code follows the structure of the screen:
+
+```vex
+Column(spacing: 8) {
+    let pending = tasks.value.filter { !it.done }
+
+    if pending.isEmpty {
+        Text("All done").color(.secondary)
+    } else {
+        for task in pending {
+            TaskRow(task: task)
+        }
+    }
+
+    ...footerViews
+}
+```
+
+[Conditional content](/docs/api/views/conditional-content) covers these forms in detail, including the difference between removing a view with `if` and hiding it with `.hidden()`.
+
+## Modifiers
+
+A modifier is a method on `View` that returns a new view wrapping the original one. Chain modifiers to style and position a view:
+
+```vex
+Text("Buy milk")
+    .font(.body)
+    .color(.primary)
+    .padding(horizontal: 16, vertical: 12)
+    .background(.surface)
+    .cornerRadius(8)
+```
+
+**Order matters.** Each modifier applies to everything before it in the chain. Padding then background fills the padded area; background then padding leaves the padding outside the colour:
+
+```vex
+Text("Padded first").padding(12).background(.accent)   // colour includes the padding
+Text("Coloured first").background(.accent).padding(12) // padding stays clear
+```
+
+Some modifiers work on any view, such as [`.padding`](/docs/api/layout/padding), [`.frame`](/docs/api/layout/frame-and-flex), [`.background`](/docs/api/styling/visual-modifiers) and [`.onTap`](/docs/api/gestures/tap). Others belong to one kind of view, such as `.lineLimit` on [`Text`](/docs/api/text/text). Each API page lists the modifiers specific to that view.
+
+### Your own modifiers
+
+Write a modifier as an extension of `View` when you repeat the same chain in many places:
+
+```vex
+extension View {
+    /// Returns this view styled as a card with padding, a surface background and rounded corners.
+    fn card() -> View => padding(16)
+        .background(.surface)
+        .cornerRadius(Theme.current.cornerRadius)
+        .shadow(radius: 4, y: 1)
+}
+
+Text("Weekly review").card()
+```
+
+## Composition
+
+Splitting a screen into small views keeps each one easy to read, and it also makes updates cheaper: when state changes, only the views that read it run `body` again.
+
+```vex
+struct TodoScreen: View {
+    fn body() -> View => NavigationStack(title: "Todo") {
+        Column {
+            NewTaskBar()
+            TaskList()
+            SummaryFooter()
+        }
+    }
+}
+
+struct NewTaskBar: View {
+    draft = State("")
+
+    fn body() -> View => Row(spacing: 8) {
+        TextField("New task", text: draft, onSubmit: submit).flex()
+        Button("Add", action: submit).disabled(draft.value.trim().isEmpty)
+    }
+    .padding(16)
+
+    fn submit() {
+        addTask(draft.value.trim())
+        draft.value = ""
+    }
+}
+
+struct TaskList: View {
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+}
+
+struct SummaryFooter: View {
+    fn body() -> View {
+        let left = tasks.value.filter { !it.done }.len
+        return Text("{left} left").font(.footnote).color(.secondary).padding(12)
+    }
+}
+```
+
+Typing into the field changes `draft`, which only `NewTaskBar` reads, so the list and the footer don't rebuild on every keystroke. `addTask` and `tasks` come from the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides).
+
+## From views to native widgets
+
+Your view structs are lightweight descriptions; creating one is as cheap as creating any small struct. Vex UI turns them into native widgets in three steps:
+
+1. **Build.** It calls `body` recursively until it reaches built-in views, producing a tree of descriptions.
+2. **Diff.** It compares the tree with the one from the previous render, matching views by their position and type, and by `id` in lists.
+3. **Patch.** It creates, updates or removes only the native widgets that differ, and lays out the result.
+
+A built-in view that appears in the same place in two renders keeps the same native widget. That is why a text field keeps its cursor and a scroll view keeps its position while the screen around them updates. The page for each built-in view shows the widget it uses on each platform:
+
+<Platforms ios="UILabel" android="TextView" />
+
+That is the `Text` view. Layout containers such as `Column` and `Row` don't need their own widgets: their layout is computed in Vex and their children are placed in a plain container view.
+
+## Grouping without layout
+
+[`Group`](/docs/api/views/group) collects views without adding a container, which is useful for applying one modifier to several views. [`EmptyView`](/docs/api/views/empty-view) is a view that shows nothing, for a function that must return a view but has nothing to show.
+
+```vex
+Group {
+    Text("Due tomorrow")
+    Text("Repeats weekly")
+}
+.font(.caption)
+.color(.secondary)
+```
+
+## See also
+
+- [`View`](/docs/api/views/view)
+- [Conditional content](/docs/api/views/conditional-content)
+- [Layout](/docs/ui/layout)
+- [State](/docs/state/state)

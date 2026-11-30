@@ -1,0 +1,88 @@
+---
+title: Stepper
+description: Increases or decreases a whole number with plus and minus buttons.
+---
+
+<Platforms ios="UIStepper" android="two MaterialButtons with a TextView" />
+
+`Stepper` changes an integer by a fixed step each time the user taps plus or minus. Use it for small, exact counts such as a quantity, a number of repeats or a priority level. The buttons disable themselves at the ends of the range.
+
+The label is shown before the buttons. Include the current value in it so the user sees what they are changing.
+
+## Declaration
+
+```vex
+struct Stepper: View {
+    init(_ label: string, value: Binding<int>, range: Range<int> = 0..=100, step: int = 1)
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  label: { description: "The text shown before the buttons. Also used as the accessibility label.", type: "string", required: true },
+  value: { description: "The value the stepper reads and writes.", type: "Binding<int>", required: true },
+  range: { description: "The lowest and highest allowed values, inclusive.", type: "Range<int>", default: "0..=100" },
+  step: { description: "The amount added or removed by each tap.", type: "int", default: "1" },
+}} />
+
+## Example
+
+A recurring task in the Todo app repeats every few days:
+
+```vex
+struct RepeatPicker: View {
+    everyDays: State<int> = State(1)
+
+    fn body() -> View => Stepper(
+        "Repeat every {everyDays.value} {if everyDays.value == 1 { "day" } else { "days" }}",
+        value: everyDays,
+        range: 1..=30,
+    )
+}
+```
+
+A shopping list quantity that moves in steps of two:
+
+```vex
+Stepper("Eggs: {eggs.value}", value: eggs, range: 0..=24, step: 2)
+```
+
+## Modifiers
+
+### `disabled(_ disabled: bool = true)`
+
+Disables both buttons.
+
+```vex
+Stepper("Seats: {seats.value}", value: seats, range: 1..=8).disabled(isBooked.value)
+```
+
+### `onChange(of:action:)`
+
+Runs code when the value changes, for example to save it. The closure receives the old and new values.
+
+```vex
+Stepper("Daily goal: {goal.value}", value: goal, range: 1..=20)
+    .onChange(of: goal.value) { old, new in
+        Preferences.setInt("dailyGoal", new)
+    }
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Uses the system `UIStepper` with the label in a `UILabel` beside it. Holding a button repeats the step. VoiceOver treats the stepper as an adjustable element.
+</Tab>
+<Tab value="Android">
+Android has no stepper widget, so Vex UI shows the label in a `TextView` followed by two icon `MaterialButton`s for minus and plus. Holding a button repeats the step. TalkBack announces each button with the current value.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Slider](/docs/api/controls/slider)
+- [Picker](/docs/api/controls/picker)
+- [Effects](/docs/api/state/effects)
+- [Controls guide](/docs/ui/controls)

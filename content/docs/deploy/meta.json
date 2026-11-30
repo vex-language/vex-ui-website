@@ -1,0 +1,4 @@
+{
+  "title": "Deployment",
+  "pages": ["build-for-ios", "build-for-android", "app-icons-and-splash", "signing", "release-checklist", "continuous-delivery"]
+}

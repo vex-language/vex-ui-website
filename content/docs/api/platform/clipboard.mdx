@@ -1,0 +1,93 @@
+---
+title: Clipboard
+description: Copies text to the system clipboard and reads it back.
+---
+
+<Platforms ios="UIPasteboard" android="ClipboardManager" />
+
+`Clipboard` reads and writes plain text on the system clipboard, so users can move text between your app and others. Use it for "Copy link" and "Copy code" buttons, or to offer pasting a one-time code.
+
+## Declaration
+
+```vex
+struct Clipboard {
+    static fn copy(_ text: string)
+    static fn read() -> string?
+}
+```
+
+## Methods
+
+### `copy(_ text:)`
+
+Replaces the clipboard contents with `text`.
+
+```vex
+Clipboard.copy("https://todo.example.com/share/42")
+```
+
+### `read()`
+
+Returns the text on the clipboard, or `nil` when the clipboard is empty or holds something that isn't text.
+
+```vex
+if let text = Clipboard.read() {
+    code.value = text
+}
+```
+
+## Example
+
+Copy a share link and confirm it with a toast:
+
+```vex
+import "package:ui"
+
+struct ShareListButton: View {
+    listId: string
+
+    fn body() -> View => Button("Copy link", style: .tonal) {
+        Clipboard.copy("https://todo.example.com/lists/{listId}")
+        Haptics.notify(.success)
+        showToast("Link copied")
+    }
+}
+```
+
+Offer to paste a verification code:
+
+```vex
+struct VerifyScreen: View {
+    let code = State("")
+
+    fn body() -> View => Column(spacing: 12) {
+        TextField("6-digit code", text: code, keyboard: .number)
+            .contentType(.oneTimeCode)
+        Button("Paste", style: .plain) {
+            code.value = Clipboard.read() ?? ""
+        }
+    }
+    .padding(16)
+}
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Reading the clipboard shows the system's paste notice the first time, or asks for permission, depending on the user's settings. Call `read()` only in response to a tap, never on launch.
+  </Tab>
+  <Tab value="Android">
+    Android 13 and later show a small confirmation when text is copied, so you can skip your own toast there. Apps can read the clipboard only while they are in the foreground.
+  </Tab>
+</Tabs>
+
+<Callout type="warn" title="Sensitive text">
+  Other apps can read the clipboard. Don't copy passwords, tokens or personal data without the user asking for it.
+</Callout>
+
+## See also
+
+- [Share](/docs/api/platform/share)
+- [Text field](/docs/api/input/text-field)
+- [Toast](/docs/api/navigation/toast)

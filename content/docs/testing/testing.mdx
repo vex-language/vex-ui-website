@@ -1,0 +1,237 @@
+---
+title: Testing
+description: Test your logic with unit tests, your screens with fast headless view tests, and your key journeys with integration tests on a device.
+---
+
+A Vex UI app is tested at three levels. Unit tests check plain Vex code such as models and formatting. View tests render a screen in the headless backend and drive it by tapping and typing, without a simulator. Integration tests run the whole app on a simulator, emulator or phone. All three are written with the same `test` blocks and run with `vex test`.
+
+This guide tests the Todo app from [Managing state](/docs/state/state). Most of your tests should be unit and view tests: they run in milliseconds on any machine, including CI servers without Xcode. Keep integration tests for the few journeys that must work on real devices.
+
+## Where tests live
+
+Tests are Vex files whose names end in `_test.vx`. View and unit tests go in `test/`, integration tests in `integration_test/`:
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <File name="main.vx" />
+    <Folder name="lib" />
+    <Folder name="test" defaultOpen>
+      <File name="task_test.vx" />
+      <File name="task_list_test.vx" />
+      <Folder name="snapshots" defaultOpen>
+        <File name="task-row-dark.txt" />
+      </Folder>
+    </Folder>
+    <Folder name="integration_test" defaultOpen>
+      <File name="create_task_test.vx" />
+    </Folder>
+    <File name="package.toml" />
+  </Folder>
+</Files>
+
+Run every test in `test/` with:
+
+```sh
+vex test
+```
+
+```text
+✓ new tasks start open
+✓ toggling a task flips done
+✓ adds a task
+✓ task row in dark mode
+
+4 tests: 4 passed, 0 failed
+```
+
+Run only the tests whose names contain a word with `-filter`:
+
+```sh
+vex test -filter task
+```
+
+The exit status is 1 when any test fails, so `vex test` works as a gate in [continuous delivery](/docs/deploy/continuous-delivery).
+
+A test file imports the modules it tests like any other file, such as `import "lib/todo"`. As in the rest of the guides, the samples below leave out imports other than `package:ui`.
+
+## Unit tests
+
+A `test` block has a name and a body. `expect` fails the test when its condition is false, and the report shows the line and the values involved:
+
+```vex title="test/task_test.vx"
+test "new tasks start open" {
+    let task = Task(title: "Buy milk")
+    expect(!task.done)
+    expect(task.due == nil)
+}
+
+test "toggling a task flips done" {
+    let task = Task(title: "Buy milk")
+    let toggled = task.copy(done: !task.done)
+    expect(toggled.done)
+    expect(toggled.id == task.id)
+}
+```
+
+Logic that lives in methods outside `body`, such as a store's `add` or an observable model's `remove`, is easy to unit test this way. Moving changes out of closures and into named methods, as [Managing state](/docs/state/state) recommends, pays off here.
+
+## View tests
+
+[`ViewTester`](/docs/api/testing/view-tester) renders a view with the headless backend: the same view tree, diffing and layout as on a device, drawn into memory instead of UIKit or Android views. You find views by their text, accessibility label or test ID, act on them, and check what is on screen.
+
+```vex title="test/task_list_test.vx"
+import "package:ui"
+
+test "adds a task" {
+    let tester = ViewTester(TaskListScreen())
+
+    tester.enter("Buy milk", into: tester.find(id: "new-task"))
+    tester.tap(tester.find(text: "Add"))
+
+    expect(tester.find(text: "Buy milk").exists)
+    expect(tester.find(id: "new-task").text == "")
+}
+
+test "trims spaces from new titles" {
+    let tester = ViewTester(TaskListScreen())
+    tester.enter("  Buy milk  ", into: tester.find(id: "new-task"))
+    tester.tap(tester.find(text: "Add"))
+    expect(tester.find(text: "Buy milk").exists)
+}
+```
+
+`tap` and `enter` re-render for you. `tap` fails the test when the view is disabled or hidden, so a test can never press a button the user couldn't. When test code changes state directly, call `pump()` to apply it.
+
+### Finding views
+
+| Method | Matches | Use it for |
+|---|---|---|
+| `find(text:)` | The displayed text of a `Text`, a button title or a field's text | Checking what the user reads |
+| `find(label:)` | The accessibility label | Icon buttons, and checking your labels at the same time |
+| `find(id:)` | The `.id("...")` modifier | Views a test must reach even when copy or translations change |
+
+Each returns a [`Finder`](/docs/api/testing/finder) with `exists`, `count`, `text` and `at(_ index:)`. Finding never fails on its own; check the result with `expect`.
+
+Add test IDs to the views your tests rely on:
+
+```vex
+TextField("New task", text: draft, onSubmit: add).id("new-task")
+```
+
+Finding by accessibility label has a useful side effect: a test that can't find an icon button by its label has found an accessibility bug. See [Accessibility](/docs/platform/accessibility).
+
+### Asynchronous work
+
+A test body can't `await`. Use `run` to wait for asynchronous calls, and `settle()` to wait until `.task` work, animations and timers started by views have finished:
+
+```vex
+test "shows tasks from the server" {
+    let api = FakeApi(tasks: [Task(title: "Write report")])
+    let tester = ViewTester(TaskListScreen(api: api))
+
+    expect(tester.find(text: "Loading").exists)
+    run(tester.settle())
+    expect(tester.find(text: "Write report").exists)
+}
+```
+
+Pass fakes into your screens instead of letting them reach for real services. A screen that takes its API client or [`Observable`](/docs/api/state/observable) model as a field can be tested with any data, including errors and empty states. See [Networking and data](/docs/state/networking-and-data).
+
+### Screen sizes, colour schemes and text scale
+
+`ViewTester` takes a size and a colour scheme, so one test can check a layout on a small phone in dark mode:
+
+```vex
+test "task list fits a small phone" {
+    let tester = ViewTester(
+        TaskListScreen(tasks: sampleTasks),
+        size: Size(width: 320, height: 568),
+        colorScheme: .dark
+    )
+    expect(tester.find(text: "Add").exists)
+}
+```
+
+For other environment values, such as the largest text scale or a right-to-left locale, wrap the view in `.environment`:
+
+```vex
+test "rows keep their layout at the largest text size" {
+    let view = TaskListScreen(tasks: sampleTasks)
+        .environment { env in env.textScale = 3.0 }
+    let tester = ViewTester(view)
+    expectSnapshot(tester, "task-list-largest-text")
+}
+```
+
+## Snapshot tests
+
+`expectSnapshot` compares the rendered tree with a stored copy in `test/snapshots/`. The first run writes the file; later runs fail when the output changes and show the lines that differ.
+
+```vex
+test "task row in dark mode" {
+    let tester = ViewTester(
+        TaskRow(title: "Call Sam", done: constant(true)),
+        size: Size(width: 390, height: 64),
+        colorScheme: .dark
+    )
+    expectSnapshot(tester, "task-row-dark")
+}
+```
+
+```text title="test/snapshots/task-row-dark.txt"
+Checkbox "Call Sam" checked=true
+```
+
+Snapshots are text, not images, so they diff cleanly in code review and don't break when fonts render slightly differently between machines. When a change is intended, rewrite the stored files and commit them with the change:
+
+```sh
+vex test --update-snapshots
+```
+
+To see what the tester sees at any point, print `tester.render()`.
+
+## Integration tests
+
+Integration tests run the real app on a device, with real native widgets, the platform keyboard, permission prompts and navigation. They use [`AppTester`](/docs/api/testing/integration-tests), which has the same methods as `ViewTester` plus `screenshot`:
+
+```vex title="integration_test/create_task_test.vx"
+import "package:ui"
+
+test "creates the first task" {
+    let tester = AppTester(TodoApp())
+    run(tester.settle())
+
+    tester.enter("Renew passport", into: tester.find(id: "new-task"))
+    tester.tap(tester.find(text: "Add"))
+    run(tester.settle())
+
+    expect(tester.find(text: "Renew passport").exists)
+    tester.screenshot("task-list")
+}
+```
+
+Pass a device to `vex test` to run them. `vex devices` lists the IDs:
+
+```sh
+vex test --device "iPhone 17"
+vex test --device emulator-5554
+```
+
+Each test starts the app fresh with its data cleared, so tests don't depend on one another. Screenshots are saved under `build/screenshots/`.
+
+## What to test where
+
+| You want to check | Write a |
+|---|---|
+| A model, a store method, a formatter | Unit test |
+| A screen's content for given data, and what happens on tap and typing | View test |
+| That a layout hasn't changed by accident | Snapshot test |
+| Loading, empty and error states | View test with a fake API |
+| Sign-in, purchases, permissions, deep links, real navigation | Integration test |
+
+## See also
+
+- [`ViewTester`](/docs/api/testing/view-tester), [`Finder`](/docs/api/testing/finder) and [Integration tests](/docs/api/testing/integration-tests) API reference
+- [Debugging](/docs/testing/debugging) for finding out why a test fails
+- [Continuous delivery](/docs/deploy/continuous-delivery) for running tests on every push
+- [`vex test`](/docs/reference/cli#vex-test)

@@ -1,0 +1,186 @@
+---
+title: Navigator
+description: Pushes and pops screens in the nearest navigation stack, from code or with a link.
+---
+
+`Navigator` controls the [`NavigationStack`](/docs/api/navigation/navigation-stack) that contains the current view. Use it when navigation follows an action: after saving a form, after signing in, or when a tap handler decides where to go. For a row or button whose only job is to open another screen, use a [`NavigationLink`](#navigationlink) instead.
+
+`Navigator.current` always refers to the stack that contains the view running the code, so a screen inside the second tab of a [`TabView`](/docs/api/navigation/tab-view) pushes onto that tab's stack. The free functions `navigate(to:)` and `back()` are shorthands for the two most common calls.
+
+## Declaration
+
+```vex
+struct Navigator {
+    static current: Navigator
+
+    fn push(_ view: View)
+    fn pop()
+    fn popToRoot()
+    fn replace(_ view: View)
+}
+
+fn navigate(to: View)
+fn back()
+```
+
+## Methods
+
+<TypeTable
+  type={{
+    'push(_ view: View)': {
+      description: 'Pushes a screen on top of the stack with the platform transition.',
+      type: 'fn(View)',
+    },
+    'pop()': {
+      description: 'Removes the top screen. Does nothing on the root screen.',
+      type: 'fn()',
+    },
+    'popToRoot()': {
+      description: 'Removes every screen above the root in one transition.',
+      type: 'fn()',
+    },
+    'replace(_ view: View)': {
+      description: 'Replaces the top screen without adding a back step. On the root screen, replaces the root.',
+      type: 'fn(View)',
+    },
+    'navigate(to: View)': {
+      description: 'Same as Navigator.current.push.',
+      type: 'fn(View)',
+    },
+    'back()': {
+      description: 'Same as Navigator.current.pop.',
+      type: 'fn()',
+    },
+  }}
+/>
+
+## Example
+
+The Todo app's editor saves the task, then returns to the list:
+
+```vex
+import "package:ui"
+
+struct TaskEditor: View {
+    let task: Task
+    title: State<string> = State("")
+
+    fn body() -> View => Form {
+        Section {
+            TextField("Title", text: title)
+        }
+    }
+    .navigationTitle("Edit task")
+    .toolbar(items: [
+        ToolbarItem {
+            Button("Save", style: .plain) {
+                saveTask(task.copy(title: title.value))
+                back()
+            }
+            .disabled(title.value.isEmpty)
+        },
+    ])
+    .onAppear { title.value = task.title }
+}
+```
+
+After signing in, replace the sign-in screen so the back button doesn't return to it:
+
+```vex
+fn signedIn(user: User) {
+    session.value = user
+    Navigator.current.replace(TasksScreen())
+}
+```
+
+A "Done" button at the end of a three-step flow returns to the start:
+
+```vex
+Button("Done") { Navigator.current.popToRoot() }
+```
+
+## NavigationLink
+
+`NavigationLink` is a tappable view that pushes a destination screen. In a [`List`](/docs/api/lists/list) it shows the platform's disclosure indicator and highlights when pressed.
+
+```vex
+struct NavigationLink: View {
+    init(_ title: string, destination: fn() -> View)
+    init(destination: fn() -> View, label: [View])
+}
+```
+
+<TypeTable
+  type={{
+    title: {
+      description: 'The text of the link, for the first form.',
+      type: 'string',
+      required: true,
+    },
+    destination: {
+      description: 'Builds the screen to push. Called only when the link is tapped, so destinations are not built up front.',
+      type: 'fn() -> View',
+      required: true,
+    },
+    label: {
+      description: 'The content of the link, written as a builder block, for the second form.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+The text form suits settings screens:
+
+```vex
+List(style: .grouped) {
+    Section {
+        NavigationLink("Account") { AccountScreen() }
+        NavigationLink("Notifications") { NotificationSettings() }
+        NavigationLink("Licences") { LicencesScreen() }
+    }
+}
+```
+
+The label form takes any content:
+
+```vex
+NavigationLink(destination: { TaskDetail(task: task) }) {
+    Label(task.title, icon: if task.done { "checkmark" } else { "circle" })
+}
+```
+
+## Passing data back
+
+Pushed screens are ordinary views, so pass data in with fields and back out with a closure or a shared [`Store`](/docs/api/state/store):
+
+```vex
+struct ListPicker: View {
+    let lists: [TaskList]
+    let onPick: fn(TaskList)
+
+    fn body() -> View => List(lists, id: { it.id }) { list in
+        Text(list.name).onTap {
+            onPick(list)
+            back()
+        }
+    }
+    .navigationTitle("Move to")
+}
+
+Button("Move to list", style: .plain) {
+    navigate(to: ListPicker(lists: lists.value, onPick: { list in move(task, to: list) }))
+}
+```
+
+## State of pushed screens
+
+Each screen on the stack keeps its `State` while it is on the stack, including while it is covered by another screen. Popping a screen discards its state and runs its `.onDisappear` effects.
+
+## See also
+
+- [NavigationStack](/docs/api/navigation/navigation-stack)
+- [Sheet](/docs/api/navigation/sheet)
+- [Routes and deep links](/docs/api/navigation/deep-link-routing)
+- [List](/docs/api/lists/list)
+- [Navigation guide](/docs/ui/navigation)

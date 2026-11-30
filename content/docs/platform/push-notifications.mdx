@@ -1,0 +1,280 @@
+---
+title: Push notifications
+description: Send notifications from your server to the app on iOS and Android with the Firebase package, and open the right screen when they are tapped.
+---
+
+A push notification is a message your server sends to a user's device through the platform's push service. The system shows it even when your app isn't running, and tapping it opens the app. In the Todo app, pushes tell users when someone shares a list with them or assigns them a task.
+
+Each platform has its own push service: Apple Push Notification service (APNs) on iOS and Firebase Cloud Messaging (FCM) on Android. The Firebase package, `github.com/vex-language/ui-firebase`, wraps both behind one API, so your server sends one kind of request and your app handles one kind of message. This guide sets it up end to end.
+
+<Platforms ios="UNUserNotificationCenter, with delivery through APNs" android="NotificationManager, with delivery through Firebase Cloud Messaging" />
+
+## How push works
+
+<Steps>
+<Step>
+
+### The app registers
+
+At start-up the app asks the push service for a token: an address for this app on this device.
+
+</Step>
+<Step>
+
+### Your server stores the token
+
+The app sends the token to your server, which keeps it with the signed-in user.
+
+</Step>
+<Step>
+
+### Your server sends a message
+
+When something happens, the server sends the message to FCM with the user's tokens. FCM delivers it through APNs on iOS and directly on Android.
+
+</Step>
+<Step>
+
+### The system shows it
+
+The device displays the notification. When the user taps it, the app opens and receives the message's data.
+
+</Step>
+</Steps>
+
+The app needs the user's permission to show notifications. Without it, the token still works, but nothing appears on screen.
+
+## Setting up Firebase
+
+<Steps>
+<Step>
+
+### Create the Firebase apps
+
+In the [Firebase console](https://console.firebase.google.com), create a project and add an iOS app and an Android app with the `id` from `[app]` in your `package.toml`, such as `com.example.todo`. Download the two configuration files Firebase gives you, `GoogleService-Info.plist` and `google-services.json`, and put them in a `firebase/` folder in the project.
+
+</Step>
+<Step>
+
+### Connect APNs
+
+Firebase sends iOS notifications through APNs on your behalf, so it needs a key. In your Apple Developer account, under **Certificates, Identifiers & Profiles → Keys**, create a key with Apple Push Notifications service enabled and download the `.p8` file. Upload it in the Firebase console under **Project settings → Cloud Messaging → Apple app configuration**, with the key ID and your team ID.
+
+</Step>
+<Step>
+
+### Add the package
+
+```toml title="package.toml"
+[dependencies]
+firebase = "github.com/vex-language/ui-firebase@1.2"
+
+[firebase]
+ios = "firebase/GoogleService-Info.plist"
+android = "firebase/google-services.json"
+
+[app.android]
+usage.notifications = true
+```
+
+The `[firebase]` table tells the package where its configuration files are. `usage.notifications` declares the notification permission that Android 13 and later require. iOS needs no usage string for notifications.
+
+</Step>
+</Steps>
+
+The package declares the native parts push needs, and `vex build` merges them into the host projects as described in [Packages](/docs/platform/packages#platform-capabilities):
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The Push Notifications capability adds the `aps-environment` entitlement, set to `development` for debug builds and `production` for release builds, and `remote-notification` is added to `UIBackgroundModes` in `Info.plist`. The capability must also be enabled for your app ID; automatic signing does this on the first build.
+  </Tab>
+  <Tab value="Android">
+    The package adds the Firebase messaging service and its `meta-data` to the Android manifest, along with the `POST_NOTIFICATIONS` permission from `usage.notifications`. Firebase reads `google-services.json` at build time, so no Gradle changes are needed in the host project.
+  </Tab>
+</Tabs>
+
+## Asking for permission
+
+Ask when notifications clearly help the user, not on first launch. In the Todo app, the natural moment is when they join a shared list:
+
+```vex
+import "package:ui"
+
+struct JoinListButton: View {
+    list: SharedList
+
+    async fn join() {
+        try? await api.joinList(list.id)
+        if Permission.notifications.status() == .notDetermined {
+            await Permission.notifications.request()
+        }
+        navigate(to: TaskListScreen(listId: list.id, filter: nil))
+    }
+
+    fn body() -> View => Button("Join {list.name}") { join() }
+}
+```
+
+If the user declines, the app keeps working and simply shows no notifications. A Settings row that explains how to turn them on, with [`openSettings()`](/docs/api/platform/permissions), is enough. The [permissions guide](/docs/platform/permissions) covers the flow in detail.
+
+## Registering the device
+
+Get the token after the user signs in and send it to your server. Tokens change from time to time, for example after the app is restored on a new phone, so send the new one whenever it changes:
+
+```vex title="lib/push.vx"
+import "package:firebase"
+
+/// Sends [token] to the server for the signed-in user.
+async fn sendToken(_ token: string) {
+    let platform = if Platform.isIOS { "ios" } else { "android" }
+    try? await api.registerDevice(token: token, platform: platform)
+}
+
+/// Registers this device for pushes to the signed-in user.
+async fn registerForPush() {
+    if let token = try? await Messaging.token() {
+        await sendToken(token)
+    }
+    Messaging.onTokenRefresh { token in sendToken(token) }
+}
+```
+
+Call it once the user is signed in, and delete the token on your server when they sign out, so the next person to use the phone doesn't receive their notifications:
+
+```vex
+async fn signOut() {
+    if let token = try? await Messaging.token() {
+        try? await api.unregisterDevice(token: token)
+    }
+    SecureStorage.remove("auth.token")
+}
+```
+
+## Sending a message
+
+Your server sends messages with the [FCM HTTP v1 API](https://firebase.google.com/docs/cloud-messaging/send-message), authenticated with a Firebase service account. A message has a visible part, `notification`, and a `data` part that only your app sees:
+
+```json
+{
+  "message": {
+    "token": "eYp3...device token...",
+    "notification": {
+      "title": "Ann assigned you a task",
+      "body": "Book the car service"
+    },
+    "data": {
+      "url": "todo://tasks/42"
+    },
+    "apns": {
+      "payload": { "aps": { "sound": "default", "badge": 1 } }
+    },
+    "android": {
+      "notification": { "sound": "default" }
+    }
+  }
+}
+```
+
+Put a deep link in `data.url`. The app then opens notifications with the same [router](/docs/platform/deep-links#routing-links-to-screens) it uses for links, and you never write notification-specific navigation code.
+
+Keep the `data` values small. The total message size is limited to 4 KB, and the message may be stored on the device's lock screen, so never put secrets in it.
+
+## Opening the right screen
+
+`Messaging.onOpen` is called when the user taps a notification, both when the app was running and when the tap launched it. Hand the URL to the router:
+
+```vex title="lib/root_view.vx"
+import "package:ui"
+import "package:firebase"
+
+struct RootView: View {
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        TaskListScreen()
+    }
+    .onOpenURL { url in router.open(url) }
+    .onAppear {
+        Messaging.onOpen { message in
+            if let url = message.data["url"] {
+                router.open(url)
+            }
+        }
+    }
+}
+```
+
+As with launch links, a notification that starts the app is delivered after the first screen appears, so the back button leads to the task list.
+
+## Messages while the app is open
+
+When the app is in the foreground, the system doesn't show the notification by default; your app receives it through `Messaging.onMessage` instead. Update the screen, and show something small if the message matters right now:
+
+```vex
+async fn reloadTasks() {
+    if let tasks = try? await api.tasks() {
+        todo.tasks = tasks
+        todo.notify()
+    }
+}
+
+Messaging.onMessage { message in
+    reloadTasks()
+    if let title = message.title {
+        showToast(title)
+    }
+}
+```
+
+A message handled here isn't shown in the notification shade later. A toast can't be tapped, so when the message should lead somewhere, show a banner in your UI with a button that calls `router.open` with the message's URL.
+
+## Badges
+
+On iOS, the `badge` field of the APNs payload sets the number on the app icon. Clear it when the user has seen the new items:
+
+```vex
+TaskListScreen()
+    .onAppear { Messaging.setBadge(0) }
+```
+
+On Android, launchers show a dot or a count based on the notifications that are still in the shade, so there is nothing to clear.
+
+## Platform details
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Notifications are delivered by APNs; FCM forwards each message with your key. The iOS Simulator receives real pushes on macOS 13 or later on Macs with Apple silicon or a T2 chip, but a real device is the reliable test. iOS throttles background data-only messages, so don't rely on silent pushes arriving on time. A force-quit app receives visible notifications but no background callbacks until the user opens it.
+  </Tab>
+  <Tab value="Android">
+    Android 8 and later show every notification in a channel the user can configure. The package creates a default channel named after your app on first launch; the user can mute it in the app's notification settings. Before Android 13 notifications are allowed without asking, and `Permission.notifications.status()` reports `granted`. Some manufacturers stop background apps aggressively, which can delay data-only messages; visible notifications are delivered by the system and aren't affected.
+  </Tab>
+</Tabs>
+
+## Testing
+
+- **Send a test message from the console.** In the Firebase console, **Messaging → New campaign → Notifications → Send test message** sends to a token you paste. Log the token in debug builds to copy it.
+- **Simulate a notification on the iOS Simulator** without any server, by dragging an `.apns` file onto the simulator or with `simctl`:
+
+```json title="task_assigned.apns"
+{
+  "Simulator Target Bundle": "com.example.todo",
+  "aps": { "alert": { "title": "Ann assigned you a task", "body": "Book the car service" } },
+  "url": "todo://tasks/42"
+}
+```
+
+```sh
+xcrun simctl push booted com.example.todo task_assigned.apns
+```
+
+- **Check the tap path in a view test** by calling the same code the handler calls. Because notifications carry deep links, a route test covers them too; see [Testing links](/docs/platform/deep-links#testing-links).
+
+## Using APNs without Firebase
+
+If you already send pushes through APNs directly or another provider, you can skip Firebase on iOS. Write a small [plugin](/docs/platform/packages#packages-with-native-code-of-your-own) that registers with `UIApplication` and reports the APNs token to Vex through a callback, and declare the push capability in its manifest. The deep link handling in this guide stays the same.
+
+## See also
+
+- [Permissions](/docs/platform/permissions) for asking to show notifications
+- [Deep links](/docs/platform/deep-links) for routing taps to screens
+- [Packages](/docs/platform/packages)
+- [`Permission`](/docs/api/platform/permissions) API reference
+- [Signing](/docs/deploy/signing) for the Push Notifications capability

@@ -1,0 +1,141 @@
+---
+title: Debugging
+description: Read logs and error screens, step through code with breakpoints, and use Xcode and Android Studio when a problem is in native code.
+---
+
+Most problems in a Vex UI app show up in one of three places: the terminal running `vex run`, the error screen a debug build shows when your code stops, or the view tree in [DevTools](/docs/testing/devtools). When those aren't enough, set a breakpoint and step through the code in your editor.
+
+This page covers each tool in the order you usually reach for it.
+
+## Logs
+
+`println` writes a line to the terminal running `vex run`, with the platform and time in front:
+
+```vex
+struct TaskDetail: View {
+    let task: Task
+
+    fn body() -> View => Text(task.title)
+        .onAppear { println("opened task {task.id}") }
+}
+```
+
+```text
+[ios 14:02:31.118] opened task 6F1C2E80-44A1-4D5B-9E0C-3A7B2D9F1E44
+```
+
+The same lines go to the platform logs, so you also see them in the Xcode console, in the macOS Console app and in Logcat under the tag `vex`. DevTools has a **Logs** tab with filters.
+
+Vex UI adds its own warnings to the log in debug builds, such as a list row without a stable `id`, two views with the same test ID, or a `State` whose type changed during a hot reload. Each warning names the view and its source location.
+
+<Callout type="info" title="Logs in release builds">
+  `println` still writes to the platform logs in release builds, where anyone with the device and a cable can read them. Don't log personal data, tokens or passwords, and remove noisy logging before you ship.
+</Callout>
+
+## The error screen
+
+When your code fails at run time in a debug build, for example by indexing past the end of a list or unwrapping `nil`, Vex UI stops rendering and shows the error on screen in place of the app:
+
+```text
+index out of range: index 3, length 3
+
+  at todo.TaskListScreen.body (lib/todo/task_list.vx:42:31)
+  at ui.List.row (package:ui/list.vx:118:9)
+  at todo.TodoApp.body (lib/todo/app.vx:12:9)
+```
+
+The same message and stack trace appear in the terminal. Fix the code and save: the next [hot reload](/docs/get-started/hot-reload) replaces the error screen and the app carries on with its state intact. If the error happened during start-up, press `R` for a hot restart instead.
+
+In release builds, a run-time error ends the app, and the stack trace goes to the platform's crash reports. See [Crashes in release builds](#crashes-in-release-builds).
+
+## Errors you throw
+
+Functions that can fail are marked `throws`, and callers handle them with `try` or `try?`. An error that is caught and turned into a message never reaches the error screen, so log it where you catch it:
+
+```vex
+struct TaskListScreen: View {
+    let api: Api
+    let tasks: State<[Task]> = State([])
+    let failed = State(false)
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        Text(task.title)
+    }
+    .task {
+        if let loaded = try? await api.tasks() {
+            tasks.value = loaded
+        } else {
+            println("loading tasks failed")
+            failed.value = true
+        }
+    }
+}
+```
+
+See [Effects and async work](/docs/state/effects-and-async) for loading data and handling failures.
+
+## Breakpoints
+
+The editor plugins include a debugger for Vex code. Start the app with **Debug** instead of **Run** in VS Code, or with the debug button in Android Studio or IntelliJ IDEA, then click in the gutter to set a breakpoint. See [Editor setup](/docs/get-started/editor-setup).
+
+When execution stops, you can:
+
+- see local variables, fields and the current `.value` of each `State`
+- step over, into and out of functions, including into `package:ui`
+- evaluate expressions in the debug console
+- set conditional breakpoints, such as `task.title == ""`
+
+Breakpoints in `body` stop every time the view rebuilds, which can be often. Use a conditional breakpoint, or set the breakpoint in the event handler or method that changes the state instead.
+
+Hot reload keeps working during a debug session. Breakpoints move with your code when you edit and save.
+
+## Common problems
+
+<Accordions>
+  <Accordion title="The screen doesn't update after a change">
+    The state was changed in place instead of being assigned, for example with `tasks.value.push(task)` or by setting a field on a struct already in the list. Only assigning `.value` schedules a re-render. Build a new value with `copy`, `map` or `filter` and assign it. See [Managing state](/docs/state/state#changing-lists-and-structs).
+  </Accordion>
+  <Accordion title="A text field loses its text, or a row loses its state, when the list changes">
+    The list's `id:` closure doesn't return a stable value, so Vex UI treats moved rows as new ones. Use a field that never changes, such as a `let id`, never the index. DevTools logs a warning when two rows share an ID.
+  </Accordion>
+  <Accordion title="A view is in the tree but not visible">
+    Select it in DevTools and check its frame in the **Layout** panel. A size of zero usually means its parent gave it no room, for example a `Spacer` taking all the space in a `Row`, or a view inside a `ScrollView` with `.fill()` on the scroll axis.
+  </Accordion>
+  <Accordion title="The whole screen rebuilds on every keystroke">
+    State is held too high in the tree. Turn on **Highlight rebuilds** in DevTools to see which views rebuild, then move the state into the smallest view that uses it. See [Performance](/docs/testing/performance).
+  </Accordion>
+  <Accordion title="Something works on iOS but not on Android">
+    Check the native view in DevTools for the selected node, then look at the platform notes on that view's API page. Permission prompts and usage strings are a common cause; see [Permissions](/docs/platform/permissions).
+  </Accordion>
+</Accordions>
+
+## Native tools
+
+When a problem is inside UIKit, an Android view or your own native code, use the platform's tools on the generated host projects. Build once with `vex run` first so the compiled Vex code is in place.
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Open `ios/Runner.xcworkspace` in Xcode and run from there. The view debugger shows the real UIKit hierarchy, the memory graph finds retain cycles in native code, and Instruments profiles CPU, memory and energy. Vex functions appear in Xcode's stack traces with their Vex names and source lines.
+  </Tab>
+  <Tab value="Android">
+    Open the `android/` folder in Android Studio. Logcat shows all logs with filters, the Layout Inspector shows the real Android view hierarchy, and the profilers measure CPU, memory and network. Vex functions appear in native stack traces with their Vex names and source lines.
+  </Tab>
+</Tabs>
+
+## Crashes in release builds
+
+Release builds strip debug information from the app, so a crash report contains addresses instead of function names until it is symbolicated. `vex build` writes the symbol files next to the app:
+
+| Platform | Symbol files | Where they go |
+|---|---|---|
+| iOS | `build/ios/<name>.app.dSYM` | Included in the archive uploaded to App Store Connect, which symbolicates crash reports in Xcode's Organizer |
+| Android | `build/android/native-debug-symbols.zip` | Uploaded with the App Bundle in the Play Console, which symbolicates crashes in Android vitals |
+
+Keep the symbol files of every build you release. Crash reporting services that read dSYM files and Android native symbols work with them as they are.
+
+## See also
+
+- [DevTools](/docs/testing/devtools)
+- [Testing](/docs/testing/testing)
+- [Hot reload](/docs/get-started/hot-reload)
+- [Editor setup](/docs/get-started/editor-setup)

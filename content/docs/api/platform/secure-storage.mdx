@@ -1,0 +1,141 @@
+---
+title: SecureStorage and Preferences
+description: Stores secrets in the platform keychain and small settings in user preferences.
+---
+
+<Platforms ios="Keychain (SecureStorage), UserDefaults (Preferences)" android="EncryptedSharedPreferences (SecureStorage), SharedPreferences (Preferences)" />
+
+Vex UI gives you two small key-value stores that live on the device and survive app restarts.
+
+- `SecureStorage` keeps secrets such as access tokens and refresh tokens. Values are encrypted by the system and protected by the device passcode.
+- `Preferences` keeps small, non-secret settings such as the chosen sort order or whether onboarding was shown.
+
+Both are for small values. For lists of tasks or any structured data, use a file or a database, as the [persistence guide](/docs/state/persistence) shows.
+
+## SecureStorage
+
+### Declaration
+
+```vex
+struct SecureStorage {
+    static fn set(_ key: string, _ value: string) throws
+    static fn get(_ key: string) -> string?
+    static fn remove(_ key: string)
+}
+```
+
+### Methods
+
+<TypeTable
+  type={{
+    'set(key, value)': { description: 'Stores value under key, replacing any old value. Throws when the system store is unavailable, for example while the device is locked during a background task.', type: 'throws' },
+    'get(key)': { description: 'Returns the value stored under key, or nil when there is none.', type: 'string?' },
+    'remove(key)': { description: 'Deletes the value stored under key. Does nothing when there is none.', type: 'void' },
+  }}
+/>
+
+### Example
+
+Keep the session token after sign-in and clear it on sign-out:
+
+```vex
+import "package:ui"
+
+struct Session {
+    static fn save(token: string) throws {
+        try SecureStorage.set("auth.token", token)
+    }
+
+    static fn token() -> string? => SecureStorage.get("auth.token")
+
+    static fn signOut() {
+        SecureStorage.remove("auth.token")
+        navigate(to: SignInScreen())
+    }
+}
+
+struct RootView: View {
+    fn body() -> View {
+        if Session.token() != nil {
+            return TaskListScreen()
+        }
+        return SignInScreen()
+    }
+}
+```
+
+## Preferences
+
+### Declaration
+
+```vex
+struct Preferences {
+    static fn getString(_ key: string) -> string?
+    static fn getInt(_ key: string) -> int?
+    static fn getBool(_ key: string) -> bool?
+    static fn setString(_ key: string, _ value: string)
+    static fn setInt(_ key: string, _ value: int)
+    static fn setBool(_ key: string, _ value: bool)
+    static fn remove(_ key: string)
+}
+```
+
+### Methods
+
+<TypeTable
+  type={{
+    'getString / getInt / getBool': { description: 'Return the value stored under key, or nil when there is none or it was stored with a different type.', type: 'string? / int? / bool?' },
+    'setString / setInt / setBool': { description: 'Store a value under key, replacing any old value.', type: 'void' },
+    'remove(key)': { description: 'Deletes the value stored under key.', type: 'void' },
+  }}
+/>
+
+Writes return at once and are saved to disk in the background, so you can call them from a view's event handlers.
+
+### Example
+
+Remember whether completed tasks are shown:
+
+```vex
+struct TaskFilter: View {
+    let showDone = State(Preferences.getBool("tasks.showDone") ?? true)
+
+    fn body() -> View => Toggle("Show completed", isOn: showDone)
+        .onChange(of: showDone.value) { old, new in
+            Preferences.setBool("tasks.showDone", new)
+        }
+}
+```
+
+Show onboarding once:
+
+```vex
+fn firstScreen() -> View {
+    if Preferences.getBool("onboarding.done") ?? false {
+        return TaskListScreen()
+    }
+    Preferences.setBool("onboarding.done", true)
+    return OnboardingScreen()
+}
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    `SecureStorage` uses generic password items in the Keychain, readable after the first unlock following a restart. Keychain items survive uninstalling the app; `Preferences` values don't. Sharing between your apps through a Keychain access group is configured in the manifest.
+  </Tab>
+  <Tab value="Android">
+    `SecureStorage` encrypts values with a key held in the Android Keystore. Both stores are deleted when the app is uninstalled. Auto Backup excludes `SecureStorage`, since its key can't leave the device.
+  </Tab>
+</Tabs>
+
+<Callout type="warn" title="Preferences are not encrypted">
+  Anyone with access to a backup or a rooted device can read `Preferences`. Never put tokens, passwords or personal data there.
+</Callout>
+
+## See also
+
+- [Persistence guide](/docs/state/persistence)
+- [Store](/docs/api/state/store)
+- [Text field content types](/docs/api/input/text-field)

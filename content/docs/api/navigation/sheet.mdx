@@ -1,0 +1,167 @@
+---
+title: Sheet
+description: Presents a view in a sheet that slides up over the current screen.
+---
+
+<Platforms ios="UISheetPresentationController" android="BottomSheetDialog" />
+
+`.sheet` presents content modally over the current screen while a `bool` binding is `true`. Use it for short, self-contained tasks such as adding a task, picking a filter or composing a message. The user dismisses it by swiping it down, or your code sets the binding back to `false`.
+
+Detents set the heights the sheet can rest at. A sheet with more than one detent shows a grabber and the user can drag between them. For a task that needs the whole screen, such as a camera or an onboarding flow, use `.fullScreenCover`.
+
+## Declaration
+
+```vex
+extension View {
+    fn sheet(
+        isPresented: Binding<bool>,
+        detents: [Detent] = [.large],
+        onDismiss: fn()? = nil,
+        content: fn() -> View
+    ) -> View
+
+    fn fullScreenCover(isPresented: Binding<bool>, content: fn() -> View) -> View
+}
+
+enum Detent {
+    medium
+    large
+    height(float)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    isPresented: {
+      description: 'Shows the sheet while true. Set to false when the user dismisses it.',
+      type: 'Binding<bool>',
+      required: true,
+    },
+    detents: {
+      description: 'The heights the sheet can rest at. It opens at the first one.',
+      type: '[Detent]',
+      default: '[.large]',
+    },
+    onDismiss: {
+      description: 'Called after the sheet has fully closed, however it was dismissed.',
+      type: 'fn()?',
+      default: 'nil',
+    },
+    content: {
+      description: 'Builds the sheet content. Usually a trailing block.',
+      type: 'fn() -> View',
+      required: true,
+    },
+  }}
+/>
+
+### Detent
+
+| Case | Meaning |
+| --- | --- |
+| `medium` | About half the screen height. |
+| `large` | Nearly the full screen height, leaving the presenting screen visible at the top. |
+| `height(float)` | A fixed height in points or dp, such as `.height(240)`. |
+
+## Example
+
+The Todo app's add button opens a sheet with a form. The sheet has its own navigation bar for the title and buttons:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    showAdd: State<bool> = State(false)
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .navigationTitle("Tasks")
+    .toolbar(items: [
+        ToolbarItem {
+            Button(style: .plain, action: { showAdd.value = true }) { Icon("plus") }
+        },
+    ])
+    .sheet(isPresented: showAdd) {
+        AddTaskView(isPresented: showAdd)
+    }
+}
+
+struct AddTaskView: View {
+    let isPresented: Binding<bool>
+    title: State<string> = State("")
+
+    fn body() -> View => NavigationStack(title: "New task") {
+        Form {
+            TextField("Title", text: title, submitLabel: .done, onSubmit: save)
+        }
+        .toolbar(items: [
+            ToolbarItem(placement: .leading) {
+                Button("Cancel", style: .plain) { isPresented.value = false }
+            },
+            ToolbarItem {
+                Button("Add", style: .plain, action: save).disabled(title.value.isEmpty)
+            },
+        ])
+    }
+
+    fn save() {
+        addTask(title.value)
+        isPresented.value = false
+    }
+}
+```
+
+A filter sheet that opens at half height and can be dragged up:
+
+```vex
+.sheet(isPresented: showFilters, detents: [.medium, .large], onDismiss: applyFilters) {
+    FilterOptions(filters: filters)
+}
+```
+
+A small confirmation panel with a fixed height:
+
+```vex
+.sheet(isPresented: showUndo, detents: [.height(200)]) {
+    Column(spacing: 12) {
+        Text("Task deleted").font(.headline)
+        Button("Undo") {
+            restoreLastDeleted()
+            showUndo.value = false
+        }
+    }
+    .padding(24)
+}
+```
+
+## Full-screen covers
+
+`.fullScreenCover` covers the whole screen and can't be swiped away, so always give the user a button that sets the binding to `false`:
+
+```vex
+.fullScreenCover(isPresented: showOnboarding) {
+    OnboardingFlow(onFinish: { showOnboarding.value = false })
+}
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The sheet is a page sheet with `UISheetPresentationController` detents. `.height` uses a custom detent. On iPad, sheets appear as a centred form sheet. `.fullScreenCover` uses the full-screen modal presentation style.
+  </Tab>
+  <Tab value="Android">
+    The sheet is a `BottomSheetDialog`. `.medium` is the half-expanded state, `.large` is expanded, and `.height` sets the peek height. Back closes the sheet. `.fullScreenCover` is a full-screen dialog.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Alert](/docs/api/navigation/alert)
+- [NavigationStack](/docs/api/navigation/navigation-stack)
+- [Toolbar](/docs/api/navigation/toolbar)
+- [Form](/docs/api/input/form)
+- [Navigation guide](/docs/ui/navigation)

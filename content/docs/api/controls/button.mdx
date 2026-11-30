@@ -1,0 +1,134 @@
+---
+title: Button
+description: Performs an action when the user taps it.
+---
+
+<Platforms ios="UIButton" android="MaterialButton" />
+
+`Button` runs a closure when tapped. The simple form takes a title; the second form takes any views as its label, such as a [`Label`](/docs/api/text/label) with an icon. The action is usually written as a trailing block.
+
+A style sets how prominent the button is, and a role tells the platform what the button does, so destructive actions get the right colour and cancel buttons the right placement in dialogs.
+
+## Declaration
+
+```vex
+struct Button: View {
+    init(_ title: string, style: ButtonStyle = .filled, role: ButtonRole = .normal, action: fn())
+    init(style: ButtonStyle = .filled, action: fn(), label: [View])
+}
+
+enum ButtonStyle { filled, tonal, outlined, plain }
+enum ButtonRole { normal, destructive, cancel }
+```
+
+## Parameters
+
+<TypeTable type={{
+  title: { description: "The text shown on the button. Also used as its accessibility label.", type: "string", required: true },
+  style: { description: "How prominent the button looks.", type: "ButtonStyle", default: ".filled" },
+  role: { description: "What the button does. Destructive buttons use the error colour.", type: "ButtonRole", default: ".normal" },
+  action: { description: "The closure run when the user taps the button.", type: "fn()", required: true },
+  label: { description: "The views shown inside the button, for the second form. Written as a trailing builder block.", type: "[View]", required: true },
+}} />
+
+## Example
+
+The Todo app's new task screen has a primary save button and a destructive delete button:
+
+```vex
+struct EditTaskScreen: View {
+    task: Task
+    title: State<string> = State("")
+
+    fn body() -> View => Column(spacing: 12) {
+        TextField("Title", text: title)
+        Button("Save") { save() }
+            .disabled(title.value.trim().isEmpty)
+            .fill()
+        Button("Delete task", style: .plain, role: .destructive) {
+            TaskRepository.delete(task.id)
+            back()
+        }
+    }
+    .padding(16)
+    .onAppear { title.value = task.title }
+
+    fn save() {
+        task.title = title.value.trim()
+        TaskRepository.save(task)
+        back()
+    }
+}
+```
+
+A button with an icon and text uses the label form. The action comes before the label because the label is the trailing block:
+
+```vex
+Button(style: .tonal, action: addTask) {
+    Label("New task", icon: "plus")
+}
+```
+
+## Button style
+
+| Case | Meaning |
+| --- | --- |
+| `filled` | A solid background in the accent colour. Use for the main action on a screen. The default. |
+| `tonal` | A tinted background with accent text. Use for secondary actions that still need weight. |
+| `outlined` | A border with no fill. Use for alternatives next to a filled button. |
+| `plain` | Text only, like a link. Use in toolbars, rows and low-emphasis actions. |
+
+```vex
+Row(spacing: 8) {
+    Button("Cancel", style: .outlined) { back() }
+    Button("Save") { save() }
+}
+```
+
+## Button role
+
+| Case | Meaning |
+| --- | --- |
+| `normal` | An ordinary action. The default. |
+| `destructive` | Deletes data or cannot be undone. Shown in the error colour. |
+| `cancel` | Dismisses without making changes. Dialogs and sheets place it where the platform expects. |
+
+## Modifiers
+
+### `disabled(_ disabled: bool = true)`
+
+Greys out the button and ignores taps. Screen readers announce it as dimmed or disabled.
+
+```vex
+Button("Add") { add() }
+    .disabled(title.value.isEmpty)
+```
+
+### `tint(_ color: Color)`
+
+Changes the button's accent colour.
+
+```vex
+Button("Mark all done", style: .tonal) { markAllDone() }
+    .tint(.success)
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Styles map to `UIButton.Configuration`: `filled`, `tinted`, `bordered` and `plain`. Buttons highlight on touch down and follow the system's pointer and keyboard focus behaviour on iPad.
+</Tab>
+<Tab value="Android">
+Styles map to Material 3 button types: filled, filled tonal, outlined and text. Buttons show the ripple effect and have a minimum touch target of 48 dp.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Label](/docs/api/text/label)
+- [Menu](/docs/api/controls/menu)
+- [Alert](/docs/api/navigation/alert)
+- [Tap gestures](/docs/api/gestures/tap)
+- [Visual modifiers](/docs/api/styling/visual-modifiers)
+- [Controls guide](/docs/ui/controls)

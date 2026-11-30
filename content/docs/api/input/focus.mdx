@@ -1,0 +1,144 @@
+---
+title: Focus
+description: Tracks which input has keyboard focus and moves focus between fields from code.
+---
+
+`FocusState` records which text input has keyboard focus. You link each field to a value with the `.focused` modifier; when the user taps a field, the state's value becomes that field's value, and when you set the value from code, the matching field gains focus and the keyboard appears. Setting it to `nil` hides the keyboard.
+
+The values are usually cases of a small enum, one per field. Together with `onSubmit`, this moves the user through a form with the keyboard's return key.
+
+## Declaration
+
+```vex
+struct FocusState<T: Hashable>: Binding<T?> {
+    init()
+    value: T?
+}
+
+extension View {
+    fn focused<T: Hashable>(_ state: FocusState<T>, equals: T) -> View
+    fn onSubmit(action: fn()) -> View
+}
+```
+
+## Parameters
+
+### FocusState
+
+<TypeTable type={{
+  value: { description: "The value of the focused field, or nil when no linked field has focus. Assigning it moves focus.", type: "T?", required: true },
+}} />
+
+### focused
+
+<TypeTable type={{
+  state: { description: "The focus state this field reports to.", type: "FocusState<T>", required: true },
+  equals: { description: "The value that stands for this field.", type: "T", required: true },
+}} />
+
+## Example
+
+The Todo app's task form moves from the title to the notes with the return key, focuses the title when the screen opens, and hides the keyboard on save:
+
+```vex
+enum TaskField { title, notes }
+
+struct NewTaskForm: View {
+    title: State<string> = State("")
+    notes: State<string> = State("")
+    focus: FocusState<TaskField> = FocusState()
+
+    fn body() -> View => Form {
+        Section {
+            TextField("Title", text: title, submitLabel: .next) {
+                focus.value = .notes
+            }
+            .focused(focus, equals: .title)
+
+            TextEditor(text: notes, placeholder: "Notes")
+                .frame(minHeight: 100)
+                .focused(focus, equals: .notes)
+        }
+        Button("Save") { save() }
+            .disabled(title.value.trim().isEmpty)
+    }
+    .onAppear { focus.value = .title }
+
+    fn save() {
+        focus.value = nil
+        TaskRepository.save(Task(id: TaskRepository.nextId(), title: title.value.trim()))
+        back()
+    }
+}
+```
+
+Showing a hint only while a field is focused:
+
+```vex
+if focus.value == .title {
+    Text("Keep titles short; add details in notes.").font(.caption).color(.secondary)
+}
+```
+
+## Modifiers
+
+### `focused(_ state:equals:)`
+
+Links a `TextField`, `SecureField` or `TextEditor` to a focus state. Each value should be used by one field on screen at a time.
+
+```vex
+TextField("Email", text: email).focused(focus, equals: .email)
+```
+
+### `onSubmit(action:)`
+
+Runs a closure when the user presses the return key in any text field inside the modified view. Use it on a container to handle every field in one place; the `onSubmit` parameter of a single field runs first.
+
+```vex
+Form {
+    TextField("Email", text: email, submitLabel: .next).focused(focus, equals: .email)
+    SecureField("Password", text: password).focused(focus, equals: .password)
+}
+.onSubmit {
+    if focus.value == .email {
+        focus.value = .password
+    } else {
+        signIn()
+    }
+}
+```
+
+## Hiding the keyboard
+
+Set the focus state to `nil` to hide the keyboard, for example after submitting or when the user taps outside the fields:
+
+```vex
+Column(spacing: 12) {
+    TextField("Title", text: title).focused(focus, equals: .title)
+    TextEditor(text: notes).focused(focus, equals: .notes)
+    Spacer()
+}
+.padding(16)
+.onTap { focus.value = nil }
+```
+
+Lists and scroll views also hide the keyboard when the user drags their content.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Focus changes call `becomeFirstResponder` and `resignFirstResponder`. When a focused field would be covered, the enclosing scroll view or form scrolls it above the keyboard.
+</Tab>
+<Tab value="Android">
+Focus changes call `requestFocus` and show or hide the soft keyboard through the input method manager. The window resizes for the keyboard so focused fields stay visible.
+</Tab>
+</Tabs>
+
+## See also
+
+- [TextField](/docs/api/input/text-field)
+- [SecureField](/docs/api/input/secure-field)
+- [TextEditor](/docs/api/input/text-editor)
+- [Form](/docs/api/input/form)
+- [Input and forms guide](/docs/ui/input-and-forms)

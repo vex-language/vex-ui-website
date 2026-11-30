@@ -1,0 +1,118 @@
+---
+title: Menu
+description: Shows a button that opens a list of actions.
+---
+
+<Platforms ios="UIMenu" android="PopupMenu" />
+
+`Menu` is a button that opens a short list of actions when tapped. Use it to keep secondary actions out of the way, such as sorting, sharing or deleting, especially in toolbars and on list rows. Each item is a `MenuItem` with a title, an optional icon and an action.
+
+Items are written one per line in a builder block. You can use `if` and `for` to decide which items appear.
+
+## Declaration
+
+```vex
+struct Menu: View {
+    init(_ title: string, icon: string? = nil, items: [MenuItem])
+}
+
+struct MenuItem {
+    init(_ title: string, icon: string? = nil, role: ButtonRole = .normal, action: fn())
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  title: { description: "The text on the button that opens the menu. Also its accessibility label.", type: "string", required: true },
+  icon: { description: "An icon from the shared icon set shown on the button. With an icon and the iconOnly label style, only the icon shows.", type: "string?", default: "nil" },
+  items: { description: "The actions in the menu, in order. Written as a trailing builder block.", type: "[MenuItem]", required: true },
+}} />
+
+### MenuItem
+
+<TypeTable type={{
+  title: { description: "The text of the item.", type: "string", required: true },
+  icon: { description: "An icon from the shared icon set shown with the item.", type: "string?", default: "nil" },
+  role: { description: "Destructive items are shown in the error colour; cancel items close the menu without acting.", type: "ButtonRole", default: ".normal" },
+  action: { description: "The closure run when the user picks the item. The menu closes first.", type: "fn()", required: true },
+}} />
+
+## Example
+
+A row menu in the Todo app offers actions for one task. The complete action appears only for open tasks:
+
+```vex
+struct TaskRowMenu: View {
+    task: Task
+
+    fn body() -> View => Menu("Task actions", icon: "gear") {
+        if !task.done {
+            MenuItem("Mark as done", icon: "checkmark") { complete(task) }
+        }
+        MenuItem("Add reminder", icon: "bell") { showReminder(task) }
+        MenuItem("Share", icon: "share") { share(text: task.title) }
+        MenuItem("Delete", icon: "trash", role: .destructive) {
+            TaskRepository.delete(task.id)
+        }
+    }
+    .labelStyle(.iconOnly)
+}
+```
+
+A sort menu in the toolbar built from an enum:
+
+```vex
+Menu("Sort") {
+    for order in SortOrder.allCases {
+        MenuItem(order.label(), icon: if order == sort.value { "checkmark" } else { nil }) {
+            sort.value = order
+        }
+    }
+}
+```
+
+## Modifiers
+
+### `labelStyle(_ style: LabelStyle)`
+
+Shows the button's title, icon or both. See [Label](/docs/api/text/label). Hiding the title keeps it for screen readers.
+
+```vex
+Menu("More", icon: "gear") {
+    MenuItem("Settings", icon: "gear") { navigate(to: SettingsScreen()) }
+}
+.labelStyle(.iconOnly)
+```
+
+### `disabled(_ disabled: bool = true)`
+
+Shows the button dimmed and stops the menu from opening.
+
+```vex
+Menu("Bulk actions") {
+    MenuItem("Mark as done", icon: "checkmark") { completeSelected() }
+    MenuItem("Delete", icon: "trash", role: .destructive) { deleteSelected() }
+}
+.disabled(selection.value.isEmpty)
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+The button is a `UIButton` with a `UIMenu` that opens on tap. Destructive items appear in red, and icons sit on the trailing side as the system places them.
+</Tab>
+<Tab value="Android">
+The button opens a `PopupMenu` anchored to it. Icons are shown at the start of each item, and destructive items use the theme's error colour.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Button](/docs/api/controls/button)
+- [Picker](/docs/api/controls/picker)
+- [Toolbar](/docs/api/navigation/toolbar)
+- [Swipe actions](/docs/api/lists/swipe-actions)
+- [Alert](/docs/api/navigation/alert)
+- [Controls guide](/docs/ui/controls)

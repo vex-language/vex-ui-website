@@ -1,0 +1,83 @@
+---
+title: Platform
+description: Tells your code which operating system and device it is running on.
+---
+
+`Platform` answers questions about the device at run time: whether the app runs on iOS or Android, which system version it has, and which device model it is. Use it when one platform needs a different value, such as a different help link, or when you log diagnostics.
+
+Most of the time you don't need it. Views already use the native look of each platform, and layout is identical on both. Reach for `Platform` only when behaviour really has to differ.
+
+## Declaration
+
+```vex
+struct Platform {
+    static isIOS: bool
+    static isAndroid: bool
+    static osVersion: string
+    static deviceModel: string
+}
+```
+
+## Properties
+
+<TypeTable
+  type={{
+    isIOS: { description: 'True when the app runs on iOS or iPadOS.', type: 'bool' },
+    isAndroid: { description: 'True when the app runs on Android.', type: 'bool' },
+    osVersion: { description: 'The system version, such as "18.2" on iOS or "15" on Android.', type: 'string' },
+    deviceModel: { description: 'The hardware model identifier, such as "iPhone16,1" or "Pixel 8".', type: 'string' },
+  }}
+/>
+
+## Example
+
+Show a support link that points to the right store page:
+
+```vex
+import "package:ui"
+
+struct SupportScreen: View {
+    fn body() -> View {
+        let store = if Platform.isIOS { "App Store" } else { "Google Play" }
+
+        return Column(spacing: 12, alignment: .leading) {
+            Text("Enjoying Todo?").font(.headline)
+            Text("Leave a review on {store}. It helps a lot.")
+                .color(.secondary)
+            Text("Running on {Platform.deviceModel}, system {Platform.osVersion}")
+                .font(.caption)
+                .color(.tertiary)
+        }
+        .padding(16)
+    }
+}
+```
+
+## Compile-time checks with os.target
+
+`Platform.isIOS` is a run-time value, so both branches of an `if` are compiled into the app. When a branch calls code that only exists on one platform, such as a C function from an iOS framework, test the language constant `os.target` instead. An `if` or `match` on `os.target` compiles only the branch for the platform you build for.
+
+```vex
+import "vex:os"
+
+extern fn ios_review_prompt()
+extern fn android_review_prompt()
+
+fn askForReview() {
+    if os.target == .ios {
+        ios_review_prompt()
+    } else if os.target == .android {
+        android_review_prompt()
+    }
+}
+```
+
+Every branch is still type-checked, so a mistake in Android code shows up when you build for iOS. Use `os.target` for native code paths and `Platform` for everything else.
+
+## See also
+
+- [Environment](/docs/api/app/environment)
+- [App info](/docs/api/platform/app-info)
+- [Platform view](/docs/api/platform/platform-view)
+- [Native views guide](/docs/platform/native-views)
+- [Device features guide](/docs/platform/device-features)

@@ -1,0 +1,250 @@
+---
+title: Input and forms
+description: Collect text with text fields, secure fields and text editors, move focus between them, and build validated forms that feel native on both platforms.
+---
+
+People type into native text widgets: a `UITextField` on iOS and a Material `TextInputLayout` on Android. Vex UI keeps the platform's own cursor, selection, autocorrect, autofill and keyboard, and gives you one API to bind the text to your state, choose the keyboard and move focus.
+
+This page builds the new task screen of the Todo app: a title field, a notes editor, a due date and a save button that stays disabled until the form is valid.
+
+## Text fields
+
+[`TextField`](/docs/api/input/text-field) edits a single line of text. Like other controls, it takes a [`Binding`](/docs/api/state/binding) to the text, so a `State<string>` works directly:
+
+```vex
+struct NewTaskBar: View {
+    draft = State("")
+
+    fn body() -> View => Row(spacing: 8) {
+        TextField("New task", text: draft, submitLabel: .done, onSubmit: submit).flex()
+        Button("Add", action: submit).disabled(draft.value.trim().isEmpty)
+    }
+    .padding(16)
+
+    fn submit() {
+        if draft.value.trim().isEmpty { return }
+        addTask(draft.value.trim())
+        draft.value = ""
+    }
+}
+```
+
+The placeholder shows while the field is empty. `onSubmit` runs when the user presses the return key, whose label you set with `submitLabel`: `.done`, `.go`, `.next`, `.search` or `.send`. Setting `draft.value = ""` clears the field, because the field always shows what the binding holds.
+
+<Platforms ios="UITextField" android="TextInputLayout + TextInputEditText" />
+
+## The right keyboard
+
+Choose a keyboard that matches the data with `keyboard`. People get the digits, the `@` key or the `.com` key they need without switching layouts:
+
+```vex
+TextField("Email", text: email, keyboard: .email)
+    .autocapitalize(.none)
+    .autocorrect(false)
+    .contentType(.email)
+
+TextField("Estimate in hours", text: estimate, keyboard: .decimal)
+```
+
+`.contentType` tells the system what the field holds, so it can offer autofill: saved email addresses, names, addresses and one-time codes from messages. `.autocapitalize` and `.autocorrect` turn off the help that gets in the way for addresses and codes. `.maxLength` stops input at a number of characters:
+
+```vex
+TextField("Invite code", text: code, keyboard: .number)
+    .contentType(.oneTimeCode)
+    .maxLength(6)
+```
+
+## Passwords
+
+[`SecureField`](/docs/api/input/secure-field) hides what the user types and turns off autocorrect and suggestions. Use `.contentType(.password)` for signing in and `.contentType(.newPassword)` for signing up, so the platform's password manager fills or suggests one:
+
+```vex
+struct SignInForm: View {
+    email = State("")
+    password = State("")
+
+    fn body() -> View => Column(spacing: 12) {
+        TextField("Email", text: email, keyboard: .email).contentType(.username)
+        SecureField("Password", text: password, onSubmit: signIn).contentType(.password)
+        Button("Sign in", action: signIn).frame(maxWidth: float.infinity)
+    }
+    .padding()
+}
+```
+
+On iOS, fields marked as a username and password pair show the iCloud Keychain bar above the keyboard. On Android, they appear to the autofill service the user has chosen, such as Google Password Manager.
+
+## Longer text
+
+[`TextEditor`](/docs/api/input/text-editor) edits text over several lines and grows as the user types. Give it a minimum height so it looks like a place to write before anything is in it:
+
+```vex
+TextEditor(text: notes, placeholder: "Notes")
+    .frame(minHeight: 120)
+```
+
+<Platforms ios="UITextView" android="multi-line TextInputEditText" />
+
+## Moving focus
+
+A [`FocusState`](/docs/api/input/focus) tracks which field has the keyboard. Make an enum with one case per field, link each field with `.focused`, and set the focus state to move the keyboard. Setting it to `nil` hides the keyboard:
+
+```vex
+enum TaskField { title, notes }
+
+struct TaskFields: View {
+    title: Binding<string>
+    notes: Binding<string>
+    focus: FocusState<TaskField> = FocusState()
+
+    fn body() -> View => Column(spacing: 12) {
+        TextField("Title", text: title, submitLabel: .next) {
+            focus.value = .notes
+        }
+        .focused(focus, equals: .title)
+
+        TextEditor(text: notes, placeholder: "Notes")
+            .frame(minHeight: 120)
+            .focused(focus, equals: .notes)
+    }
+    .onAppear { focus.value = .title }
+}
+```
+
+The title field gets the keyboard as soon as the screen opens, and the return key, labelled **Next**, moves to the notes. Because focus is ordinary state, you can also read it, for example to show a hint only while a field is focused.
+
+## Forms
+
+[`Form`](/docs/api/input/form) lays out fields and controls the way each platform presents settings and data entry: inset grouped rows on iOS and Material sections on Android. Split it into [`Section`](/docs/api/lists/section)s with headers and footers:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct NewTaskScreen: View {
+    title = State("")
+    notes = State("")
+    hasDue = State(false)
+    due = State(datetime.now() + 1.days)
+
+    fn body() -> View => Form {
+        Section(header: "Task") {
+            TaskFields(title: title, notes: notes)
+        }
+        Section(header: "Due date", footer: "You get a reminder 15 minutes before.") {
+            Toggle("Has a due date", isOn: hasDue)
+            if hasDue.value {
+                DatePicker("Due", selection: due, mode: .dateAndTime)
+            }
+        }
+    }
+    .navigationTitle("New task")
+}
+```
+
+A form scrolls by itself, so you don't wrap it in a `ScrollView`. When the keyboard opens, the form scrolls the focused field into view above it.
+
+## Validation
+
+Validation is ordinary state and functions. Compute an error from the current values, show it under the field, and disable the save button while the form is invalid. Show errors only once the user has tried to save, so nobody is told off for a field they haven't finished:
+
+```vex
+struct NewTaskScreen: View {
+    title = State("")
+    notes = State("")
+    hasDue = State(false)
+    due = State(datetime.now() + 1.days)
+    submitted = State(false)
+
+    fn titleError() -> string? {
+        let t = title.value.trim()
+        if t.isEmpty { return "Enter a title." }
+        if t.len > 120 { return "Keep the title under 120 characters." }
+        return nil
+    }
+
+    fn dueError() -> string? {
+        if hasDue.value && due.value < datetime.now() { return "Choose a time in the future." }
+        return nil
+    }
+
+    fn isValid() -> bool => titleError() == nil && dueError() == nil
+
+    fn body() -> View => Form {
+        Section(header: "Task") {
+            TaskFields(title: title, notes: notes)
+            if submitted.value {
+                if let error = titleError() {
+                    Text(error).font(.footnote).color(.error)
+                }
+            }
+        }
+        Section(header: "Due date") {
+            Toggle("Has a due date", isOn: hasDue)
+            if hasDue.value {
+                DatePicker("Due", selection: due, mode: .dateAndTime)
+                if submitted.value {
+                    if let error = dueError() {
+                        Text(error).font(.footnote).color(.error)
+                    }
+                }
+            }
+        }
+        Section {
+            Button("Save") { save() }.disabled(submitted.value && !isValid())
+        }
+    }
+    .navigationTitle("New task")
+
+    fn save() {
+        submitted.value = true
+        if !isValid() {
+            Haptics.notify(.error)
+            return
+        }
+        tasks.update { list in
+            [...list, Task(title: title.value.trim(), due: if hasDue.value { due.value } else { nil })]
+        }
+        back()
+    }
+}
+```
+
+The first tap on **Save** shows any errors and plays the error haptic. After that, the button stays disabled until the errors are fixed, and the messages update as the user types. `tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `back` returns to the previous screen; see [Navigation](/docs/ui/navigation).
+
+Make errors reachable for screen reader users too. A `Text` in the form is read in order with the fields, and [`announce`](/docs/api/accessibility/accessibility-modifiers) can read the first error aloud when the user taps **Save**. See [Accessibility](/docs/platform/accessibility).
+
+## The keyboard and the safe area
+
+The keyboard counts as part of the safe area. When it opens, `Environment.current.safeArea.bottom` grows by its height and views inside the safe area move up, so a button pinned to the bottom of the screen stays above the keyboard:
+
+```vex
+struct QuickAdd: View {
+    fn body() -> View => Column {
+        TaskList()
+        Divider()
+        NewTaskBar()
+    }
+}
+```
+
+`NewTaskBar` sits on top of the keyboard while the user types, with no code to measure it. Views that use `.ignoresSafeArea` for the bottom edge stay where they are; see [Safe areas](/docs/api/layout/safe-area).
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+The placeholder shows inside the field and disappears when the user types. The clear button, text selection handles, the edit menu and dictation are the system's own. A form uses the inset grouped style, and swiping down in a scrolling form hides the keyboard.
+</Tab>
+<Tab value="Android">
+The placeholder is a Material floating label: it moves above the text once the field has focus. Validation messages you show with `Text` sit under the field in your layout. The system back gesture hides the keyboard before it leaves the screen.
+</Tab>
+</Tabs>
+
+## See also
+
+- [`TextField`](/docs/api/input/text-field), [`SecureField`](/docs/api/input/secure-field), [`TextEditor`](/docs/api/input/text-editor)
+- [Focus](/docs/api/input/focus)
+- [`Form`](/docs/api/input/form), [`Section`](/docs/api/lists/section)
+- [Controls](/docs/ui/controls)
+- [State](/docs/state/state)

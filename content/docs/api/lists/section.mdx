@@ -1,0 +1,122 @@
+---
+title: Section
+description: Groups related rows in a list or form under an optional header and footer.
+---
+
+`Section` groups rows inside a [`List`](/docs/api/lists/list) or a [`Form`](/docs/api/input/form). It adds a header above the rows, an optional footer below them, and the spacing and grouping the list style calls for. In a grouped list each section is its own rounded group; in a plain list the header sticks to the top while its rows scroll beneath it.
+
+Outside a list or form, `Section` lays out its header, children and footer in a column.
+
+## Declaration
+
+```vex
+struct Section: View {
+    init(header: string? = nil, footer: string? = nil, children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    header: {
+      description: 'Text shown above the rows, styled as a section header.',
+      type: 'string?',
+      default: 'nil',
+    },
+    footer: {
+      description: 'Text shown below the rows, usually an explanation of the section.',
+      type: 'string?',
+      default: 'nil',
+    },
+    children: {
+      description: 'The rows of the section, written as a builder block.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app splits tasks into open and done. Both sections live in one static list, so they share one scrolling view, and the Done section only appears when it has tasks:
+
+```vex
+import "package:ui"
+
+struct GroupedTasks: View {
+    tasks: State<[Task]> = State([])
+
+    fn body() -> View {
+        let open = tasks.value.filter { !it.done }
+        let done = tasks.value.filter { it.done }
+        return List(style: .inset) {
+            Section(header: "Open") {
+                for task in open {
+                    TaskRow(task: task, onToggle: { toggle(task) }).id(task.id)
+                }
+            }
+            if !done.isEmpty {
+                Section(header: "Done", footer: "Completed tasks are removed after 30 days.") {
+                    for task in done {
+                        TaskRow(task: task, onToggle: { toggle(task) }).id(task.id)
+                    }
+                }
+            }
+        }
+    }
+
+    fn toggle(task: Task) {
+        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
+    }
+}
+```
+
+In a static list, give rows built with `for` an `.id` so the list can match them between renders, just as the `id` closure does in the data form.
+
+## Sections in a form
+
+The same `Section` groups fields in a [`Form`](/docs/api/input/form):
+
+```vex
+Form {
+    Section(header: "Task") {
+        TextField("Title", text: title)
+        DatePicker("Due", selection: due, mode: .dateAndTime)
+    }
+    Section(footer: "You get a notification at the due time.") {
+        Toggle("Remind me", isOn: remind)
+    }
+}
+```
+
+## Headers on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">Headers use the system list header style. In `.grouped` and `.inset` lists they appear in small caps above the group, and footers use the secondary text colour.</Tab>
+  <Tab value="Android">Headers use the Material list subheader style in the accent colour. Footers appear as supporting text below the group.</Tab>
+</Tabs>
+
+## Custom headers
+
+For a header with an icon or a button, put a row at the top of the section instead of passing `header`:
+
+```vex
+Section {
+    Row {
+        Text("Overdue").font(.headline).color(.error)
+        Spacer()
+        Button("Reschedule all", style: .plain) { rescheduleOverdue() }
+    }
+    for task in overdue {
+        TaskRow(task: task, onToggle: { toggle(task) }).id(task.id)
+    }
+}
+```
+
+## See also
+
+- [List](/docs/api/lists/list)
+- [Form](/docs/api/input/form)
+- [Selection](/docs/api/lists/list-selection)
+- [Lists guide](/docs/ui/lists)

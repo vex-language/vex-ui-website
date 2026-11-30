@@ -1,0 +1,146 @@
+---
+title: Run on iOS
+description: Run your app on the iOS Simulator or an iPhone, choose a device, and set up signing for physical devices.
+---
+
+`vex run ios` builds your app for iOS, installs it on a simulator or a connected iPhone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). iOS builds need a Mac with Xcode; see [Install](/docs/get-started/install).
+
+## Run on the Simulator
+
+<Steps>
+<Step>
+
+### Start a simulator
+
+Open the Simulator app from Xcode (**Xcode → Open Developer Tool → Simulator**), or start one from the terminal:
+
+```sh
+vex emulators
+vex emulators --launch "iPhone 17"
+```
+
+`vex emulators` lists the simulators and Android emulators installed on your machine, and `--launch` starts one.
+
+</Step>
+<Step>
+
+### Run the app
+
+```sh
+vex run ios
+```
+
+When exactly one iOS simulator or device is running, `vex run ios` uses it. When there are several, it asks which one to use.
+
+</Step>
+</Steps>
+
+## Choose a device
+
+`vex devices` lists every simulator, emulator and phone that is ready to run apps:
+
+```sh
+vex devices
+```
+
+```text
+3 devices found:
+  iPhone 17 (simulator)      5C1E8A0B-1F7D-4C3A-9D2E-7B6A0F3C1D92   ios 26.1
+  Ann's iPhone (USB)         00008110-001A2B3C4D5E801E               ios 26.0
+  Pixel 9 (emulator)         emulator-5554                           android 16
+```
+
+Pass a name or an identifier to `--device`:
+
+```sh
+vex run ios --device "Ann's iPhone"
+vex run --device 5C1E8A0B-1F7D-4C3A-9D2E-7B6A0F3C1D92
+```
+
+With `--device`, the platform comes from the device, so `ios` can be left out.
+
+## Run on an iPhone
+
+Running on a physical iPhone needs code signing, because iOS only starts apps signed by a known developer. A free Apple ID is enough for development; publishing to the App Store needs the Apple Developer Program.
+
+<Steps>
+<Step>
+
+### Sign in to Xcode
+
+Open **Xcode → Settings → Accounts**, add your Apple ID, and note the **Team ID** of your personal or company team.
+
+</Step>
+<Step>
+
+### Add the team to the manifest
+
+```toml title="package.toml"
+[app.ios]
+team = "ABCDE12345"
+deploymentTarget = "16.0"
+```
+
+Vex UI writes the team into the generated Xcode project and lets Xcode manage the development certificate and provisioning profile for you.
+
+</Step>
+<Step>
+
+### Prepare the phone
+
+Connect the iPhone with a cable, unlock it, and tap **Trust** when it asks about the computer. Turn on **Developer Mode** under **Settings → Privacy & Security** on the phone; it restarts once.
+
+</Step>
+<Step>
+
+### Run
+
+```sh
+vex run ios --device "Ann's iPhone"
+```
+
+The first time, iOS may refuse to open an app from a free developer account. Trust it under **Settings → General → VPN & Device Management** on the phone, then run again.
+
+</Step>
+</Steps>
+
+After the first run over USB, a phone on the same Wi-Fi network also shows up in `vex devices` and can run the app without the cable.
+
+## Debug and release builds
+
+`vex run` makes a **debug** build: it includes hot reload and DevTools support and has runtime checks with full stack traces. A **release** build is optimised and has neither:
+
+```sh
+vex run ios --release
+```
+
+Use release builds to check real performance and start-up time. Debug builds of a Vex UI app are fast, but measurements should always come from a release build on a physical device. See [Performance](/docs/testing/performance).
+
+## Open the Xcode project
+
+The generated Xcode project lives in `ios/`. Open `ios/Runner.xcworkspace` in Xcode when you need Xcode's own tools, such as Instruments, the view debugger or the memory graph. Build once with `vex run ios` or `vex build ios` first, so the compiled Vex code is in place.
+
+## Troubleshooting
+
+<Accordions>
+  <Accordion title="No iOS devices found">
+    Start a simulator with `vex emulators --launch`, or connect and unlock an iPhone, then check `vex devices`. If no simulators are listed at all, install an iOS runtime in **Xcode → Settings → Components**.
+  </Accordion>
+  <Accordion title="Signing for “Runner” requires a development team">
+    Add `team` under `[app.ios]` in `package.toml`, using the Team ID from **Xcode → Settings → Accounts**.
+  </Accordion>
+  <Accordion title="The app installs but closes straight away on the phone">
+    Turn on Developer Mode on the phone, and trust your developer certificate under **Settings → General → VPN & Device Management**.
+  </Accordion>
+  <Accordion title="xcrun: error: unable to find utility">
+    The command line tools point at the wrong Xcode. Run `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer` and try again.
+  </Accordion>
+</Accordions>
+
+## See also
+
+- [Run on Android](/docs/get-started/run-on-android)
+- [Hot reload](/docs/get-started/hot-reload)
+- [Build for iOS](/docs/deploy/build-for-ios)
+- [Signing](/docs/deploy/signing)
+- [`vex run`](/docs/reference/cli#vex-run)

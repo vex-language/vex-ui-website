@@ -1,0 +1,4 @@
+{
+  "title": "State and data",
+  "pages": ["state", "shared-state", "effects-and-async", "environment", "networking-and-data", "persistence"]
+}

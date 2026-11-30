@@ -1,0 +1,250 @@
+---
+title: Animation
+description: Animate state changes with animate and springs, animate views in and out with transitions, and respect the user's reduced motion setting.
+---
+
+In Vex UI you don't animate views directly. You change state inside [`animate`](/docs/api/animation/animate), and every view property that changes as a result moves smoothly from its old value to its new one. The animations run on Core Animation on iOS and on Android's property animators, off the main thread, so they stay smooth while your code keeps working.
+
+This page adds motion to the Todo app: ticking off a task with a spring, a progress bar that fills as tasks are done, a quick add panel that slides in and out, and an undo banner.
+
+## Animating a state change
+
+Wrap a state change in `animate`. The views that change because of it animate, including size, position, colour and opacity:
+
+```vex
+struct TaskRow: View {
+    task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
+            .foregroundColor(if task.done { Color.success } else { Color.tertiary })
+            .scale(if task.done { 1.15 } else { 1.0 })
+            .padding(10)
+            .onTap {
+                animate(.spring(response: 0.35, damping: 0.6)) { toggle(task) }
+            }
+        Text(task.title)
+            .color(if task.done { .secondary } else { .primary })
+            .flex()
+    }
+    .opacity(if task.done { 0.6 } else { 1.0 })
+}
+```
+
+When the task is done, the icon pops slightly larger with a little bounce, and the row fades to 60 per cent. The view code describes only the two end states; `animate` fills in the frames between them. If you know SwiftUI's `withAnimation`, `animate` is the same idea.
+
+`animate` takes a curve and a duration in milliseconds, 250 by default:
+
+```vex
+animate { expanded.value = !expanded.value }
+animate(.easeOut, duration: 300) { showAdd.value = true }
+```
+
+## Curves and springs
+
+A [`Curve`](/docs/api/animation/curve) shapes how the value moves over time. Pick it by what the motion means:
+
+| Motion | Curve |
+|---|---|
+| Responding to a touch, such as a tap or the end of a drag | `.spring()` |
+| Something appearing | `.easeOut`, 200 to 300 ms |
+| Something leaving | `.easeIn`, 150 to 250 ms |
+| Something moving across the screen | `.easeInOut`, 250 to 400 ms |
+| A continuous sweep, such as a spinner | `.linear` |
+
+A spring has no fixed duration. It settles according to its `response`, roughly the time in seconds it takes, and its `damping`, from bouncy near 0.5 to smooth at 1.0. `animate(.spring(), duration: 1000)` ignores the duration; raise `response` for a slower spring. Springs also carry their speed into the next animation, so tapping quickly several times feels continuous rather than jerky.
+
+## Animating one value
+
+`animate` animates one change. When a value should animate whenever it changes, whoever changes it, use `.animation` on the view that shows it. The Todo app's progress bar fills as tasks are done, on this screen or any other:
+
+```vex
+struct ProgressBar: View {
+    fraction: float
+
+    fn body() -> View => GeometryReader { size in
+        Stack(alignment: .leading) {
+            Capsule().fill(.separator)
+            Capsule().fill(.success).frame(width: size.width * fraction)
+        }
+    }
+    .frame(height: 8)
+    .animation(.easeOut, value: fraction)
+}
+
+struct TodayHeader: View {
+    fn body() -> View {
+        let all = tasks.value.len
+        let done = tasks.value.filter { it.done }.len
+
+        return Column(spacing: 8, alignment: .leading) {
+            Text("{done} of {all} done").font(.headline)
+            ProgressBar(fraction: if all == 0 { 0.0 } else { float(done) / float(all) })
+        }
+        .padding()
+    }
+}
+```
+
+Only changes to `fraction` animate. Other changes to the bar, such as its width when the device rotates, apply at once.
+
+## What animates
+
+[Animatable properties](/docs/api/animation/animatable-modifiers) include opacity, offset, scale, rotation, frame and layout, background colour, corner radius, borders, shadows and text colour. Text content, fonts, images and icons switch at once.
+
+`.offset`, `.scale` and `.rotation` change only where the view is drawn. Its neighbours don't move, which makes them right for feedback such as a press effect or a shake:
+
+```vex
+struct ShakeField: View {
+    text: Binding<string>
+    invalid: bool
+
+    fn body() -> View => TextField("Task title", text: text)
+        .offset(x: if invalid { 6.0 } else { 0.0 })
+        .animation(.spring(response: 0.15, damping: 0.2), value: invalid)
+}
+```
+
+When you want the views around it to make room, change a layout property instead, such as `.frame`, `.padding` or whether a view is in the tree at all.
+
+## Views appearing and disappearing
+
+When `animate` adds or removes a view with `if`, the view fades in and out by default. A [`Transition`](/docs/api/animation/transition) chooses a different effect. The Todo app's quick add panel slides up from the bottom of the screen:
+
+```vex
+struct TaskListScreen: View {
+    showAdd = State(false)
+
+    fn body() -> View => Stack(alignment: .bottom) {
+        List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+
+        if showAdd.value {
+            QuickAddPanel(isOpen: showAdd)
+                .transition(.move(.bottom))
+        } else {
+            Button(action: open) {
+                Label("Add task", icon: "plus")
+            }
+            .padding(24)
+            .transition(.scale(0.8))
+        }
+    }
+
+    fn open() {
+        animate(.easeOut, duration: 300) { showAdd.value = true }
+    }
+}
+
+struct QuickAddPanel: View {
+    isOpen: Binding<bool>
+    title = State("")
+
+    fn body() -> View => Row(spacing: 8) {
+        TextField("New task", text: title, onSubmit: add).flex()
+        Button("Close", style: .plain) { close() }
+    }
+    .padding(16)
+    .background(.surface)
+    .cornerRadius(16)
+    .shadow()
+    .padding(16)
+
+    fn add() {
+        addTask(title.value.trim())
+        title.value = ""
+    }
+
+    fn close() {
+        animate(.easeIn, duration: 200) { isOpen.value = false }
+    }
+}
+```
+
+The panel comes in with an ease-out and leaves a little faster with an ease-in, while the button shrinks away and back. Combine transitions with `.combined`, such as `.combined([.move(.top), .opacity])` for a banner that slides and fades at once.
+
+Rows in a `List` are native cells: inserting and removing them inside `animate` uses the platform's own row animations, and `.transition` on a row is ignored. Use transitions in `Column`, `Row` and `Stack`.
+
+## An undo banner
+
+Transitions, `animate` and a timed [`.task`](/docs/api/state/effects) together make a banner that appears after a task is deleted and leaves by itself:
+
+```vex
+import "package:ui"
+import "vex:time"
+
+struct TaskListWithUndo: View {
+    deleted = State<Task?>(nil)
+
+    fn body() -> View => Stack(alignment: .top) {
+        List(tasks.value, id: { it.id }) { task in
+            TaskRow(task: task)
+                .swipeActions {
+                    SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) }
+                }
+        }
+
+        if let task = deleted.value {
+            Row(spacing: 12) {
+                Text("Deleted “{task.title}”").lineLimit(1)
+                Spacer()
+                Button("Undo", style: .plain) { undo(task) }
+            }
+            .padding(16)
+            .background(.surface)
+            .cornerRadius(12)
+            .shadow()
+            .padding(16)
+            .transition(.combined([.move(.top), .opacity]))
+            .task {
+                await time.sleep(4000)
+                animate(.easeIn) { deleted.value = nil }
+            }
+        }
+    }
+
+    fn delete(task: Task) {
+        animate(.easeOut) {
+            removeTask(task)
+            deleted.value = task
+        }
+    }
+
+    fn undo(task: Task) {
+        animate(.spring()) {
+            tasks.update { list in [...list, task] }
+            deleted.value = nil
+        }
+    }
+}
+```
+
+The `.task` is cancelled if the banner disappears early, for example when the user taps **Undo**, so the timer never hides a later banner.
+
+## Reduced motion
+
+Some people turn on **Reduce Motion** on iOS or **Remove animations** on Android because movement makes them unwell. Vex UI respects the setting: inside `animate`, movement, scaling and size changes are replaced by a short cross-fade, while opacity and colour changes still animate.
+
+For your own effects, such as a decorative bounce, read `Environment.current.reduceMotion` and leave the effect out:
+
+```vex
+fn complete(task: Task) {
+    if Environment.current.reduceMotion {
+        toggle(task)
+    } else {
+        animate(.spring(response: 0.35, damping: 0.6)) { toggle(task) }
+    }
+}
+```
+
+## Behaviour on each platform
+
+Easing curves use the same control points on both platforms, so timing is identical. Springs use `UISpringTimingParameters` on iOS and `SpringAnimation` from the dynamic animation library on Android, configured from the same `response` and `damping`, so they match the system's own animations on each platform. Interrupting an animation with a new one starts from the value currently on screen, so nothing jumps.
+
+## See also
+
+- [`animate`](/docs/api/animation/animate)
+- [`Curve`](/docs/api/animation/curve)
+- [`Transition`](/docs/api/animation/transition)
+- [Animatable properties](/docs/api/animation/animatable-modifiers)
+- [Gestures](/docs/ui/gestures)
+- [Environment](/docs/state/environment)

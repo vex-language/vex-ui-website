@@ -1,0 +1,111 @@
+---
+title: GeometryReader
+description: Builds its content from the size its parent offers.
+---
+
+<Platforms ios="UIView" android="ViewGroup" />
+
+`GeometryReader` gives you the space available to a view, so you can choose a layout from it. It takes all the space its parent offers, calls your closure with that [`Size`](#size), and lays out the view the closure returns.
+
+Most layouts don't need it: [`Row`](/docs/api/layout/row), [`Column`](/docs/api/layout/column), [`.flex`](/docs/api/layout/frame-and-flex) and adaptive [`Grid`](/docs/api/layout/grid) cover the common cases. Reach for `GeometryReader` when sizes are proportional to the container, or when the structure itself changes with the width.
+
+## Declaration
+
+```vex
+struct GeometryReader: View {
+    init(content: fn(Size) -> View)
+}
+
+struct Size {
+    width: float
+    height: float
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    content: {
+      description: 'Builds the content from the offered size. It runs again whenever the size changes.',
+      type: 'fn(Size) -> View',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app's progress bar is drawn as a fraction of the available width:
+
+```vex
+import "package:ui"
+
+struct ProgressBar: View {
+    done: int
+    total: int
+
+    fn body() -> View => GeometryReader { size in
+        let fraction = if total == 0 { 0.0 } else { float(done) / float(total) }
+        Stack(alignment: .leading) {
+            Capsule().fill(.separator)
+            Capsule().fill(.success).frame(width: size.width * fraction)
+        }
+    }
+    .frame(height: 8)
+}
+```
+
+## Choosing a layout from the width
+
+On a wide screen, show the task list and the selected task side by side. On a phone, show only the list:
+
+```vex
+struct TasksHome: View {
+    tasks: State<[Task]> = State([])
+    selected: State<Task?> = State(nil)
+
+    fn body() -> View => GeometryReader { size in
+        if size.width >= 700 {
+            Row {
+                TaskListPane(tasks: tasks, selected: selected).frame(width: 320)
+                Divider()
+                if let task = selected.value {
+                    TaskDetail(task: task).flex()
+                } else {
+                    Text("Select a task").color(.secondary).fill()
+                }
+            }
+        } else {
+            TaskListPane(tasks: tasks, selected: selected)
+        }
+    }
+}
+```
+
+## Size
+
+`Size` is a width and a height in points on iOS and dp on Android.
+
+<TypeTable
+  type={{
+    width: { description: 'The width.', type: 'float', required: true },
+    height: { description: 'The height.', type: 'float', required: true },
+  }}
+/>
+
+`Size` is also used by [`ViewTester`](/docs/api/testing/view-tester) to set the screen size in tests.
+
+## Sizing rules
+
+- `GeometryReader` fills the space its parent offers in both directions. Inside a `Column`, give it a `.frame(height:)` or `.flex()`, as in the progress bar above, or it takes the whole remaining height.
+- The size excludes the safe area unless the reader ignores it with [`.ignoresSafeArea`](/docs/api/layout/safe-area).
+- The closure is called during layout. Keep it free of side effects; don't assign to state inside it.
+
+## See also
+
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Grid](/docs/api/layout/grid)
+- [Safe area](/docs/api/layout/safe-area)
+- [Environment](/docs/api/app/environment)
+- [Adaptive layouts](/docs/ui/adaptive-layouts)

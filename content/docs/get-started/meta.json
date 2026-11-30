@@ -1,0 +1,13 @@
+{
+  "title": "Get started",
+  "pages": [
+    "install",
+    "first-app",
+    "project-structure",
+    "run-on-ios",
+    "run-on-android",
+    "hot-reload",
+    "editor-setup",
+    "coming-from-other-frameworks"
+  ]
+}

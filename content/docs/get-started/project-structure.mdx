@@ -1,0 +1,183 @@
+---
+title: Project structure
+description: What each file and folder in a Vex UI project is for, and how to organise a growing app into modules.
+---
+
+A Vex UI project is an ordinary Vex project with a few extra folders. Your app is Vex code in `.vx` files; the `ios/` and `android/` folders hold small native host projects that the SDK generates and keeps up to date, so you rarely open them.
+
+## The files vex new creates
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <File name="package.toml" />
+    <File name="package.lock" />
+    <File name="main.vx" />
+    <Folder name="lib" />
+    <Folder name="assets" defaultOpen>
+      <File name="icon.png" />
+      <Folder name="images" />
+      <Folder name="fonts" />
+    </Folder>
+    <Folder name="l10n">
+      <File name="en.json" />
+    </Folder>
+    <Folder name="test" defaultOpen>
+      <File name="counter_test.vx" />
+      <Folder name="snapshots" />
+    </Folder>
+    <Folder name="integration_test">
+      <File name="app_test.vx" />
+    </Folder>
+    <Folder name="ios" />
+    <Folder name="android" />
+  </Folder>
+</Files>
+
+| Path | What it is for |
+|---|---|
+| `package.toml` | The manifest: the package name, the app's identifier, display name, version and build number, icons, permissions, fonts and dependencies. See [Manifest](/docs/reference/manifest). |
+| `package.lock` | The exact versions of every package the app uses, written by `vex get`. Commit it. |
+| `main.vx` | The root module. It holds `main`, which calls [`app`](/docs/api/app/app) with your root view and any [`AppConfig`](/docs/api/app/app-config). |
+| `lib/` | Your app's code, one folder per module as it grows. It starts empty. |
+| `assets/` | Images, fonts and data files bundled into the app. See [Assets](/docs/api/images/assets). |
+| `l10n/` | Translations, one JSON file per language. See [Internationalisation](/docs/platform/internationalization). |
+| `test/` | View tests that run on your computer with `vex test`, and their stored snapshots. See [Testing](/docs/testing/testing). |
+| `integration_test/` | Tests that run the whole app on a simulator, emulator or phone with `vex test --device`. |
+| `ios/` | The generated Xcode project that hosts your app on iOS. |
+| `android/` | The generated Gradle project that hosts your app on Android. |
+
+Build output goes to `build/`, which the generated `.gitignore` leaves out of version control.
+
+## The manifest
+
+`vex new` writes a manifest like this one:
+
+```toml title="package.toml"
+[package]
+name = "todo"
+version = "0.1.0"
+
+[app]
+id = "com.example.todo"
+name = "Todo"
+version = "1.0.0"
+build = 1
+
+[app.ios]
+deploymentTarget = "16.0"
+
+[app.android]
+minSdk = 26
+targetSdk = 35
+
+[app.icon]
+image = "assets/icon.png"
+background = "#EA580C"
+
+[assets]
+paths = ["assets/"]
+```
+
+`[package]` describes the Vex package, and `[app]` describes the app people install: `id` is the bundle identifier on iOS and the application ID on Android, `name` is the name under the icon, and `version` and `build` are the values the stores show and compare. `package:ui` comes with the SDK, so it needs no line under `[dependencies]` and always matches the version of the `vex` command.
+
+## The root module and lib
+
+A folder is a module in Vex: the files in it share their names without imports, and a name is visible to other modules only when it is marked `pub`. The project's top folder is the root module, which holds `main`.
+
+For a small app, everything can live in `main.vx`. As the app grows, move screens and models into folders under `lib/` and import them:
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <File name="main.vx" />
+    <Folder name="lib" defaultOpen>
+      <Folder name="todo" defaultOpen>
+        <File name="task.vx" />
+        <File name="store.vx" />
+        <File name="todo_screen.vx" />
+        <File name="task_row.vx" />
+        <File name="task_detail.vx" />
+      </Folder>
+    </Folder>
+  </Folder>
+</Files>
+
+```vex title="main.vx"
+import "package:ui"
+import "lib/todo"
+
+fn main() {
+    app(todo.TodoScreen(), config: AppConfig(name: "Todo"))
+}
+```
+
+```vex title="lib/todo/task.vx"
+import "vex:crypto"
+import "vex:datetime"
+
+/// A single item on the user's todo list.
+pub struct Task {
+    pub let id: string = crypto.uuid()
+    pub title: string
+    pub done: bool = false
+    pub due: datetime.DateTime? = nil
+}
+```
+
+```vex title="lib/todo/todo_screen.vx"
+import "package:ui"
+
+/// The main screen, listing every task.
+pub struct TodoScreen: View {
+    fn body() -> View => NavigationStack(title: "Todo") {
+        List(tasks.value, id: { it.id }) { task in
+            TaskRow(task: task)
+        }
+    }
+}
+```
+
+`TodoScreen` uses `TaskRow` and `tasks` without an import because they are in the same folder. `main.vx` reaches it as `todo.TodoScreen`, through the module's name, because it is marked `pub`. `body` needs no `pub` of its own: a method that implements an interface is public whenever its struct is.
+
+<Callout type="info" title="Code samples in these guides">
+Samples in the guides show the code of one module, such as `lib/todo`, and leave out `pub` and the imports other than `package:ui` unless they matter to the example.
+</Callout>
+
+## The Todo app used in the guides
+
+The guides build on the Todo app from [Your first app](/docs/get-started/first-app). From here on, the tasks live in a shared [`Store`](/docs/api/state/store) so that any screen can read and change them:
+
+```vex title="lib/todo/store.vx"
+import "package:ui"
+
+/// Every task, shared by all screens.
+let tasks = Store<[Task]>([])
+
+fn addTask(title: string) {
+    tasks.update { list in [...list, Task(title: title)] }
+}
+
+fn toggle(task: Task) {
+    tasks.update { list in
+        list.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
+    }
+}
+
+fn removeTask(task: Task) {
+    tasks.update { list in list.filter { it.id != task.id } }
+}
+```
+
+Any view that reads `tasks.value` rebuilds when one of these functions changes it. [Shared state](/docs/state/shared-state) explains stores and the other ways to share data.
+
+## The host projects
+
+`ios/` and `android/` contain a minimal Xcode project and Gradle project. Each one starts the Vex runtime, hands it the main window or activity, and links the compiled Vex code as a native library. The SDK regenerates the parts it owns from `package.toml` on every build: the identifier, version, display name, icons, permissions and usage descriptions. Change those in the manifest, not in Xcode or Android Studio.
+
+You open the host projects only for native work that the manifest doesn't cover, such as adding an app extension on iOS or a Gradle plugin on Android. Your edits there are kept; [Native views](/docs/platform/native-views) and [Packages](/docs/platform/packages) explain how to add native code. Commit both folders to version control.
+
+## See also
+
+- [Manifest reference](/docs/reference/manifest)
+- [Modules in the Vex language](https://vexlang.org/docs/projects/modules)
+- [Assets](/docs/api/images/assets)
+- [Packages](/docs/platform/packages)

@@ -1,0 +1,203 @@
+---
+title: Managing state
+description: Store values that change over time in a view with State, and pass them to child views and controls with Binding.
+---
+
+A view's `body` describes what the screen looks like for the data it has right now. When that data changes, Vex UI runs `body` again, compares the new view tree with the previous one and updates only the native views that differ. State is the data that drives this cycle.
+
+This guide builds the first screen of the Todo app: a list of tasks you can add to, tick off and delete. Along the way it covers where state lives, how a change causes a re-render, and how to hand state to child views with bindings.
+
+## The Todo model
+
+Every guide in this section uses the same model. A task has an identifier, a title, a done flag and an optional due date:
+
+```vex title="task.vx"
+import "vex:crypto"
+import "vex:datetime"
+
+/// A single item on the user's to-do list.
+struct Task {
+    let id: string = crypto.uuid()
+    title: string
+    done: bool = false
+    due: datetime.DateTime? = nil
+}
+```
+
+The `id` is a `let` field, so it never changes once the task exists. That makes it a reliable identity for lists, which you will rely on later.
+
+## Declaring state
+
+A value that a view owns and changes is a `State<T>`. Declare it as a field with its starting value:
+
+```vex
+import "package:ui"
+
+struct NewTaskCounter: View {
+    let count = State(0)
+
+    fn body() -> View => Column(spacing: 12) {
+        Text("Tasks added: {count.value}")
+        Button("Add") { count.value += 1 }
+    }
+}
+```
+
+- `count.value` reads the current value.
+- Assigning `count.value` stores the new value and schedules a re-render. Several assignments in the same event produce one re-render, not several.
+- The field itself is `let`: the `State` box never changes, only the value inside it.
+
+If you know SwiftUI's `@State` or Compose's `remember { mutableStateOf(...) }`, this is the same idea without a property wrapper or a compiler plugin. `State` is a plain struct from `package:ui`.
+
+## What re-renders
+
+Only views that read a state value during `body` rebuild when it changes. Vex UI records each `.value` read while a `body` runs, so if `count` is read by `NewTaskCounter` and nowhere else, a change rebuilds `NewTaskCounter` and its children, and leaves the rest of the screen alone.
+
+This has two practical consequences:
+
+- Keep state as close as possible to the views that use it. State held at the root of the app rebuilds everything below the root on every change.
+- Reading a value inside an event handler, such as a button's action, doesn't subscribe the view. Only reads during `body` do.
+
+<Callout type="info" title="Rebuilding is cheap">
+  Running `body` creates small Vex structs, not native views. The diff that follows touches a native view only when one of its properties actually changed. A rebuild that produces the same tree costs a few microseconds and changes nothing on screen.
+</Callout>
+
+## How long state lives
+
+A `State` lives as long as its view keeps its place in the tree. When the view is removed, for example because an `if` stops showing it or the user navigates back, its state is dropped. When it appears again, it starts from its initial value.
+
+Vex UI matches views between renders by their position and type. Inside lists, it matches by the `id:` you give, so a task's row keeps its state when tasks are reordered. See [Lists](/docs/ui/lists) for the details.
+
+## Changing lists and structs
+
+Assigning to `.value` is what schedules a re-render. Changing the value in place, such as pushing to a list or setting a field on a struct, doesn't go through the setter, so nothing rebuilds:
+
+```vex
+tasks.value.push(task)         // the list changes, but no re-render is scheduled
+```
+
+Assign a new value instead. `filter`, `map` and `copy` all give new lists, and a struct's `copy(...)` gives a new struct with some fields changed:
+
+```vex
+struct TaskListScreen: View {
+    let tasks: State<[Task]> = State([])
+    let draft = State("")
+
+    fn add() {
+        if draft.value.trim().isEmpty { return }
+        let next = tasks.value.copy()
+        next.push(Task(title: draft.value.trim()))
+        tasks.value = next
+        draft.value = ""
+    }
+
+    fn toggle(_ task: Task) {
+        tasks.value = tasks.value.map { t in
+            if t.id == task.id { t.copy(done: !t.done) } else { t }
+        }
+    }
+
+    fn delete(_ task: Task) {
+        tasks.value = tasks.value.filter { it.id != task.id }
+    }
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        Row(spacing: 8) {
+            TextField("New task", text: draft, submitLabel: .done, onSubmit: add)
+            Button("Add", action: add).disabled(draft.value.trim().isEmpty)
+        }
+        .padding(horizontal: 16)
+
+        List(tasks.value, id: { it.id }) { task in
+            Row(spacing: 12) {
+                Icon(task.done ? "checkmark.circle.fill" : "circle")
+                Text(task.title).color(task.done ? .secondary : .primary)
+                Spacer()
+            }
+            .onTap { toggle(task) }
+            .swipeActions(actions: [
+                SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) }
+            ])
+        }
+    }
+}
+```
+
+The methods `add`, `toggle` and `delete` are ordinary methods of the view. Keeping the changes in named methods, rather than inline in every closure, makes `body` easier to read and the logic easier to test.
+
+<Callout type="warn" title="Treat state values as read-only">
+  Struct values in Vex are shared, not copied. If you change a field of a task that is still in `tasks.value`, the change is visible everywhere that task is used, but no view is told about it. Always produce a new value with `copy(...)` and assign it.
+</Callout>
+
+## Passing state down with bindings
+
+Controls such as `TextField`, `Toggle` and `Checkbox` don't own the values they edit. They take a `Binding<T>`, a reference to a value that lives somewhere else. Every `State<T>` is a `Binding<T>`, so you pass the state itself:
+
+```vex
+TextField("New task", text: draft)     // draft is a State<string>
+```
+
+Your own views can take bindings too. Here a row edits a single flag that the parent owns:
+
+```vex
+struct TaskRow: View {
+    let title: string
+    let done: Binding<bool>
+
+    fn body() -> View => Checkbox(title, checked: done)
+}
+```
+
+The parent decides where the value comes from. When the value lives inside a list, derive a binding with `map`, which reads and writes through the parent's state:
+
+```vex
+List(tasks.value, id: { it.id }) { task in
+    TaskRow(
+        title: task.title,
+        done: tasks.map(
+            get: { list in list.find { it.id == task.id }?.done ?? false },
+            set: { done in tasks.value.map { t in if t.id == task.id { t.copy(done: done) } else { t } } }
+        )
+    )
+}
+```
+
+`get` turns the parent value into the child's value, and `set` turns the child's new value into a new parent value, which is then assigned. The child knows nothing about lists or task identifiers; it only sees a `Binding<bool>`.
+
+For previews and tests, `constant(...)` gives a binding that never changes:
+
+```vex
+TaskRow(title: "Buy milk", done: constant(true))
+```
+
+## Derived values
+
+Don't store what you can compute. If the screen shows how many tasks are left, compute it in `body` from `tasks.value`:
+
+```vex
+fn body() -> View {
+    let remaining = tasks.value.filter { !it.done }.len
+    return Column(spacing: 8) {
+        Text("{remaining} left").font(.headline)
+        List(tasks.value, id: { it.id }) { task in Text(task.title) }
+    }
+}
+```
+
+A second `State` holding the count would need updating by hand every time the list changes, and sooner or later the two would disagree. Computing it is fast, and it is always right.
+
+## Choosing where state lives
+
+| The value is used by | Keep it in |
+|---|---|
+| One view and its children | A `State` field on that view |
+| A child that edits it | The parent's `State`, passed down as a `Binding` |
+| Several screens, or the whole app | A [`Store`](/docs/api/state/store) or an [`Observable`](/docs/api/state/observable) model; see [Shared state](/docs/state/shared-state) |
+| Saved between launches | A store backed by [persistence](/docs/state/persistence) |
+
+## See also
+
+- [`State`](/docs/api/state/state) and [`Binding`](/docs/api/state/binding) API reference
+- [Shared state](/docs/state/shared-state) for data used across screens
+- [Effects and async work](/docs/state/effects-and-async) for loading data when a view appears
+- [Views](/docs/ui/views) for how `body` and composition work

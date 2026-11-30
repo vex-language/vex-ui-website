@@ -1,0 +1,152 @@
+---
+title: Install
+description: Download the Vex UI SDK, add it to your PATH and check your iOS and Android tools with vex doctor.
+---
+
+Vex UI comes as one download, the **Vex UI SDK**. It contains the Vex SDK (the `vex` command, the compiler, the standard library and the runtime) together with `package:ui`, the platform layers for iOS and Android, and the app commands such as `vex run ios` and `vex build android`. You don't need to install the Vex language separately: one archive gives you everything, in the same way the Flutter SDK includes Dart.
+
+The SDK builds apps with the platform tools from Apple and Google, which you install yourself: Xcode for iOS and Android Studio with the Android SDK and NDK for Android. `vex doctor` tells you what is missing and how to get it. It never installs anything on its own.
+
+## What you can build where
+
+| Your computer | iOS apps | Android apps |
+|---|---|---|
+| macOS (Apple silicon or Intel) | Yes, with Xcode | Yes, with Android Studio |
+| Windows (x64) | No | Yes, with Android Studio |
+| Linux (x64) | No | Yes, with Android Studio |
+
+iOS apps can only be built on a Mac, because building and signing them needs Xcode. On Windows and Linux you can write and test the whole app, including [view tests](/docs/testing/testing) that run without a simulator, and build and run the Android version.
+
+## Install the SDK
+
+<Steps>
+<Step>
+
+### Download the archive
+
+Download the archive for your system from the [Vex UI releases page](https://github.com/vex-language/vex-ui/releases).
+
+| System | Archive |
+|---|---|
+| macOS (Apple silicon) | `vex-ui-sdk-<version>-macos-arm64.tar.xz` |
+| macOS (Intel) | `vex-ui-sdk-<version>-macos-x64.tar.xz` |
+| Linux (x64) | `vex-ui-sdk-<version>-linux-x64.tar.xz` |
+| Windows (x64) | `vex-ui-sdk-<version>-windows-x64.zip` |
+
+</Step>
+<Step>
+
+### Unpack it and add `bin` to your PATH
+
+The SDK works from any folder and needs no administrator rights.
+
+<Tabs items={['macOS', 'Linux', 'Windows']}>
+  <Tab value="macOS">
+    ```sh
+    mkdir -p ~/sdk
+    tar -xJf ~/Downloads/vex-ui-sdk-*-macos-arm64.tar.xz -C ~/sdk
+    echo 'export PATH="$HOME/sdk/vex-ui-sdk/bin:$PATH"' >> ~/.zshrc
+    source ~/.zshrc
+    ```
+
+    zsh is the default shell on macOS. With bash, use `~/.bash_profile` instead of `~/.zshrc`.
+  </Tab>
+  <Tab value="Linux">
+    ```sh
+    mkdir -p ~/sdk
+    tar -xJf ~/Downloads/vex-ui-sdk-*-linux-x64.tar.xz -C ~/sdk
+    echo 'export PATH="$HOME/sdk/vex-ui-sdk/bin:$PATH"' >> ~/.bashrc
+    source ~/.bashrc
+    ```
+  </Tab>
+  <Tab value="Windows">
+    Unzip the archive to a folder such as `C:\sdk`, so that `C:\sdk\vex-ui-sdk\bin\vex.exe` exists, then add that `bin` folder to your user `PATH` in PowerShell:
+
+    ```powershell
+    Expand-Archive "$HOME\Downloads\vex-ui-sdk-*-windows-x64.zip" C:\sdk
+    [Environment]::SetEnvironmentVariable("Path", "C:\sdk\vex-ui-sdk\bin;" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")
+    ```
+
+    Open a new terminal for the change to take effect.
+  </Tab>
+</Tabs>
+
+<Callout type="info" title="Already have the Vex SDK?">
+The Vex UI SDK includes a full Vex SDK, so you can remove the separate one from your `PATH`. If you keep both, put `vex-ui-sdk/bin` first so that `vex` runs the copy that knows about apps.
+</Callout>
+
+</Step>
+<Step>
+
+### Check the version
+
+```sh
+vex version
+```
+
+```text
+vex 0.3.0 (Vex UI SDK 0.3.0, darwin/arm64)
+```
+
+</Step>
+</Steps>
+
+## Install the platform tools
+
+<Tabs items={['iOS (macOS only)', 'Android']}>
+  <Tab value="iOS (macOS only)">
+    1. Install **Xcode** from the Mac App Store, then open it once and accept the licence.
+    2. In Xcode, open **Settings → Components** and install an iOS Simulator runtime.
+    3. Select Xcode's command line tools:
+
+    ```sh
+    sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+    ```
+
+    To run on a physical iPhone you also need an Apple ID signed in under **Xcode → Settings → Accounts**. See [Run on iOS](/docs/get-started/run-on-ios).
+  </Tab>
+  <Tab value="Android">
+    1. Install **Android Studio** from [developer.android.com/studio](https://developer.android.com/studio).
+    2. Open **Settings → Languages & Frameworks → Android SDK** and install, under **SDK Platforms**, a recent Android version, and under **SDK Tools**, the **NDK (Side by side)**, **Android SDK Command-line Tools** and **Android SDK Platform-Tools**.
+    3. Create an emulator in **Device Manager**, or connect a phone with USB debugging turned on.
+
+    Vex UI finds the SDK through `ANDROID_HOME`, or in Android Studio's default location when it isn't set, and uses the JDK that ships with Android Studio. See [Run on Android](/docs/get-started/run-on-android).
+  </Tab>
+</Tabs>
+
+## Check everything with vex doctor
+
+```sh
+vex doctor
+```
+
+```text
+Doctor summary (to see all details, run vex doctor -v):
+[✓] Vex UI SDK (0.3.0, Vex 0.3.0)
+[✓] C toolchain - builds Vex code (Apple clang 17.0.0)
+[✓] Xcode - builds iOS apps (Xcode 26.1)
+[✓] iOS Simulator - 3 runtimes installed
+[!] Android toolchain - builds Android apps
+    ! NDK not found in /Users/ann/Library/Android/sdk/ndk
+      Install "NDK (Side by side)" in Android Studio under
+      Settings > Languages & Frameworks > Android SDK > SDK Tools
+[✓] Connected devices (2 available)
+
+! Doctor found issues in 1 category.
+```
+
+Fix each item marked `!` and run `vex doctor` again. A missing Android toolchain only stops Android builds, and a missing Xcode only stops iOS builds, so you can start with one platform. `vex doctor -v` shows where each tool was found and which versions are in use.
+
+## Next steps
+
+<Cards>
+  <Card title="Your first app" href="/docs/get-started/first-app" description="Create the Todo app and see it running in a few minutes." />
+  <Card title="Editor setup" href="/docs/get-started/editor-setup" description="Completion, errors, formatting and debugging in your editor." />
+</Cards>
+
+## See also
+
+- [Install the Vex language](https://vexlang.org/docs/install)
+- [vex doctor](/docs/reference/cli#vex-doctor)
+- [Run on iOS](/docs/get-started/run-on-ios)
+- [Run on Android](/docs/get-started/run-on-android)

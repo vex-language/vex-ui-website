@@ -1,0 +1,91 @@
+---
+title: openURL
+description: Opens a link in the browser or in the app that handles it.
+---
+
+<Platforms ios="UIApplication.open" android="Intent.ACTION_VIEW" />
+
+`openURL` asks the system to open a URL. Web links open in the default browser. Other schemes go to the app that handles them: `mailto:` opens the mail app, `tel:` the phone app, `maps:` or `geo:` the maps app, and custom schemes open other apps directly.
+
+`canOpenURL` checks first whether any installed app handles a URL, so you can hide a button that would do nothing.
+
+## Declaration
+
+```vex
+async fn openURL(_ url: string) -> bool
+fn canOpenURL(_ url: string) -> bool
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    url: { description: 'The absolute URL to open, including its scheme.', type: 'string', required: true },
+  }}
+/>
+
+## Returns
+
+`openURL` returns `true` when the system opened the URL, and `false` when no app handles it or the URL is malformed. `canOpenURL` returns whether an app is installed that handles the URL, without opening it.
+
+## Example
+
+A help screen with contact options:
+
+```vex
+import "package:ui"
+
+struct HelpScreen: View {
+    async fn emailSupport() {
+        let opened = await openURL("mailto:help@todo.example.com?subject=Todo%20feedback")
+        if !opened {
+            Clipboard.copy("help@todo.example.com")
+            showToast("Address copied")
+        }
+    }
+
+    fn body() -> View => List(style: .grouped) {
+        Section(header: "Contact") {
+            Button("Email support", style: .plain) { emailSupport() }
+            if canOpenURL("tel:+15550100") {
+                Button("Call us", style: .plain) { openURL("tel:+15550100") }
+            }
+        }
+        Section(header: "Legal") {
+            Link("Privacy policy", url: "https://todo.example.com/privacy")
+        }
+    }
+    .navigationTitle("Help")
+}
+```
+
+A button's action is a plain closure, so it calls the async `emailSupport` without `await`: the call starts the task right away, and the task awaits the result. Calling `openURL` the same way, as the second button does, opens the URL and ignores the result. For a plain link without any logic, use [`Link`](/docs/api/controls/link) instead.
+
+## Declaring schemes you query
+
+Both platforms only answer `canOpenURL` for schemes your app declares. Web links, `mailto:` and `tel:` always work. List any other scheme in `package.toml`:
+
+```toml
+[app]
+queriesSchemes = ["whatsapp", "comgooglemaps"]
+```
+
+`vex build` writes them into `LSApplicationQueriesSchemes` on iOS and the `queries` element of the Android manifest. See the [manifest reference](/docs/reference/manifest).
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Universal links open the matching app when it is installed, and Safari otherwise. `canOpenURL` returns `false` for an undeclared custom scheme even when the app is installed.
+  </Tab>
+  <Tab value="Android">
+    App links open the verified app directly. When several apps handle a URL and none is the default, the system shows a chooser and `openURL` returns `true` once it is shown.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Link](/docs/api/controls/link)
+- [Routes and deep links](/docs/api/navigation/deep-link-routing)
+- [Deep links guide](/docs/platform/deep-links)
+- [Share](/docs/api/platform/share)
