@@ -1,0 +1,248 @@
+---
+title: Camera
+description: Show a live camera preview, take photos, record video and scan barcodes and QR codes inside your own screens.
+---
+
+<Platforms ios="AVCaptureSession with AVCaptureVideoPreviewLayer; Vision for barcodes" android="CameraX PreviewView; ML Kit barcode scanning" />
+
+The camera package puts the camera inside your app's own screens. `CameraPreview` shows the live picture in your layout, a `Camera` takes photos and records video from it, and `BarcodeScanner` reads QR codes and barcodes as they come into view. In the Todo app, users photograph a receipt to attach it to a task, and scan a QR code to join a shared list.
+
+## Install
+
+```toml title="package.toml"
+[dependencies]
+camera = "github.com/vex-language/ui-camera@1.0"
+
+[app.ios]
+usage.camera = "Todo uses the camera to photograph receipts and scan list codes."
+usage.microphone = "Todo records sound with video attachments."
+
+[app.android]
+usage.camera = true
+usage.microphone = true
+```
+
+You need `usage.microphone` only if you record video with sound. On Android, barcode scanning downloads the ML Kit model through Google Play services the first time it is used; the package declares this in the manifest so the download starts when the app is installed.
+
+## Asking for permission
+
+Request [`Permission.camera`](/docs/api/platform/permissions) when the user opens the camera screen, and explain what to do if they decline:
+
+```vex title="lib/capture_screen.vx"
+import "package:ui"
+import "package:camera"
+
+struct CaptureScreen: View {
+    let status = State(Permission.camera.status())
+
+    fn body() -> View {
+        if status.value == .granted {
+            return ReceiptCamera()
+        }
+        return Column(spacing: 12) {
+            Text("Todo needs the camera to photograph receipts.").align(.center)
+            Button("Open Settings", style: .tonal) { openSettings() }
+        }
+        .padding(24)
+        .task { status.value = await Permission.camera.request() }
+    }
+}
+```
+
+## Taking photos
+
+Create a `Camera`, show it with `CameraPreview`, and call `takePhoto`:
+
+```vex title="lib/receipt_camera.vx"
+import "package:ui"
+import "package:camera"
+
+struct ReceiptCamera: View {
+    let camera = Camera(position: .back)
+    let flash = State(FlashMode.auto)
+    let busy = State(false)
+
+    async fn capture() {
+        busy.value = true
+        if let photo = try? await camera.takePhoto(flash: flash.value) {
+            navigate(to: AttachPhotoScreen(photo: photo))
+        }
+        busy.value = false
+    }
+
+    fn body() -> View => Stack(alignment: .bottom) {
+        CameraPreview(camera)
+            .ignoresSafeArea()
+        Row(spacing: 32) {
+            Button(style: .plain, action: fn() { flash.value = if flash.value == .off { .auto } else { .off } }) {
+                Icon(if flash.value == .off { "bolt.slash" } else { "bolt" })
+            }
+            Button(style: .filled, action: fn() { capture() }) {
+                Icon("camera", size: 28)
+            }
+            .disabled(busy.value)
+            Button(style: .plain, action: fn() { camera.switchPosition() }) {
+                Icon("arrow.triangle.2.circlepath.camera")
+            }
+        }
+        .padding(24)
+    }
+    .navigationTitle("Receipt")
+    .onDisappear { camera.stop() }
+}
+```
+
+The camera starts when `CameraPreview` appears and stops when it leaves the screen or the app goes to the background, so it never runs unseen. Call `stop()` to release it early.
+
+`takePhoto` returns a `Photo` with the JPEG data, already rotated to match how the user held the phone:
+
+```vex
+struct AttachPhotoScreen: View {
+    photo: Photo
+
+    fn body() -> View => Column(spacing: 16) {
+        Image(bytes: photo.data).resizable().contentMode(.fit)
+        Button("Attach to task") { attach(photo.data) }
+    }
+    .padding(16)
+}
+```
+
+Upload it as it is, or with a smaller size: `try await camera.takePhoto(maxDimension: 2048, quality: 0.8)` scales and compresses it on the device before returning, which keeps uploads fast.
+
+## Recording video
+
+Add a `recording` state and this method to a camera view such as `ReceiptCamera`, and call it from a record button:
+
+```vex
+let recording = State(false)
+
+async fn toggleRecording() {
+    if recording.value {
+        if let video = try? await camera.stopRecording() {
+            navigate(to: AttachVideoScreen(path: video.path, duration: video.duration))
+        }
+        recording.value = false
+    } else {
+        try? await camera.startRecording(audio: true, maxDuration: 60.seconds)
+        recording.value = true
+    }
+}
+```
+
+Videos are written as H.264 MP4 files in the app's temporary folder. Move or upload the file before the app next launches; the system may clear temporary files at any time after that. Recording stops by itself at `maxDuration`, and `stopRecording` then returns the file.
+
+## Scanning barcodes
+
+`BarcodeScanner` shows a preview and calls its handler with each code it reads. Limit `formats` to the codes you expect, which makes scanning faster and avoids false reads:
+
+```vex title="lib/join_list_screen.vx"
+import "package:ui"
+import "package:camera"
+
+struct JoinListScreen: View {
+    let handled = State(false)
+
+    fn body() -> View => BarcodeScanner(formats: [.qr]) { code in
+        if handled.value { return }
+        if code.value.startsWith("todo://lists/") {
+            handled.value = true
+            Haptics.notify(.success)
+            router.open(code.value)
+        }
+    }
+    .ignoresSafeArea()
+    .navigationTitle("Scan list code")
+}
+```
+
+The handler is called for every frame in which a code is visible, so ignore repeats, as `handled` does here. Each `Barcode` also has `bounds`, the code's position in the preview, if you want to draw a highlight over it.
+
+## API summary
+
+```vex
+struct Camera {
+    init(position: CameraPosition = .back, resolution: CameraResolution = .high)
+    position: CameraPosition
+    async fn takePhoto(flash: FlashMode = .auto, maxDimension: int? = nil, quality: float = 0.9) throws(CameraError) -> Photo
+    async fn startRecording(audio: bool = true, maxDuration: Duration? = nil) throws(CameraError)
+    async fn stopRecording() throws(CameraError) -> Video
+    fn switchPosition()
+    fn setTorch(_ on: bool)
+    fn setZoom(_ factor: float)
+    fn focus(_ point: Point)
+    fn stop()
+    static fn isAvailable(_ position: CameraPosition) -> bool
+}
+
+struct CameraPreview: View {
+    init(_ camera: Camera, fill: bool = true)
+}
+
+struct BarcodeScanner: View {
+    init(formats: [BarcodeFormat] = [.qr], torch: bool = false, onScan: fn(Barcode))
+}
+
+struct Photo {
+    data: Bytes
+    width: int
+    height: int
+}
+
+struct Video {
+    path: string
+    duration: Duration
+}
+
+struct Barcode {
+    value: string
+    format: BarcodeFormat
+    bounds: Rect
+}
+
+struct Rect {
+    x: float
+    y: float
+    width: float
+    height: float
+}
+
+enum CameraPosition { back, front }
+enum CameraResolution { medium, high, max }
+enum FlashMode { off, on, auto }
+enum BarcodeFormat { qr, aztec, dataMatrix, pdf417, ean13, ean8, upcA, upcE, code128, code39, code93, itf }
+
+enum CameraError {
+    notAuthorized
+    notAvailable
+    busy
+    failed(message: string)
+}
+```
+
+`CameraPreview(fill: true)` fills its frame and crops the picture's edges, like the system camera; `fill: false` shows the whole picture with bars. `setZoom` takes a factor from 1, the widest view of the current lens, up to the device's limit.
+
+## Platform notes
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The camera doesn't work in the iOS Simulator; `Camera.isAvailable` returns `false` there, so test on a device. On devices with several back cameras, `setZoom` below 1 switches to the ultra-wide lens where there is one. While the camera runs, iOS shows a green dot in the status bar, and an orange one while the microphone records.
+  </Tab>
+  <Tab value="Android">
+    The Android emulator provides a simulated scene or your computer's webcam, set in the emulator's camera settings. CameraX picks the best supported resolution on each device, so `width` and `height` vary between models. Barcode scanning needs Google Play services; without them, `BarcodeScanner` shows the preview but reports nothing, so offer a way to type the code.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- One camera runs at a time. Opening a second `CameraPreview` stops the first.
+- To let users pick an existing photo or video from their library, use the system photo picker from a native package; the camera package only captures new ones.
+- RAW capture, manual exposure and frame-by-frame image processing aren't covered. Use [native code](/docs/native) for those.
+- In view tests, `CameraPreview` and `BarcodeScanner` render as placeholders of their size. Call your handlers with a made-up `Barcode` to test the logic after a scan.
+
+## See also
+
+- [Permissions](/docs/platform/permissions)
+- [Image](/docs/api/images/image) for showing captured photos
+- [Firebase](/docs/packages/firebase) Cloud Storage for uploading them
+- [Native views](/docs/platform/native-views), which explains how native views like `CameraPreview` take part in layout

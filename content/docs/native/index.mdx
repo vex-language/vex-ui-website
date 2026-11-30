@@ -1,0 +1,126 @@
+---
+title: Native code
+description: Call iOS and Android APIs, C libraries and native views from Vex code, and choose the right approach for each job.
+---
+
+Vex UI apps are native apps. Vex compiles to machine code, and the framework itself reaches UIKit and the Android view system through C interop, with no bridge, message channel or serialisation in between. Your own code can do the same: any API the platform offers, and any C library, is one function call away.
+
+This section explains how. It starts with the choice you face first, whether to use a package, generate bindings or write native code by hand, and then covers each route in depth.
+
+## Choosing an approach
+
+Start at the top of this table and stop at the first row that fits. Each step down gives you more control and more code to maintain.
+
+| You need | Use | Native code you write |
+|---|---|---|
+| Firebase, payments, in-app purchases, maps, notifications, camera, biometrics or analytics | A [built-in package](/docs/packages/built-in) | None |
+| Another common SDK or feature | A [community package](/docs/packages/using-packages), if a maintained one exists | None |
+| A platform API with no package, such as speech, sensors or system settings | [Generated bindings](/docs/native/bindgen) with `vex bindgen` | None, or a few lines |
+| A C or C++ library, such as SQLite or a codec | [C libraries](/docs/native/c-libraries): `extern` declarations, generated from the header | Usually none |
+| A native view, such as a video player or a vendor's chart | [`PlatformView`](/docs/platform/native-views) | A factory per platform |
+| Logic that is easier to write in Objective-C, Java or C | Hand-written native code called with `extern fn` | As much as you need |
+
+The routes combine freely. A package can use generated bindings for its Android half and a hand-written Objective-C file for its iOS half, and wrap both in one Vex API that apps use without knowing either exists.
+
+## How Vex reaches native code
+
+Every route ends in the same mechanism: an `extern fn` declaration that names a C function, which the compiler calls directly.
+
+```vex
+extern fn sqlite3_libversion() -> string
+
+fn main() {
+    println(sqlite3_libversion())
+}
+```
+
+What sits behind that C function depends on the platform API:
+
+<Tabs items={['C', 'iOS', 'Android']}>
+  <Tab value="C">
+    C functions are called directly, with no glue. Vex passes `int`, `float`, `bool`, strings, `Bytes`, handles and structs in the platform's C calling convention, exactly as a C caller would. See [C libraries](/docs/native/c-libraries).
+  </Tab>
+  <Tab value="iOS">
+    Objective-C and Swift APIs marked `@objc` are reached through small C functions, called shims, that send the Objective-C message. `vex bindgen objc` generates the shims and a Vex struct for each class, so you call `synth.speak(utterance)` rather than writing shims yourself. See [iOS bindings](/docs/native/ios-bindings).
+  </Tab>
+  <Tab value="Android">
+    Java and Kotlin APIs are reached through JNI, the Java Native Interface. `vex bindgen java` generates the JNI calls and a Vex struct for each class, so you never write `FindClass` or method signatures by hand. See [Android bindings](/docs/native/android-bindings).
+  </Tab>
+</Tabs>
+
+Because these are ordinary function calls, they are synchronous and cheap. A call into C costs about as much as a call between two C functions; a call through a shim adds one Objective-C message send or one JNI call. Nothing is serialised, and nothing waits for another thread.
+
+## Where native code lives
+
+Native sources, generated bindings and their manifest entries live in your project next to your Vex code:
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <Folder name="lib" defaultOpen>
+      <Folder name="bindings" defaultOpen>
+        <File name="speech_ios.vx" />
+        <File name="speech_android.vx" />
+        <File name="sqlite.vx" />
+      </Folder>
+      <File name="speech.vx" />
+      <File name="database.vx" />
+    </Folder>
+    <Folder name="native" defaultOpen>
+      <File name="sqlite3.c" />
+      <File name="sqlite3.h" />
+      <File name="db_glue.c" />
+    </Folder>
+    <File name="main.vx" />
+    <File name="package.toml" />
+  </Folder>
+</Files>
+
+- `native/` holds C, Objective-C and prebuilt libraries, listed in the [`[c]`](/docs/reference/manifest#c) tables of `package.toml`.
+- `lib/bindings/` holds the Vex files `vex bindgen` generates, configured by [`[[bindgen]]`](/docs/reference/manifest#bindgen) entries. Commit them with your code.
+- The rest of `lib/` wraps the bindings in an API that suits Vex, such as `speech.vx` and `database.vx`. The rest of the app imports those and never sees an `extern`.
+
+The generated `ios/` and `android/` host projects stay untouched. `vex build` compiles native sources and shims into the app and links the frameworks and libraries you list.
+
+## Code for one platform
+
+iOS bindings exist only in iOS builds, and Android bindings only in Android builds. Call each from a branch on the language constant `os.target`, which compiles only the branch for the platform you are building:
+
+```vex
+import "vex:os"
+
+fn speak(_ text: string) {
+    if os.target == .ios {
+        IosSpeech.shared.speak(text)
+    } else if os.target == .android {
+        AndroidSpeech.shared.speak(text)
+    }
+}
+```
+
+Every branch is still type-checked, so a mistake in Android code shows up when you build for iOS. `Platform.isIOS` is decided at run time and compiles both branches, so don't use it to guard native calls. See [Platform](/docs/api/platform/platform#compile-time-checks-with-ostarget).
+
+## Rules that apply everywhere
+
+- **Threads.** Vex code runs on the main thread, which is the UI thread on both platforms. Native calls run on the thread that makes them. Callbacks from native code are delivered on the main thread unless an API documents otherwise. Move slow work to another core with `async` functions and [`isolate.run`](/docs/state/effects-and-async#heavy-work-on-other-cores).
+- **Ownership.** Native objects held by generated wrappers are released when the wrapper is collected; `close()` releases them early. Handles you declare yourself with `extern type` are never freed by Vex: call the library's free function.
+- **Errors.** `extern fn` can't throw. Generated wrappers turn `NSError` results and Java exceptions into Vex errors; for C, check the result in a wrapper that throws.
+- **Isolates.** Native handles can't be copied between isolates. Create and use a handle in the same isolate.
+- **Packaging.** Native code in a package is compiled into every app that depends on it, with nothing for the app to configure. See [Developing packages](/docs/packages/developing-packages).
+
+## In this section
+
+<Cards>
+  <Card title="Calling platform APIs" href="/docs/native/calling-platform-apis" description="Build one Vex API on top of iOS and Android APIs, step by step." />
+  <Card title="iOS bindings" href="/docs/native/ios-bindings" description="Call Objective-C and Swift APIs from Vex, and how their types map." />
+  <Card title="Android bindings" href="/docs/native/android-bindings" description="Call Java and Kotlin APIs from Vex through generated JNI." />
+  <Card title="C libraries" href="/docs/native/c-libraries" description="Bundle a C library such as SQLite and wrap it in a Vex API." />
+  <Card title="vex bindgen" href="/docs/native/bindgen" description="Generate bindings from headers, frameworks and classes." />
+  <Card title="Native views" href="/docs/platform/native-views" description="Embed UIKit and Android views in a Vex UI layout." />
+</Cards>
+
+## See also
+
+- [Packages](/docs/packages)
+- [Native views](/docs/platform/native-views)
+- [Manifest reference](/docs/reference/manifest#c)
+- [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

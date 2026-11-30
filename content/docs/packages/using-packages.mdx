@@ -1,0 +1,279 @@
+---
+title: Using packages
+description: Add packages to your app, import them, choose and update versions, and resolve conflicts between dependencies.
+---
+
+Packages let your app use code that someone else maintains, whether that is a first-party package from the Vex UI team, a package from the community or a package your own team shares between apps. This guide adds the maps package to the Todo app, then covers versions, updates and the problems you may meet along the way.
+
+## Finding packages
+
+Start with the [first-party packages](/docs/packages/built-in). They cover the features most apps need, such as Firebase, maps, payments and in-app purchases, and they are tested with every Vex UI release.
+
+For anything else, look for a Vex UI package on a Git host. A package is a Git repository with a `package.toml` at its root and version tags. Before you depend on one, check:
+
+- **Maintenance.** Recent releases, open issues that get answers, and a changelog.
+- **Platform support.** The README says which platforms the package supports and which iOS and Android versions it needs.
+- **Native code.** A package with native code runs inside your app with your app's access. Read it, especially for small packages.
+- **Licence.** The licence must allow use in your app, including in a closed-source store release.
+
+## Adding a package
+
+<Steps>
+<Step>
+
+### List it in the manifest
+
+Add the package under `[dependencies]` in `package.toml`. The key is the name you import it by, and the value is its source address and version:
+
+```toml title="package.toml"
+[dependencies]
+maps = "github.com/vex-language/ui-maps@1.0"
+```
+
+</Step>
+<Step>
+
+### Fetch it
+
+```sh
+vex get
+```
+
+```text
+Downloading github.com/vex-language/ui-maps 1.0.0
+Locked 1 package in package.lock
+```
+
+`vex get` downloads every dependency, and the packages they depend on, and records the exact versions in `package.lock`. `vex run`, `vex build` and `vex test` run it for you when the manifest has changed, so you rarely call it by hand.
+
+</Step>
+<Step>
+
+### Import it
+
+Import the package by the name you gave it in the manifest. Its public declarations are then available in that file:
+
+```vex title="lib/place_screen.vx"
+import "package:ui"
+import "package:maps"
+
+struct PlaceScreen: View {
+    place: Place
+
+    fn body() -> View => MapView(center: place.coordinate, zoom: 15)
+        .fill()
+        .navigationTitle(place.name)
+}
+```
+
+</Step>
+<Step>
+
+### Complete the platform setup
+
+Some packages need entries in your manifest that only you can provide, such as an API key, a usage string for a permission, or a configuration file. Each package's documentation lists them. The maps package, for example, needs a Google Maps API key on Android:
+
+```toml title="package.toml"
+[maps]
+android.apiKey = "AIzaSy..."
+```
+
+</Step>
+<Step>
+
+### Run the app
+
+Run the app with `vex run`. A package with native code changes the iOS and Android host projects, so the first run after adding one does a full native build rather than a hot reload. After that, hot reload works as usual, including for changes in the package's Vex code.
+
+</Step>
+</Steps>
+
+## Versions
+
+Packages use semantic versioning: a major version for breaking changes, a minor version for new features and a patch version for fixes. The version after `@` says which releases you accept:
+
+| Form | Accepts |
+|---|---|
+| `"github.com/owner/repo@1.2"` | `1.2.0` or any newer `1.x` release that another dependency needs. `vex get` locks the oldest that fits. |
+| `"github.com/owner/repo@1.2.3"` | `1.2.3` or a newer `1.x` release, as above. |
+| `{ path = "../charts" }` | The package in a local folder, whatever its version. |
+
+A different major version is never accepted: `@1.2` never resolves to `2.0.0`.
+
+### How a version is chosen
+
+When two packages ask for different versions of the same dependency, `vex get` uses the oldest version that meets every request. If your app asks for `maps@1.0` and the Firebase package asks for `1.0.2`, the build uses `1.0.2`, even when `1.0.5` exists. A build never picks up a release that nobody asked for, so adding an unrelated package can't change the version of one you already use.
+
+## The lock file
+
+`package.lock` lists every package the build uses, including the packages your dependencies use, with the exact version, the commit its tag pointed to and a SHA-256 hash of its files:
+
+```toml title="package.lock"
+# Written by vex get; don't edit it by hand. Commit it with the project.
+
+[[package]]
+name = "maps"
+git = "https://github.com/vex-language/ui-maps"
+version = "1.0.0"
+commit = "0f4b6a1e9c22d8b37a5e10c4d9f86b2a7e3c51d0"
+hash = "sha256:6d1f0c9a2b7e48f35c0a9d1e6b4f27a8c3e90d5b1a7f62c48e0b93d17a5c2e64"
+```
+
+<Callout type="info" title="Commit the lock file">
+  `package.lock` makes every machine, including your CI, build with the same versions. Commit it with your code. Without it, a teammate's `vex get` may resolve different versions from yours.
+</Callout>
+
+Every build checks each package's files against the hash in the lock file. If the files have changed, because a cached copy was edited or the tag was moved to other code, the build stops and says which package differs. Delete the package's folder from the cache to download it again; if the tag really moved, read the new code before you remove its entry from `package.lock` and run `vex get`.
+
+## Updating packages
+
+Versions change only when you change them. To move to a newer release, raise the version in `package.toml` and run `vex get`:
+
+```toml title="package.toml"
+[dependencies]
+maps = "github.com/vex-language/ui-maps@1.1"
+```
+
+```sh
+vex get
+```
+
+Read the package's changelog first. A new minor version adds features without breaking your code; a new major version may change APIs you use, and the changelog lists what to update.
+
+After updating a package with native code, run the app on both platforms. A new release may need a newer iOS or Android version, a new usage string or a new manifest entry.
+
+## Removing a package
+
+Delete its line from `[dependencies]`, remove its configuration table if it has one, and run `vex get`. The package leaves `package.lock`, and its native code, frameworks and capabilities leave the host projects on the next build. `vex analyze` lists any imports of it that remain.
+
+## Resolving conflicts
+
+An app holds exactly one version of each package. Most conflicts resolve themselves, because `vex get` picks the oldest version that satisfies everyone. Two situations need your attention.
+
+**Two major versions.** If one package needs `charts@1.4` and another needs `charts@2.0`, no single version satisfies both. `vex get` stops and names both packages:
+
+```text
+vex: charts is needed at two major versions:
+  github.com/example/dashboards 0.6.1 needs charts@1.4
+  your package.toml needs charts@2.0
+Use one major version: update dashboards, or ask for charts@1.4.
+```
+
+Update the package that needs the older major version, if a newer release of it supports the new one. Otherwise ask for the older major version in your own manifest until it does.
+
+**Two packages with the same name.** The key in `[dependencies]` is the name you import by, so you choose it. Give one of them a different key:
+
+```toml title="package.toml"
+[dependencies]
+charts = "github.com/example/charts@2.0"
+vendor_charts = "github.com/vendor/charts@3.1"
+```
+
+```vex
+import "package:vendor_charts"
+```
+
+**Native symbol clashes.** Two native packages that link the same C library or framework at different versions can fail to link. The first-party packages are tested together. For other packages, report the clash to their maintainers; [C libraries](/docs/native/c-libraries) explains how a package can avoid it.
+
+## Local and unpublished packages
+
+While you work on a package and an app together, point the app at the package's folder. Edits to the package hot reload in the running app like your own code:
+
+```toml title="package.toml"
+[dependencies]
+todo_widgets = { path = "../todo_widgets" }
+```
+
+A path dependency is also the quickest way to test a fix to someone else's package: clone it next to your app, make the change, and switch back to a version once the maintainers release it. Path dependencies aren't recorded with a hash, so don't release an app with one.
+
+### Private repositories
+
+Packages in private repositories work like public ones. `vex get` uses the system `git` and the credentials it already has, so anyone who can clone the repository can depend on it. In CI, give the job a token with read access to the repository; see [Continuous delivery](/docs/deploy/continuous-delivery).
+
+## The download cache
+
+Downloads are kept in one cache that every project on the machine shares, in `~/.vex/pkg`. A project whose packages are all cached builds offline. Set `VEX_CACHE` to keep the cache in another folder, for example on a CI runner that restores a cached directory between jobs:
+
+```sh
+export VEX_CACHE="$HOME/ci-cache/vex-pkg"
+```
+
+## Packages with native code
+
+You don't need to do anything special to use a package that contains Objective-C, C, Java bindings or prebuilt libraries. Its native sources, frameworks, libraries and platform capabilities are listed in its own manifest, and `vex build` compiles and merges them into your app.
+
+A package can't decide for you which permissions your app asks for, or what your app tells users when it asks. If it needs the camera or location, its documentation lists the `usage` entries to add to your manifest:
+
+```toml title="package.toml"
+[app.ios]
+usage.location = "Todo shows nearby places on the map."
+
+[app.android]
+usage.location = true
+```
+
+See [Permissions](/docs/platform/permissions) for what each entry generates. A package also can't raise your app's minimum platform version without telling you: when it needs a newer iOS or Android version than `deploymentTarget` or `minSdk`, the build stops and names the package.
+
+<Callout type="warn" title="Packages run with your app's access">
+  A package's code, native code included, runs inside your app with the same access to the network, storage and granted permissions. Use packages from sources you trust, and read the native code of small packages before you add them.
+</Callout>
+
+## Example: a shared tasks list
+
+The Todo app shares lists through Firebase and shows a task's place on a map. Its dependencies:
+
+```toml title="package.toml"
+[dependencies]
+firebase = "github.com/vex-language/ui-firebase@1.2"
+maps = "github.com/vex-language/ui-maps@1.0"
+todo_widgets = "github.com/example/todo-widgets@0.3"
+
+[firebase]
+ios = "firebase/GoogleService-Info.plist"
+android = "firebase/google-services.json"
+services = ["auth", "firestore", "messaging"]
+
+[maps]
+android.apiKey = "AIzaSy..."
+```
+
+A screen uses all three packages together with `package:ui`:
+
+```vex title="lib/task_detail.vx"
+import "package:ui"
+import "package:firebase"
+import "package:maps"
+import "package:todo_widgets"
+
+struct TaskDetail: View {
+    task: Task
+
+    fn body() -> View => ScrollView {
+        Column(alignment: .leading, spacing: 16) {
+            Text(task.title).font(.title2)
+            DueLabel(due: task.due)
+            if let place = task.place {
+                MapView(center: place.coordinate, zoom: 15, markers: [
+                    Marker(id: place.id, coordinate: place.coordinate, title: place.name)
+                ])
+                .frame(height: 220)
+                .cornerRadius(12)
+            }
+            Text("Shared by {task.ownerName}").font(.footnote).color(.secondary)
+        }
+        .padding(16)
+    }
+    .navigationTitle("Task")
+    .task {
+        try? await Firestore.collection("tasks").document(task.id).update(["seenAt": .serverTimestamp])
+    }
+}
+```
+
+## See also
+
+- [Developing packages](/docs/packages/developing-packages)
+- [First-party packages](/docs/packages/built-in)
+- [Manifest reference](/docs/reference/manifest#dependencies) for `[dependencies]`
+- [Command line](/docs/reference/cli#vex-get) for `vex get`
+- [Modules and packages](https://vexlang.org/docs/projects/packages) in the Vex docs

@@ -212,11 +212,13 @@ Some device features are large, need several permissions or change often, so the
 
 | Feature | Where |
 |---|---|
-| Maps | The maps package, `github.com/vex-language/ui-maps` |
+| Maps | The [maps package](/docs/packages/maps), `github.com/vex-language/ui-maps` |
 | Push notifications | The Firebase package, `github.com/vex-language/ui-firebase`; see [Push notifications](/docs/platform/push-notifications) |
-| Camera capture, barcode scanning, biometrics, location updates | Packages from the community, or your own code |
+| Camera capture and barcode scanning | The [camera package](/docs/packages/camera) |
+| Face ID, Touch ID and fingerprint checks | The [biometrics package](/docs/packages/biometrics) |
+| Continuous location updates | A community package, or [your own native code](/docs/native) |
 
-A package adds its views and functions to your app and declares the native frameworks it needs; see [Packages](/docs/platform/packages). When no package fits, call the platform directly through C interop and embed native UI with [`PlatformView`](/docs/platform/native-views). Features that need access, such as the camera or location, still go through [`Permission`](/docs/platform/permissions) first.
+A package adds its views and functions to your app and declares the native frameworks it needs; see [Using packages](/docs/packages/using-packages) and the [first-party packages](/docs/packages/built-in). When no package fits, call the platform directly through C interop and embed native UI with [`PlatformView`](/docs/platform/native-views). Features that need access, such as the camera or location, still go through [`Permission`](/docs/platform/permissions) first.
 
 ## See also
 
@@ -224,4 +226,4 @@ A package adds its views and functions to your app and declares the native frame
 - [Haptics](/docs/api/platform/haptics), [Clipboard](/docs/api/platform/clipboard), [share](/docs/api/platform/share) and [openURL](/docs/api/platform/open-url)
 - [Permissions](/docs/platform/permissions)
 - [Native views](/docs/platform/native-views)
-- [Packages](/docs/platform/packages)
+- [Packages](/docs/packages)

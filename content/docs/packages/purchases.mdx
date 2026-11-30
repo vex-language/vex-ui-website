@@ -1,0 +1,261 @@
+---
+title: Purchases
+description: Sell subscriptions and one-off in-app purchases with StoreKit 2 on iOS and Google Play Billing on Android.
+---
+
+<Platforms ios="StoreKit 2: Product, Transaction and the App Store purchase sheet" android="Google Play Billing Library: BillingClient and the Play purchase flow" />
+
+The purchases package sells digital content and features inside your app through the App Store and Google Play: subscriptions such as Todo Pro, one-off unlocks such as a theme pack, and consumables such as credits. It loads products with prices in the user's currency, shows the store's own purchase sheet, and tells your app what the user is entitled to, across devices and reinstalls.
+
+Both stores require their own billing for digital goods and features used in the app. For physical goods and services, use [Payments](/docs/packages/payments) instead.
+
+## Install
+
+<Steps>
+<Step>
+
+### Create the products
+
+Create each product in App Store Connect and the Google Play Console with the same product ID on both, such as `todo_pro_monthly`. Subscriptions go in a subscription group on iOS and under **Monetise → Subscriptions** on Google Play; one-off products are non-consumable or consumable in-app purchases on iOS and one-time products on Google Play.
+
+Using the same IDs keeps your Vex code free of platform checks.
+
+</Step>
+<Step>
+
+### Add the package
+
+```toml title="package.toml"
+[dependencies]
+purchases = "github.com/vex-language/ui-purchases@1.0"
+
+[purchases]
+ios.storeKitConfig = "purchases/Products.storekit"
+```
+
+The package adds the In-App Purchase capability on iOS and the `com.android.vending.BILLING` permission on Android.
+
+</Step>
+<Step>
+
+### Accept the agreements
+
+In App Store Connect, accept the Paid Apps agreement and add banking and tax details. In the Google Play Console, set up a payments profile. Products can't be bought, even in testing, until these are done.
+
+</Step>
+</Steps>
+
+### Manifest keys
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `ios.storeKitConfig` | string | no | A StoreKit configuration file, created in Xcode, used in debug builds on the simulator so you can test purchases without App Store Connect. Ignored in release builds. |
+
+## Loading products
+
+Load products by ID when the paywall appears. Show the store's `displayPrice`, which is already formatted in the user's currency, never a price of your own:
+
+```vex title="lib/paywall_screen.vx"
+import "package:ui"
+import "package:purchases"
+
+let productIds = ["todo_pro_monthly", "todo_pro_yearly"]
+
+struct PaywallScreen: View {
+    let products = State<[Product]>([])
+    let busy = State(false)
+    let message = State<string?>(nil)
+
+    fn body() -> View => Column(spacing: 16) {
+        Text("Todo Pro").font(.largeTitle)
+        Text("Shared lists, reminders by place and unlimited attachments.")
+            .color(.secondary)
+            .align(.center)
+        for product in products.value {
+            Button("{product.title}: {product.displayPrice}", style: .tonal) { buy(product) }
+                .disabled(busy.value)
+                .fill()
+        }
+        if let text = message.value {
+            Text(text).font(.footnote).color(.secondary)
+        }
+        Button("Restore purchases", style: .plain) { restore() }
+    }
+    .padding(24)
+    .task {
+        products.value = try? await Purchases.products(productIds) ?? []
+    }
+}
+```
+
+Products that aren't set up, or not yet approved, are left out of the result rather than failing the whole request.
+
+## Buying
+
+`purchase` shows the store's purchase sheet and returns what happened. Add `buy` to `PaywallScreen`: Ask to Buy on iOS and pending payment methods on Android, such as cash at a shop, finish later, so a purchase can be `pending`:
+
+```vex
+async fn buy(_ product: Product) {
+    busy.value = true
+    let result = try await Purchases.purchase(product) catch e {
+        message.value = "The purchase couldn't be completed. You weren't charged."
+        busy.value = false
+        return
+    }
+    match result {
+        purchased(transaction) => {
+            try? await api.verify(transaction.signedData)
+            await Purchases.finish(transaction)
+            back()
+        }
+        pending => message.value = "Your purchase is waiting for approval."
+        cancelled => {}
+    }
+    busy.value = false
+}
+```
+
+Call `finish` once you have delivered what the user bought: unlocked the feature or added the credits. A transaction that isn't finished is delivered again through `Purchases.onTransaction` on the next launch, and on Android it is refunded automatically after three days.
+
+## Entitlements
+
+Check what the user owns with `Purchases.entitlements`, which lists active subscriptions and non-consumable purchases from the store's signed records. It works offline and after reinstalling, and includes purchases made on other devices with the same Apple ID or Google account:
+
+```vex title="lib/pro.vx"
+import "package:ui"
+import "package:purchases"
+
+let isPro = Store(false)
+
+async fn refreshEntitlements() {
+    let owned = await Purchases.entitlements()
+    isPro.value = owned.any { it.productId.startsWith("todo_pro_") }
+}
+
+fn watchTransactions() {
+    Purchases.onTransaction { transaction in
+        refreshEntitlements()
+        Purchases.finish(transaction)
+    }
+}
+```
+
+Call `watchTransactions` and `refreshEntitlements` from `main`. `onTransaction` reports renewals, refunds, purchases finished on another device and pending purchases that complete, so the app stays right without polling. Read `isPro.value` anywhere in your views to show or hide Pro features.
+
+### Restoring purchases
+
+Entitlements are restored automatically. Both stores still expect a **Restore purchases** button, for users who changed accounts. The paywall's button calls this method:
+
+```vex
+async fn restore() {
+    try? await Purchases.restore()
+    await refreshEntitlements()
+    message.value = if isPro.value { "Todo Pro is active." } else { "No purchases found for this account." }
+}
+```
+
+### Managing subscriptions
+
+Link to the store's subscription settings, where users upgrade, downgrade and cancel:
+
+```vex
+Button("Manage subscription", style: .plain) { Purchases.manageSubscriptions() }
+```
+
+## Verifying on your server
+
+Entitlements on the device are signed by the store and safe to use for unlocking features in the app. When your server grants access, such as to shared lists synced through it, verify purchases there: send `transaction.signedData` to your server, and check it with the [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) or the [Google Play Developer API](https://developers.google.com/android-publisher). Subscribe your server to App Store Server Notifications and Real-time developer notifications to hear about renewals, refunds and cancellations.
+
+## API summary
+
+```vex
+struct Purchases {
+    static async fn products(_ ids: [string]) throws(PurchaseError) -> [Product]
+    static async fn purchase(_ product: Product, offer: SubscriptionOffer? = nil) throws(PurchaseError) -> PurchaseResult
+    static async fn finish(_ transaction: Transaction)
+    static async fn entitlements() -> [Transaction]
+    static fn onTransaction(_ handler: fn(Transaction))
+    static async fn restore() throws(PurchaseError)
+    static async fn manageSubscriptions()
+    static fn canMakePayments() -> bool
+}
+
+struct Product {
+    id: string
+    title: string
+    description: string
+    displayPrice: string
+    price: int
+    currencyCode: string
+    type: ProductType
+    subscription: SubscriptionInfo?
+}
+
+enum ProductType { consumable, nonConsumable, subscription }
+
+struct SubscriptionInfo {
+    period: SubscriptionPeriod
+    offers: [SubscriptionOffer]
+    groupId: string?
+}
+
+enum SubscriptionPeriod { week, month, twoMonths, threeMonths, sixMonths, year }
+
+struct SubscriptionOffer {
+    id: string?
+    displayPrice: string
+    period: SubscriptionPeriod
+    periodCount: int
+    isFreeTrial: bool
+}
+
+enum PurchaseResult {
+    purchased(Transaction)
+    pending
+    cancelled
+}
+
+struct Transaction {
+    id: string
+    productId: string
+    purchaseDate: DateTime
+    expirationDate: DateTime?
+    revocationDate: DateTime?
+    quantity: int
+    signedData: string
+}
+
+enum PurchaseError {
+    notAllowed
+    productNotFound
+    network
+    storeProblem(message: string)
+}
+```
+
+`price` is in the currency's minor unit, such as cents, for your own calculations; show `displayPrice` to users. `signedData` is the JWS transaction on iOS and the purchase token with its signature on Android.
+
+## Testing
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    On the simulator, debug builds use the StoreKit configuration file from `ios.storeKitConfig`, so purchases, renewals at accelerated speed, refunds and Ask to Buy all work offline. On a device, sign in with a sandbox tester under **Settings → Developer → Sandbox Apple Account**. TestFlight builds use the sandbox automatically.
+  </Tab>
+  <Tab value="Android">
+    Add licence testers under **Settings → License testing** in the Google Play Console, and install the app from an internal testing track at least once so Google Play recognises it. Licence testers can buy with test cards that always approve, always decline or stay pending, and test subscriptions renew every few minutes.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- Products are created and priced in the store consoles, not in code.
+- Prices, trials and offers differ by country and are decided by the store. Never hard-code prices in your UI.
+- Offer codes and promotional offers that need a server signature use `purchase(_:offer:)` with an offer from `subscription.offers`; creating the signature is up to your server.
+- View tests have no store. Put purchases behind an interface of your own and give tests a fake that returns each `PurchaseResult`.
+
+## See also
+
+- [Payments](/docs/packages/payments) for physical goods and services
+- [Shared state](/docs/state/shared-state) for keeping entitlements in a store
+- [Release checklist](/docs/deploy/release-checklist)
+- [StoreKit](https://developer.apple.com/storekit/) and [Google Play Billing](https://developer.android.com/google/play/billing) documentation

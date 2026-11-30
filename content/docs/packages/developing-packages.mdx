@@ -1,0 +1,438 @@
+---
+title: Developing packages
+description: Write a package of views and code, or a native package that wraps iOS and Android APIs, and test and document it for other apps.
+---
+
+Move code into a package when a second app needs it, when a part of your app deserves its own tests and versioning, or when you wrap a platform SDK that other teams could use. This guide writes two packages for the Todo app: `todo_widgets`, a package of views in Vex only, and `haptic_patterns`, a native package that plays custom vibration patterns with Core Haptics on iOS and `VibrationEffect` on Android.
+
+## What a package contains
+
+Every package has a `package.toml` with a `[package]` table and a `lib/` folder with its Vex code. A package has no `[app]` table and no `ios/` or `android/` host projects; the app that depends on it provides those.
+
+| Kind | Template | Adds |
+|---|---|---|
+| Vex package | `vex new <name> --template package` | Views and code in Vex only. |
+| Native package | `vex new <name> --template plugin` | A `native/` folder with iOS and Android sources, `[c]` and `[plugin]` tables in the manifest, and an example app. |
+
+Choose the Vex template whenever you can. A package without native code builds on every platform Vex UI supports, hot reloads completely, and runs in view tests with no extra work.
+
+## Writing a Vex package
+
+<Steps>
+<Step>
+
+### Create the package
+
+```sh
+vex new todo_widgets --template package --org com.example
+```
+
+<Files>
+  <Folder name="todo_widgets" defaultOpen>
+    <Folder name="lib" defaultOpen>
+      <File name="todo_widgets.vx" />
+    </Folder>
+    <Folder name="test" defaultOpen>
+      <File name="todo_widgets_test.vx" />
+    </Folder>
+    <File name="package.toml" />
+    <File name="README.md" />
+    <File name="CHANGELOG.md" />
+    <File name="LICENSE" />
+  </Folder>
+</Files>
+
+```toml title="package.toml"
+[package]
+name = "todo_widgets"
+version = "0.1.0"
+description = "Task rows, due-date labels and priority pickers for Vex UI."
+```
+
+`package:ui` comes with the SDK, so a package uses it without listing it under `[dependencies]`.
+
+</Step>
+<Step>
+
+### Write the public API
+
+Put the code in `lib/`. Only declarations marked `pub` are visible to apps, so everything else stays free to change between releases. Fields are private by default too: mark the ones apps pass in with `pub`. Document each public declaration with a `///` comment; editors show it on hover.
+
+```vex title="lib/due_label.vx"
+import "package:ui"
+import "vex:datetime"
+
+/// Shows a due date, in red when it has passed.
+pub struct DueLabel: View {
+    pub due: datetime.DateTime
+
+    fn body() -> View {
+        let overdue = due < datetime.now()
+        return Label(Format.relative(due), icon: if overdue { "exclamationmark.circle" } else { "calendar" })
+            .font(.caption)
+            .foregroundColor(if overdue { .error } else { .secondary })
+    }
+}
+```
+
+</Step>
+<Step>
+
+### Test it
+
+Test the package with view tests, exactly as in an app, and run them with `vex test` in the package folder:
+
+```vex title="test/due_label_test.vx"
+import "package:ui"
+import "package:todo_widgets"
+import "vex:datetime"
+
+test "shows the due date relative to today" {
+    let due = datetime.now() + 2.days
+    let tester = ViewTester(DueLabel(due: due))
+    expect(tester.find(text: Format.relative(due)).exists)
+}
+```
+
+See [Testing](/docs/testing/testing).
+
+</Step>
+<Step>
+
+### Try it in an app
+
+Point an app at the package's folder. Edits to the package hot reload in the running app:
+
+```toml title="todo/package.toml"
+[dependencies]
+todo_widgets = { path = "../todo_widgets" }
+```
+
+</Step>
+</Steps>
+
+### Designing the API
+
+A package's public API is a promise: once released, changing it needs a new major version. A few rules keep packages pleasant to use and easy to maintain:
+
+- **Follow the framework's conventions.** Views are structs that conform to `View`, configuration goes in named parameters with defaults, and customisation goes in modifiers. A view that takes children uses a builder block as its last parameter.
+- **Take bindings, not callbacks, for values the user edits.** A rating view should take `rating: Binding<int>`, like `Toggle` takes `isOn`, so apps can keep the value in any [state](/docs/state/state).
+- **Read the theme.** Use semantic colours such as `.accent` and `.secondary` and the fonts from [`Theme.current`](/docs/api/styling/theme), so the package's views match the app around them in light and dark mode.
+- **Keep the surface small.** Make a declaration `pub` only when apps need it. Helpers can stay private and change freely.
+- **Throw typed errors.** An `async` function that can fail should declare `throws(E)` with an enum of the failures callers can act on, such as `cancelled` or `notAvailable`.
+
+## Packages with native code
+
+A native package reaches platform APIs that Vex UI doesn't wrap. Apps that depend on it compile its native code with their own, so there is nothing for them to install. You have two ways to write the native side:
+
+| Approach | Best for |
+|---|---|
+| Generated bindings with [`vex bindgen`](/docs/native/bindgen) | Calling Objective-C, Swift (`@objc`) and Java or Kotlin APIs from Vex without writing glue code |
+| Hand-written C, Objective-C or JNI | Small amounts of glue, existing C code, or work that is easier to do natively in one place |
+
+Most packages combine them: bindings for the platform APIs, and a little hand-written code where it is clearer.
+
+### Creating a native package
+
+```sh
+vex new haptic_patterns --template plugin --org com.example
+```
+
+<Files>
+  <Folder name="haptic_patterns" defaultOpen>
+    <Folder name="lib" defaultOpen>
+      <File name="haptic_patterns.vx" />
+      <Folder name="bindings" />
+    </Folder>
+    <Folder name="native" defaultOpen>
+      <File name="haptic_patterns_ios.m" />
+      <File name="haptic_patterns_android.c" />
+    </Folder>
+    <Folder name="example">
+      <File name="main.vx" />
+      <File name="package.toml" />
+    </Folder>
+    <Folder name="test" />
+    <File name="package.toml" />
+    <File name="README.md" />
+    <File name="CHANGELOG.md" />
+    <File name="LICENSE" />
+  </Folder>
+</Files>
+
+The `example/` folder is a complete app that depends on the package by path. Run it with `vex run` from that folder to try the package on a simulator, emulator or device while you write it.
+
+### Declaring native sources
+
+The package's manifest lists its native sources in the same `[c]` tables an app uses. `[c]` applies to both platforms; `[c.ios]` and `[c.android]` add sources, frameworks and libraries for one platform:
+
+```toml title="package.toml"
+[package]
+name = "haptic_patterns"
+version = "0.1.0"
+description = "Custom vibration patterns with Core Haptics and VibrationEffect."
+
+[c.ios]
+sources = ["native/haptic_patterns_ios.m"]
+frameworks = ["CoreHaptics"]
+
+[c.android]
+sources = ["native/haptic_patterns_android.c"]
+```
+
+Give the iOS and Android implementations the same C function names. The Vex code then declares each function once, and each build compiles only the file for its platform.
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```objc title="native/haptic_patterns_ios.m"
+#import <CoreHaptics/CoreHaptics.h>
+
+static CHHapticEngine *engine;
+
+bool haptics_supported(void) {
+    return CHHapticEngine.capabilitiesForHardware.supportsHaptics;
+}
+
+bool haptics_play(const int64_t *durations, const double *intensities, int64_t count) {
+    if (!engine) {
+        engine = [[CHHapticEngine alloc] initAndReturnError:nil];
+        [engine startAndReturnError:nil];
+    }
+    NSMutableArray *events = [NSMutableArray array];
+    NSTimeInterval time = 0;
+    for (int64_t i = 0; i < count; i++) {
+        CHHapticEventParameter *intensity = [[CHHapticEventParameter alloc]
+            initWithParameterID:CHHapticEventParameterIDHapticIntensity value:intensities[i]];
+        [events addObject:[[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
+            parameters:@[intensity] relativeTime:time duration:durations[i] / 1000.0]];
+        time += durations[i] / 1000.0;
+    }
+    CHHapticPattern *pattern = [[CHHapticPattern alloc] initWithEvents:events parameters:@[] error:nil];
+    id<CHHapticPatternPlayer> player = [engine createPlayerWithPattern:pattern error:nil];
+    return [player startAtTime:0 error:nil];
+}
+```
+
+  </Tab>
+  <Tab value="Android">
+
+```c title="native/haptic_patterns_android.c"
+#include <stdbool.h>
+#include <stdint.h>
+#include "vexui_android.h"
+
+static jobject vibrator(JNIEnv *env) {
+    jobject context = vexui_context();
+    return vexui_call_object(env, context, "getSystemService",
+        "(Ljava/lang/String;)Ljava/lang/Object;", (*env)->NewStringUTF(env, "vibrator"));
+}
+
+bool haptics_supported(void) {
+    JNIEnv *env = vexui_env();
+    return vexui_call_bool(env, vibrator(env), "hasAmplitudeControl", "()Z");
+}
+
+bool haptics_play(const int64_t *durations, const double *intensities, int64_t count) {
+    JNIEnv *env = vexui_env();
+    jlongArray timings = (*env)->NewLongArray(env, count);
+    jintArray amplitudes = (*env)->NewIntArray(env, count);
+    for (int64_t i = 0; i < count; i++) {
+        jlong t = durations[i];
+        jint a = (jint)(intensities[i] * 255);
+        (*env)->SetLongArrayRegion(env, timings, i, 1, &t);
+        (*env)->SetIntArrayRegion(env, amplitudes, i, 1, &a);
+    }
+    jclass effects = (*env)->FindClass(env, "android/os/VibrationEffect");
+    jmethodID waveform = (*env)->GetStaticMethodID(env, effects, "createWaveform",
+        "([J[II)Landroid/os/VibrationEffect;");
+    jobject effect = (*env)->CallStaticObjectMethod(env, effects, waveform, timings, amplitudes, -1);
+    vexui_call_void(env, vibrator(env), "vibrate", "(Landroid/os/VibrationEffect;)V", effect);
+    return true;
+}
+```
+
+  </Tab>
+</Tabs>
+
+`vexui_android.h` ships with the SDK. It gives native code the current `JNIEnv`, the activity's `Context`, and helpers for creating objects and calling methods.
+
+### Wrapping native code in a Vex API
+
+Declare the native functions with `extern fn` in a private file, and offer a Vex API on top. Apps never call native code directly, and the wrapper is the place to check arguments and turn failures into Vex errors, since extern functions can't throw:
+
+```vex title="lib/haptic_patterns.vx"
+import "package:ui"
+import "vex:math"
+
+extern fn haptics_supported() -> bool
+extern fn haptics_play(durations: Pointer<int>, intensities: Pointer<float>, count: int) -> bool
+
+/// One step of a pattern: a vibration of [duration] milliseconds at [intensity], from 0 to 1.
+pub struct HapticStep {
+    pub duration: int
+    pub intensity: float = 1.0
+}
+
+pub enum HapticError {
+    notSupported
+    failed
+}
+
+/// Custom vibration patterns.
+pub struct HapticPatterns {
+    /// Whether this device can play patterns with varying intensity.
+    pub static fn isSupported() -> bool => haptics_supported()
+
+    /// Plays [steps] one after another.
+    pub static fn play(_ steps: [HapticStep]) throws(HapticError) {
+        if !haptics_supported() { throw .notSupported }
+        let durations = Pointer<int>(count: steps.len)
+        let intensities = Pointer<float>(count: steps.len)
+        for (i, step) in steps.enumerated() {
+            durations[i] = step.duration
+            intensities[i] = math.clamp(step.intensity, 0.0, 1.0)
+        }
+        let ok = haptics_play(durations, intensities, steps.len)
+        durations.free()
+        intensities.free()
+        if !ok { throw .failed }
+    }
+}
+```
+
+An app then plays a pattern when a task is completed:
+
+```vex
+import "package:haptic_patterns"
+
+fn celebrate() {
+    try? HapticPatterns.play([
+        HapticStep(duration: 40, intensity: 0.6),
+        HapticStep(duration: 60, intensity: 0.0),
+        HapticStep(duration: 80, intensity: 1.0),
+    ])
+}
+```
+
+The [C interop guide](https://vexlang.org/docs/projects/c-interop) on the Vex site covers type mapping, `Pointer<T>`, callbacks and memory ownership in full.
+
+### Using generated bindings
+
+Instead of writing the Objective-C and JNI code above by hand, a package can generate Vex bindings for the platform classes it uses. List each set of bindings in `[[bindgen]]` entries in the package's manifest:
+
+```toml title="package.toml"
+[[bindgen]]
+lang = "objc"
+headers = ["CoreHaptics"]
+include = ["CHHapticEngine", "CHHapticPattern", "CHHapticEvent", "CHHapticEventParameter"]
+out = "lib/bindings/core_haptics.vx"
+
+[[bindgen]]
+lang = "java"
+classes = ["android.os.Vibrator", "android.os.VibrationEffect"]
+out = "lib/bindings/vibrator.vx"
+```
+
+```sh
+vex bindgen
+```
+
+`vex bindgen` with no arguments regenerates every entry. The generated files go in `lib/bindings/` and are committed with the package, so apps that depend on it never run the generator. The shims that connect the bindings to Objective-C and JNI are compiled automatically. Keep the generated declarations private and wrap them in your own API, as with hand-written `extern fn`s.
+
+See [Generating bindings](/docs/native/bindgen), [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings) for the full guide.
+
+### Native libraries and SDKs
+
+A package that wraps a vendor SDK or a C library lists its prebuilt binaries in `sources` and its system libraries in `libs`: an `.xcframework` or `.a` for iOS, and an `.so` for each Android ABI. [C libraries](/docs/native/c-libraries) walks through a complete example, including headers, ABIs and avoiding symbol clashes with other packages.
+
+### Platform capabilities
+
+Some native features need more than code. Push notifications need an iOS entitlement and an Android service declaration; a payment SDK may need a `meta-data` entry. A native package declares these under `[plugin.ios]` and `[plugin.android]`, and `vex build` merges them into the host projects of every app that depends on it:
+
+```toml title="package.toml"
+[plugin.ios]
+capabilities = ["push"]
+backgroundModes = ["remote-notification"]
+
+[plugin.android]
+manifest = "native/android/AndroidManifest.xml"
+```
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Each capability becomes an entitlement in the app's `.entitlements` file, such as `aps-environment` for `push`, set to `development` for debug builds and `production` for release builds. Background modes are added to `UIBackgroundModes` in `Info.plist`.
+  </Tab>
+  <Tab value="Android">
+    The package's manifest fragment, containing services, receivers, permissions or `meta-data` entries, is merged into the app's `AndroidManifest.xml` with the standard manifest merger rules.
+  </Tab>
+</Tabs>
+
+A package can't add usage strings for permissions, because only the app can explain to its users why it asks. List the `usage` entries apps must add in the package's README, and check [`Permission`](/docs/api/platform/permissions) status before using a protected API.
+
+### Configuration from the app
+
+When apps must give the package a value, such as an API key or the path of a configuration file, read it from a table named after the package in the app's manifest. The Firebase package, for example, reads `[firebase]`:
+
+```toml title="Apps write"
+[firebase]
+ios = "firebase/GoogleService-Info.plist"
+android = "firebase/google-services.json"
+```
+
+Document every key of the table, its type and whether it is required, in the package's README.
+
+### Threading
+
+Vex code, and every callback that native code delivers to it, runs on the main thread. Native code that is notified on another thread, such as a Core Haptics completion handler or an Android listener on a background `Handler`, must switch to the main queue on iOS or post to the main `Looper` on Android before it calls a Vex callback. Long native work should run on a background thread and report back the same way, so it never blocks the UI. In Vex, offload heavy computation with the language's async functions and isolates.
+
+### Supporting one platform
+
+A package doesn't have to support both platforms. If it only supports iOS, give Android a small C file with the same functions that report the feature as unavailable, so apps that depend on it still build for Android and can check at run time:
+
+```c title="native/haptic_patterns_unsupported.c"
+#include <stdbool.h>
+#include <stdint.h>
+
+bool haptics_supported(void) { return false; }
+bool haptics_play(const int64_t *durations, const double *intensities, int64_t count) { return false; }
+```
+
+State the supported platforms and their minimum versions at the top of the README.
+
+## Testing a package
+
+- **View tests** run on the headless backend, on your computer, where no native code runs; a test that reaches an `extern fn` fails with a message naming it. Keep native calls behind a small interface that the package's own code uses, and give tests a fake implementation, so you can test the Vex logic around them with `vex test`.
+- **Integration tests** in the example app's `integration_test/` folder run on a simulator, emulator or device with `vex test --device <id>`, and exercise the real native code. Run them on both platforms and on the oldest OS versions you support. See [Integration tests](/docs/api/testing/integration-tests).
+
+```vex title="lib/haptics_backend.vx"
+/// The native calls the package makes, so tests can replace them.
+interface HapticsBackend {
+    fn supported() -> bool
+    fn play(_ steps: [HapticStep]) -> bool
+}
+```
+
+## Documenting a package
+
+Every package needs four kinds of documentation:
+
+| File | Contains |
+|---|---|
+| `README.md` | What the package does, supported platforms and minimum versions, installation including every manifest entry and usage string, and a short example. |
+| `CHANGELOG.md` | One section per release, newest first, listing additions, fixes and breaking changes with what to update. |
+| `LICENSE` | The licence under which others may use the package. |
+| `///` comments | Documentation for every `pub` declaration, shown in editors on hover. |
+
+## Depending on other packages
+
+A package lists its own dependencies under `[dependencies]` like an app. Ask for the oldest version that has what you need, not the newest: apps resolve one version of each package across all their dependencies, and a low minimum leaves them room. A package's own `package.lock` is ignored by apps that depend on it.
+
+## See also
+
+- [Publishing](/docs/packages/publishing)
+- [Using packages](/docs/packages/using-packages)
+- [Native code](/docs/native) and [Generating bindings](/docs/native/bindgen)
+- [Native views](/docs/platform/native-views) for packages that provide views built with `PlatformView`
+- [Manifest reference](/docs/reference/manifest#c) for `[c]`
+- [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

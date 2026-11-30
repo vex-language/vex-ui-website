@@ -23,6 +23,7 @@ Commands that work on a project look for `package.toml` in the current folder an
 | [`vex devtools`](#vex-devtools) | Opens DevTools for a running app. |
 | [`vex doctor`](#vex-doctor) | Checks the SDK, Xcode, Android Studio and devices. |
 | [`vex get`](#vex-get) | Downloads the dependencies in `package.toml`. |
+| [`vex bindgen`](#vex-bindgen) | Generates Vex bindings for C headers, Objective-C frameworks and Java classes. |
 | [`vex clean`](#vex-clean) | Deletes build output and caches. |
 | [`vex icons`](#vex-icons) | Generates app icons and splash screens from the manifest. |
 | [`vex format`](#vex-format) | Formats Vex source files. |
@@ -306,11 +307,53 @@ Doctor summary (to see all details, run vex doctor -v):
 
 Downloads the packages listed under `[dependencies]` in `package.toml` and records the exact versions in `package.lock`.
 
+Downloads are kept in `~/.vex/pkg`, shared by every project, and checked against the hashes in `package.lock` on every build. See [Using packages](/docs/packages/using-packages).
+
 ```sh
 vex get
 ```
 
 `vex run`, `vex build` and `vex test` run `vex get` for you when the manifest changed. Commit `package.lock` so every machine builds with the same versions.
+
+## vex bindgen
+
+Generates Vex code that calls native APIs: `extern` declarations for C headers, and structs with methods for Objective-C and Java classes, with the shims and JNI glue they need. See the [vex bindgen guide](/docs/native/bindgen).
+
+```sh
+vex bindgen c <header.h>... [--out <file>] [--include <pattern>] [--exclude <pattern>]
+vex bindgen objc <Framework or header.h>... [--out <file>] [--include <pattern>] [--exclude <pattern>]
+vex bindgen java <class>... [--out <file>] [--include <pattern>] [--exclude <pattern>]
+vex bindgen [--check]
+```
+
+| Command | What it does |
+|---|---|
+| `vex bindgen c` | Reads C header files and writes `extern fn`, `extern type`, `extern struct`, `extern enum`, `extern union` and constant declarations. |
+| `vex bindgen objc` | Reads an Apple framework from the iOS SDK, or Objective-C headers or an `.xcframework` in the project, and writes a struct per class. The generated shims are compiled into the iOS build automatically. Needs a Mac with Xcode. |
+| `vex bindgen java` | Reads Java and Kotlin classes from the Android SDK, AndroidX or a library listed in `[c.android]`, and writes a struct per class. The JNI glue is generated and compiled into the Android build. |
+| `vex bindgen` | Regenerates every [`[[bindgen]]`](/docs/reference/manifest#bindgen) entry in `package.toml`. |
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--out <file>` | `lib/bindings/<name>.vx` | The Vex file to write. |
+| `--include <pattern>` | everything | Binds only declarations whose names match. `*` matches any characters, and `Class.member` matches one member. Repeatable. |
+| `--exclude <pattern>` | nothing | Leaves out declarations whose names match, after `--include`. Repeatable. |
+| `--check` | | Compares freshly generated bindings with the files on disk without writing, and exits with 1 when any differ. For CI. |
+| `--verbose` | | Lists every declaration bound and every one skipped, with the reason. |
+
+```text
+$ vex bindgen
+c     native/sqlite3.h, native/db_glue.h -> lib/bindings/sqlite.vx
+      188 functions, 4 types, 271 constants
+      skipped 14 (run with --verbose to list them)
+objc  AVFoundation -> lib/bindings/speech_ios.vx
+      3 classes, 1 protocol, 1 constant, 2 enums (iOS SDK 18.2)
+java  android.speech.tts -> lib/bindings/speech_android.vx
+      2 classes, 1 interface, 14 constants (android-35)
+Wrote 3 files. Shims are compiled with the iOS and Android builds.
+```
+
+Commit the generated files. `vex build` and `vex run` compile them as they are and never run `vex bindgen` themselves.
 
 ## vex clean
 
@@ -368,10 +411,12 @@ The exit status is 1 when there are errors. Editors show the same results live t
 | `VEX_IOS_API_KEY_PATH` | The path to an App Store Connect API key (`.p8` file). With the two variables below, `vex build ios` passes the key to Xcode, which then fetches or creates certificates and profiles without a signed-in account. See [signing on CI](/docs/deploy/signing#on-ci). |
 | `VEX_IOS_API_KEY_ID` | The ID of that API key, such as `2X9R4HXF34`. |
 | `VEX_IOS_API_ISSUER_ID` | The issuer ID shown above the list of keys in App Store Connect. |
+| `VEX_CACHE` | The folder for downloaded packages, instead of `~/.vex/pkg`. |
 
 ## See also
 
 - [Manifest reference](/docs/reference/manifest)
+- [vex bindgen guide](/docs/native/bindgen)
 - [Install](/docs/get-started/install)
 - [Hot reload](/docs/get-started/hot-reload)
 - [Continuous delivery](/docs/deploy/continuous-delivery)

@@ -1,0 +1,335 @@
+---
+title: Android bindings
+description: Call Java and Kotlin classes from the Android SDK, AndroidX and other libraries from Vex, with generated JNI glue.
+---
+
+Every Android API, from the SDK's system services to AndroidX and vendor libraries, is available to Vex code. `vex bindgen java` reads compiled Java and Kotlin classes and generates a Vex struct for each, together with the JNI glue that calls them. You call Android APIs with Vex syntax and Vex types, and never write `FindClass`, method signatures or reference management by hand.
+
+This page shows how Java names and types map to Vex, then completes the battery and power saver example from [iOS bindings](/docs/native/ios-bindings) on Android, and ends with libraries, Kotlin and hand-written JNI.
+
+## How it works
+
+Android apps run Java and Kotlin code in the Android runtime. Native code, including compiled Vex, reaches it through JNI, the Java Native Interface: C functions that look up classes and methods and call them through a `JNIEnv`.
+
+`vex bindgen java` generates two things from a list of classes:
+
+- **JNI glue** in C, compiled into the Android build automatically. It caches class and method lookups, converts arguments and results, manages references and checks for exceptions after every call.
+- **A Vex file** in `lib/bindings/`, with a struct per class whose methods call the glue.
+
+Nothing runs through reflection or a message channel at run time. A bound method call is one JNI call, plus the conversion of its arguments.
+
+## Generating bindings for classes
+
+Name the classes by their full name. Use `$` for a nested class:
+
+```sh
+vex bindgen java android.os.BatteryManager android.os.PowerManager --out lib/bindings/power_android.vx
+```
+
+For bindings you keep, put the settings in `package.toml`, so `vex bindgen` with no arguments regenerates them:
+
+```toml title="package.toml"
+[[bindgen]]
+lang = "java"
+classes = [
+    "android.os.BatteryManager",
+    "android.os.PowerManager",
+    "android.content.BroadcastReceiver",
+    "android.content.IntentFilter",
+]
+include = [
+    "Context.getSystemService(java.lang.String)",
+    "Context.registerReceiver",
+    "Context.unregisterReceiver",
+    "Context.*_SERVICE",
+    "Intent.ACTION_BATTERY_CHANGED",
+]
+out = "lib/bindings/power_android.vx"
+```
+
+Every public member of the listed classes is bound. Classes they refer to, such as `Context` and `Intent` here, are bound as types without members, unless `include` names some. A member pattern is `Class.member`, `*` matches any part of a name, and an overload is picked by its Java parameter types in parentheses. `exclude` removes members with the same patterns. See [vex bindgen](/docs/native/bindgen) for every option.
+
+Classes are read from `android.jar` for the manifest's [`targetSdk`](/docs/reference/manifest#appandroid), so you can bind any API the SDK has. Calling an API newer than `minSdk` needs a check of `Build.VERSION.SDK_INT`, as in a Java app.
+
+## Names
+
+Bindings keep the Java names, so the Android documentation applies as written:
+
+| Java | Vex |
+|---|---|
+| Class `android.os.BatteryManager` | `struct BatteryManager` |
+| Nested class `TextToSpeech$Engine` | `struct TextToSpeechEngine` |
+| Constructor `IntentFilter(String action)` | `init(_ action: string)`, called as `IntentFilter(action)` |
+| Instance method `getIntProperty(int id)` | `fn getIntProperty(_ id: int) -> int` |
+| Method with several parameters, `speak(CharSequence text, int queueMode, Bundle params, String utteranceId)` | `fn speak(_ text: string, queueMode: int, params: Bundle?, utteranceId: string?) -> int` |
+| Static method `Uri.parse(String)` | `static fn parse(_ uriString: string) -> Uri` |
+| `static final` constant `BATTERY_PROPERTY_CAPACITY` | `static const BATTERY_PROPERTY_CAPACITY = 4` |
+| Public field | A property |
+| Interface or abstract class `BroadcastReceiver` | `struct BroadcastReceiver`, plus `struct BroadcastReceiverHandlers` to implement it |
+
+The first parameter is positional and the rest are labelled with their Java parameter names, which the Android SDK and most libraries publish. When a library doesn't, the labels are `p1`, `p2` and so on.
+
+### Overloads
+
+Overloads whose labels differ keep the same name, like the two constructors of `TextToSpeech`. When two overloads would have the same labels, each gets its parameter types appended, such as `getSystemServiceString` and `getSystemServiceClass`. Bind only the overload you need, with a typed `include` pattern as above, and it keeps the plain name.
+
+Deprecated members are left out, so a deprecated overload never takes a name from its replacement. List a deprecated member in `include` to bind it anyway.
+
+## Types
+
+| Java | Vex | Notes |
+|---|---|---|
+| `int`, `long`, `short`, `byte` | `int` | |
+| `float`, `double` | `float` | |
+| `boolean` | `bool` | |
+| `char` | `int` | A UTF-16 code unit. |
+| `String`, `CharSequence` | `string` | Copied in each direction. |
+| `byte[]` | `Bytes` | Copied in each direction. |
+| `int[]`, `long[]`, `String[]`, `List<String>` | `[int]`, `[string]` | Elements convert by the same rules. |
+| `Map<String, String>` | `[string: string]` | |
+| A class you bound | Its generated struct | |
+| Any other object | `JavaObject` | Cast with `BatteryManager.cast(obj)`, which returns `BatteryManager?`. |
+| A reference annotated `@Nullable` | `T?` | |
+| A reference with no nullability annotation | `T?` for results, `T` for parameters | Java allows `null` anywhere; the SDK annotates most APIs. |
+| A single-method interface, such as `OnInitListener` | A closure, `fn(...)` | |
+
+Methods whose types can't be mapped, such as generic methods with bounded type variables, are left out, and `vex bindgen` lists each with the reason.
+
+### Inheritance
+
+A generated struct includes every bound method of its superclasses. To pass an object where a superclass or interface is expected, use the generated conversion, such as `activity.asContext()`. To go the other way, `PowerManager.cast(obj)` returns `PowerManager?`.
+
+### The context
+
+Many Android APIs need a `Context`. `Context.current()`, generated with every binding that uses `Context`, returns the activity that hosts the app. It is the same object `vexui_context()` gives hand-written native code.
+
+## Implementing interfaces and abstract classes
+
+An interface or abstract class you bind gets a handlers struct, with one closure field per abstract method, and an `init(handlers:)` that creates the Java object:
+
+```vex
+let receiver = BroadcastReceiver(handlers: BroadcastReceiverHandlers(
+    onReceive: fn(context: Context, intent: Intent) {
+        refresh()
+    }
+))
+```
+
+`vex bindgen` generates a small Java class for each one, compiled into the app, that calls the closures. An interface with a single method also accepts a plain closure wherever it is a parameter, as `TextToSpeech(Context.current()) { status in ... }` does in [Calling platform APIs](/docs/native/calling-platform-apis).
+
+## Exceptions
+
+A method that declares checked exceptions with `throws` in Java is declared `throws(JavaException)` in Vex. `JavaException` is an enum with one case that carries the exception's class name and message:
+
+```vex
+enum JavaException {
+    thrown(className: string, message: string?)
+}
+```
+
+Call these methods with `try`, or with `try?` when a failure only means falling back to a default:
+
+```vex
+fn decodeQuery(_ text: string) throws -> string {
+    return try URLDecoder.decode(text, enc: "UTF-8")
+}
+
+let title = try? decodeQuery(raw) ?? raw
+```
+
+An unchecked exception, such as a `NullPointerException` or `IllegalStateException` from a method that doesn't declare it, means a programming error. It ends the app with the Java stack trace in Logcat, as an uncaught exception does in a Java app.
+
+## Memory
+
+A generated struct holds a JNI global reference to its Java object. The reference is deleted when the Vex garbage collector frees the struct, and the Java object is then collected by the Android runtime once nothing else uses it. Local references created during a call are freed before the call returns.
+
+Call `close()` to delete the reference at a known moment, such as a `MediaPlayer` when a screen closes. Using a struct after `close()` stops the app with a message naming the class.
+
+<Callout type="warn" title="Cycles across the boundary">
+  The Vex collector can't see references held by Java, and the Android runtime can't see references held by Vex. When a Java object keeps a handlers object, such as a registered receiver, and its closures capture the struct that owns the Java object, neither side is ever freed. Unregister the receiver or listener, or call `close()`, when you are done.
+</Callout>
+
+## Threads
+
+- Vex code runs on the Android main thread, which is the UI thread, so bound view and activity calls are made where Android requires them.
+- Handlers, listeners and receivers are delivered on the main thread, whichever thread Java calls them on. You can assign state from them directly.
+- Bindings for classes that aren't tied to the UI can be used inside [`isolate.run`](/docs/state/effects-and-async#heavy-work-on-other-cores). The glue attaches the isolate's thread to the Android runtime when it first makes a call. Create the objects inside the isolate; they can't be copied between isolates.
+
+## Example: battery and power saver
+
+This completes the `power` store from [iOS bindings](/docs/native/ios-bindings#example-battery-and-low-power-mode), so the Todo app pauses attachment sync on a low battery on Android too.
+
+<Steps>
+<Step>
+
+### Generate the bindings
+
+With the `[[bindgen]]` entry from [Generating bindings](#generating-bindings-for-classes) in the manifest:
+
+```sh
+vex bindgen
+```
+
+```text
+java  android.os, android.content -> lib/bindings/power_android.vx
+      5 classes, 1 handlers struct, 31 constants (android-35)
+```
+
+</Step>
+<Step>
+
+### Wrap them
+
+Add an Android struct next to `IosPower` in `lib/power.vx`:
+
+```vex title="lib/power.vx"
+struct AndroidPower {
+    static let shared = AndroidPower()
+    let context = Context.current()
+    receiver: BroadcastReceiver? = nil
+
+    fn start() {
+        refresh()
+        let filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        let r = BroadcastReceiver(handlers: BroadcastReceiverHandlers(
+            onReceive: fn(c: Context, i: Intent) { refresh() }
+        ))
+        context.registerReceiver(r, filter: filter)
+        receiver = r
+    }
+
+    fn stop() {
+        if let r = receiver {
+            context.unregisterReceiver(r)
+            receiver = nil
+        }
+    }
+
+    fn refresh() {
+        let battery = BatteryManager.cast(context.getSystemService(Context.BATTERY_SERVICE))
+        let powerManager = PowerManager.cast(context.getSystemService(Context.POWER_SERVICE))
+        let capacity = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?? 100
+        power.value = PowerState(
+            level: float(capacity) / 100.0,
+            charging: battery?.isCharging() ?? false,
+            lowPowerMode: powerManager?.isPowerSaveMode() ?? false
+        )
+    }
+}
+```
+
+Then start it from the same function as the iOS side:
+
+```vex
+pub fn startPowerMonitoring() {
+    if os.target == .ios {
+        IosPower.shared.start()
+    } else if os.target == .android {
+        AndroidPower.shared.start()
+    }
+}
+```
+
+Both broadcasts are system broadcasts, so the receiver needs no export flag on Android 14 and later. The receiver captures `AndroidPower.shared`, which lives for the whole app, and `stop` unregisters it.
+
+</Step>
+<Step>
+
+### Use it
+
+`SyncStatus` from the iOS example works unchanged: it reads `power.value`, and the store doesn't care which platform filled it.
+
+</Step>
+</Steps>
+
+## AndroidX and other libraries
+
+The AndroidX libraries Vex UI itself uses, including `androidx.core`, `androidx.appcompat`, `androidx.fragment` and Material Components, are always in the app and can be bound like SDK classes.
+
+For any other library, add its `.aar` or `.jar` file to your project and list it in `[c.android]`. The build adds it to the app's classpath, and `vex bindgen` reads its classes:
+
+```toml title="package.toml"
+[c.android]
+sources = ["native/android/browser-1.8.0.aar"]
+
+[[bindgen]]
+lang = "java"
+classes = ["androidx.browser.customtabs.CustomTabsIntent", "androidx.browser.customtabs.CustomTabsIntent$Builder"]
+include = ["Uri.parse"]
+out = "lib/bindings/custom_tabs.vx"
+```
+
+```vex
+fn openInCustomTab(_ url: string) {
+    let intent = CustomTabsIntentBuilder().setShowTitle(true).build()
+    intent.launchUrl(Context.current(), url: Uri.parse(url))
+}
+```
+
+A library's own dependencies must be listed too. Its documentation, or the `.pom` file next to it in the Maven repository, names them. Libraries that need `AndroidManifest.xml` entries, such as services or `meta-data`, come with a manifest that the build merges; for permissions, add `usage` keys to [`[app.android]`](/docs/reference/manifest#appandroid).
+
+## Kotlin
+
+Kotlin compiles to the same class files as Java, so `vex bindgen java` binds Kotlin libraries too, as Java code sees them:
+
+- Top-level functions live in a class named after the file, such as `StringsKt`. Bind that class.
+- Properties appear as `getX` and `setX` methods; `isX` for booleans keeps its name.
+- Companion object members are static only when marked `@JvmStatic`. Otherwise call them on the generated `Companion` property.
+- Default arguments need `@JvmOverloads` to be visible; without it, pass every argument.
+- Nullability comes from Kotlin's own metadata, so `String?` becomes `string?` and `String` becomes `string`.
+- `suspend` functions, inline functions and value classes have no Java form and are left out. Libraries usually offer a callback or `Future` version for Java callers; bind that.
+
+## Writing JNI by hand
+
+When a feature is easiest to write natively, such as a loop over a camera frame's pixels, write it in C, list it in `[c.android]` and declare it with `extern fn`. `vexui_android.h`, which comes with the SDK, gives your C code the current `JNIEnv`, the activity's `Context`, and helpers for creating objects and calling methods:
+
+```c title="native/thermal_android.c"
+#include "vexui_android.h"
+#include <stdint.h>
+
+// 0 nominal, 1 fair, 2 serious, 3 critical, matching the iOS version.
+int64_t thermal_state(void) {
+    JNIEnv *env = vexui_env();
+    jclass version = (*env)->FindClass(env, "android/os/Build$VERSION");
+    jint sdk = (*env)->GetStaticIntField(env, version,
+        (*env)->GetStaticFieldID(env, version, "SDK_INT", "I"));
+    if (sdk < 29) return 0;
+
+    jobject context = vexui_context();
+    jclass context_class = (*env)->GetObjectClass(env, context);
+    jmethodID get_service = (*env)->GetMethodID(env, context_class, "getSystemService",
+        "(Ljava/lang/String;)Ljava/lang/Object;");
+    jobject pm = (*env)->CallObjectMethod(env, context, get_service,
+        (*env)->NewStringUTF(env, "power"));
+
+    jclass pm_class = (*env)->GetObjectClass(env, pm);
+    jmethodID status = (*env)->GetMethodID(env, pm_class, "getCurrentThermalStatus", "()I");
+    jint s = (*env)->CallIntMethod(env, pm, status);
+
+    // THERMAL_STATUS_NONE 0 to THERMAL_STATUS_SHUTDOWN 6.
+    if (s <= 1) return 0;
+    if (s == 2) return 1;
+    if (s == 3) return 2;
+    return 3;
+}
+```
+
+```toml title="package.toml"
+[c.android]
+sources = ["native/thermal_android.c"]
+```
+
+```vex
+extern fn thermal_state() -> int
+```
+
+Give the iOS and Android implementations the same C function name, as this function shares its name with the [iOS version](/docs/native/ios-bindings#writing-objective-c-by-hand), and Vex code declares it once. [Native views](/docs/platform/native-views) shows a complete hand-written view with JNI references and callbacks.
+
+## See also
+
+- [Calling platform APIs](/docs/native/calling-platform-apis)
+- [vex bindgen](/docs/native/bindgen)
+- [iOS bindings](/docs/native/ios-bindings)
+- [Native views](/docs/platform/native-views)
+- [Manifest reference](/docs/reference/manifest#bindgen)

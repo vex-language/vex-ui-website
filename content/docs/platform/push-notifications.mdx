@@ -82,7 +82,7 @@ The `[firebase]` table tells the package where its configuration files are. `usa
 </Step>
 </Steps>
 
-The package declares the native parts push needs, and `vex build` merges them into the host projects as described in [Packages](/docs/platform/packages#platform-capabilities):
+The package declares the native parts push needs, and `vex build` merges them into the host projects as described in [Developing packages](/docs/packages/developing-packages#platform-capabilities):
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
@@ -269,12 +269,12 @@ xcrun simctl push booted com.example.todo task_assigned.apns
 
 ## Using APNs without Firebase
 
-If you already send pushes through APNs directly or another provider, you can skip Firebase on iOS. Write a small [plugin](/docs/platform/packages#packages-with-native-code-of-your-own) that registers with `UIApplication` and reports the APNs token to Vex through a callback, and declare the push capability in its manifest. The deep link handling in this guide stays the same.
+If you already send pushes through APNs directly or another provider, you can skip Firebase on iOS. Write a small [native package](/docs/packages/developing-packages#packages-with-native-code) that registers with `UIApplication` and reports the APNs token to Vex through a callback, and declare the push capability in its manifest. The deep link handling in this guide stays the same.
 
 ## See also
 
 - [Permissions](/docs/platform/permissions) for asking to show notifications
 - [Deep links](/docs/platform/deep-links) for routing taps to screens
-- [Packages](/docs/platform/packages)
+- [Firebase package](/docs/packages/firebase)
 - [`Permission`](/docs/api/platform/permissions) API reference
 - [Signing](/docs/deploy/signing) for the Push Notifications capability

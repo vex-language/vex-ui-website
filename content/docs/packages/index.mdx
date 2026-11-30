@@ -1,0 +1,64 @@
+---
+title: Packages
+description: How packages extend Vex UI apps with shared views, service clients and native platform features.
+---
+
+A package is a Vex project that other projects depend on. It can hold a set of views, a client for a web service, or a wrapper around a native SDK such as Google Maps or StoreKit. Packages are how you share code between your own apps, and how features that don't belong in the core framework reach your app.
+
+Vex UI packages are ordinary Vex packages. They are fetched straight from a Git repository or a local folder, pinned to exact versions in `package.lock`, and compiled into your app together with your own code, native sources included. There is no runtime plugin system and no message channel: a package's Vex code calls its native code directly, as your own code does.
+
+## Kinds of packages
+
+| Kind | Contains | Example |
+|---|---|---|
+| Vex package | Vex code only: views, models, service clients. It runs anywhere Vex UI runs. | A set of chart views, a client for your company's API |
+| Native package | Vex code plus native code or bindings for iOS, Android or both, declared in its manifest. | A wrapper around a vendor's payment SDK |
+
+Apps use both kinds in exactly the same way: a line in `package.toml` and an `import`. The difference matters only when you write one. A native package lists its sources, frameworks and platform capabilities in its own manifest, and `vex build` merges them into every app that depends on it.
+
+## First-party packages
+
+The Vex UI team maintains packages for the platform features most apps need. They are released together with the framework, tested against every Vex UI release on real iOS and Android devices, and follow the same API conventions as `package:ui`.
+
+<Cards>
+  <Card title="Firebase" href="/docs/packages/firebase" description="Auth, Firestore, Messaging, Storage, Remote Config and Crashlytics." />
+  <Card title="Payments" href="/docs/packages/payments" description="Apple Pay and Google Pay for physical goods and services." />
+  <Card title="Purchases" href="/docs/packages/purchases" description="In-app purchases and subscriptions with StoreKit 2 and Google Play Billing." />
+  <Card title="Maps" href="/docs/packages/maps" description="Native maps with markers and routes: MapKit and the Google Maps SDK." />
+  <Card title="Notifications" href="/docs/packages/notifications" description="Local notifications scheduled on the device." />
+  <Card title="Camera" href="/docs/packages/camera" description="Photo and video capture, and barcode scanning." />
+  <Card title="Biometrics" href="/docs/packages/biometrics" description="Face ID, Touch ID and BiometricPrompt, with protected secrets." />
+  <Card title="Analytics" href="/docs/packages/analytics" description="Events, screen views and crash reports through pluggable providers." />
+</Cards>
+
+See [First-party packages](/docs/packages/built-in) for the full catalogue, the source address of each package and the platform versions they support.
+
+## Packages or native code
+
+Before writing native code, check whether a package already covers what you need. When one doesn't, Vex UI gives you several ways to reach the platform, from the simplest to the most flexible:
+
+| You need | Use |
+|---|---|
+| A common feature such as maps, payments or push | A [first-party package](/docs/packages/built-in) |
+| A feature someone has already wrapped | A community package, added like any other dependency |
+| A platform API with no package | Generated bindings with [`vex bindgen`](/docs/native/bindgen); see [Calling platform APIs](/docs/native/calling-platform-apis) |
+| An existing C or C++ library | [C libraries](/docs/native/c-libraries) |
+| A native view inside your layout | [`PlatformView`](/docs/platform/native-views) |
+
+Once native code works in your app, move it into a package so other apps can use it. The [Native code](/docs/native) section covers each approach in depth.
+
+## In this section
+
+<Cards>
+  <Card title="Using packages" href="/docs/packages/using-packages" description="Add, import, update and remove dependencies, and resolve version conflicts." />
+  <Card title="Developing packages" href="/docs/packages/developing-packages" description="Write a package of views, or one that wraps native iOS and Android code." />
+  <Card title="Publishing" href="/docs/packages/publishing" description="Prepare, version, tag and maintain a package for other apps." />
+  <Card title="First-party packages" href="/docs/packages/built-in" description="The packages maintained by the Vex UI team." />
+</Cards>
+
+## See also
+
+- [Manifest reference](/docs/reference/manifest#dependencies) for `[dependencies]`
+- [Command line](/docs/reference/cli#vex-get) for `vex get`
+- [Native code](/docs/native)
+- [Modules and packages](https://vexlang.org/docs/projects/packages) in the Vex docs
