@@ -1,0 +1,53 @@
+---
+title: 'Introducing Vex UI: native apps, one codebase'
+description: Vex UI is an open-source framework for building iOS and Android apps from one codebase, drawn with each platform's own widgets and compiled to machine code.
+---
+
+Today we are publishing the design and the documentation for Vex UI, the application framework for the Vex language. Vex UI lets one team build an app for iOS and Android from a single codebase, and ship two apps that look, feel and perform as if each had been written for its platform alone.
+
+The framework is in preview. The 1.0 API described in these docs is the API we are building towards, and we are sharing it now so that developers can read it, try the ideas against their own apps and tell us where it falls short before it is fixed in place.
+
+## Why another cross-platform framework
+
+Teams that ship on both platforms usually choose between two compromises. They can write two native apps, which gives the best result for users but doubles the work for every feature. Or they can adopt a cross-platform framework, which saves the work but usually means drawing every pixel with a custom engine, or running app logic in a separate runtime that talks to the platform through a bridge.
+
+Vex UI takes a third path. You describe each screen once, in Vex, and the framework turns that description into the platform's own views: `UILabel` and `UIButton` on iOS, `TextView` and `Button` on Android. There is no rendering engine to keep in step with each new OS release, and no bridge between your code and the platform.
+
+```vex
+import "package:ui"
+
+struct Counter: View {
+    count: State<int> = State(0)
+
+    fn body() -> View => Column(spacing: 12) {
+        Text("Count: {count.value}").font(.title)
+        Button("Add") { count.value += 1 }
+    }
+}
+
+fn main() {
+    app(Counter())
+}
+```
+
+That is a complete app. On an iPhone it is a UIKit screen with a system button; on a Pixel it is an Android view hierarchy with a Material button.
+
+## What you get
+
+- **Native views.** Text selection, scrolling physics, keyboards, VoiceOver and TalkBack, Dynamic Type and font scaling all come from the platform, so they behave exactly as users expect.
+- **Machine code.** Vex compiles ahead of time to native code. Apps start quickly and use little memory, because there is no virtual machine or interpreter to load.
+- **One layout model.** Layout is computed in Vex with a single flex-style model, so a screen is placed the same way on both platforms, while each view keeps its native look.
+- **A declarative API.** Views are plain Vex structs. State lives in `State` values, and changing one updates only the native views that depend on it.
+- **Tooling built in.** Hot reload, DevTools, a test runner that renders screens headless, and one command that builds a signed app for each store.
+
+## Built on general language features
+
+Vex UI is ordinary Vex code. The compiler has no UI keywords and knows nothing about views. Everything the framework uses, from trailing blocks and builder blocks to interfaces, generics and C interop, is a general language feature that is just as useful for command-line tools or servers. That keeps the language small, and it means the framework can evolve and version independently of the compiler.
+
+## Where to start
+
+- Read [Install](/docs/get-started/install) and build [your first app](/docs/get-started/first-app).
+- Browse the [API reference](/docs/api) to see every view, modifier and type planned for 1.0.
+- Follow progress on the [roadmap](https://vexlang.org/roadmap) and watch [releases](https://github.com/vex-language/vex-lang/releases) on GitHub.
+
+We will write more about how the framework works over the coming weeks, starting with why we chose the platform's own widgets.

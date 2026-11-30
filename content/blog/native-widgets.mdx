@@ -1,0 +1,46 @@
+---
+title: "Why Vex UI draws with the platform's own widgets"
+description: Vex UI maps every view to a real UIKit or Android view. This post explains the trade-offs behind that decision and how the framework keeps updates fast.
+---
+
+Every UI framework that targets more than one platform has to answer one question early: who draws the pixels? Vex UI answers it the same way native apps do. The platform draws them.
+
+When you write `Text("Hello")`, Vex UI creates a `UILabel` on iOS and a `TextView` on Android. A `Toggle` is a `UISwitch` and a Material switch. A `List` is backed by the platform's own recycling list view. This post explains why we made that choice and what it costs.
+
+## What users notice
+
+People rarely describe an app as "native", but they notice when something is off. Text selection handles that feel slightly wrong. A scroll view that stops a little too abruptly. A keyboard that does not offer the right autofill. A screen reader that reads a button as plain text.
+
+Each of these behaviours is the result of years of platform work, and each is updated with every OS release. A framework that redraws everything itself has to reimplement all of them and then keep chasing the platform. A framework that uses the platform's views gets them for free, including the ones that ship next year.
+
+That is the main reason for the decision: **accessibility, input and platform conventions are correct by default**, and they stay correct as iOS and Android change.
+
+## What it costs
+
+Using native views is not free.
+
+- **Pixel-identical design across platforms is harder.** A Vex UI button looks like an iOS button on iOS and a Material button on Android. You can style colours, fonts, shapes and spacing, but the default is to respect each platform.
+- **Some effects depend on the platform.** Where a visual effect exists only on one platform, the API says so, and the [platform notes](/docs/api) on each page describe the behaviour on the other.
+- **The framework must map every view twice.** Each API has an iOS and an Android implementation, and both have to be tested on every release. This is work for us rather than for app developers, and it is why the 1.0 API surface is deliberate rather than vast.
+
+We think this is the right trade for most apps. Teams that need a fully custom canvas can still drop to a native view for one part of a screen with [native views](/docs/platform/native-views).
+
+## Keeping updates fast
+
+The usual worry about native views is speed: creating and updating platform objects is more expensive than writing to a frame buffer. Vex UI avoids most of that work.
+
+1. **Your code builds a light tree.** A view's `body` returns plain Vex structs, not native objects. Building this tree is cheap.
+2. **The framework compares trees.** When a `State` value changes, only the views that read it build again, and the new tree is compared with the previous one.
+3. **Only real changes reach the platform.** If a label's text changed, Vex UI sets that label's text. Nothing else is recreated.
+
+Because Vex compiles to machine code and calls the platform through C directly, step three has no bridge or message queue. An update is a function call.
+
+## Layout in one place
+
+There is one exception to "the platform does it". Layout is computed by Vex UI itself, with a single flex-style model shared by both platforms. That means a `Row` with a `Spacer` places its children the same way on an iPhone and a Pixel, and you only need to learn one set of rules. The computed frames are then applied to the native views.
+
+## Read more
+
+- [Views](/docs/ui/views) explains how views, `body` and state fit together.
+- [Layout](/docs/ui/layout) covers the layout model in detail.
+- [Accessibility](/docs/platform/accessibility) shows what you get from native views and what you still need to add.
