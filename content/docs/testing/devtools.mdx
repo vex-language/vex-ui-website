@@ -59,13 +59,15 @@ For a view in a `Row` or `Column`, the panel also shows its flex grow value, min
 
 ## State
 
-The **State** tab lists every `State`, `Store` and `Observable` model that is alive, grouped by the view that owns it. Values update live as you use the app.
+The **State** tab lists every `State` that is alive, grouped by the view that owns it, and every `Store`, `Computed`, `Observable` model and `EventStore` from [`package:ui/state`](/docs/state/state-package). Values update live as you use the app, and each `Computed` shows the values it depends on.
 
 Edit a value in place to see the screen react: tick a task's `done` flag, empty the task list to check the empty state, or put a very long title in a text field. The change goes through the normal setter, so it schedules a re-render exactly as your code would.
 
+Select an `EventStore` to see its **Events** list: every event sent to it, with the state before and after. In debug builds you can step back through the list to return the app to an earlier state, and step forward again.
+
 ## Rebuilds
 
-The **Rebuilds** tab counts how often each view's `body` has run since you last pressed **Reset**. Turn on **Highlight rebuilds** to flash an outline on the device around every view that rebuilds.
+The **Rebuilds** tab counts how often each scope has run since you last pressed **Reset**. A scope is a view's `body`, a [`Watch`](/docs/api/state/watch) block or a [`Live`](/docs/api/state/live) leaf, so a `Watch` block that runs on its own is counted apart from the view around it. `Live` updates are listed as patches, with the native properties they set, since they run no `body`. Turn on **Highlight rebuilds** to flash an outline on the device around every view that rebuilds.
 
 Use it to check that a change only rebuilds what it should. Typing into the new-task field should rebuild the row that holds the field, not every task in the list. If the whole screen flashes on every keystroke, state is held too high in the tree, or a view reads a store it doesn't need. [Performance](/docs/testing/performance#keep-rebuilds-small) explains how to fix both.
 

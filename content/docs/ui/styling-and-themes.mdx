@@ -176,7 +176,7 @@ OnboardingScreen().theme(Theme(accent: Color(hex: 0xEA580C), cornerRadius: 24))
 
 Apps follow the system's light or dark setting by default. Semantic colours, `Color.dynamic` colours and native controls all switch when the user changes it, while the app is open.
 
-To let people choose, keep the choice in a [`Store`](/docs/api/state/store) and apply it with [`.preferredColorScheme`](/docs/api/styling/color-scheme) at the root:
+To let people choose, keep the choice in a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) and apply it with [`.preferredColorScheme`](/docs/api/styling/color-scheme) at the root:
 
 ```vex
 let appearance = Store(ColorScheme.system)

@@ -1,0 +1,149 @@
+---
+title: Granular rebuilds
+description: Update one block of a view, or one native view, instead of the whole view, with Watch, Live, select and Pure.
+---
+
+By default a state change re-runs the `body` of every view that read it, like `setState` in Flutter. That is fast enough for most screens. For the rest, such as a timer label, a download's progress, a large form or a list of thousands of rows, `package:ui/state` lets you choose exactly what updates.
+
+```vex
+import "package:ui"
+import "package:ui/state"
+```
+
+This guide takes one Todo screen and narrows its updates step by step.
+
+## The starting point
+
+The task list screen shows a header with a count of open tasks, a search field and the list:
+
+```vex
+struct TaskListScreen: View {
+    let query = State("")
+
+    fn body() -> View {
+        let open = tasks.value.filter { !it.done }.len
+        let shown = tasks.value.filter { it.title.contains(query.value) }
+        return Column(spacing: 8) {
+            Text("{open} open").font(.headline)
+            TextField("Search", text: query)
+            List(shown, id: { it.id }) { task in TaskRow(task: task) }
+        }
+    }
+}
+```
+
+`body` reads `tasks` and `query`, so every keystroke in the search field and every ticked task runs all of it again: the header, the field and every row.
+
+## Watch: rebuild one block
+
+`Watch { }` makes a block of `body` its own rebuild scope. The values read inside the block subscribe the block, not the view:
+
+```vex
+fn body() -> View => Column(spacing: 8) {
+    Watch { Text("{tasks.value.filter { !it.done }.len} open").font(.headline) }
+    TextField("Search", text: query)
+    Watch {
+        List(tasks.value.filter { it.title.contains(query.value) }, id: { it.id }) { task in
+            TaskRow(task: task)
+        }
+    }
+}
+```
+
+Now `body` reads nothing, so it runs once. Typing runs only the list block, and ticking a task runs both blocks, each diffed on its own. The text field is never rebuilt.
+
+A `Watch` block returns one view and can go anywhere a view can. Blocks can be nested; an inner block that only the outer one depends on is rebuilt with it.
+
+## select: rebuild only when a part changes
+
+The header still runs whenever any task changes, including a title edit, even though the count is the same. `.select { }` reads one part of a value, and the scope only rebuilds when that part changes:
+
+```vex
+Watch { Text("{tasks.select { list in list.filter { !it.done }.len }} open").font(.headline) }
+```
+
+The selected result is compared with `==` to the previous one. Editing a title gives the same count, so the header doesn't rebuild.
+
+`.select` works on `State`, `Store`, `Observable`, `Computed` and `AsyncStore`. It is the main tool for [`Observable`](/docs/api/state/observable) models, where `notify()` otherwise rebuilds every scope that read any field:
+
+```vex
+Watch { Text("{todo.select { it.openCount }} open") }
+```
+
+When the same derived value is used in several places, make it a [`Computed`](/docs/api/state/computed) instead. It is calculated once per change and shared:
+
+```vex
+let openCount = Computed { tasks.value.filter { !it.done }.len }
+
+Watch { Text("{openCount.value} open").font(.headline) }
+```
+
+## Live: update one native view
+
+For values that change many times a second, `Live { }` skips the view tree entirely. Its block returns a single view such as `Text`, `Image`, `Icon`, `ProgressView` or `Toggle`. When a value it read changes, the block runs again and the framework calls the native setters only for the properties that differ: no `body`, no diff, no child matching.
+
+```vex
+struct DownloadRow: View {
+    let file: Download
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon("doc")
+        Text(file.name)
+        Spacer()
+        Live { Text("{Format.number(file.progress.value * 100.0, decimals: 0)}%") }
+        Live { ProgressView(value: file.progress.value).frame(width: 80) }
+    }
+}
+```
+
+At 60 updates a second this costs two native setter calls per frame, whatever the size of the screen.
+
+A `Live` block must return one leaf view, not a container such as `Row` or `Column`. In a debug build, returning a container stops the app with a message that names the block; in a release build it behaves like `Watch`.
+
+<Callout type="info" title="Watch or Live?">
+  Use `Live` when the block is one view whose properties change: text, a colour, a progress value, an image. Use `Watch` when the change adds, removes or reorders views.
+</Callout>
+
+## Pure: skip unchanged children
+
+When a view does rebuild, the views it creates rebuild with it. Marking a view `Pure` lets the framework skip its `body` when all of its fields are equal to the last time:
+
+```vex
+struct TaskRow: View, Pure {
+    let task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(task.done ? "checkmark.circle.fill" : "circle")
+        Text(task.title)
+        Spacer()
+    }
+}
+```
+
+When one task is ticked in a list of a thousand, the list block rebuilds, but only one `TaskRow` runs its `body`.
+
+Fields are compared with `==`, which Vex derives for structs, enums, lists and records. Closures compare by identity, so a closure created inside the parent's `body` is new every time and the row never skips. Pass a method instead, such as `onToggle: toggleTask`, or keep the closure in a field.
+
+## Checking your work
+
+DevTools shows what each change runs. Open the **Rebuilds** tab and turn on **Highlight rebuilds**: view bodies, `Watch` blocks and `Live` patches are counted separately, and each flash on the device shows which one ran. A screen where typing flashes only the list, and a timer that only counts `Live` patches, is working as intended. See [DevTools](/docs/testing/devtools).
+
+## Summary
+
+| Tool | Runs on a change | Use for |
+|---|---|---|
+| `State` read in `body` | The view and its children | Most screens |
+| `Watch { }` | One block, diffed on its own | Part of a large view |
+| `.select { }` | The scope, only if the part changed | One field or count of a bigger value |
+| `Computed` | Once per change, shared by all readers | A derived value used in several places |
+| `Live { }` | Native setters of one view | Values that change many times a second |
+| `Pure` | Nothing, if the view's fields are equal | Rows and cards in long lists |
+
+Start with plain `State` and `Store`, measure with DevTools, and narrow updates where it shows a cost. Each tool is local to the place it is used, so adding one never changes the rest of the screen.
+
+## See also
+
+- [`Watch`](/docs/api/state/watch), [`Live`](/docs/api/state/live), [`Pure`](/docs/api/state/pure) and [`Computed`](/docs/api/state/computed) API reference
+- [The state package](/docs/state/state-package)
+- [Performance](/docs/testing/performance)
+- [Lists](/docs/ui/lists)

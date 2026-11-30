@@ -1,0 +1,119 @@
+---
+title: KeyedStore
+description: A family of stores, one per key, created on first read and freed when no view reads them.
+---
+
+A `KeyedStore<K, T>` holds one store for each key: the details of each task by its id, the comments of each project, the draft text of each chat. You don't create the entries yourself. Reading `taskDetail[42]` creates the entry for 42 the first time, using the closure you gave, and every later read of the same key returns the same entry.
+
+Entries live only as long as something reads them. When no scope has read an entry for a frame, it is released, so opening a thousand task screens one after another doesn't keep a thousand entries in memory. Pass `keepAlive: true` to keep them instead.
+
+`KeyedStore` comes from `package:ui/state`. If you know Riverpod, it is a provider with `family` and `autoDispose` built in.
+
+## Declaration
+
+```vex
+struct KeyedStore<K: Hashable, T> {
+    init(keepAlive: bool = false, _ initial: fn(K) -> T)
+    operator [](key: K) -> Store<T>
+    fn remove(_ key: K)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    initial: {
+      description: 'Creates the starting value for a key the first time it is read.',
+      type: 'fn(K) -> T',
+      required: true,
+    },
+    keepAlive: {
+      description: 'Keeps entries after the last scope that read them is gone. Use it for small values you want to survive navigation.',
+      type: 'bool',
+      default: 'false',
+    },
+    '[key]': {
+      description: 'The store for key, created with initial if it does not exist. Read and write it like any Store.',
+      type: 'Store<T>',
+    },
+    'remove(key)': {
+      description: 'Drops the entry for key. The next read creates it again from initial.',
+      type: 'fn(K)',
+    },
+  }}
+/>
+
+## Example
+
+The Todo app keeps a draft of each task's title while the user renames it. Each edit screen reads and writes the entry for its own task:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+/// The unsaved title of each task, by task id.
+let titleDrafts = KeyedStore<int, string> { id in
+    tasks.value.find { it.id == id }?.title ?? ""
+}
+
+struct RenameTaskScreen: View {
+    let task: Task
+
+    fn body() -> View => Form {
+        TextField("Title", text: titleDrafts[task.id])
+        Button("Save") {
+            renameTask(task.id, titleDrafts[task.id].value)
+            titleDrafts.remove(task.id)
+        }
+        .disabled(titleDrafts[task.id].value.trim().len == 0)
+    }
+}
+```
+
+Two screens open on the same task share one draft; screens for different tasks never see each other's. When the user leaves the screen without saving, its draft is released on the next frame.
+
+### Loading per key
+
+Entries are often loaded from the server. Combine a keyed store with [`Loadable`](/docs/api/state/async-store#loadable) and a `.task` effect:
+
+```vex
+let taskDetail = KeyedStore<int, Loadable<TaskDetail>> { id in .loading }
+
+struct TaskDetailScreen: View {
+    let id: int
+
+    fn body() -> View => NavigationStack(title: "Task") {
+        match taskDetail[id].value {
+            loading => ProgressView(label: "Loading task")
+            loaded(detail) => TaskDetailView(detail: detail)
+            failed(message) => Text(message).color(.secondary)
+        }
+    }
+    .task {
+        if let detail = try? await api.task(id) {
+            taskDetail[id].value = .loaded(detail)
+        } else {
+            taskDetail[id].value = .failed("Couldn't load this task.")
+        }
+    }
+}
+```
+
+For a single value that loads itself, [`AsyncStore`](/docs/api/state/async-store) does this without the effect.
+
+## Rules
+
+- Declare a keyed store as a top-level `let`. Keys must be `Hashable`: `int`, `string`, enums without values, records of these, or structs that list `Hashable`.
+- Reading `[key]` subscribes the scope to that key only. A change to the entry for 42 never rebuilds a screen showing 7.
+- An entry is released when no scope has read it for one frame. Code outside views, such as an event handler that writes `titleDrafts[id].value`, does not keep an entry alive by itself.
+- Each entry is a full [`Store`](/docs/api/state/store), so `update`, `select` and bindings work on it.
+
+## See also
+
+- [Store](/docs/api/state/store)
+- [AsyncStore](/docs/api/state/async-store)
+- [Computed](/docs/api/state/computed)
+- [The state package](/docs/state/state-package)
+- [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)

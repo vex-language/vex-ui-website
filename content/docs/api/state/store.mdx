@@ -3,17 +3,27 @@ title: Store
 description: Holds app-wide state that any view can read and change.
 ---
 
-A `Store<T>` is state that does not belong to a single view. You declare it once as a top-level `let`, and any view in the app can read `value` or change it. Every view that read the store rebuilds after a change, wherever it sits in the tree.
+A `Store<T>` is state that does not belong to a single view. You declare it once as a top-level `let`, and any view in the app can read `value` or change it. After a change, every scope that read the store rebuilds, wherever it sits in the tree: a view's `body`, or a smaller [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) scope inside it. See [Granular rebuilds](/docs/state/granular-rebuilds) for how scopes keep updates small.
 
 Use a store for data several screens share: the Todo list itself, the signed-in user, settings. Keep state that only one view needs in a [`State`](/docs/api/state/state). If you know Redux, Riverpod or a SwiftUI environment object, a store fills the same role with less ceremony: there is no provider to wrap your app in.
+
+<Callout type="info" title="package:ui/state">
+  `Store` comes from `package:ui/state`, which ships with the Vex UI SDK. Add `import "package:ui/state"` next to `import "package:ui"`; there is nothing to download.
+</Callout>
 
 ## Declaration
 
 ```vex
 struct Store<T>: Binding<T> {
-    init(_ initial: T)
+    init(_ initial: T, persist: string? = nil)
     value: T
     fn update(_ change: fn(T) -> T)
+    fn select<U>(_ slice: fn(T) -> U) -> U
+    fn override(_ value: T, _ body: fn())
+}
+
+extension View {
+    fn override<T>(_ store: Store<T>, with value: T) -> View
 }
 ```
 
@@ -22,12 +32,17 @@ struct Store<T>: Binding<T> {
 <TypeTable
   type={{
     initial: {
-      description: 'The value the store holds when the app starts.',
+      description: 'The value the store holds when the app starts, or when nothing has been saved under the persist key yet.',
       type: 'T',
       required: true,
     },
+    persist: {
+      description: 'A key under which the value is saved with Preferences and loaded on the next launch. T must be Codable. nil keeps the value in memory only.',
+      type: 'string?',
+      default: 'nil',
+    },
     value: {
-      description: 'The current value. Reading it subscribes the reading view; assigning it rebuilds every subscribed view.',
+      description: 'The current value. Reading it subscribes the reading scope; assigning it rebuilds every subscribed scope.',
       type: 'T',
     },
   }}
@@ -45,11 +60,45 @@ struct Store<T>: Binding<T> {
   }}
 />
 
+### `select`
+
+<TypeTable
+  type={{
+    slice: {
+      description: 'Picks part of the value. The reading scope rebuilds only when the result of slice changes, compared with ==.',
+      type: 'fn(T) -> U',
+      required: true,
+    },
+  }}
+/>
+
+Returns the current result of `slice`.
+
+### `override`
+
+<TypeTable
+  type={{
+    value: {
+      description: 'The value every read of the store sees while body runs. Writes inside body go to the override, never to the real store.',
+      type: 'T',
+      required: true,
+    },
+    body: {
+      description: 'The code that runs with the override in place, usually a test.',
+      type: 'fn()',
+      required: true,
+    },
+  }}
+/>
+
+The `.override(_:with:)` view modifier takes the same store and value, and applies the override to a view and everything inside it.
+
 ## Example
 
 The Todo app keeps its tasks in one store, defined in `lib/tasks.vx`:
 
 ```vex
+import "package:ui/state"
 import "vex:datetime"
 
 struct Task {
@@ -84,6 +133,7 @@ Any screen can now show or change the list. The badge on the tab bar and the lis
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
 struct TaskListScreen: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
@@ -127,6 +177,24 @@ tasks.value = tasks.value.filter { !it.done }   // same result
 
 As with `State`, changing the value in place (`tasks.value.push(t)`) does not notify anyone. Return or assign a new value.
 
+## Selecting part of a store
+
+Reading `value` subscribes the scope to every change of the store. In the example above, `RootView` rebuilds the whole tab bar when a task is renamed, although only the open count matters to it. Read through `select` instead, and the scope rebuilds only when the selected result changes:
+
+```vex
+struct RootView: View {
+    fn body() -> View {
+        let open = tasks.select { list in list.filter { !it.done }.len }
+        return TabView(tabs: [
+            Tab("Tasks", icon: "checkmark", badge: if open > 0 { "{open}" } else { nil }) { TaskListScreen() },
+            Tab("Done", icon: "star") { DoneScreen() },
+        ])
+    }
+}
+```
+
+Renaming a task now leaves `RootView` alone; ticking one off changes the count and rebuilds it. The slice is compared with `==`, so return values whose type has a meaningful `==`: numbers, strings, enums, or structs that list `Equatable`. When several views need the same derived value, put it in a [`Computed`](/docs/api/state/computed) so it is calculated once.
+
 ## Binding to a store
 
 A store is a `Binding<T>`, so a control can edit it directly:
@@ -143,23 +211,80 @@ struct ProfileForm: View {
 
 To bind a control to one field of a store, derive a binding with [`map`](/docs/api/state/binding).
 
+## Saving between launches
+
+Pass a key as `persist:` and the store keeps its value across launches. The value type must be `Codable`:
+
+```vex
+import "package:ui/state"
+
+enum TaskSort: Codable { byDue, byTitle, byCreated }
+
+struct TaskSettings: Codable, Equatable {
+    showDone = true
+    sort = TaskSort.byDue
+}
+
+/// The list settings, restored on the next launch.
+let taskSettings = Store(TaskSettings(), persist: "task-settings")
+```
+
+- The saved value is loaded from [`Preferences`](/docs/api/platform/secure-storage) on the first read, synchronously, so the first frame already shows it. If nothing is saved, or the saved data no longer decodes, the store starts from `initial`.
+- Each change is saved in the background. Several changes in one frame cause one write.
+- `Preferences` is meant for small values such as settings and drafts. Keep large data, like thousands of tasks, in a database (see [Persistence](/docs/state/persistence)), and keep tokens and passwords in [`SecureStorage`](/docs/api/platform/secure-storage).
+
+## Overriding in tests and previews
+
+An override replaces a store's value for one part of the app without touching the real store. Reads inside see the override; writes inside go to the override and are dropped with it.
+
+Use the `.override(_:with:)` modifier to show a screen with sample data, for example in a snapshot test or a design gallery screen:
+
+```vex
+TaskListScreen()
+    .override(tasks, with: [
+        Task(id: 1, title: "Buy groceries"),
+        Task(id: 2, title: "Pay rent", done: true),
+    ])
+```
+
+In a test, `override` runs a block with the value in place and restores the real store afterwards, so tests don't leak state into each other:
+
+```vex
+import "package:ui/state"
+
+test "empty list shows the placeholder" {
+    tasks.override([]) {
+        let tester = ViewTester(TaskListScreen())
+        expect(tester.find(text: "No tasks yet").exists)
+    }
+}
+```
+
+Overrides nest: an inner override of the same store wins inside its block or subtree.
+
 ## Testing
 
 Stores are plain values, so tests can set them up and check them without any view:
 
 ```vex
 test "clearDone removes finished tasks" {
-    tasks.value = [Task(id: 1, title: "A", done: true), Task(id: 2, title: "B")]
-    clearDone()
-    expect(tasks.value.len == 1)
-    expect(tasks.value[0].title == "B")
+    tasks.override([Task(id: 1, title: "A", done: true), Task(id: 2, title: "B")]) {
+        clearDone()
+        expect(tasks.value.len == 1)
+        expect(tasks.value[0].title == "B")
+    }
 }
 ```
 
 ## See also
 
 - [State](/docs/api/state/state)
+- [Computed](/docs/api/state/computed)
 - [Observable](/docs/api/state/observable)
+- [KeyedStore](/docs/api/state/keyed-store)
+- [Watch](/docs/api/state/watch)
 - [Binding](/docs/api/state/binding)
+- [The state package](/docs/state/state-package)
 - [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)
 - [Persistence](/docs/state/persistence)

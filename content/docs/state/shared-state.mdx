@@ -1,18 +1,32 @@
 ---
 title: Shared state
-description: Share data between screens with app-wide stores and observable model structs.
+description: Share data between screens with stores, derived values, observable models, async stores and event-driven models from package:ui/state.
 ---
 
-`State` belongs to one view and disappears with it. Most apps also have data that several screens need at once: the signed-in user, the contents of a cart, or in the Todo app the list of tasks that both the task list and the statistics tab show. Vex UI has two tools for this, `Store<T>` for a single shared value and `Observable` for model structs with their own methods.
+`State` belongs to one view and disappears with it. Most apps also have data that several screens need at once: the signed-in user, the contents of a cart, or in the Todo app the list of tasks that both the task list and the statistics tab show. The [state package](/docs/state/state-package) has a tool for each shape of shared data:
 
-Both follow the same rule as `State`: a view that reads the data during `body` rebuilds when it changes, and no other view does.
+```vex
+import "package:ui"
+import "package:ui/state"
+```
+
+| Data | Tool |
+|---|---|
+| A single shared value | `Store<T>` |
+| A value calculated from others | `Computed<T>` |
+| A model struct with its own methods | `Observable` |
+| Data loaded from a server | `AsyncStore<T>` |
+| One value per id | `KeyedStore<K, T>` |
+| State changed only through named events | `EventStore<S, E>` |
+
+All of them follow the same rule as `State`: code that reads the data during `body`, a [`Watch`](/docs/api/state/watch) block or a [`Live`](/docs/api/state/live) block runs again when it changes, and nothing else does.
 
 ## Stores
 
 A `Store<T>` holds one value for the whole app. Declare it as a top-level `let`, in any file of the app:
 
 ```vex title="stores.vx"
-import "package:ui"
+import "package:ui/state"
 
 /// The user's tasks, shared by every screen.
 let tasks: Store<[Task]> = Store([])
@@ -74,12 +88,30 @@ fn deleteTask(_ id: string) {
 
 Free functions like these keep every change to the tasks in one place. Screens call `addTask(...)` instead of building lists themselves.
 
+## Derived values with Computed
+
+Several screens often need the same number or list calculated from a store: the count of open tasks for a tab badge, the tasks due today for a widget. A `Computed` calculates it once per change and shares the result:
+
+```vex title="stores.vx"
+/// The number of tasks not yet done.
+let openCount = Computed { tasks.value.filter { !it.done }.len }
+
+/// The open tasks that have a due date.
+let scheduled = Computed { tasks.value.filter { !it.done && it.due != nil } }
+```
+
+A `Computed` records the stores it reads, so there is no list of dependencies to keep up to date. It is calculated the first time it is read and again only after one of those stores changes. When the new result is equal to the old one, nothing that reads it rebuilds: renaming a task changes `tasks` but not `openCount`, so the badge stays as it is.
+
+```vex
+Tab("Tasks", icon: "checkmark", badge: openCount.value > 0 ? "{openCount.value}" : nil) { TaskListScreen() }
+```
+
 ## Observable models
 
 As an app grows, a list of free functions next to a store becomes a model with its own rules: validation, sorting, undo. For that, write a struct that conforms to `Observable` and call `notify()` after each change:
 
 ```vex title="todo_model.vx"
-import "package:ui"
+import "package:ui/state"
 
 /// The task list and the operations allowed on it.
 struct TodoModel: Observable {
@@ -120,6 +152,14 @@ let todo = TodoModel()
 
 Inside an observable model you change fields in place, then call `notify()` once. Views that read any field of the model during `body` rebuild after the call. Calling `notify()` several times in one event still causes one re-render.
 
+A view that reads only one part of a large model can read it through `.select`, so it rebuilds only when that part changes:
+
+```vex
+Watch { Text("{todo.select { it.visible().len }} shown") }
+```
+
+See [Granular rebuilds](/docs/state/granular-rebuilds#select-rebuild-only-when-a-part-changes).
+
 Screens use the model through its methods. The picker edits the filter through `filterBinding()`, which is explained in [Bindings into shared state](#bindings-into-shared-state):
 
 ```vex
@@ -157,6 +197,106 @@ struct TaskListScreen: View {
   Use a `Store` for plain values: a setting, the current user, a selected tab. Use an `Observable` model when the data has rules, so the rules live in one struct and every screen goes through them. Both rebuild the same views; the choice is about where your logic lives.
 </Callout>
 
+## Loading shared data with AsyncStore
+
+Data from a server is usually needed by more than one screen, and should be loaded once. An `AsyncStore` holds the result of an async function as a [`Loadable`](/docs/api/state/async-store#loadable), which is `.loading`, `.loaded(value)` or `.failed(message)`:
+
+```vex title="stores.vx"
+/// The signed-in user's profile, loaded on first use.
+let profile = AsyncStore { try await api.profile() }
+```
+
+```vex
+struct ProfileHeader: View {
+    fn body() -> View => match profile.value {
+        loading => ProgressView()
+        loaded(p) => Text("Hello, {p.name}").font(.title)
+        failed(message) => Button("Retry: {message}") { profile.refresh() }
+    }
+}
+```
+
+- Loading starts the first time the store is read. Screens that read it while it loads share the same request.
+- `refresh()` loads again and keeps the current value on screen, with `isRefreshing` set, instead of going back to `.loading`. It fits `.onRefresh` on a list.
+- Stores read inside the loader are tracked. If the profile loader reads `session.value`, signing in as another user loads the new profile.
+- When no screen reads the store any more, a load in progress is cancelled. Pass `keepAlive: true` to keep the value for the rest of the session.
+
+## One value per id with KeyedStore
+
+A detail screen shows one task, project or user, chosen by id. A `KeyedStore` gives each id its own store, created the first time it is read and released when no screen shows it:
+
+```vex title="stores.vx"
+/// The comments of each task, loaded when its detail screen opens.
+let comments = KeyedStore<string, Loadable<[Comment]>> { taskId in .loading }
+```
+
+```vex
+struct TaskDetail: View {
+    let task: Task
+
+    fn body() -> View => List(comments[task.id].value.loadedOr([]), id: { it.id }) { c in
+        Text(c.text)
+    }
+    .task { comments[task.id].value = .loaded(try await api.comments(task.id)) }
+}
+```
+
+Opening a second task's details doesn't rebuild the first, because each screen reads a different entry.
+
+## Event-driven models with EventStore
+
+Some flows need every change to have a name: checkout, onboarding, a document editor with undo. An `EventStore` holds a value that only changes when you send it an event. A reducer, a function from the current value and an event to the new value, decides what each event does:
+
+```vex title="cart.vx"
+import "package:ui/state"
+
+struct Cart {
+    items: [Item] = []
+    coupon: string? = nil
+}
+
+enum CartEvent {
+    add(Item)
+    remove(string)
+    applyCoupon(string)
+    clear
+}
+
+let cart = EventStore(Cart()) { state, event in
+    match event {
+        add(item) => state.copy(items: [...state.items, item])
+        remove(id) => state.copy(items: state.items.filter { it.id != id })
+        applyCoupon(code) => state.copy(coupon: code)
+        clear => Cart()
+    }
+}
+```
+
+Screens read `cart.value` like any store and change it with `send`:
+
+```vex
+Button("Add to cart") { cart.send(.add(item)) }
+```
+
+The reducer only computes the new value. Work with side effects, such as checking a coupon with the server, goes in `on`, which runs after the value has changed and may be async:
+
+```vex
+cart.on { event in
+    match event {
+        applyCoupon(code) => {
+            if !(try await api.validCoupon(code)) { cart.send(.applyCoupon("")) }
+        }
+        _ => return
+    }
+}
+```
+
+Every event is also published on `cart.events`, a `Stream<CartEvent>`, for analytics or logging. In a debug build, DevTools lists each event with the value before and after it, and can step back through them.
+
+<Callout type="info" title="Which one?">
+  Start with a `Store` and free functions. Move to an `Observable` model when the data grows rules, and to an `EventStore` when you need every change named, logged or replayable. All three update the same views in the same way.
+</Callout>
+
 ## Bindings into shared state
 
 Controls need a `Binding`. A store is one already. For a field of an observable model, give the model a small method that returns a binding to that field. It starts from `constant(...)` and uses `map` so that writes go through the model and call `notify()`:
@@ -176,6 +316,17 @@ extension TodoModel {
 ```
 
 That is the binding the picker above uses. If you find yourself writing many of these, the field probably belongs in its own `Store`.
+
+## Replacing a store for a test or preview
+
+A top-level store is easy to reach from every file, and just as easy to replace. `override` gives a store another value inside one part of the screen, without touching the real one:
+
+```vex
+TaskListScreen()
+    .override(tasks, with: [Task(title: "Buy milk"), Task(title: "Call Sam", done: true)])
+```
+
+Inside that view, every read of `tasks` sees the sample list, and writes go to the sample list too. Tests do the same with a block; see [Testing](/docs/testing/testing).
 
 ## Passing models to screens
 
@@ -199,7 +350,8 @@ The screen still rebuilds when `project` notifies, because it reads `project`'s 
 
 ## See also
 
-- [`Store`](/docs/api/state/store) and [`Observable`](/docs/api/state/observable) API reference
+- [`Store`](/docs/api/state/store), [`Computed`](/docs/api/state/computed), [`Observable`](/docs/api/state/observable), [`AsyncStore`](/docs/api/state/async-store), [`KeyedStore`](/docs/api/state/keyed-store) and [`EventStore`](/docs/api/state/event-store) API reference
+- [Granular rebuilds](/docs/state/granular-rebuilds) to narrow what a change updates
 - [Managing state](/docs/state/state) for local view state
 - [Persistence](/docs/state/persistence) to save the task list between launches
 - [Environment](/docs/state/environment) for values the system provides

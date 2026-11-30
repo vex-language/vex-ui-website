@@ -34,6 +34,10 @@ Column(spacing: 8) {
 
 Light or dark appearance. Semantic colours such as `.primary` and `.background` adapt to it automatically. See [color scheme](/docs/api/styling/color-scheme).
 
+## Computed
+
+A value derived from other state, declared as a top-level `let` with `Computed { ... }`. It is cached, recomputed only when something it reads changes, and its readers rebuild only when the result is different. Part of the [state package](#state-package). See [Computed](/docs/api/state/computed).
+
 ## Detent
 
 A height at which a [sheet](/docs/api/navigation/sheet) rests: `.medium`, `.large` or a fixed `.height(...)`. The user drags between the detents you allow.
@@ -70,6 +74,10 @@ What tells Vex UI that a view in the new tree is the same as one in the old tree
 
 A test that runs the whole app on a simulator, emulator or device and drives it with `AppTester`. See [integration tests](/docs/api/testing/integration-tests).
 
+## Live
+
+A block, `Live { ... }`, that returns a single leaf view such as a `Text`. When state it reads changes, Vex UI sets the changed properties on that native view directly, without running `body` or diffing. Part of the [state package](#state-package). See [Live](/docs/api/state/live).
+
 ## Modifier
 
 A method on a view that returns a new view with a change applied, such as `.padding(16)` or `.font(.title)`. Modifiers chain, and their order matters: padding then background differs from background then padding. See [visual modifiers](/docs/api/styling/visual-modifiers).
@@ -80,7 +88,7 @@ A widget of the platform's own toolkit: a `UIView` on iOS or an Android `View`. 
 
 ## Observable
 
-An interface for model structs with methods. A view that reads an observable model rebuilds after the model calls `notify()`. See [Observable](/docs/api/state/observable).
+An interface for model structs with methods, from the [state package](#state-package). A view that reads an observable model rebuilds after the model calls `notify()`, and `.select` narrows that to one slice of the model. See [Observable](/docs/api/state/observable).
 
 ## Patch
 
@@ -89,6 +97,10 @@ One change the [diff](#diff) produces, such as setting a label's text, inserting
 ## Platform layer
 
 The part of Vex UI that turns patches into calls to UIKit on iOS and Android Views on Android, through C interop. Your code never talks to it directly.
+
+## Pure
+
+An interface for views whose `body` is skipped when every field equals the one from the previous render. Part of the [state package](#state-package). See [Pure](/docs/api/state/pure).
 
 ## Safe area
 
@@ -102,9 +114,13 @@ A stored text rendering of a view, compared on every test run by `expectSnapshot
 
 A value owned by a view that can change over time, declared as `State<T>`. Assigning `value` schedules a re-render of the views that read it. State lives as long as the view keeps its place in the tree. See [State](/docs/api/state/state).
 
+## State package
+
+`package:ui/state`, the first-party package for shared state and granular rebuilds. It ships with the SDK and is imported separately from `package:ui`. See [The state package](/docs/state/state-package).
+
 ## Store
 
-App-wide state declared as a top-level `let`, so any view can read and change it. Every view that reads a store rebuilds when it changes. See [Store](/docs/api/state/store).
+App-wide state declared as a top-level `let`, so any view can read and change it. Every view that reads a store rebuilds when it changes. Part of the [state package](#state-package). See [Store](/docs/api/state/store).
 
 ## Test ID
 
@@ -121,6 +137,10 @@ A struct that conforms to the `View` interface and describes part of the interfa
 ## View tree
 
 The nested structure of views that the app's root view produces through each view's `body`. Vex UI keeps the current tree, builds a new one when state changes, and [diffs](#diff) the two.
+
+## Watch
+
+A block, `Watch { ... }`, inside `body` that tracks the state it reads on its own. When that state changes, only the block runs again, not the rest of the view. Part of the [state package](#state-package). See [Watch](/docs/api/state/watch).
 
 ## See also
 

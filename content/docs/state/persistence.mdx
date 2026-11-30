@@ -49,6 +49,18 @@ struct SettingsScreen: View {
 }
 ```
 
+For a group of settings, a `Codable` struct can save itself. A [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) created with `persist:` loads from `Preferences` on first read and saves after every change, with no `onChange`:
+
+```vex
+struct Settings: Codable {
+    showDone: bool = true
+    sortByDue: bool = false
+}
+
+/// The user's settings, saved between launches under the key "settings".
+let settings = Store(Settings(), persist: "settings")
+```
+
 ## Secrets with SecureStorage
 
 Tokens and passwords belong in `SecureStorage`, never in `Preferences`. Values there are encrypted by the system and, on iOS, can survive reinstalling the app:
