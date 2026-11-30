@@ -18,6 +18,7 @@ Store reviews catch some problems, but not the ones your users will notice first
 
 - [ ] `version` under `[app]` is raised for a release users will see.
 - [ ] `build` under `[app]` is higher than any build uploaded before.
+- [ ] If you use [code push](/docs/deploy/code-push), you build with `vex release ios` and `vex release android` instead of `vex build --release`, so the release is recorded.
 - [ ] If you use [`UpdatePolicy`](/docs/api/platform/update-policy), the remote config's `latestVersion` and `minimumVersion` are ready to change once the release is live. See [Force update](/docs/platform/force-update).
 
 ```toml title="package.toml"
@@ -89,6 +90,7 @@ vex run android --release --device R5CT1234ABC
 - [ ] Raise `latestVersion`, and `minimumVersion` when old versions must stop working, in your [update config](/docs/platform/force-update).
 - [ ] Tag the release in version control, such as `v1.3.0`, so you can always rebuild it.
 - [ ] Keep the symbol files from `build/` for this release.
+- [ ] If you use [code push](/docs/deploy/code-push), keep the release baseline in `build/releases/` for this release, committed or in CI storage. Without it, you can't patch the release.
 
 ## See also
 

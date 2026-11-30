@@ -184,6 +184,29 @@ vex run ios --flavor staging
 vex build android --release --flavor staging
 ```
 
+## [updates]
+
+Turns on [code push](/docs/deploy/code-push), so installed apps can receive signed patches to their Vex code without a store release. Only app projects have this table.
+
+```toml
+[updates]
+url = "https://updates.todo.example.com/patches"
+public_key = "keys/updates.pub"
+channel = "production"
+check = "resume"
+install = "next-launch"
+```
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `url` | string | yes | The HTTPS base address of the uploaded patches folder. |
+| `public_key` | string | yes | The path to the Ed25519 public key created by `vex patch keygen`. It is built into the app and checks every patch before it is installed. |
+| `channel` | string | no | The channel the app reads, and the one `vex patch` publishes to by default. Defaults to `"production"`. |
+| `check` | string | no | When the app looks for a patch: `"launch"` (the default), `"resume"` or `"manual"`. |
+| `install` | string | no | When a downloaded patch takes effect: `"next-launch"` (the default) or `"immediately"`. |
+
+These values are built into the app, so a change takes effect with the next store release.
+
 ## [c]
 
 Native sources compiled into the app, for [`PlatformView`](/docs/api/platform/platform-view) and other C interop. `[c]` applies to both platforms; `[c.ios]` and `[c.android]` add sources for one platform.

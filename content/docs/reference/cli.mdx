@@ -17,6 +17,8 @@ Commands that work on a project look for `package.toml` in the current folder an
 | [`vex emulators`](#vex-emulators) | Lists and launches Android emulators and iOS simulators. |
 | [`vex build ios`](#vex-build-ios) | Builds an iOS app or archive. |
 | [`vex build android`](#vex-build-android) | Builds an Android App Bundle or APK. |
+| [`vex release`](#vex-release) | Builds a store release and records it as the baseline for code push. |
+| [`vex patch`](#vex-patch) | Builds, signs and publishes code push patches for a release. |
 | [`vex test`](#vex-test) | Runs view tests, or integration tests on a device. |
 | [`vex devtools`](#vex-devtools) | Opens DevTools for a running app. |
 | [`vex doctor`](#vex-doctor) | Checks the SDK, Xcode, Android Studio and devices. |
@@ -158,6 +160,56 @@ Output goes to `build/android/`. See [build for Android](/docs/deploy/build-for-
 vex build android --release --format aab
 ```
 
+## vex release
+
+Builds a store release exactly like `vex build <platform> --release`, and records it as the baseline that [code push](/docs/deploy/code-push) patches are compared against.
+
+```sh
+vex release ios [--export app-store] [--flavor <name>]
+vex release android [--format aab|apk] [--flavor <name>]
+```
+
+It takes the same options as `vex build ios` and `vex build android`. The baseline is written to `build/releases/<version>+<build>/`. Keep it for as long as the release is in the stores, in CI artefact storage or committed to the repository, because `vex patch` needs it to build patches for that release.
+
+`vex release` refuses to build when `[updates]` is missing from the manifest or its `url` isn't HTTPS.
+
+## vex patch
+
+Compiles the current code, compares it with a release baseline and writes a signed patch together with the channel file that announces it. See [code push](/docs/deploy/code-push).
+
+```sh
+vex patch ios|android [--release <version>+<build>] [--channel <name>] [--rollout <percent>] [--notes <text>]
+vex patch keygen
+vex patch promote <n> [--channel <name>] [--rollout <percent>]
+vex patch rollback [--channel <name>]
+```
+
+| Command | What it does |
+|---|---|
+| `vex patch ios`, `vex patch android` | Builds the next patch for the release. Patch numbers count up from 1 for each release. |
+| `vex patch keygen` | Creates the signing key pair: `keys/updates.key`, which stays private, and `keys/updates.pub`, which is committed. |
+| `vex patch promote <n>` | Publishes patch `n` to a channel, or changes the share of devices that receive it. |
+| `vex patch rollback` | Points a channel back at the previous patch. Apps switch on their next check. |
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--release <version>+<build>` | The manifest's `version` and `build` | The release to patch. |
+| `--channel <name>` | `channel` in `[updates]` | The channel to publish to. |
+| `--rollout <percent>` | `100` | The share of devices that receive the patch, from 1 to 100. |
+| `--notes <text>` | | A short description, available to the app as `PatchInfo.notes`. |
+| `--out <dir>` | `build/patches` | Where patches and channel files are written. |
+| `--key <file>` | `VEX_UPDATES_KEY`, then `keys/updates.key` | The private signing key. |
+
+Output goes to `build/patches/<platform>/<version>+<build>/`. Upload that folder to the address in `url`. When the code contains a change a patch can't carry, such as new native code or a new permission, `vex patch` stops and lists each change that needs a store release.
+
+```text
+$ vex patch android --notes "Fixes the due date in the week view"
+Comparing with release 1.3.0+15 ... 4 functions changed, 1 translation file changed
+Signed patch 2 for android 1.3.0+15 (38 KB)
+Wrote build/patches/android/1.3.0+15/2/patch.vxp
+Updated build/patches/android/1.3.0+15/production/channel.json
+```
+
 ## vex test
 
 Runs tests. Without `--device`, it runs the view tests in `test/` with the headless backend. With `--device`, it builds the app and runs the integration tests in `integration_test/` on that device.
@@ -270,6 +322,7 @@ The exit status is 1 when there are errors. Editors show the same results live t
 | `VEX_UI_HOME` | The SDK folder. Set automatically from the location of `bin/vex`. |
 | `ANDROID_HOME` | The Android SDK, when it is not in the default location. |
 | `DEVELOPER_DIR` | The Xcode to use, when several are installed. |
+| `VEX_UPDATES_KEY` | The path to the private key `vex patch` signs patches with, usually set from a CI secret. |
 
 ## See also
 

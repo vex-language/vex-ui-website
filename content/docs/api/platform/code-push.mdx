@@ -1,0 +1,188 @@
+---
+title: CodePush
+description: Checks for, downloads and applies code push patches from your own code.
+---
+
+<Platforms ios="The Vex patch interpreter built into the app" android="The Vex patch interpreter built into the app" />
+
+`CodePush` gives your code control over [code push](/docs/deploy/code-push), which sends fixes to your Vex code straight to installed apps as signed patches. With the default settings you don't need it: the app checks for a patch on each launch and installs it the next time it starts.
+
+Use `CodePush` when you set `check = "manual"` in the `[updates]` table of `package.toml` and want to decide when to look for a patch, for example to show a "Restart to update" banner. It also tells you which patch is running, which is useful on an About screen and in support emails, and lets internal builds switch channel.
+
+## Declaration
+
+```vex
+struct CodePush {
+    static fn currentPatch() -> int?
+    static fn channel() -> string
+    static fn setChannel(_ name: string)
+    static async fn check() throws -> PatchInfo?
+    static async fn download(_ patch: PatchInfo) throws
+    static fn restart()
+}
+
+struct PatchInfo {
+    let number: int
+    let size: int
+    let notes: string?
+}
+```
+
+## Parameters
+
+`check` returns a `PatchInfo` describing the newest patch for the app's release and channel.
+
+<TypeTable
+  type={{
+    number: { description: 'The patch number. Patches count up from 1 for each release.', type: 'int', required: true },
+    size: { description: 'The download size in bytes.', type: 'int', required: true },
+    notes: { description: 'The text passed to vex patch with --notes, or nil when there was none.', type: 'string?' },
+  }}
+/>
+
+## Example
+
+With `check = "manual"`, look for a patch when the task list appears, download it in the background, and offer a restart once it is ready:
+
+```toml title="package.toml"
+[updates]
+url = "https://updates.todo.example.com/patches"
+public_key = "keys/updates.pub"
+check = "manual"
+```
+
+```vex
+import "package:ui"
+
+struct UpdateBanner: View {
+    let ready = State<PatchInfo?>(nil)
+
+    async fn fetchPatch() throws {
+        if let patch = try await CodePush.check() {
+            try await CodePush.download(patch)
+            ready.value = patch
+        }
+    }
+
+    fn body() -> View {
+        if let patch = ready.value {
+            return Row(spacing: 12) {
+                Icon("arrow.clockwise.circle").foregroundColor(.accent)
+                Text(patch.notes ?? "An update is ready.").flex()
+                Button("Restart", style: .tonal) { CodePush.restart() }
+            }
+            .padding(12)
+            .background(.surface)
+            .cornerRadius(12)
+        }
+        return EmptyView().task { try? await fetchPatch() }
+    }
+}
+```
+
+If the user ignores the banner, the downloaded patch still takes effect the next time the app starts.
+
+Show the running patch on an About screen:
+
+```vex
+struct VersionRow: View {
+    fn body() -> View {
+        var version = "{AppInfo.version} ({AppInfo.build})"
+        if let patch = CodePush.currentPatch() {
+            version = "{version}, patch {patch}"
+        }
+        return Row {
+            Text("Version")
+            Spacer()
+            Text(version).color(.secondary)
+        }
+    }
+}
+```
+
+## Methods
+
+### currentPatch
+
+```vex
+static fn currentPatch() -> int?
+```
+
+Returns the number of the patch the app is running, or `nil` when it runs the store build as shipped. It is always `nil` in debug builds, which never apply patches.
+
+### channel
+
+```vex
+static fn channel() -> string
+```
+
+Returns the channel the app reads: the one set with `setChannel`, or `channel` from `[updates]`, which defaults to `"production"`.
+
+### setChannel
+
+```vex
+static fn setChannel(_ name: string)
+```
+
+Switches the channel the app reads from the next check on. The choice is saved on the device and survives restarts. Use it in internal builds to move a tester to `"staging"` from a hidden settings screen:
+
+```vex
+struct StagingToggle: View {
+    let staging = State(CodePush.channel() == "staging")
+
+    fn body() -> View => Toggle("Staging patches", isOn: staging)
+        .onChange(of: staging.value) { old, new in
+            CodePush.setChannel(if new { "staging" } else { "production" })
+        }
+}
+```
+
+A patch installed from another channel keeps running until the new channel offers a different one.
+
+### check
+
+```vex
+static async fn check() throws -> PatchInfo?
+```
+
+Fetches the channel file and returns the patch the app should install, or `nil` when the app is up to date. A device outside a staged rollout gets `nil` too. It throws when the request can't be made, for example when the device is offline, or when the host answers with an error or a channel file that can't be read. It returns `nil` in debug builds without making a request.
+
+### download
+
+```vex
+static async fn download(_ patch: PatchInfo) throws
+```
+
+Downloads the patch, checks its signature against the public key in the app and its checksum, and installs it for the next start. It throws when the download fails or the patch doesn't pass the checks; a patch that fails the checks is discarded and the app keeps what it had.
+
+### restart
+
+```vex
+static fn restart()
+```
+
+Restarts the app's interface into the newest installed patch. The process keeps running, but every view, store and piece of state starts again, as on a cold launch. Save drafts before calling it, and only call it when the user asks, such as from a "Restart" button. When no newer patch is installed, it does nothing.
+
+## Behaviour on each platform
+
+The interpreter, the checks and the rollback after a failed start work the same way on both platforms. Downloads differ only in how the system schedules them:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Patches download with `URLSession` while the app is in the foreground. If the app moves to the background mid-download, the download continues for as long as iOS allows and resumes on the next check otherwise.
+  </Tab>
+  <Tab value="Android">
+    Patches download with the app's own HTTP stack while the app is in the foreground. If the process is stopped mid-download, the partial file is discarded and the download starts again on the next check.
+  </Tab>
+</Tabs>
+
+<Callout type="info" title="Patches and store releases">
+  Patches apply only to the release they were made for. After a user updates from the store, `currentPatch` returns `nil` until you publish a patch for the new release.
+</Callout>
+
+## See also
+
+- [Code push guide](/docs/deploy/code-push)
+- [UpdatePolicy](/docs/api/platform/update-policy) for sending users to the store
+- [AppInfo](/docs/api/platform/app-info)
+- [Effects](/docs/api/state/effects) for `.task`
