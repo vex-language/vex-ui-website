@@ -25,7 +25,7 @@ const columns = [
   {
     title: 'Ecosystem',
     links: [
-      ['Packages', '/docs/platform/packages'],
+      ['Packages', '/docs/packages'],
       ['Showcase', '/#showcase'],
       ['Community', githubOrg],
       ['Blog', '/blog'],

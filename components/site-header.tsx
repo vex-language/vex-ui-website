@@ -10,7 +10,7 @@ const links = [
   { label: 'Docs', href: '/docs' },
   { label: 'API', href: '/docs/api' },
   { label: 'Showcase', href: '/#showcase' },
-  { label: 'Packages', href: '/docs/platform/packages' },
+  { label: 'Packages', href: '/docs/packages' },
   { label: 'Blog', href: '/blog' },
 ];
 

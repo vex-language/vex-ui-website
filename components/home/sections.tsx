@@ -306,14 +306,14 @@ export function ProductionReady() {
 }
 
 const packages = [
-  { icon: Flame, title: 'Firebase', body: 'Auth, Firestore, Messaging' },
-  { icon: CreditCard, title: 'Payments', body: 'Apple Pay and Google Pay' },
-  { icon: ShoppingBag, title: 'In-app purchases', body: 'Subscriptions and one-off' },
-  { icon: Map, title: 'Maps', body: 'MapKit and Google Maps' },
-  { icon: Bell, title: 'Notifications', body: 'Push and local' },
-  { icon: Camera, title: 'Camera', body: 'Photos, video, scanning' },
-  { icon: Fingerprint, title: 'Biometrics', body: 'Face ID and fingerprint' },
-  { icon: ChartColumn, title: 'Analytics', body: 'Events and crash reports' },
+  { icon: Flame, title: 'Firebase', href: '/docs/packages/firebase', body: 'Auth, Firestore, Messaging' },
+  { icon: CreditCard, title: 'Payments', href: '/docs/packages/payments', body: 'Apple Pay and Google Pay' },
+  { icon: ShoppingBag, title: 'In-app purchases', href: '/docs/packages/purchases', body: 'Subscriptions and one-off' },
+  { icon: Map, title: 'Maps', href: '/docs/packages/maps', body: 'MapKit and Google Maps' },
+  { icon: Bell, title: 'Notifications', href: '/docs/packages/notifications', body: 'Push and local' },
+  { icon: Camera, title: 'Camera', href: '/docs/packages/camera', body: 'Photos, video, scanning' },
+  { icon: Fingerprint, title: 'Biometrics', href: '/docs/packages/biometrics', body: 'Face ID and fingerprint' },
+  { icon: ChartColumn, title: 'Analytics', href: '/docs/packages/analytics', body: 'Events and crash reports' },
 ];
 
 /// First-party packages for the services apps depend on.
@@ -328,17 +328,19 @@ export function Ecosystem() {
             title="Connect to the services your app runs on."
             sub="First-party packages for Firebase, payments, maps and device features, maintained by the Vex UI team and tested on every release."
           />
-          <ArrowLink href="/docs/platform/packages">Explore packages</ArrowLink>
+          <ArrowLink href="/docs/packages/built-in">Explore packages</ArrowLink>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {packages.map((p) => (
-            <Card key={p.title} className="flex items-center gap-3.5 px-[18px] py-4">
-              <IconTile icon={p.icon} size={40} />
-              <div>
-                <p className="text-[15px] font-semibold">{p.title}</p>
-                <p className="text-[13px] text-muted">{p.body}</p>
-              </div>
-            </Card>
+            <Link key={p.title} href={p.href} className="group">
+              <Card className="flex h-full items-center gap-3.5 px-[18px] py-4 transition-colors group-hover:border-accent/40">
+                <IconTile icon={p.icon} size={40} />
+                <div>
+                  <p className="text-[15px] font-semibold">{p.title}</p>
+                  <p className="text-[13px] text-muted">{p.body}</p>
+                </div>
+              </Card>
+            </Link>
           ))}
         </div>
       </div>
