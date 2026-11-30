@@ -84,7 +84,7 @@ struct TaskListScreen: View {
             .accessibilityLabel("Add task")
         },
     ])
-    .sheet(isPresented: showAdd) { AddTaskView() }
+    .sheet(isPresented: showAdd) { AddTaskView(isPresented: showAdd) }
 }
 ```
 
@@ -92,7 +92,7 @@ A selection screen with a cancel button on the leading side and actions in a bot
 
 ```vex
 struct SelectTasksScreen: View {
-    selected: State<Set<int>> = State(Set())
+    selected: State<Set<string>> = State(Set<string>())
 
     fn body() -> View => List(tasks.value, id: { it.id }, selection: selected) { task in
         Text(task.title)

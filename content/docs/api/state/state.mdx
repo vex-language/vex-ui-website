@@ -61,13 +61,14 @@ Every `State<T>` is a `Binding<T>`, so you pass it straight to any control that 
 
 ```vex
 import "package:ui"
+import "vex:crypto"
 import "vex:datetime"
 
 struct Task {
-    let id: int
+    let id: string = crypto.uuid()
     title: string
-    done = false
-    due: DateTime? = nil
+    done: bool = false
+    due: datetime.DateTime? = nil
 }
 
 struct NewTaskForm: View {
@@ -78,7 +79,6 @@ struct NewTaskForm: View {
 
     fn add() {
         let task = Task(
-            id: tasks.value.len + 1,
             title: title.value.trim(),
             due: if hasDue.value { due.value } else { nil },
         )

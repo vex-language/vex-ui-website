@@ -67,20 +67,25 @@ fn main() {
 
 ```vex
 struct TodoApp: View {
-    tasks: State<[Task]?> = State(nil)
+    loaded: State<bool> = State(false)
 
     fn body() -> View => NavigationStack(title: "Tasks") {
-        if let list = tasks.value {
-            TaskList(tasks: list)
+        if loaded.value {
+            TaskListScreen()
         } else {
             ProgressView(label: "Loading tasks")
         }
     }
     .task {
-        tasks.value = try? await TaskRepository.loadAll()
+        if let list = try? await api.tasks() {
+            tasks.value = list
+        }
+        loaded.value = true
     }
 }
 ```
+
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `api` is the client from [An API client](/docs/state/networking-and-data#an-api-client). A failed request leaves the list empty rather than blocking the app.
 
 ## Behaviour on each platform
 

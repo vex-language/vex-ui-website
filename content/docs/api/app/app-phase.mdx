@@ -25,28 +25,40 @@ enum AppPhase {
 
 ## Example
 
-The Todo app saves unsaved edits when it goes to the background and reloads tasks when it becomes active again:
+The Todo app saves its task list when it goes to the background, and reads it again when it becomes active, in case a widget changed it in the meantime:
 
 ```vex
-struct TaskListScreen: View {
-    tasks: State<[Task]> = State([])
+import "package:ui"
+import "vex:json"
 
+struct TaskListScreen: View {
     fn body() -> View => List(tasks.value, id: { it.id }) { task in
         TaskRow(task: task)
     }
     .onAppPhase { phase in
         match phase {
             active => reload()
-            background => TaskRepository.save(tasks.value)
+            background => save()
             inactive => {}
         }
     }
 
     fn reload() {
-        tasks.value = TaskRepository.cached()
+        if let text = Preferences.getString("tasks") {
+            if let saved = try? json.decode<SavedTasks>(text) {
+                tasks.value = saved.tasks.map { it.toTask() }
+            }
+        }
+    }
+
+    fn save() {
+        let saved = SavedTasks(tasks: tasks.value.map { TaskJson.from(it) })
+        Preferences.setString("tasks", json.encode(saved))
     }
 }
 ```
+
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `SavedTasks` is the stored format from [Saving the task list](/docs/state/persistence#saving-the-task-list).
 
 ## Modifiers
 

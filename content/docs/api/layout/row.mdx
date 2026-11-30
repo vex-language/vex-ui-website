@@ -41,19 +41,18 @@ struct Row: View {
 
 ## Example
 
-The row that shows one task in the Todo app. A [`Spacer`](/docs/api/layout/spacer) pushes the due date to the trailing edge.
+The row that shows one task in the Todo app. A [`Spacer`](/docs/api/layout/spacer) pushes the due date to the trailing edge, and tapping the icon calls `toggle` from the app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides).
 
 ```vex
 import "package:ui"
 
 struct TaskRow: View {
     task: Task
-    onToggle: fn()
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
             .foregroundColor(if task.done { Color.success } else { Color.secondary })
-            .onTap(action: onToggle)
+            .onTap { toggle(task) }
         Text(task.title)
             .color(if task.done { Color.secondary } else { Color.primary })
             .lineLimit(1)

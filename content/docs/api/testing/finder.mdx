@@ -88,9 +88,9 @@ The same `.id` names the scroll target for [`.scrollPosition`](/docs/api/layout/
 ```vex
 test "lists every task" {
     let tasks = [
-        Task(id: 1, title: "Buy milk"),
-        Task(id: 2, title: "Call Sam"),
-        Task(id: 3, title: "Book flights"),
+        Task(title: "Buy milk"),
+        Task(title: "Call Sam"),
+        Task(title: "Book flights"),
     ]
     let tester = ViewTester(TaskListScreen(tasks: tasks))
 

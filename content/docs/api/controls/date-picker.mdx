@@ -61,12 +61,9 @@ struct NewTaskForm: View {
     }
 
     fn add() {
-        let task = Task(
-            id: TaskRepository.nextId(),
-            title: title.value.trim(),
-            due: if hasDue.value { due.value } else { nil },
-        )
-        TaskRepository.save(task)
+        tasks.update { list in
+            [...list, Task(title: title.value.trim(), due: if hasDue.value { due.value } else { nil })]
+        }
         back()
     }
 }

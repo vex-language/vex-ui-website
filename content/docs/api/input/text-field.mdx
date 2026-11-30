@@ -52,7 +52,7 @@ struct NewTaskBar: View {
     fn add() {
         let text = title.value.trim()
         if text.isEmpty { return }
-        TaskRepository.save(Task(id: TaskRepository.nextId(), title: text))
+        addTask(text)
         title.value = ""
     }
 }

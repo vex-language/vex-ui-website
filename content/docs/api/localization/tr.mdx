@@ -87,6 +87,8 @@ Plural categories follow the Unicode CLDR rules for each language, so Arabic, Po
 import "package:ui"
 
 struct TaskListScreen: View {
+    showAdd: State<bool> = State(false)
+
     fn body() -> View {
         let open = tasks.value.filter { !it.done }.len
         return NavigationStack(title: tr("tasks.title")) {
@@ -99,10 +101,11 @@ struct TaskListScreen: View {
             }
             .toolbar(items: [
                 ToolbarItem {
-                    Button(style: .plain, action: addTask) { Icon("plus") }
+                    Button(style: .plain, action: { showAdd.value = true }) { Icon("plus") }
                         .accessibilityLabel(tr("tasks.add"))
                 },
             ])
+            .sheet(isPresented: showAdd) { AddTaskView(isPresented: showAdd) }
         }
     }
 }

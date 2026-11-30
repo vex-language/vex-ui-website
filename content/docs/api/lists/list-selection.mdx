@@ -65,13 +65,12 @@ The Todo app lets the user select several tasks and delete or complete them in o
 import "package:ui"
 
 struct TasksScreen: View {
-    tasks: State<[Task]> = State([])
     selected: State<Set<string>> = State(Set<string>())
     editing: State<bool> = State(false)
 
     fn body() -> View => NavigationStack(title: "Tasks") {
         List(tasks.value, id: { it.id }, selection: selected) { task in
-            TaskRow(task: task, onToggle: { toggle(task) })
+            TaskRow(task: task)
         }
         .editMode(editing)
         .toolbar {
@@ -107,12 +106,10 @@ struct TasksScreen: View {
         editing.value = false
         selected.value = Set<string>()
     }
-
-    fn toggle(task: Task) {
-        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
-    }
 }
 ```
+
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides). Both actions store a new list in one assignment, so every screen that shows tasks updates once.
 
 ## `.editMode`
 
@@ -146,7 +143,7 @@ For one selected row, keep the set to at most one ID and replace it on each chan
 
 ```vex
 List(tasks.value, id: { it.id }, selection: selected) { task in
-    TaskRow(task: task, onToggle: { toggle(task) })
+    TaskRow(task: task)
 }
 .onChange(of: selected.value) { before, after in
     if after.len > 1 {

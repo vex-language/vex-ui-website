@@ -23,29 +23,30 @@ interface View {
 
 ## Example
 
-The Todo app's row view takes a task and a callback, and composes built-in views:
+The Todo app's row view takes a task and composes built-in views:
 
 ```vex
 import "package:ui"
+import "vex:crypto"
 import "vex:datetime"
 
-/// A task in the Todo app.
+/// A single item on the user's todo list.
 struct Task {
-    let id: int
+    let id: string = crypto.uuid()
     title: string
     done: bool = false
-    due: DateTime? = nil
+    due: datetime.DateTime? = nil
 }
 
 /// A single row in the task list.
 struct TaskRow: View {
     task: Task
-    onToggle: fn()
 
     fn body() -> View => Row(spacing: 12) {
-        Button(style: .plain, action: onToggle) {
+        Button(style: .plain, action: fn() => toggle(task)) {
             Icon("checkmark", size: 18).tint(if task.done { .success } else { .separator })
         }
+        .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Column(spacing: 2, alignment: .leading) {
             Text(task.title)
                 .color(if task.done { .secondary } else { .primary })
@@ -62,8 +63,10 @@ struct TaskRow: View {
 You use it like any other view, passing fields as named arguments:
 
 ```vex
-TaskRow(task: task) { toggle(task) }
+TaskRow(task: task)
 ```
+
+`toggle` comes from the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), so the row needs no callback from its parent.
 
 ## How body runs
 
