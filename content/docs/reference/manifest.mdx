@@ -120,6 +120,48 @@ The launch screen shown while the app starts.
 | `image` | string | A PNG centred on the screen, usually your logo. |
 | `background` | string | A hex colour filling the rest of the screen. |
 
+## [app.links]
+
+The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. `.onOpenURL` receives them and a [`Router`](/docs/api/navigation/deep-link-routing) turns them into screens; see the [deep links guide](/docs/platform/deep-links).
+
+```toml
+[app.links]
+schemes = ["todo"]
+domains = ["todo.example.com"]
+paths = ["/tasks/*", "/lists/*", "/settings"]
+```
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `schemes` | [string] | `[]` | Custom URL schemes the app opens, without `://`, such as `todo` for `todo://tasks/42`. |
+| `domains` | [string] | `[]` | Web domains whose links open the app. Each domain must serve the verification files described in [proving you own the domain](/docs/platform/deep-links#proving-you-own-the-domain). |
+| `paths` | [string] | every path | The paths on those domains that open the app; other paths stay in the browser. `*` matches the rest of a path. |
+
+`vex build` writes `CFBundleURLTypes` into `Info.plist` and the `applinks:` entries of the Associated Domains entitlement on iOS, and an intent filter for the schemes plus an auto-verified intent filter for the domains and paths on Android.
+
+A flavor installed next to the production app shouldn't claim the same links. Give it its own in a `[flavors.<name>.links]` table. It takes the same fields, and each field it sets overrides the one in `[app.links]` for that flavor:
+
+```toml
+[flavors.staging.links]
+schemes = ["todo-staging"]
+domains = ["staging.todo.example.com"]
+```
+
+## [firebase]
+
+The locations of the Firebase configuration files, read by the [Firebase package](/docs/platform/push-notifications#setting-up-firebase) when the project depends on it. Download both files from the Firebase console for the app `id` in `[app]`.
+
+```toml
+[firebase]
+ios = "firebase/GoogleService-Info.plist"
+android = "firebase/google-services.json"
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ios` | string | The path to `GoogleService-Info.plist`, which `vex build` copies into the iOS app bundle. |
+| `android` | string | The path to `google-services.json`, which the Android build reads at build time. |
+
 ## [assets]
 
 Files bundled with the app and read with [`Image`](/docs/api/images/image) and [`Asset`](/docs/api/images/assets).
