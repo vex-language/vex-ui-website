@@ -93,11 +93,11 @@ export async function Hero() {
           </dl>
         </div>
         <div className="relative mx-auto h-[400px] w-full max-w-[600px] sm:h-[640px] md:h-[700px]">
-          <figure className="absolute top-0 left-[20%] flex w-[42%] max-w-[248px] flex-col items-center gap-3 md:left-[150px]">
+          <figure className="absolute top-0 left-[20%] flex w-[42%] max-w-[248px] flex-col items-center gap-3 min-[1400px]:left-[150px]">
             <figcaption className="text-xs font-medium text-faint">iOS</figcaption>
             <Device src="/home/hero-ios.png" alt="A task list app running on iPhone" width={248} height={505} className="h-auto w-full" />
           </figure>
-          <figure className="absolute top-[50px] right-0 flex w-[40%] max-w-[242px] flex-col items-center gap-3 md:left-[404px]">
+          <figure className="absolute top-[50px] right-0 flex w-[40%] max-w-[242px] flex-col items-center gap-3 min-[1400px]:left-[404px]">
             <figcaption className="text-xs font-medium text-faint">Android</figcaption>
             <Device src="/home/hero-android.png" alt="The same task list app running on Android" width={242} height={500} className="h-auto w-full" />
           </figure>
@@ -216,8 +216,8 @@ export function Platforms() {
 export async function Workflow() {
   return (
     <Section tint>
-      <div className="grid items-center gap-16 lg:grid-cols-[520px_1fr]">
-        <div className="flex flex-col gap-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-16 xl:grid-cols-[520px_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-8">
           <Heading
             left
             eyebrow="Developer experience"
@@ -232,8 +232,8 @@ export async function Workflow() {
           </ul>
           <ArrowLink href="/docs/testing/devtools">Explore the developer tools</ArrowLink>
         </div>
-        <div className="relative pb-10 lg:h-[500px] lg:pb-0">
-          <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-code lg:absolute lg:top-5 lg:w-[520px]">
+        <div className="relative min-w-0 pb-10 xl:h-[500px] xl:pb-0">
+          <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-code xl:absolute xl:top-5 xl:w-[520px]">
             <div className="flex items-center gap-2 border-b border-[#1e293b] px-[18px] py-3.5">
               <span className="size-2.5 rounded-full bg-[#f87171]/85" />
               <span className="size-2.5 rounded-full bg-[#fbbf24]/85" />
@@ -260,7 +260,7 @@ export async function Workflow() {
             alt="The shop app preview updating after a hot reload"
             width={221}
             height={451}
-            className="absolute right-0 -bottom-6 hidden h-auto w-[200px] drop-shadow-2xl sm:block lg:top-[60px] lg:right-auto lg:bottom-auto lg:left-[404px] lg:w-[221px]"
+            className="absolute right-0 -bottom-6 hidden h-auto w-[200px] drop-shadow-2xl sm:block xl:top-[60px] xl:right-auto xl:bottom-auto xl:left-[404px] xl:w-[221px]"
           />
         </div>
       </div>
@@ -362,8 +362,8 @@ export function Showcase() {
       <div className="grid w-full gap-6 md:grid-cols-3">
         {samples.map((s) => (
           <Card key={s.key} className="flex flex-col gap-5 p-4 pb-7">
-            <div className="flex h-[340px] justify-center overflow-hidden rounded-xl bg-chip pt-9">
-              <Device src={`/home/sample-${s.key}.png`} alt={`The ${s.title.toLowerCase()} sample app`} width={213} height={434} className="h-auto w-[170px]" />
+            <div className="flex h-[340px] items-start justify-center overflow-hidden rounded-xl bg-chip pt-9">
+              <Device src={`/home/sample-${s.key}.png`} alt={`The ${s.title.toLowerCase()} sample app`} width={213} height={434} className="h-auto w-[170px] shrink-0" />
             </div>
             <div className="flex flex-col gap-2 px-3">
               <div className="flex items-center gap-2.5">
@@ -438,7 +438,7 @@ export const posts = [
     date: '18 Nov 2026',
     title: 'Introducing Vex UI: native apps, one codebase',
     icon: Megaphone,
-    cover: 'bg-ember text-white',
+    cover: 'bg-ember/10 text-ember',
   },
   {
     slug: 'native-widgets',
@@ -446,7 +446,7 @@ export const posts = [
     date: '25 Nov 2026',
     title: "Why Vex UI draws with the platform's own widgets",
     icon: Code,
-    cover: 'bg-apricot text-rust',
+    cover: 'bg-apricot/15 text-rust dark:text-apricot',
   },
   {
     slug: 'road-to-1-0',
@@ -454,7 +454,7 @@ export const posts = [
     date: '28 Nov 2026',
     title: 'The road to Vex UI 1.0',
     icon: Route,
-    cover: 'bg-rust text-apricot',
+    cover: 'bg-rust/10 text-rust dark:bg-rust/20 dark:text-apricot',
   },
 ];
 
@@ -470,8 +470,8 @@ export function LatestNews() {
         {posts.map((p) => (
           <Link key={p.slug} href={`/blog/${p.slug}`} className="group">
             <Card className="flex h-full flex-col overflow-hidden transition-colors group-hover:border-accent/40">
-              <div className={`flex h-[180px] items-center justify-center ${p.cover}`}>
-                <p.icon className="size-14" strokeWidth={1.6} />
+              <div className={`flex h-[180px] items-center justify-center border-b border-line ${p.cover}`}>
+                <p.icon className="size-12" strokeWidth={1.5} />
               </div>
               <div className="flex flex-1 flex-col gap-2.5 px-6 pt-6 pb-7">
                 <p className="text-[11px] font-semibold tracking-[0.08em] text-faint uppercase">
@@ -493,21 +493,25 @@ export function LatestNews() {
 /// The closing call to action.
 export function GetStartedBand() {
   return (
-    <section className="bg-bg">
-      <div className="mx-auto max-w-[1200px] px-4 pt-4 pb-20 md:px-0 md:pb-28">
-        <div className="flex flex-col justify-between gap-8 rounded-3xl bg-ember p-10 md:flex-row md:items-center md:p-16">
-          <div className="flex flex-col gap-3">
-            <h2 className="font-display text-4xl font-light text-white md:text-5xl">Get started</h2>
-            <p className="text-lg leading-7 text-white/90">Install the SDK and run your first native app on iOS and Android in minutes.</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/docs/get-started/install" className="rounded-xl bg-white px-6 py-3.5 text-[15px] font-semibold text-rust transition-opacity hover:opacity-90">
-              Install
-            </Link>
-            <Link href="/docs" className="rounded-xl border border-white/60 px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-white/10">
-              Read the docs
-            </Link>
-          </div>
+    <section className="border-t border-line bg-night text-white">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-8 px-4 py-20 md:px-0">
+        <div className="max-w-xl">
+          <h2 className="font-display text-3xl font-light tracking-tight md:text-[42px] md:leading-[1.15]">Start building with Vex UI</h2>
+          <p className="mt-3 text-[17px] text-[#94a3b8]">Install the SDK and run your first native app on iOS and Android in minutes.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/docs/get-started/install"
+            className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-ember px-6 text-[15px] font-semibold text-white transition-colors hover:bg-ember/90"
+          >
+            Install the SDK <ArrowRight className="size-4" />
+          </Link>
+          <Link
+            href="/docs"
+            className="inline-flex h-12 items-center rounded-[10px] border border-white/25 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
+          >
+            Read the docs
+          </Link>
         </div>
       </div>
     </section>
