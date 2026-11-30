@@ -1,15 +1,52 @@
 ---
 title: Overview
-description: What Vex UI is, how it draws native widgets from Vex code, and where to find everything in these docs.
+description: Guides, tutorials and API reference for building native iOS and Android apps with Vex UI, with starting points for new developers, experienced mobile developers and teams.
 ---
 
 Vex UI is the declarative UI framework for the [Vex language](https://vexlang.org). You describe your interface as a tree of views in plain Vex code, and Vex UI shows it with the real platform widgets: UIKit on iOS and Android Views on Android. One codebase gives you two native apps that look and behave the way people expect on each platform.
 
-There is no new language to learn and no markup format. A screen is a struct, a button handler is a closure, and state is a value you read and assign. If you have used SwiftUI, Jetpack Compose or Flutter, the shape of the code will feel familiar.
+There is no markup format and no separate layout language. A screen is a struct, a button handler is a closure, and state is a value you read and assign. If you have built apps with any declarative UI framework, the shape of the code will feel familiar.
 
-<Callout type="info" title="Preview">
-Vex UI is in preview. These docs describe the 1.0 API, which may change before 1.0 is released.
+<Callout type="info" title="Vex UI 1.0 preview">
+These docs describe the Vex UI 1.0 API, which is in preview. Names and signatures can be refined before the 1.0 release.
 </Callout>
+
+## Choose your starting point
+
+### New to Vex UI
+
+Set up your machine, then build the Todo app that the guides use throughout. You will have a native app running on a simulator in a few minutes.
+
+<Cards>
+  <Card title="1. Install" href="/docs/get-started/install" description="Download the SDK and check your iOS and Android tools with vex doctor." />
+  <Card title="2. Build your first app" href="/docs/get-started/first-app" description="Create a project, run it, and grow it into a working Todo app." />
+  <Card title="3. Learn views" href="/docs/ui/views" description="How views, body, builder blocks and modifiers fit together." />
+  <Card title="4. Manage state" href="/docs/state/state" description="Make screens respond to data with State and Binding." />
+</Cards>
+
+### Coming from another framework
+
+Already ship apps with a declarative UI framework or with UIKit and Android Views? Map what you know to Vex UI and skip ahead to the parts that differ.
+
+<Cards>
+  <Card title="Coming from other frameworks" href="/docs/get-started/coming-from-other-frameworks" description="Concepts and names you know, mapped to their Vex UI equivalents." />
+  <Card title="Project structure" href="/docs/get-started/project-structure" description="What every file in a project is for, and how to organise a large app." />
+  <Card title="Calling platform APIs" href="/docs/native/calling-platform-apis" description="Reach any iOS or Android API directly from Vex code." />
+  <Card title="Glossary" href="/docs/reference/glossary" description="Every term used in these docs, defined in one place." />
+</Cards>
+
+### Evaluating Vex UI for your team
+
+See how the framework works, how apps meet platform standards, and how teams test, release and maintain them.
+
+<Cards>
+  <Card title="How Vex UI works" href="#how-it-works" description="Native widgets, ahead-of-time compilation and no bridge between your code and the platform." />
+  <Card title="Accessibility" href="/docs/platform/accessibility" description="VoiceOver, TalkBack, Dynamic Type and font scaling from native views." />
+  <Card title="Performance" href="/docs/testing/performance" description="Measure release builds and keep rebuilds, lists, start-up and app size fast." />
+  <Card title="Testing" href="/docs/testing/testing" description="Unit tests, fast headless view tests and on-device integration tests, all run with vex test." />
+  <Card title="Continuous delivery" href="/docs/deploy/continuous-delivery" description="Check, test, build and upload both apps on every push with GitHub Actions." />
+  <Card title="Code push" href="/docs/deploy/code-push" description="Ship signed fixes to installed apps with staged rollouts." />
+</Cards>
 
 ## A first look
 
@@ -44,6 +81,8 @@ Vex compiles your app ahead of time to machine code and calls UIKit and the Andr
   <Card title="State and data" href="/docs/state/state" description="Local and shared state, effects, async work, networking and persistence." />
   <Card title="Platform integration" href="/docs/platform/accessibility" description="Accessibility, localisation, permissions, device features, native views and packages." />
   <Card title="Testing and debugging" href="/docs/testing/testing" description="View tests without a simulator, integration tests, DevTools and performance." />
+  <Card title="Packages" href="/docs/packages" description="Add Firebase, payments, maps, notifications and other services, or publish your own package." />
+  <Card title="Native code" href="/docs/native" description="Call iOS and Android APIs and C libraries directly, and generate bindings." />
   <Card title="Deployment" href="/docs/deploy/build-for-ios" description="Build, sign and ship your app to the App Store and Google Play." />
   <Card title="API reference" href="/docs/api" description="Every view, modifier, type and function in package:ui." />
   <Card title="CLI" href="/docs/reference/cli" description="Every vex command and option for creating, running, testing and building apps." />

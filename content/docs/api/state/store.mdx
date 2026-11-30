@@ -5,7 +5,7 @@ description: Holds app-wide state that any view can read and change.
 
 A `Store<T>` is state that does not belong to a single view. You declare it once as a top-level `let`, and any view in the app can read `value` or change it. Every view that read the store rebuilds after a change, wherever it sits in the tree.
 
-Use a store for data several screens share: the Todo list itself, the signed-in user, settings. Keep state that only one view needs in a [`State`](/docs/api/state/state). If you know Redux, Riverpod or a SwiftUI environment object, a store fills the same role with less ceremony: there is no provider to wrap your app in.
+Use a store for data several screens share: the Todo list itself, the signed-in user, settings. Keep state that only one view needs in a [`State`](/docs/api/state/state). A store needs no provider wrapped around your app: any view can read it, and only the views that read a value rebuild when it changes.
 
 ## Declaration
 

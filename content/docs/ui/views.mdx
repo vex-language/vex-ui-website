@@ -5,7 +5,12 @@ description: How views, body, builder blocks and modifiers fit together, and how
 
 Everything you see in a Vex UI app is a **view**: a text label, a button, a row of icons, a whole screen. A view is a struct that conforms to the [`View`](/docs/api/views/view) interface. Built-in views such as `Text` and `Button` map to native widgets, and your own views combine other views in their `body`.
 
-This page explains how views are written, how they nest, how modifiers change them, and how Vex UI turns them into native widgets.
+**What you'll learn**
+
+- How to write your own views and fill them with builder blocks
+- How modifiers change a view, and why their order matters
+- How to split a screen into small reusable views
+- How Vex UI turns your views into native widgets
 
 ## Your own views
 
@@ -184,6 +189,13 @@ Group {
 .font(.caption)
 .color(.secondary)
 ```
+
+## Next steps
+
+<Cards>
+  <Card title="Layout" href="/docs/ui/layout" description="Columns, rows, stacks, flex and alignment." />
+  <Card title="Text and fonts" href="/docs/ui/text-and-fonts" description="Show and style text that scales with the user's settings." />
+</Cards>
 
 ## See also
 

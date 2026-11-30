@@ -8,7 +8,7 @@ import { blog } from '@/lib/source';
 
 export const metadata: Metadata = {
   title: 'Blog',
-  description: 'News, engineering notes and roadmap updates from the Vex UI team.',
+  description: 'Release announcements, engineering deep dives and roadmap updates from the Vex UI team.',
 };
 
 export default function BlogIndex() {
@@ -17,7 +17,7 @@ export default function BlogIndex() {
       <SiteHeader />
       <main className="mx-auto max-w-[880px] px-4 py-20 md:px-0 md:py-24">
         <h1 className="font-display text-5xl font-light tracking-tight">Blog</h1>
-        <p className="mt-4 text-lg text-muted">News, engineering notes and roadmap updates from the Vex UI team.</p>
+        <p className="mt-4 text-lg text-muted">Release announcements, engineering deep dives and roadmap updates from the Vex UI team.</p>
         <ul className="mt-14 divide-y divide-line border-y border-line">
           {[...posts].reverse().map((p) => (
             <li key={p.slug}>

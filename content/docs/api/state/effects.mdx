@@ -5,8 +5,6 @@ description: Runs code when a view appears, disappears or when a value it depend
 
 `body` describes what a view looks like and runs often, so it must not start work such as network requests, timers or analytics events. Effect modifiers give that work a place to live, tied to the view's lifetime: `onAppear` and `onDisappear` run when the view enters and leaves the tree, `task` runs async work that is cancelled automatically, and `onChange` reacts to a value changing between rebuilds.
 
-If you know SwiftUI, these modifiers have the same names and meaning. In Compose terms, `task` is `LaunchedEffect` and `onDisappear` is the dispose part of `DisposableEffect`.
-
 ## Declaration
 
 ```vex
