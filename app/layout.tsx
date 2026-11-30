@@ -1,15 +1,17 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/outfit';
+import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
+import { ThemeProvider } from '@/components/theme-provider';
 
-const title = 'Vex UI · Native interfaces, written in Vex.';
+const title = 'Vex UI · Truly native apps. One codebase.';
 const description =
-  'Vex UI is the declarative UI framework for Vex. Describe your screen once and it draws real UIKit views on iOS and Android Views on Android.';
+  'Vex UI is an open-source framework for building iOS and Android apps from a single codebase, drawn with each platform\'s own widgets and compiled to machine code.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://ui.vexlang.org'),
-  title,
+  title: { default: title, template: '%s · Vex UI' },
   description,
   applicationName: 'Vex UI',
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
@@ -33,9 +35,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-white font-sans text-ink antialiased dark:bg-night dark:text-slate-50">
-        {children}
+    <html lang="en" suppressHydrationWarning>
+      <body className="bg-bg font-sans text-text antialiased">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );
