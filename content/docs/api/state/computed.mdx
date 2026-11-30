@@ -1,0 +1,117 @@
+---
+title: Computed
+description: A value derived from other state, cached and recalculated only when its inputs change.
+---
+
+A `Computed<T>` holds a value calculated from other state: the number of open tasks, the tasks due today, whether a form is valid. You give it a closure, and it records every [`State`](/docs/api/state/state), [`Store`](/docs/api/state/store), [`Observable`](/docs/api/state/observable) or other `Computed` the closure reads. Those are its dependencies. There is no list to keep up to date by hand.
+
+The result is cached. It is calculated the first time something reads it and again only after a dependency changed and something reads it once more. If the new result is equal to the old one, the scopes that read it don't rebuild at all, so typing in a task's title doesn't touch the "3 open" badge.
+
+`Computed` comes from `package:ui/state`.
+
+## Declaration
+
+```vex
+struct Computed<T> {
+    init(_ compute: fn() -> T)
+    get value -> T
+    fn select<U>(_ slice: fn(T) -> U) -> U
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    compute: {
+      description: 'Calculates the value from other state. Every reactive value it reads becomes a dependency. It must not write state or start work.',
+      type: 'fn() -> T',
+      required: true,
+    },
+    value: {
+      description: 'The current result. Reading it subscribes the reading scope, which rebuilds only when the result changes, compared with ==.',
+      type: 'T',
+    },
+  }}
+/>
+
+### `select`
+
+<TypeTable
+  type={{
+    slice: {
+      description: 'Picks part of the result. The reading scope rebuilds only when the slice changes, compared with ==.',
+      type: 'fn(T) -> U',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app derives its counts and the list a screen shows from two stores:
+
+```vex
+import "package:ui/state"
+
+let tasks = Store<[Task]>([])
+let showDone = Store(true)
+
+/// The number of tasks not yet done.
+let openCount = Computed { tasks.value.filter { !it.done }.len }
+
+/// The tasks the list screen shows, in title order.
+let visibleTasks = Computed {
+    let list = if showDone.value { tasks.value } else { tasks.value.filter { !it.done } }
+    return list.sorted(by: { a, b in a.title < b.title })
+}
+```
+
+Views read a `Computed` like a store:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+struct TaskListScreen: View {
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        List(visibleTasks.value, id: { it.id }) { task in TaskRow(task: task) }
+            .toolbar(items: [
+                ToolbarItem { Toggle("Show done", isOn: showDone) },
+            ])
+    }
+}
+
+struct OpenBadge: View {
+    fn body() -> View => Text("{openCount.value} open")
+        .font(.caption)
+        .color(.secondary)
+}
+```
+
+Renaming a task changes `tasks`, so both computed values become stale. `visibleTasks` recalculates and the list rebuilds. `openCount` recalculates too, but its result is the same number, so `OpenBadge` does not rebuild.
+
+## How it updates
+
+- **Lazy.** Nothing is calculated until the first read. A `Computed` that no scope reads costs nothing, however often its dependencies change.
+- **Marked, then pulled.** A write to a dependency only marks the `Computed` stale. It recalculates when it is next read, at most once per frame.
+- **Equality cutoff.** When the new result `==` the old one, the scopes that read it are left alone. Results whose type has no `==` of its own, such as structs that don't list `Equatable`, compare by reference and always count as changed.
+- **Consistent.** All dependencies are recalculated in order within one flush, so a `Computed` never sees a mix of old and new values from two stores changed in the same event.
+- **Dynamic dependencies.** Dependencies are recorded again on every run. In `visibleTasks`, the `filter` branch only runs while `showDone` is false; when it is true, the closure still depends on `showDone` and `tasks`, and nothing else.
+
+## Rules
+
+- Declare a `Computed` as a top-level `let` to share it app-wide, or as a `let` field of a view to keep it with that view. A `Computed` created inside `body` is new on every rebuild and loses its cache.
+- Keep `compute` free of side effects. Don't write state, call the network or log analytics in it; it can run at any time, or not at all. Use [effects](/docs/api/state/effects) for work.
+- For expensive work on large data, compute in another isolate with a `.task` effect and write the result to a store.
+- Use `select` on a store for a one-off slice in a single view; use `Computed` when several views share the derived value or calculating it is costly.
+
+## See also
+
+- [Store](/docs/api/state/store)
+- [Observable](/docs/api/state/observable)
+- [Watch](/docs/api/state/watch)
+- [AsyncStore](/docs/api/state/async-store)
+- [The state package](/docs/state/state-package)
+- [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)

@@ -3,9 +3,13 @@ title: Observable
 description: Makes a model struct notify the views that read it when its methods change it.
 ---
 
-`Observable` is for models with behaviour: a struct whose methods change its own fields. Instead of building a new value on every change, as you do with [`State`](/docs/api/state/state) and [`Store`](/docs/api/state/store), you change fields in place and call `notify()` when you are done. Every view that read the model during its last `body` rebuilds.
+`Observable` is for models with behaviour: a struct whose methods change its own fields. Instead of building a new value on every change, as you do with [`State`](/docs/api/state/state) and [`Store`](/docs/api/state/store), you change fields in place and call `notify()` when you are done. Every scope that read the model during its last run rebuilds: a view's `body`, or a [`Watch`](/docs/api/state/watch) block inside it.
 
 Choose `Observable` when a model has several related fields and operations that belong together, such as a shopping cart, a form with validation, or the Todo list with its filtering and sorting rules. For a single value, `State` or `Store` is simpler.
+
+<Callout type="info" title="package:ui/state">
+  `Observable` comes from `package:ui/state`, which ships with the Vex UI SDK. Add `import "package:ui/state"` to the files that declare or read models.
+</Callout>
 
 ## Declaration
 
@@ -14,6 +18,7 @@ interface Observable { }
 
 extension Observable {
     fn notify()
+    fn select<U>(_ slice: fn(Self) -> U) -> U
 }
 ```
 
@@ -27,6 +32,10 @@ extension Observable {
       description: 'Schedules a re-render of every view that read this model. Several calls in the same event handler cause one rebuild.',
       type: 'fn()',
     },
+    'select(slice)': {
+      description: 'Returns the result of slice and subscribes the reading scope to that result only. After notify(), the scope rebuilds only if the result changed, compared with ==.',
+      type: 'fn(fn(Self) -> U) -> U',
+    },
   }}
 />
 
@@ -35,6 +44,7 @@ extension Observable {
 A model for the Todo list that owns its tasks and the current filter:
 
 ```vex
+import "package:ui/state"
 import "vex:crypto"
 import "vex:datetime"
 
@@ -89,6 +99,7 @@ Views read the model like any other value. Calling a method that ends in `notify
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
 struct TaskListScreen: View {
     let newTitle = State("")
@@ -143,7 +154,7 @@ Picker("Show", selection: FilterBinding(), options: [.all, .open, .done], style:
 - Call `notify()` after every change that views should see. A change without `notify()` shows up only when something else causes a rebuild.
 - Call it once at the end of a method, not after each field. Calls within the same event are merged anyway, but one call reads more clearly.
 - A model can be a top-level `let`, shared app-wide like a `Store`, or a `let` field of a view, owned by that view like a `State`.
-- Views subscribe per model, not per field: any `notify()` rebuilds every view that read any field of that model. Split large models when unrelated screens rebuild too often.
+- Reading a field or getter directly subscribes the scope to the whole model, so any `notify()` rebuilds it. Read through `select` when a scope needs one part of a large model; see [Reading part of a model](#reading-part-of-a-model).
 - In async methods, call `notify()` after the `await` that produced the new data.
 
 ```vex
@@ -161,10 +172,30 @@ struct Feed: Observable {
 }
 ```
 
+## Reading part of a model
+
+In the example above, the navigation title reads `todo.openCount`, so every `notify()` rebuilds the whole screen, even one from `show` that changes only the filter. Read the count through `select` inside a [`Watch`](/docs/api/state/watch) block, and only that block rebuilds, and only when the count changes:
+
+```vex
+struct OpenBadge: View {
+    fn body() -> View => Watch {
+        Text("{todo.select { it.openCount }} open")
+            .font(.caption)
+            .color(.secondary)
+    }
+}
+```
+
+Changing the filter or renaming a task leaves the badge untouched; ticking a task off changes the count and updates it. The result of `select` is compared with `==`, so return numbers, strings, enums or structs that list `Equatable`. For a derived value that several views share, use a [`Computed`](/docs/api/state/computed) instead.
+
 ## See also
 
 - [Store](/docs/api/state/store)
+- [Computed](/docs/api/state/computed)
+- [Watch](/docs/api/state/watch)
 - [State](/docs/api/state/state)
 - [Effects](/docs/api/state/effects)
+- [The state package](/docs/state/state-package)
 - [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)
 - [Effects and async guide](/docs/state/effects-and-async)

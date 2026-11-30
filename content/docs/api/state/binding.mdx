@@ -3,7 +3,7 @@ title: Binding
 description: A read-write reference to a value owned somewhere else, used by controls to edit state.
 ---
 
-A `Binding<T>` lets a view read and write a value without owning it. Controls such as `TextField`, `Toggle` and `Slider` take a binding so that they can show the current value and write back what the user enters. The value itself lives in a [`State`](/docs/api/state/state), a [`Store`](/docs/api/state/store) or anything else that conforms to `Binding<T>`.
+A `Binding<T>` lets a view read and write a value without owning it. Controls such as `TextField`, `Toggle` and `Slider` take a binding so that they can show the current value and write back what the user enters. The value itself lives in a [`State`](/docs/api/state/state), a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) or anything else that conforms to `Binding<T>`.
 
 Every `State<T>` and `Store<T>` is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `constant` and `map` when the value you have does not match what the control expects.
 

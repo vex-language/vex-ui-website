@@ -139,15 +139,16 @@ pub struct TodoScreen: View {
 `TodoScreen` uses `TaskRow` and `tasks` without an import because they are in the same folder. `main.vx` reaches it as `todo.TodoScreen`, through the module's name, because it is marked `pub`. `body` needs no `pub` of its own: a method that implements an interface is public whenever its struct is.
 
 <Callout type="info" title="Code samples in these guides">
-Samples in the guides show the code of one module, such as `lib/todo`, and leave out `pub` and the imports other than `package:ui` unless they matter to the example.
+Samples in the guides show the code of one module, such as `lib/todo`, and leave out `pub` and the imports other than `package:ui` and `package:ui/state` unless they matter to the example.
 </Callout>
 
 ## The Todo app used in the guides
 
-The guides build on the Todo app from [Your first app](/docs/get-started/first-app). From here on, the tasks live in a shared [`Store`](/docs/api/state/store) so that any screen can read and change them:
+The guides build on the Todo app from [Your first app](/docs/get-started/first-app). From here on, the tasks live in a shared [`Store`](/docs/api/state/store) so that any screen can read and change them. Stores come from [`package:ui/state`](/docs/state/state-package), which ships with the SDK as a separate import:
 
 ```vex title="lib/todo/store.vx"
 import "package:ui"
+import "package:ui/state"
 
 /// Every task, shared by all screens.
 let tasks = Store<[Task]>([])

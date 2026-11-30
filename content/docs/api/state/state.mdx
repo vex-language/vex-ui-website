@@ -3,9 +3,11 @@ title: State
 description: Holds a value owned by a view and rebuilds the views that read it when the value changes.
 ---
 
-`State<T>` is the simplest way to make a view interactive. You create it as a field of a view, read it through `value`, and assign to `value` to change it. Each assignment schedules a re-render: on the next frame, every view whose `body` read that state runs `body` again, the new tree is diffed against the old one, and only the native views that changed are updated.
+`State<T>` is the simplest way to make a view interactive. You create it as a field of a view, read it through `value`, and assign to `value` to change it. Each assignment schedules a re-render: on the next frame, every view whose `body` read that state runs `body` again, and the views it returns rebuild with it. The new tree is then diffed against the old one, and only the native views that changed are updated.
 
 A state value belongs to the view's place in the tree. It is created the first time the view appears, survives every rebuild of its parent, and is released when the view leaves the tree.
+
+For most screens this is all you need. When a view is large and only a small part of it depends on a value, [`package:ui/state`](/docs/state/state-package) adds finer scopes: a [`Watch`](/docs/api/state/watch) block rebuilds only itself, and a [`Live`](/docs/api/state/live) leaf updates one native view without running any `body`. Both work with `State` too. See [Granular rebuilds](/docs/state/granular-rebuilds).
 
 ## Declaration
 
@@ -26,7 +28,7 @@ struct State<T>: Binding<T> {
       required: true,
     },
     value: {
-      description: 'The current value. Reading it subscribes the reading view to changes; assigning it schedules a re-render.',
+      description: 'The current value. Reading it in body subscribes the view to changes; assigning it re-runs the body of every view that read it, and their children rebuild.',
       type: 'T',
     },
   }}
@@ -119,11 +121,11 @@ Build a new value and assign it. For a model with many methods that change it in
 ## Rules
 
 - Declare `State` as a `let` field of a view. A `State` created inside `body` is new on every rebuild and loses its value.
-- Keep state as close as possible to the views that read it. Only views that read `value` rebuild, so local state keeps updates small.
+- Keep state as close as possible to the views that read it. Only views that read `value` rebuild, together with the views inside them, so local state keeps updates small.
 - Several assignments in the same event handler cause one rebuild, not several.
 - Assigning a value equal to the current one (for `Equatable` types) does not schedule a rebuild.
 - State is only touched on the main isolate. In a `.task` block you can assign it after `await`; the framework resumes the block on the main isolate.
-- To share a value with views elsewhere in the app, use a [`Store`](/docs/api/state/store).
+- To share a value with views elsewhere in the app, use a [`Store`](/docs/api/state/store) from `package:ui/state`.
 
 ## Identity
 
@@ -141,4 +143,6 @@ Changing `selected` gives the editor a new identity, so its fields start fresh.
 - [Store](/docs/api/state/store)
 - [Effects](/docs/api/state/effects)
 - [State guide](/docs/state/state)
+- [Watch](/docs/api/state/watch)
 - [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)

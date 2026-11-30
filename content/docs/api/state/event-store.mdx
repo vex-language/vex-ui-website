@@ -1,0 +1,198 @@
+---
+title: EventStore
+description: State that changes only through named events, applied by a reducer and logged for debugging.
+---
+
+An `EventStore<S, E>` holds a value of type `S` that you never assign directly. Instead you `send` it an event of type `E`, and a reducer you wrote computes the new value from the current one and the event. Every change therefore has a name, such as `add`, `toggle` or `clearDone`, and DevTools can list them all with the state before and after each one.
+
+Choose an event store when you want to know how the state got where it is: flows with many steps, such as checkout or onboarding, editors with undo, and teams that want every change to go through one place. For most data a [`Store`](/docs/api/state/store) with a few functions is simpler.
+
+`EventStore` comes from `package:ui/state`.
+
+## Declaration
+
+```vex
+struct EventStore<S, E> {
+    init(_ initial: S, _ reduce: fn(S, E) -> S)
+    get value -> S
+    get events -> Stream<E>
+    fn send(_ event: E)
+    fn on(_ handler: async fn(E))
+    fn select<U>(_ slice: fn(S) -> U) -> U
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    initial: {
+      description: 'The state when the app starts.',
+      type: 'S',
+      required: true,
+    },
+    reduce: {
+      description: 'Returns the new state for the current state and an event. It must not change the state it receives or have side effects.',
+      type: 'fn(S, E) -> S',
+      required: true,
+    },
+    value: {
+      description: 'The current state. Reading it subscribes the reading scope, which rebuilds after an event that changes it.',
+      type: 'S',
+    },
+    events: {
+      description: 'A stream of every event sent from now on, in order. Each read gives a new stream with its own reader.',
+      type: 'Stream<E>',
+    },
+  }}
+/>
+
+### `send`
+
+<TypeTable
+  type={{
+    event: {
+      description: 'The event to apply. The reducer runs at once, so value is up to date when send returns.',
+      type: 'E',
+      required: true,
+    },
+  }}
+/>
+
+### `on`
+
+<TypeTable
+  type={{
+    handler: {
+      description: 'Runs after each event has been applied, with the event. It may be async and may send further events. Handlers stay registered for the life of the app.',
+      type: 'async fn(E)',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo list as an event store. Every change the app can make to it is a case of `TaskEvent`:
+
+```vex
+import "package:ui/state"
+
+struct TaskListState {
+    tasks: [Task] = []
+}
+
+enum TaskEvent {
+    add(title: string)
+    toggle(id: string)
+    rename(id: string, title: string)
+    remove(id: string)
+    clearDone
+}
+
+/// The user's tasks, changed only by [TaskEvent]s.
+let taskList = EventStore(TaskListState()) { state, event in
+    match event {
+        add(title) => state.copy(tasks: [...state.tasks, Task(title: title)])
+        toggle(id) => state.copy(tasks: state.tasks.map { t in
+            if t.id == id { t.copy(done: !t.done) } else { t }
+        })
+        rename(id, title) => state.copy(tasks: state.tasks.map { t in
+            if t.id == id { t.copy(title: title) } else { t }
+        })
+        remove(id) => state.copy(tasks: state.tasks.filter { it.id != id })
+        clearDone => state.copy(tasks: state.tasks.filter { !it.done })
+    }
+}
+```
+
+Views read `value` like a store and change it with `send`:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+struct TaskListScreen: View {
+    let draft = State("")
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        TextField("New task", text: draft, submitLabel: .done) {
+            taskList.send(.add(title: draft.value))
+            draft.value = ""
+        }
+        .padding(horizontal: 16)
+
+        List(taskList.value.tasks, id: { it.id }) { task in
+            Checkbox(task.title, checked: constant(task.done))
+                .onTap { taskList.send(.toggle(id: task.id)) }
+                .swipeActions(actions: [
+                    SwipeAction("Delete", icon: "trash", role: .destructive) {
+                        taskList.send(.remove(id: task.id))
+                    },
+                ])
+        }
+        .toolbar(items: [
+            ToolbarItem { Button("Clear done", style: .plain) { taskList.send(.clearDone) } },
+        ])
+    }
+}
+```
+
+## Side effects
+
+The reducer only computes state. Saving to the server, haptics and analytics go in a handler registered with `on`, which runs after the state has changed. Register handlers once, when the app starts:
+
+```vex
+fn main() {
+    taskList.on { event in
+        match event {
+            add(title) => { try? await api.createTask(title) }
+            toggle(_) => { Haptics.selection() }
+            remove(id) => { try? await api.removeTask(id) }
+            _ => return
+        }
+    }
+    app(TodoApp())
+}
+```
+
+A handler can send events of its own, for example to undo a change the server rejected. Those events go through the reducer and the log like any other.
+
+## Listening to events
+
+`events` is a [stream](/docs/state/effects-and-async) of every event sent after you start reading it. Use it for logging or analytics that should see each event once:
+
+```vex
+struct TodoApp: View {
+    fn body() -> View => RootView()
+        .task {
+            for await event in taskList.events {
+                analytics.event("task_{event.name}")
+            }
+        }
+}
+```
+
+The loop ends when the view disappears and its task is cancelled.
+
+## DevTools
+
+In a debug build, [DevTools](/docs/testing/devtools) lists every event sent to an event store, with the state before and after it. You can step back through the list to return the app to an earlier state, and step forward again, to see exactly which event broke a screen. Release builds keep no log.
+
+## Rules
+
+- Keep the reducer pure: build the new state with `copy(...)` and list spreads, and never change `state` in place. Structs are shared rather than copied, so changing `state` would also change the value DevTools recorded as the state before the event.
+- Never `await`, call the network or write other stores in the reducer. Put that work in `on`.
+- An event that produces a state equal to the current one doesn't rebuild anything, but it is still logged and passed to `on` handlers.
+- Several `send` calls in one event handler cause one rebuild, as with any store.
+- Read part of the state with `select`, such as `taskList.select { it.tasks.len }`, so a scope rebuilds only when that part changes.
+
+## See also
+
+- [Store](/docs/api/state/store)
+- [Observable](/docs/api/state/observable)
+- [batch](/docs/api/state/batch)
+- [The state package](/docs/state/state-package)
+- [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)
+- [DevTools](/docs/testing/devtools)

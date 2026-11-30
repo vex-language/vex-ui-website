@@ -1,0 +1,120 @@
+---
+title: Watch
+description: A rebuild scope inside a view's body, and select for reading only part of a value.
+---
+
+By default, a value read in `body` rebuilds the whole view that read it. `Watch { }` marks a block of `body` as its own rebuild scope: values read inside the block subscribe the block, not the view. When one of them changes, only the block runs again and only its result is diffed. The rest of `body`, and the block's siblings, stay as they are.
+
+`.select { }` narrows a read further. It reads one part of a value, and the scope that read it rebuilds only when that part changes. The two are often used together: `Watch` decides how much runs, `select` decides when.
+
+`Watch` and `select` come from `package:ui/state`. They work with core [`State`](/docs/api/state/state) as well as with the package's stores, so you can narrow a screen's updates without moving its state.
+
+## Declaration
+
+```vex
+struct Watch: View {
+    init(_ content: fn() -> View)
+}
+
+extension State {
+    fn select<U>(_ slice: fn(T) -> U) -> U
+}
+```
+
+`select` with the same shape is also a method of [`Store`](/docs/api/state/store), [`Observable`](/docs/api/state/observable), [`Computed`](/docs/api/state/computed), [`AsyncStore`](/docs/api/state/async-store) and [`EventStore`](/docs/api/state/event-store).
+
+## Parameters
+
+<TypeTable
+  type={{
+    content: {
+      description: 'Builds the views of the block. It runs once when the block appears and again whenever a value it read changes. It returns one view.',
+      type: 'fn() -> View',
+      required: true,
+    },
+  }}
+/>
+
+### `select`
+
+<TypeTable
+  type={{
+    slice: {
+      description: 'Picks part of the value. The current scope subscribes to the result, and rebuilds only when it changes, compared with ==.',
+      type: 'fn(T) -> U',
+      required: true,
+    },
+  }}
+/>
+
+Returns the current result of `slice`.
+
+## Example
+
+The task list screen shows a header with the number of open tasks, a search field and the list. Without `Watch`, every keystroke and every ticked task runs the whole `body`:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+struct TaskListScreen: View {
+    let query = State("")
+
+    fn body() -> View => Column(spacing: 8) {
+        Watch {
+            Text("{tasks.select { list in list.filter { !it.done }.len }} open")
+                .font(.headline)
+        }
+        TextField("Search", text: query)
+        Watch {
+            List(tasks.value.filter { it.title.contains(query.value) }, id: { it.id }) { task in
+                TaskRow(task: task)
+            }
+        }
+    }
+}
+```
+
+`body` itself reads nothing, so it runs once. Typing runs only the list block. Ticking a task runs the list block and the header block; renaming a task runs only the list block, because the open count is the same.
+
+## Reading part of a model
+
+`select` is the main tool for [`Observable`](/docs/api/state/observable) models, where `notify()` otherwise rebuilds every scope that read any field:
+
+```vex
+struct TaskListHeader: View {
+    fn body() -> View => Row(spacing: 8) {
+        Watch { Text("{todo.select { it.openCount }} open") }
+        Spacer()
+        Watch { Text("Showing {todo.select { it.filter }}").color(.secondary) }
+    }
+}
+```
+
+Changing the filter updates the second label only; ticking a task updates the first only.
+
+## Placing Watch
+
+- A `Watch` block is a view. It can go anywhere a view can: in a `Column`, a `List` row, a toolbar item or a modifier that takes content.
+- Blocks nest. An inner block runs on its own when only its values change, and runs with the outer block when the outer one rebuilds.
+- Values read outside any block, in `body` itself, still rebuild the whole view. Move a read into the block that uses it.
+- Keep the block around the part that changes. A block wrapping the whole `body` behaves like no block at all.
+- For one leaf view whose properties change often, such as a progress label, use [`Live`](/docs/api/state/live), which skips the diff as well.
+
+## Rules for `select`
+
+- The result is compared with `==` to the previous one. Return numbers, strings, enums, or structs that list `Equatable`; a struct without `==` compares by reference and counts as changed every time.
+- `select` subscribes the scope it runs in: a `Watch` block, a `Live` block or a view's `body`. Used in `body`, it still saves the whole view from rebuilding when the slice is unchanged.
+- Keep `slice` cheap and free of side effects; it runs after every change of the source to decide whether the slice changed.
+- When several scopes need the same derived value, or it is costly, use a [`Computed`](/docs/api/state/computed) so it is calculated once.
+
+## See also
+
+- [Live](/docs/api/state/live)
+- [Pure](/docs/api/state/pure)
+- [Computed](/docs/api/state/computed)
+- [State](/docs/api/state/state)
+- [Observable](/docs/api/state/observable)
+- [The state package](/docs/state/state-package)
+- [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)

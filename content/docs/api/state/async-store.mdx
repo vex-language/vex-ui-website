@@ -1,0 +1,186 @@
+---
+title: AsyncStore
+description: A store whose value is loaded by an async function, shared by every view that reads it.
+---
+
+An `AsyncStore<T>` holds the result of an async function: the signed-in user's profile, the list of projects, today's tasks from the server. Its `value` is a [`Loadable<T>`](#loadable), which is `.loading` while the function runs, `.loaded(value)` when it returns and `.failed(message)` when it throws. Views `match` on it to show a spinner, the data or an error.
+
+Loading starts the first time a scope reads the store, and every screen that reads it shares the same request and the same result. There is no effect to write and no flag to keep in sync by hand.
+
+`AsyncStore` and `Loadable` come from `package:ui/state`.
+
+## Declaration
+
+```vex
+struct AsyncStore<T> {
+    init(keepAlive: bool = false, _ load: async fn() throws -> T)
+    get value -> Loadable<T>
+    get isRefreshing -> bool
+    async fn refresh()
+    fn select<U>(_ slice: fn(Loadable<T>) -> U) -> U
+}
+
+enum Loadable<T> {
+    loading
+    loaded(T)
+    failed(string)
+
+    fn loadedOr(_ fallback: T) -> T
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    load: {
+      description: 'Produces the value. It runs on the first read and again on refresh() or when a store it read changes. A thrown error becomes .failed with the error message.',
+      type: 'async fn() throws -> T',
+      required: true,
+    },
+    keepAlive: {
+      description: 'Keeps the loaded value after the last reading scope is gone, and lets a load in progress finish. Without it, an unread store cancels its load and drops its value.',
+      type: 'bool',
+      default: 'false',
+    },
+    value: {
+      description: 'The current state of the load. Reading it subscribes the reading scope and starts the first load.',
+      type: 'Loadable<T>',
+    },
+    isRefreshing: {
+      description: 'True while refresh() runs. value keeps showing the previous result meanwhile.',
+      type: 'bool',
+    },
+    'refresh()': {
+      description: 'Runs load again and returns once the new result is in value. A load already in progress is cancelled first. Call it without await to start it and move on.',
+      type: 'async fn()',
+    },
+  }}
+/>
+
+## Example
+
+The Todo app loads the user's projects once and shows them on two screens:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+struct Project: Codable {
+    let id: string
+    name: string
+    openTasks: int
+}
+
+/// The user's projects, loaded from the server on first use.
+let projects = AsyncStore { try await api.projects() }
+
+struct ProjectListScreen: View {
+    fn body() -> View => NavigationStack(title: "Projects") {
+        match projects.value {
+            loading => ProgressView(label: "Loading projects")
+            loaded(list) => List(list, id: { it.id }) { p in
+                Row(spacing: 12) {
+                    Text(p.name)
+                    Spacer()
+                    Text("{p.openTasks}").color(.secondary)
+                }
+            }
+            .onRefresh { await projects.refresh() }
+            failed(message) => Column(spacing: 12) {
+                Text(message).color(.secondary)
+                Button("Try again") { projects.refresh() }
+            }
+        }
+    }
+}
+
+struct ProjectPicker: View {
+    let selection: Binding<string>
+
+    fn body() -> View => Picker(
+        "Project",
+        selection: selection,
+        options: projects.value.loadedOr([]).map { it.id },
+    ) { id in
+        projects.value.loadedOr([]).find { it.id == id }?.name ?? id
+    }
+}
+```
+
+If both screens appear at once, `api.projects()` is called once and both get the same list. Pulling to refresh keeps the list on screen while the new one loads.
+
+## Loadable
+
+`Loadable<T>` is the three states of a value that arrives later. It is the same enum the [Effects and async guide](/docs/state/effects-and-async) writes by hand, provided by the package so stores and your own code agree on it.
+
+<TypeTable
+  type={{
+    loading: {
+      description: 'The first load has not finished yet.',
+      type: 'Loadable<T>',
+    },
+    'loaded(T)': {
+      description: 'The load returned this value.',
+      type: 'Loadable<T>',
+    },
+    'failed(string)': {
+      description: 'The load threw. The string is the error message, ready to show.',
+      type: 'Loadable<T>',
+    },
+    'loadedOr(fallback)': {
+      description: 'Returns the loaded value, or fallback while loading or after a failure.',
+      type: 'fn(T) -> T',
+    },
+  }}
+/>
+
+You can use `Loadable` in your own state too, for example in a [`KeyedStore`](/docs/api/state/keyed-store) or a `State` that a `.task` effect fills.
+
+## Refreshing
+
+`refresh()` doesn't go back to `.loading`. The previous value stays in `value` and `isRefreshing` is true until the new result arrives, so a screen keeps showing its data during a pull to refresh:
+
+```vex
+Watch {
+    if projects.isRefreshing { ProgressView(label: "Updating") } else { EmptyView() }
+}
+```
+
+If the refresh fails, `value` becomes `.failed`. Show the error and keep a way to try again.
+
+## Dependencies
+
+Stores read inside `load` are tracked. When one of them changes, the store loads again, the same way as `refresh()`:
+
+```vex
+let session = Store<Session?>(nil)
+
+/// Today's tasks of the signed-in user.
+let todayTasks = AsyncStore {
+    guard let s = session.value else { return [] }
+    return try await api.tasksDue(today: true, token: s.token)
+}
+```
+
+Signing in as another user writes `session`, and `todayTasks` reloads for the new user.
+
+## Rules
+
+- Declare an async store as a top-level `let`. One created inside `body` starts a new load on every rebuild.
+- Loading starts on the first read, not at app start. Read the store early, for example in the root view, if you want the data ready before a screen opens.
+- Concurrent reads share one load. A second screen that reads the store while it loads waits for the same result.
+- When no scope reads the store any more, a load in progress is cancelled and the value is dropped, unless `keepAlive` is true. The next read loads again.
+- `load` runs on the main isolate between its awaits. Move heavy parsing to another isolate as the [Effects and async guide](/docs/state/effects-and-async) shows.
+- For one value per id, such as a task's comments, use a [`KeyedStore`](/docs/api/state/keyed-store) of `Loadable` values.
+
+## See also
+
+- [Store](/docs/api/state/store)
+- [KeyedStore](/docs/api/state/keyed-store)
+- [Computed](/docs/api/state/computed)
+- [Effects](/docs/api/state/effects)
+- [The state package](/docs/state/state-package)
+- [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)
+- [Effects and async guide](/docs/state/effects-and-async)

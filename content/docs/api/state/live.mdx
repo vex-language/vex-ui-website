@@ -1,0 +1,90 @@
+---
+title: Live
+description: Updates a single native view directly when its values change, without running body or diffing.
+---
+
+`Live { }` is the finest rebuild scope in Vex UI. Its block returns one leaf view, such as a `Text`, `Image`, `Icon`, `ProgressView` or `Toggle`. When a value read in the block changes, the block runs again and the framework compares the new view's properties with the previous ones, then calls the native setters for those that differ. No `body` runs, no tree is built and nothing is diffed. A countdown label updated sixty times a second costs one native setter call per frame, however large the screen is.
+
+Use `Live` for values that change often and only alter properties of one view: elapsed time, download progress, a live price, a level meter. When a change adds, removes or reorders views, use [`Watch`](/docs/api/state/watch).
+
+`Live` comes from `package:ui/state`.
+
+## Declaration
+
+```vex
+struct Live: View {
+    init(_ content: fn() -> View)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    content: {
+      description: 'Returns one leaf view with its modifiers. It runs when the block appears and again whenever a value it read changes.',
+      type: 'fn() -> View',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app shows a focus timer while the user works on a task. The elapsed time changes every second, but nothing else on the screen does:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+import "vex:time"
+
+struct FocusScreen: View {
+    let task: Task
+    let elapsed = State(0)
+    let goal = 25 * 60
+
+    fn body() -> View => Column(spacing: 16) {
+        Text(task.title).font(.headline)
+        Live { Text("{elapsed.value / 60} min {elapsed.value % 60} s").font(.largeTitle) }
+        Live { ProgressView(value: float(elapsed.value) / float(goal)).frame(width: 240) }
+        Button("Done") { toggle(task) }
+    }
+    .task {
+        while elapsed.value < goal {
+            await time.sleep(1000)
+            elapsed.value += 1
+        }
+    }
+}
+```
+
+`FocusScreen.body` reads nothing that changes, so it runs once. Each second, the two `Live` blocks run: the label's text setter and the progress bar's value setter are called, and nothing else happens.
+
+## What a Live block can return
+
+The block must return a single leaf view: a view that maps to one native view and has no children, with any modifiers applied to it. `Text`, `Image`, `Icon`, `ProgressView`, `Toggle`, `Slider` and `Checkbox` are leaf views. `Column`, `Row`, `Stack`, `List`, `Group` and your own views with a `body` are not.
+
+Returning anything else is a mistake that the framework catches at run time:
+
+- In a debug build, the app stops with an error that names the `Live` block and the view it returned.
+- In a release build, the block behaves like a [`Watch`](/docs/api/state/watch) block: it still updates correctly, without the shortcut.
+
+Modifiers are fine. Changing `.color(...)`, `.opacity(...)` or `.font(...)` from one run to the next calls the matching native setter. A modifier that wraps the leaf in other views, such as `.background { ... }` with content, makes it a container and needs `Watch`.
+
+## Rules
+
+- Keep the block to one expression that builds the leaf. Values read in it are tracked like in any scope, and `select` works inside it.
+- Each property is compared with `==` to its previous value; only changed properties reach the native view.
+- An update never recreates the native view; it only sets the properties that changed.
+- Animations still apply: an assignment inside `animate { }` animates the native property, as it would after a full rebuild.
+- If you only need fewer rebuilds, not the fastest update, `Watch` is simpler and has no restrictions.
+
+## See also
+
+- [Watch](/docs/api/state/watch)
+- [Pure](/docs/api/state/pure)
+- [State](/docs/api/state/state)
+- [ProgressView](/docs/api/controls/progress-view)
+- [The state package](/docs/state/state-package)
+- [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)

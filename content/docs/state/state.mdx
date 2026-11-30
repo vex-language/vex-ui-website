@@ -59,7 +59,7 @@ struct NewTaskCounter: View {
 
 ## What re-renders
 
-Only views that read a state value during `body` rebuild when it changes. Vex UI records each `.value` read while a `body` runs, so if `count` is read by `NewTaskCounter` and nowhere else, a change rebuilds `NewTaskCounter` and its children, and leaves the rest of the screen alone.
+When a state value changes, the view that read it during `body` runs `body` again, and the views it creates are rebuilt with it. Views elsewhere on the screen, such as the parent and siblings of that view, are left alone.
 
 This has two practical consequences:
 
@@ -69,6 +69,8 @@ This has two practical consequences:
 <Callout type="info" title="Rebuilding is cheap">
   Running `body` creates small Vex structs, not native views. The diff that follows touches a native view only when one of its properties actually changed. A rebuild that produces the same tree costs a few microseconds and changes nothing on screen.
 </Callout>
+
+When a whole view rebuilding is more than you want, for example a large screen where only one label changes many times a second, the [state package](/docs/state/state-package) narrows the update to a block of `body` or to a single native view. See [Granular rebuilds](/docs/state/granular-rebuilds).
 
 ## How long state lives
 
@@ -200,8 +202,9 @@ A second `State` holding the count would need updating by hand every time the li
 |---|---|
 | One view and its children | A `State` field on that view |
 | A child that edits it | The parent's `State`, passed down as a `Binding` |
-| Several screens, or the whole app | A [`Store`](/docs/api/state/store) or an [`Observable`](/docs/api/state/observable) model; see [Shared state](/docs/state/shared-state) |
-| Saved between launches | A store backed by [persistence](/docs/state/persistence) |
+| Several screens, or the whole app | A [`Store`](/docs/api/state/store) or an [`Observable`](/docs/api/state/observable) model from `package:ui/state`; see [Shared state](/docs/state/shared-state) |
+| Saved between launches | A store with `persist:`; see [Persistence](/docs/state/persistence) |
+| A value that changes many times a second | A [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) block; see [Granular rebuilds](/docs/state/granular-rebuilds) |
 
 ## Next steps
 
@@ -213,6 +216,7 @@ A second `State` holding the count would need updating by hand every time the li
 ## See also
 
 - [`State`](/docs/api/state/state) and [`Binding`](/docs/api/state/binding) API reference
+- [The state package](/docs/state/state-package) for shared state and granular rebuilds
 - [Shared state](/docs/state/shared-state) for data used across screens
 - [Effects and async work](/docs/state/effects-and-async) for loading data when a view appears
 - [Views](/docs/ui/views) for how `body` and composition work

@@ -43,10 +43,11 @@ extension View {
 
 ## Example
 
-The Todo app lets the user choose an appearance in its settings screen and stores the choice in a [`Store`](/docs/api/state/store):
+The Todo app lets the user choose an appearance in its settings screen and stores the choice in a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package):
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
 let appearance = Store(ColorScheme.system)
 

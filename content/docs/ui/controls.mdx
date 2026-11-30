@@ -31,7 +31,7 @@ Toggle("Remind me", isOn: remind)
     .onChange(of: remind.value) { old, new in Preferences.setBool("remind", new) }
 ```
 
-A [`Store`](/docs/api/state/store) is a binding too, so a control can change shared app state just as easily.
+A [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) is a binding too, so a control can change shared app state just as easily.
 
 ## Buttons
 
