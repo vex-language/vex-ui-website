@@ -5,7 +5,7 @@ description: The interface every visual element conforms to, from Text to your o
 
 `View` is the building block of every Vex UI interface. Built-in elements such as `Text`, `Button` and `Column` conform to it, and so do the screens and components you write. A view is a plain struct that describes what should appear; Vex UI turns that description into native widgets.
 
-You make a custom view by conforming a struct to `View` and implementing `body`. The body returns other views, so screens are built by composing small pieces. If you know SwiftUI's `View` protocol or Flutter's `StatelessWidget.build`, this is the same idea.
+You make a custom view by conforming a struct to `View` and implementing `body`. The body returns other views, so screens are built by composing small pieces.
 
 ## Declaration
 

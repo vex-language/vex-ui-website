@@ -5,7 +5,7 @@ description: Holds a value owned by a view and rebuilds the views that read it w
 
 `State<T>` is the simplest way to make a view interactive. You create it as a field of a view, read it through `value`, and assign to `value` to change it. Each assignment schedules a re-render: on the next frame, every view whose `body` read that state runs `body` again, the new tree is diffed against the old one, and only the native views that changed are updated.
 
-A state value belongs to the view's place in the tree. It is created the first time the view appears, survives every rebuild of its parent, and is released when the view leaves the tree. If you know SwiftUI's `@State` or Compose's `remember { mutableStateOf() }`, this is the same idea without the annotation.
+A state value belongs to the view's place in the tree. It is created the first time the view appears, survives every rebuild of its parent, and is released when the view leaves the tree.
 
 ## Declaration
 
