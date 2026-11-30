@@ -1,0 +1,118 @@
+---
+title: Finder
+description: Describes the views a test found on screen and what they show.
+---
+
+A `Finder` is the result of [`ViewTester.find`](/docs/api/testing/view-tester) or [`AppTester.find`](/docs/api/testing/integration-tests). It holds the views that matched at the moment of the call: how many there are, whether any exist, and the text of the first one. Pass it to `tap`, `enter` and `scroll` to act on what it found.
+
+Finders are snapshots. After the screen changes, call `find` again to see the new state.
+
+## Declaration
+
+```vex
+struct Finder {
+    exists: bool
+    count: int
+    text: string?
+
+    fn at(_ index: int) -> Finder
+}
+```
+
+## Properties
+
+<TypeTable
+  type={{
+    exists: { description: 'True when at least one view matched.', type: 'bool' },
+    count: { description: 'The number of views that matched, in on-screen order from top to bottom and leading to trailing.', type: 'int' },
+    text: { description: 'The displayed text of the first match: the content of a Text, the title of a Button, the current text of a field. Nil when nothing matched or the view shows no text.', type: 'string?' },
+  }}
+/>
+
+## Methods
+
+### `at(_ index:)`
+
+Returns a finder for the match at `index` alone, counting from zero. Use it when several views share a text, such as the "Delete" button in each row.
+
+```vex
+tester.tap(tester.find(text: "Delete").at(2))
+```
+
+An index past the end gives a finder whose `exists` is `false`.
+
+## Test IDs
+
+Text and accessibility labels change with copy edits and translations. For views a test needs to reach reliably, add a test ID with the `.id` modifier and find it with `find(id:)`:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct TaskEditor: View {
+    let title = State("")
+    let due = State(datetime.now())
+    let error = State<string?>(nil)
+
+    fn save() {
+        if title.value == "" {
+            error.value = "Title is required"
+            return
+        }
+        back()
+    }
+
+    fn body() -> View => Form {
+        TextField("Title", text: title).id("task-title")
+        DatePicker("Due", selection: due).id("task-due")
+        if let message = error.value {
+            Text(message).color(.error)
+        }
+        Button("Save") { save() }.id("task-save")
+    }
+}
+```
+
+```vex
+test "save asks for a title" {
+    let tester = ViewTester(TaskEditor())
+    tester.tap(tester.find(id: "task-save"))
+    expect(tester.find(text: "Title is required").exists)
+}
+```
+
+The same `.id` names the scroll target for [`.scrollPosition`](/docs/api/layout/scroll-view). IDs have no visible effect and are not read by screen readers.
+
+## Example
+
+```vex
+test "lists every task" {
+    let tasks = [
+        Task(id: 1, title: "Buy milk"),
+        Task(id: 2, title: "Call Sam"),
+        Task(id: 3, title: "Book flights"),
+    ]
+    let tester = ViewTester(TaskListScreen(tasks: tasks))
+
+    let rows = tester.find(id: "task-row")
+    expect(rows.count == 3)
+    expect(rows.at(0).text == "Buy milk")
+    expect(rows.at(2).text == "Book flights")
+    expect(!rows.at(3).exists)
+}
+
+test "counter shows the new value" {
+    let tester = ViewTester(TaskCounter())
+    tester.tap(tester.find(label: "Add"))
+    expect(tester.find(id: "count").text == "1 task")
+}
+```
+
+When the matched view is a container, `text` is the text of its first `Text` descendant.
+
+## See also
+
+- [ViewTester](/docs/api/testing/view-tester)
+- [Integration tests](/docs/api/testing/integration-tests)
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)
+- [Testing guide](/docs/testing/testing)

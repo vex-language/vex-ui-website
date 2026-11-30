@@ -1,0 +1,130 @@
+---
+title: ScrollView
+description: Makes its content scrollable along one axis when it is larger than the screen.
+---
+
+<Platforms ios="UIScrollView" android="ScrollView or HorizontalScrollView" />
+
+`ScrollView` wraps content that may not fit on screen and lets the user scroll it. The content is laid out once at its full size along the scroll axis, and the native scroll view handles the gestures, momentum, bounce on iOS and overscroll glow on Android.
+
+A scroll view stacks its children like a [`Column`](/docs/api/layout/column) when vertical and like a [`Row`](/docs/api/layout/row) when horizontal, with no spacing. For more control, put a single column or row inside and set its spacing and alignment.
+
+## Declaration
+
+```vex
+struct ScrollView: View {
+    init(axis: Axis = .vertical, showsIndicators: bool = true, children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    axis: {
+      description: 'The direction the content scrolls in.',
+      type: 'Axis',
+      default: '.vertical',
+    },
+    showsIndicators: {
+      description: 'Whether the native scroll indicators appear while scrolling.',
+      type: 'bool',
+      default: 'true',
+    },
+    children: {
+      description: 'The content to scroll, written as a builder block.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app's task detail screen scrolls when the notes are long:
+
+```vex
+import "package:ui"
+
+struct TaskDetail: View {
+    task: Task
+    notes: State<string> = State("")
+
+    fn body() -> View => ScrollView {
+        Column(spacing: 16, alignment: .leading) {
+            TaskHeader(task: task)
+            Divider()
+            Text("Notes").font(.headline)
+            TextEditor(text: notes, placeholder: "Add notes")
+                .frame(minHeight: 200)
+        }
+        .padding(16)
+    }
+    .navigationTitle("Task")
+}
+```
+
+A horizontal scroll view for a strip of filter chips:
+
+```vex
+ScrollView(axis: .horizontal, showsIndicators: false) {
+    Row(spacing: 8) {
+        for filter in ["All", "Today", "Upcoming", "Done"] {
+            Button(filter, style: .tonal) { selected.value = filter }
+        }
+    }
+    .padding(horizontal: 16)
+}
+```
+
+## Modifiers
+
+### `.scrollPosition(_ id: Binding<string?>)`
+
+Connects the scroll position to a binding. Setting the binding to the ID of a child scrolls that child into view, with the native scrolling animation. When the user scrolls, the binding updates to the ID of the topmost (or leading) child that has an ID. Set it to `nil` to leave the position unchanged.
+
+### `.id(string)`
+
+Gives a child an ID that `.scrollPosition` can scroll to. The same modifier is used by tests to find views; see [Finder](/docs/api/testing/finder).
+
+```vex
+struct MonthView: View {
+    days: [Day]
+    position: State<string?> = State(nil)
+
+    fn body() -> View => Column {
+        Button("Jump to today", style: .plain) { position.value = "today" }
+        ScrollView {
+            Column(spacing: 12) {
+                for day in days {
+                    DaySection(day: day).id(if day.isToday { "today" } else { day.key })
+                }
+            }
+        }
+        .scrollPosition(position)
+    }
+}
+```
+
+## Scroll views and lists
+
+`ScrollView` builds and lays out all of its content up front. That is ideal for screens of mixed content: forms, detail pages and settings. For long collections of similar rows, use a [`List`](/docs/api/lists/list), which creates only the rows on screen and recycles native cells. Don't put a `List` inside a vertical `ScrollView`; the list already scrolls.
+
+## Keyboard and safe area
+
+A vertical scroll view adds bottom inset for the on-screen keyboard while a text field inside it has focus, and scrolls the focused field into view. Content scrolls under the status bar and home indicator, but starts inside the safe area. See [Safe area](/docs/api/layout/safe-area).
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">A vertical scroll view bounces at the ends, and tapping the status bar scrolls back to the top. Both are native `UIScrollView` behaviour.</Tab>
+  <Tab value="Android">A vertical scroll view uses `ScrollView` and a horizontal one uses `HorizontalScrollView`. Both show the platform overscroll effect at the ends.</Tab>
+</Tabs>
+
+## See also
+
+- [List](/docs/api/lists/list)
+- [Column](/docs/api/layout/column)
+- [Alignment](/docs/api/layout/alignment)
+- [Safe area](/docs/api/layout/safe-area)
+- [Focus](/docs/api/input/focus)

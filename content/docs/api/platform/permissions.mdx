@@ -1,0 +1,168 @@
+---
+title: Permission
+description: Checks and requests access to the camera, location, photos and other protected features.
+---
+
+<Platforms ios="AVCaptureDevice, CLLocationManager, PHPhotoLibrary and related authorisation APIs" android="ActivityResultContracts.RequestPermission" />
+
+Both platforms protect features such as the camera, the microphone and the user's location behind a permission the user grants. `Permission` gives you one API for both: check the current status, ask for access at the right moment, and send the user to Settings when they have said no.
+
+Ask only when the user does something that needs the feature, such as tapping "Scan document". A request on launch, without context, is likely to be denied, and both platforms limit how often you can ask.
+
+## Declaration
+
+```vex
+enum Permission {
+    camera
+    microphone
+    photos
+    location
+    locationAlways
+    notifications
+    contacts
+    calendar
+    bluetooth
+
+    async fn request() -> PermissionStatus
+    fn status() -> PermissionStatus
+}
+
+enum PermissionStatus { granted, denied, restricted, limited, notDetermined }
+
+fn openSettings()
+```
+
+## Permission
+
+| Case | Meaning |
+|---|---|
+| `camera` | Taking photos and video. |
+| `microphone` | Recording audio. |
+| `photos` | Reading the photo library. Picking one image with the system picker needs no permission. |
+| `location` | The device location while the app is in use. |
+| `locationAlways` | The device location in the background too. Request `location` first. |
+| `notifications` | Showing alerts, sounds and badges. |
+| `contacts` | Reading the address book. |
+| `calendar` | Reading and adding calendar events. |
+| `bluetooth` | Finding and connecting to Bluetooth devices. |
+
+## PermissionStatus
+
+| Case | Meaning |
+|---|---|
+| `granted` | The app has full access. |
+| `denied` | The user said no. Asking again shows nothing; send them to Settings. |
+| `restricted` | A parental control or device policy blocks access. The user can't change it. |
+| `limited` | Partial access, such as a selection of photos or approximate location. |
+| `notDetermined` | The app hasn't asked yet. `request()` shows the system prompt. |
+
+## Methods
+
+### `request()`
+
+Shows the system prompt when the status is `notDetermined`, waits for the answer and returns the new status. In any other state it returns the current status at once without showing anything.
+
+```vex
+let status = await Permission.camera.request()
+```
+
+### `status()`
+
+Returns the current status without prompting. Use it to choose what to show before asking.
+
+```vex
+if Permission.notifications.status() == .granted {
+    scheduleReminder(task)
+}
+```
+
+### `openSettings()`
+
+Opens your app's page in the system Settings app, where the user can change any permission.
+
+## Example
+
+Scan a document, explaining what to do when access was denied:
+
+```vex
+import "package:ui"
+
+struct ScanButton: View {
+    let showDenied = State(false)
+
+    async fn scan() {
+        let status = await Permission.camera.request()
+        if status == .granted || status == .limited {
+            navigate(to: ScannerScreen())
+        } else {
+            showDenied.value = true
+        }
+    }
+
+    fn body() -> View => Button("Scan document", style: .filled) { scan() }
+        .alert("Camera access needed", isPresented: showDenied,
+            message: "Turn on camera access in Settings to scan documents.",
+            actions: [
+                AlertAction("Not now", role: .cancel),
+                AlertAction("Open Settings") { openSettings() },
+            ])
+}
+```
+
+A button action is a plain closure, so `scan` is an `async fn` called without `await`: the call starts it right away, and it awaits the answer on its own.
+
+Show a reminder banner only when notifications are off. Calling `request()` without `await` shows the prompt and ignores the result:
+
+```vex
+struct ReminderBanner: View {
+    fn body() -> View {
+        if Permission.notifications.status() == .granted {
+            return EmptyView()
+        }
+        return Row(spacing: 8) {
+            Icon("bell")
+            Text("Turn on notifications to get due-date reminders.").flex()
+            Button("Allow", style: .tonal) {
+                Permission.notifications.request()
+            }
+        }
+        .padding(12)
+        .background(.surface)
+        .cornerRadius(12)
+    }
+}
+```
+
+## Usage strings
+
+iOS refuses to show a prompt, and stops the app, unless the manifest says why the app needs the permission. Android shows its own text but needs the permission declared. Add a usage string for every permission you request:
+
+```toml
+[app.ios]
+usage.camera = "Todo uses the camera to scan documents into tasks."
+usage.location = "Todo uses your location for place-based reminders."
+
+[app.android]
+usage.camera = true
+usage.location = true
+```
+
+`vex build` turns these into `Info.plist` keys and `uses-permission` entries. See the [manifest reference](/docs/reference/manifest).
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The system prompt appears once per permission. After a denial, `request()` returns `denied` straight away. `limited` is reported for photos when the user picks specific images, and for location when precise location is off.
+  </Tab>
+  <Tab value="Android">
+    A denied permission can be requested once more; after the second denial Android stops showing the prompt and `request()` returns `denied`. `notifications` needs no prompt before Android 13 and reports `granted`. `restricted` is reported when a device policy blocks the permission.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Permissions guide](/docs/platform/permissions)
+- [Push notifications guide](/docs/platform/push-notifications)
+- [Manifest reference](/docs/reference/manifest)
+- [Alert](/docs/api/navigation/alert)

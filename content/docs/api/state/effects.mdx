@@ -1,0 +1,182 @@
+---
+title: Effects
+description: Runs code when a view appears, disappears or when a value it depends on changes.
+---
+
+`body` describes what a view looks like and runs often, so it must not start work such as network requests, timers or analytics events. Effect modifiers give that work a place to live, tied to the view's lifetime: `onAppear` and `onDisappear` run when the view enters and leaves the tree, `task` runs async work that is cancelled automatically, and `onChange` reacts to a value changing between rebuilds.
+
+If you know SwiftUI, these modifiers have the same names and meaning. In Compose terms, `task` is `LaunchedEffect` and `onDisappear` is the dispose part of `DisposableEffect`.
+
+## Declaration
+
+```vex
+extension View {
+    fn onAppear(action: fn()) -> View
+    fn onDisappear(action: fn()) -> View
+    fn task(action: async fn()) -> View
+    fn onChange<T: Equatable>(of: T, action: fn(T, T)) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    'onAppear action': {
+      description: 'Runs once each time the view is inserted into the tree, before the first frame that shows it.',
+      type: 'fn()',
+      required: true,
+    },
+    'onDisappear action': {
+      description: 'Runs once when the view is removed from the tree.',
+      type: 'fn()',
+      required: true,
+    },
+    'task action': {
+      description: 'Async work started when the view appears. It is cancelled when the view disappears; the next await throws a cancellation error.',
+      type: 'async fn()',
+      required: true,
+    },
+    of: {
+      description: 'The value to watch. It is compared with == after every rebuild of the view.',
+      type: 'T: Equatable',
+      required: true,
+    },
+    'onChange action': {
+      description: 'Called with the old and the new value after a rebuild in which the value changed. Not called on the first appearance.',
+      type: 'fn(T, T)',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app loads tasks from its server when the list screen appears, and shows a spinner meanwhile:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    let loading = State(true)
+    let failed = State(false)
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        if loading.value {
+            ProgressView(label: "Loading tasks")
+        } else if failed.value {
+            Column(spacing: 12) {
+                Text("Couldn't load your tasks.").color(.secondary)
+                Button("Try again") { loading.value = true }
+            }
+        } else {
+            List(tasks.value, id: { it.id }) { task in Text(task.title) }
+        }
+    }
+    .task {
+        let loaded = try? await api.tasks()
+        if let list = loaded {
+            tasks.value = list
+        } else {
+            failed.value = true
+        }
+        loading.value = false
+    }
+}
+```
+
+The task starts when the screen appears. If the user leaves before the request finishes, it is cancelled, and the assignments after `await` never run.
+
+## Modifiers
+
+### `onAppear(action:)`
+
+Runs synchronous setup when the view appears. Use it for cheap work such as logging a screen view or moving focus.
+
+```vex
+TaskListScreen()
+    .onAppear { analytics.screen("tasks") }
+```
+
+A view inside a `List` appears each time its row scrolls into view, and disappears when the row is recycled.
+
+### `onDisappear(action:)`
+
+Runs when the view leaves the tree. Use it to stop work that `onAppear` started.
+
+```vex
+struct RenameTask: View {
+    let task: Task
+    let title = State("")
+
+    fn body() -> View => TextField("Title", text: title)
+        .onAppear { title.value = task.title }
+        .onDisappear { renameTask(task.id, title.value) }
+}
+```
+
+### `task(action:)`
+
+Runs async work for as long as the view is on screen. This is the preferred way to load data, because cancellation is automatic. A long-running loop is cancelled the same way:
+
+```vex
+import "vex:datetime"
+import "vex:time"
+
+struct SyncStatus: View {
+    let lastSync = State<DateTime?>(nil)
+
+    fn body() -> View => Text(if let t = lastSync.value { "Synced {Format.relative(t)}" } else { "Not synced yet" })
+        .font(.footnote)
+        .color(.secondary)
+        .task {
+            while true {
+                try? await api.sync(tasks.value)
+                lastSync.value = datetime.now()
+                await time.sleep(30000)
+            }
+        }
+}
+```
+
+You don't need to hop back to the main isolate after `await`: the framework resumes the block on the main isolate, so assigning state is safe.
+
+### `onChange(of:action:)`
+
+Reacts to a value that changes between rebuilds. The closure gets the old and new values. Use it to save, validate or trigger side effects that follow from state rather than from a user event.
+
+```vex
+struct TaskEditor: View {
+    let title = State("")
+    let saved = State(true)
+
+    fn body() -> View => Form {
+        TextField("Title", text: title)
+        if !saved.value {
+            Text("Saving…").font(.caption).color(.secondary)
+        }
+    }
+    .onChange(of: title.value) { old, new in
+        saved.value = false
+        Preferences.setString("draft.title", new)
+        saved.value = true
+    }
+}
+```
+
+Use `_` for a parameter you don't need: `.onChange(of: tasks.value.len) { _, count in ... }`.
+
+## Ordering
+
+- When a view appears: `onAppear` runs, then `task` starts.
+- When a view disappears: `task` is cancelled, then `onDisappear` runs.
+- `onChange` runs after the rebuild in which the value changed, before the frame is drawn, and never during the first appearance.
+- Effects attached to a view that is hidden with `.hidden()` keep running, because the view is still in the tree. Use `if` to remove a view and stop its effects.
+
+## See also
+
+- [State](/docs/api/state/state)
+- [Observable](/docs/api/state/observable)
+- [App phase](/docs/api/app/app-phase)
+- [Effects and async guide](/docs/state/effects-and-async)
+- [Networking and data](/docs/state/networking-and-data)

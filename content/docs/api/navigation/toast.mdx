@@ -1,0 +1,102 @@
+---
+title: Toast
+description: Shows a short message that disappears on its own.
+---
+
+<Platforms ios="small native banner" android="Toast" />
+
+`showToast` displays a brief message over the app without blocking it. Use it to confirm something that just happened, such as "Link copied" or "Task archived", or to report a minor failure the user doesn't need to act on. For anything the user must read or decide, use an [alert](/docs/api/navigation/alert) instead.
+
+`showToast` is a function, not a view: call it from any event handler or async code. Toasts shown in quick succession are queued and appear one after another.
+
+## Declaration
+
+```vex
+fn showToast(_ message: string, duration: ToastDuration = .short)
+
+enum ToastDuration {
+    short
+    long
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    message: {
+      description: 'The text to show. Keep it to one short line.',
+      type: 'string',
+      required: true,
+    },
+    duration: {
+      description: 'How long the message stays on screen.',
+      type: 'ToastDuration',
+      default: '.short',
+    },
+  }}
+/>
+
+### ToastDuration
+
+| Case | Meaning |
+| --- | --- |
+| `short` | About two seconds. |
+| `long` | About three and a half seconds. Use it for longer messages. |
+
+## Returns
+
+Nothing. The call returns immediately and the message is shown on the main thread.
+
+## Example
+
+Copy a task's share link and confirm it:
+
+```vex
+import "package:ui"
+
+struct TaskDetail: View {
+    let task: Task
+
+    fn body() -> View => Column(spacing: 16, alignment: .leading) {
+        Text(task.title).font(.title2)
+        Button("Copy link", style: .tonal) {
+            Clipboard.copy("https://todo.example.com/tasks/{task.id}")
+            showToast("Link copied")
+        }
+    }
+    .padding(16)
+}
+```
+
+Report a failed background refresh without interrupting the user:
+
+```vex
+List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+    .onRefresh {
+        let fresh = try? await api.tasks()
+        if let fresh = fresh {
+            tasks.value = fresh
+        } else {
+            showToast("Couldn't refresh tasks", duration: .long)
+        }
+    }
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    iOS has no system toast, so the framework shows a small rounded banner near the bottom of the screen, above the tab bar, using system materials and fonts. It fades in and out and is announced to VoiceOver.
+  </Tab>
+  <Tab value="Android">
+    The message is a standard `Toast`. Android decides its position and exact timing, and TalkBack announces it.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Alert](/docs/api/navigation/alert)
+- [Clipboard](/docs/api/platform/clipboard)
+- [Haptics](/docs/api/platform/haptics)
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)

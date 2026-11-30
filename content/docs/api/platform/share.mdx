@@ -1,0 +1,91 @@
+---
+title: share
+description: Opens the native share sheet with text, a link or an image.
+---
+
+<Platforms ios="UIActivityViewController" android="Intent.ACTION_SEND with a chooser" />
+
+`share` hands content to the system so the user can send it to another app: Messages, Mail, a chat app, Notes, AirDrop or Nearby Share. The system shows its own sheet, lists the apps that accept the content and handles the rest.
+
+Pass any combination of text, a URL and image bytes. At least one must be set; calling `share()` with nothing does nothing.
+
+## Declaration
+
+```vex
+fn share(text: string? = nil, url: string? = nil, image: Bytes? = nil)
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    text: { description: 'Text to share, such as a message or a title.', type: 'string?', default: 'nil' },
+    url: { description: 'A link to share. Apps that understand links show a preview.', type: 'string?', default: 'nil' },
+    image: { description: 'PNG or JPEG data to share as an image.', type: 'Bytes?', default: 'nil' },
+  }}
+/>
+
+## Returns
+
+Nothing. The function returns as soon as the sheet is shown. The user can cancel the sheet, and your app is not told which app they picked.
+
+## Example
+
+Share a task from the Todo app:
+
+```vex
+import "package:ui"
+
+struct TaskDetail: View {
+    task: Task
+
+    fn shareTask() {
+        share(
+            text: "Can you help with: {task.title}",
+            url: "https://todo.example.com/tasks/{task.id}"
+        )
+    }
+
+    fn body() -> View => Column(spacing: 16, alignment: .leading) {
+        Text(task.title).font(.title)
+        if let due = task.due {
+            Text("Due {Format.date(due)}").color(.secondary)
+        }
+    }
+    .padding(16)
+    .toolbar(items: [
+        ToolbarItem {
+            Button(style: .plain, action: shareTask) {
+                Icon("share")
+            }
+        }
+    ])
+}
+```
+
+Share an image stored in the app's assets:
+
+```vex
+fn shareBadge() throws {
+    let badge = try Asset.read("badges/streak.png")
+    share(text: "Seven days in a row!", image: badge)
+}
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    On iPad the sheet appears as a popover anchored to the view that was last tapped, so call `share` from a button handler. Text, URL and image are offered as separate items, and each target app picks the ones it supports.
+  </Tab>
+  <Tab value="Android">
+    The system chooser lists apps that accept the content type. When an image is set, it is written to the app's cache and shared through a content provider, so no storage permission is needed. Text and URL are joined into one message, separated by a line break.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Clipboard](/docs/api/platform/clipboard)
+- [Open URL](/docs/api/platform/open-url)
+- [Assets](/docs/api/images/assets)
+- [Device features guide](/docs/platform/device-features)

@@ -1,0 +1,148 @@
+---
+title: animate
+description: Animates every view change caused by the state updates inside a closure.
+---
+
+`animate` wraps state changes so that the views they affect move to their new layout and appearance smoothly instead of jumping. You change state inside the closure exactly as you would without animation; the framework rebuilds the tree, works out which [animatable properties](/docs/api/animation/animatable-modifiers) changed, and animates them on the native animation system. Views that appear or disappear use their [transition](/docs/api/animation/transition).
+
+For a property that should always animate when one value changes, attach the `.animation` modifier instead. If you know SwiftUI, `animate` is `withAnimation` and `.animation` is the modifier of the same name.
+
+## Declaration
+
+```vex
+fn animate(_ curve: Curve = .easeInOut, duration: int = 250, changes: fn())
+
+extension View {
+    fn animation(_ curve: Curve, value: Equatable) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    curve: {
+      description: 'The timing curve of the animation. A spring ignores duration and settles according to its own response.',
+      type: 'Curve',
+      default: '.easeInOut',
+    },
+    duration: {
+      description: 'The length of the animation in milliseconds.',
+      type: 'int',
+      default: '250',
+    },
+    changes: {
+      description: 'State updates to animate. Runs immediately and synchronously.',
+      type: 'fn()',
+      required: true,
+    },
+  }}
+/>
+
+### `animation(_:value:)`
+
+<TypeTable
+  type={{
+    curve: {
+      description: 'The timing curve used whenever value changes.',
+      type: 'Curve',
+      required: true,
+    },
+    value: {
+      description: 'The value to watch. When it differs from the previous rebuild, changes to this view and its children animate.',
+      type: 'Equatable',
+      required: true,
+    },
+  }}
+/>
+
+## Returns
+
+`animate` returns nothing. It runs `changes` straight away, so state reads after the call see the new values; only the on-screen change is animated.
+
+## Example
+
+Completing a task in the Todo app moves it to the bottom of the list, dims its title and inserts the "Completed" section with the platform's own row animation:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    fn body() -> View {
+        let open = tasks.value.filter { !it.done }
+        let done = tasks.value.filter { it.done }
+        return List(style: .inset) {
+            Section(header: "To do") {
+                for task in open {
+                    TaskRow(task: task).id("{task.id}")
+                }
+            }
+            if !done.isEmpty {
+                Section(header: "Completed") {
+                    for task in done {
+                        TaskRow(task: task).id("{task.id}").opacity(0.5)
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct TaskRow: View {
+    let task: Task
+
+    fn body() -> View => Checkbox(task.title, checked: constant(task.done))
+        .onTap {
+            animate(.spring()) { toggleTask(task.id) }
+        }
+}
+```
+
+Because each row has a stable `id`, the framework knows the row moved rather than being removed and recreated, and animates it to its new position.
+
+### Implicit animation with `.animation`
+
+Use `.animation` when one value drives the look of a view and every change to it should animate, whoever makes the change:
+
+```vex
+struct ProgressBar: View {
+    let fraction: float
+
+    fn body() -> View => GeometryReader { size in
+        Stack(alignment: .leading) {
+            Capsule().fill(.separator)
+            Capsule().fill(.accent).frame(width: size.width * fraction)
+        }
+    }
+    .frame(height: 8)
+    .animation(.easeOut, value: fraction)
+}
+
+struct TodayHeader: View {
+    fn body() -> View {
+        let all = tasks.value.len
+        let done = tasks.value.filter { it.done }.len
+        return Column(spacing: 8, alignment: .leading) {
+            Text("{done} of {all} done").font(.headline)
+            ProgressBar(fraction: if all == 0 { 0.0 } else { float(done) / float(all) })
+        }
+    }
+}
+```
+
+The bar animates when a task is ticked off, when a task is added from another screen, or when data arrives from the server.
+
+## Behaviour
+
+- Only changes caused by state updates inside `changes` animate. Updates made elsewhere in the same event still apply, without animation.
+- Calling `animate` while an earlier animation is running starts the new one from the current on-screen value, so interrupted animations never jump.
+- Springs carry the current velocity into the new animation, which makes rapid taps feel continuous.
+- When the user turns on Reduce Motion (iOS) or Remove animations (Android), movement and scaling are replaced by a short cross-fade. Read `Environment.current.reduceMotion` to adapt your own effects.
+- `animate` must be called on the main isolate. In a `.task`, call it after `await` as usual.
+
+## See also
+
+- [Curve](/docs/api/animation/curve)
+- [Transition](/docs/api/animation/transition)
+- [Animatable properties](/docs/api/animation/animatable-modifiers)
+- [Animation guide](/docs/ui/animation)

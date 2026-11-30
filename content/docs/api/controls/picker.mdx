@@ -1,0 +1,125 @@
+---
+title: Picker
+description: Selects one value from a list of options, shown as a menu, segmented control or wheel.
+---
+
+<Platforms ios="UIButton with UIMenu" android="exposed dropdown menu" />
+
+`Picker` lets the user choose one value from a fixed list. You give it the options, a binding to the selected value and a closure that turns each option into the text shown. The options can be any `Hashable` type: strings, numbers, enums or your own structs.
+
+The style decides how the choices appear. A menu keeps the screen compact, a segmented control shows two to five options side by side, and a wheel suits longer ordered lists.
+
+## Declaration
+
+```vex
+struct Picker<T: Hashable>: View {
+    init(_ label: string, selection: Binding<T>, options: [T], style: PickerStyle = .menu, title: fn(T) -> string)
+}
+
+enum PickerStyle { menu, segmented, wheel }
+```
+
+## Parameters
+
+<TypeTable type={{
+  label: { description: "Describes what is being chosen. Shown beside menu and wheel pickers and used as the accessibility label.", type: "string", required: true },
+  selection: { description: "The selected option. It should be one of the options.", type: "Binding<T>", required: true },
+  options: { description: "The choices, in the order shown.", type: "[T]", required: true },
+  style: { description: "How the choices are presented.", type: "PickerStyle", default: ".menu" },
+  title: { description: "Returns the text shown for an option. Usually written as a trailing block.", type: "fn(T) -> string", required: true },
+}} />
+
+## Example
+
+The Todo app filters its list with a segmented picker over an enum:
+
+```vex
+enum TaskFilter {
+    all
+    open
+    done
+
+    fn label() -> string => match self {
+        all => "All"
+        open => "Open"
+        done => "Done"
+    }
+}
+
+struct TaskListScreen: View {
+    tasks: State<[Task]> = State([])
+    filter: State<TaskFilter> = State(.open)
+
+    fn body() -> View => Column(spacing: 12) {
+        Picker("Show", selection: filter, options: TaskFilter.allCases, style: .segmented) {
+            it.label()
+        }
+        .padding(horizontal: 16)
+
+        List(visible(), id: { it.id }) { task in
+            TaskRow(task: task)
+        }
+    }
+
+    fn visible() -> [Task] => match filter.value {
+        all => tasks.value
+        open => tasks.value.filter { !it.done }
+        done => tasks.value.filter { it.done }
+    }
+}
+```
+
+A menu picker for choosing which list a task belongs to:
+
+```vex
+Picker("List", selection: listName, options: ["Inbox", "Work", "Home", "Errands"]) { it }
+```
+
+## Picker style
+
+| Case | Meaning |
+| --- | --- |
+| `menu` | A button showing the current choice that opens a menu of all options. Compact; good in forms. The default. |
+| `segmented` | All options side by side in one control. Best for two to five short options. |
+| `wheel` | A scrolling wheel. Good for long ordered lists such as hours or sizes. |
+
+<Platforms ios="UISegmentedControl" android="MaterialButtonToggleGroup" />
+
+The segmented style uses the widgets above. The wheel style uses the widgets below.
+
+<Platforms ios="UIPickerView" android="NumberPicker" />
+
+```vex
+Picker("Reminder", selection: reminderHour, options: (0..24).toList(), style: .wheel) { h in
+    "{h}:00"
+}
+```
+
+## Modifiers
+
+### `disabled(_ disabled: bool = true)`
+
+Shows the picker dimmed and ignores input.
+
+```vex
+Picker("List", selection: listName, options: lists) { it }.disabled(isSaving.value)
+```
+
+### `onChange(of:action:)`
+
+Runs code after the selection changes, for example to save the new choice.
+
+```vex
+Picker("Sort by", selection: sort, options: SortOrder.allCases) { it.label() }
+    .onChange(of: sort.value) { old, new in
+        Preferences.setString("sort", new.name)
+    }
+```
+
+## See also
+
+- [Menu](/docs/api/controls/menu)
+- [DatePicker](/docs/api/controls/date-picker)
+- [Binding](/docs/api/state/binding)
+- [Form](/docs/api/input/form)
+- [Controls guide](/docs/ui/controls)

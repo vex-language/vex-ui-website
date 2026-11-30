@@ -1,0 +1,120 @@
+---
+title: Stack
+description: Layers its children on top of each other, from back to front.
+---
+
+<Platforms ios="UIView" android="ViewGroup" />
+
+`Stack` places its children in the same space, one over the other. The first child is at the back and the last child is at the front. Use it for badges on icons, text over images, overlays, and floating action buttons. It corresponds to SwiftUI's `ZStack` and Flutter's `Stack`.
+
+A stack is as large as its largest child. Smaller children are placed inside that area according to `alignment`.
+
+## Declaration
+
+```vex
+struct Stack: View {
+    init(alignment: Alignment = .center, children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    alignment: {
+      description: 'Where children smaller than the stack are placed.',
+      type: 'Alignment',
+      default: '.center',
+    },
+    children: {
+      description: 'The layers, from back to front, written as a builder block.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app's home screen shows a floating add button over the task list. The list fills the stack, and the button sits in the bottom trailing corner.
+
+```vex
+import "package:ui"
+
+struct TasksScreen: View {
+    tasks: State<[Task]> = State([])
+    showAdd: State<bool> = State(false)
+
+    fn body() -> View => Stack(alignment: .bottomTrailing) {
+        List(tasks.value, id: { it.id }) { task in
+            TaskRow(task: task, onToggle: { toggle(task) })
+        }
+        Button(style: .filled, action: { showAdd.value = true }) {
+            Icon("plus", size: 24)
+        }
+        .frame(width: 56, height: 56)
+        .clip(Circle())
+        .shadow()
+        .padding(24)
+    }
+    .sheet(isPresented: showAdd) { AddTaskView(tasks: tasks) }
+
+    fn toggle(task: Task) {
+        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
+    }
+}
+```
+
+## A badge on an icon
+
+A count badge in the top trailing corner of a bell icon:
+
+```vex
+struct BellBadge: View {
+    count: int
+
+    fn body() -> View => Stack(alignment: .topTrailing) {
+        Icon("bell", size: 24)
+        if count > 0 {
+            Text("{count}")
+                .font(.caption)
+                .color(.white)
+                .padding(horizontal: 5, vertical: 1)
+                .background(.error)
+                .clip(Capsule())
+                .offset(x: 8, y: -6)
+        }
+    }
+}
+```
+
+## Text over an image
+
+```vex
+Stack(alignment: .bottomLeading) {
+    Image("covers/groceries").resizable().contentMode(.fill)
+    Text("Groceries")
+        .font(.title2)
+        .color(.white)
+        .padding(16)
+}
+.frame(height: 180)
+.cornerRadius(12)
+```
+
+## Stacking order
+
+Children later in the builder block draw above earlier ones. To change the order without moving code, use `.zIndex(float)`: a child with a higher value draws above children with lower values. Taps go to the frontmost child that handles them.
+
+## Backgrounds and overlays
+
+For a single view behind another, `.background(content:)` is often clearer than a stack, because the background takes the size of the view it decorates instead of the other way round. See [Visual modifiers](/docs/api/styling/visual-modifiers).
+
+## See also
+
+- [Column](/docs/api/layout/column)
+- [Row](/docs/api/layout/row)
+- [Alignment](/docs/api/layout/alignment)
+- [Visual modifiers](/docs/api/styling/visual-modifiers)
+- [Shapes](/docs/api/styling/shapes)
+- [Layout guide](/docs/ui/layout)

@@ -1,0 +1,121 @@
+---
+title: Haptics
+description: Plays short vibrations that confirm taps, selections and results.
+---
+
+<Platforms ios="UIImpactFeedbackGenerator, UINotificationFeedbackGenerator, UISelectionFeedbackGenerator" android="View.performHapticFeedback with HapticFeedbackConstants" />
+
+`Haptics` triggers the system's haptic feedback. A light tap when a toggle flips, a firm thump when a task is deleted, a success pattern when a payment goes through: small touches like these make an app feel responsive.
+
+Use haptics sparingly and only to confirm something the user did. The system respects the user's settings, so when haptics are turned off on the device, calls do nothing.
+
+## Declaration
+
+```vex
+struct Haptics {
+    static fn impact(_ style: ImpactStyle = .medium)
+    static fn notify(_ type: NotificationFeedback)
+    static fn selection()
+}
+
+enum ImpactStyle { light, medium, heavy, soft, rigid }
+
+enum NotificationFeedback { success, warning, error }
+```
+
+## Methods
+
+### `impact(_ style:)`
+
+Plays a physical impact, as if two objects collided. Use it when something snaps into place or a drag reaches a limit.
+
+```vex
+Haptics.impact()          // medium
+Haptics.impact(.light)
+```
+
+### `notify(_ type:)`
+
+Plays the pattern the system uses to report the outcome of a task.
+
+```vex
+Haptics.notify(.success)
+```
+
+### `selection()`
+
+Plays a very light tick. Use it when a value changes step by step, such as scrolling through a picker or moving a slider between steps.
+
+```vex
+Haptics.selection()
+```
+
+## ImpactStyle
+
+| Case | Meaning |
+|---|---|
+| `light` | A small, soft tap. |
+| `medium` | A standard tap. The default. |
+| `heavy` | A strong, deep tap. |
+| `soft` | A gentle, damped tap, as from a flexible object. |
+| `rigid` | A short, sharp tap, as from a hard object. |
+
+## NotificationFeedback
+
+| Case | Meaning |
+|---|---|
+| `success` | The task finished as expected. |
+| `warning` | The task finished, but something needs attention. |
+| `error` | The task failed. |
+
+## Example
+
+Confirm completing and deleting tasks in the Todo app:
+
+```vex
+import "package:ui"
+
+struct TaskRow: View {
+    task: Task
+    done: Binding<bool>
+    onDelete: fn()
+
+    fn body() -> View => Checkbox(task.title, checked: done)
+        .onChange(of: done.value) { old, new in Haptics.impact(.light) }
+        .swipeActions(actions: [
+            SwipeAction("Delete", icon: "trash", role: .destructive) {
+                Haptics.notify(.warning)
+                onDelete()
+            }
+        ])
+}
+```
+
+Tick through values as a stepper changes:
+
+```vex
+struct PrioritySetting: View {
+    let priority = State(2)
+
+    fn body() -> View =>
+        Stepper("Priority", value: priority, range: 1..=5)
+            .onChange(of: priority.value) { old, new in Haptics.selection() }
+}
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Each style maps to the matching feedback generator. The generator is prepared ahead of time, so the first call plays without delay. Haptics need an iPhone; iPads and the simulator ignore them.
+  </Tab>
+  <Tab value="Android">
+    Styles map to the closest `HapticFeedbackConstants` value on the current view, so no vibration permission is needed. Devices without a capable vibration motor play a simpler pulse or nothing, depending on the manufacturer.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [Gestures: tap](/docs/api/gestures/tap)
+- [Device features guide](/docs/platform/device-features)
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)

@@ -1,0 +1,115 @@
+---
+title: Toggle
+description: Switches a setting on or off.
+---
+
+<Platforms ios="UISwitch" android="MaterialSwitch" />
+
+`Toggle` is a labelled switch bound to a `bool`. Use it for settings that take effect immediately, such as turning on notifications or showing completed tasks. For choices that are confirmed later, such as accepting terms in a form, use a [`Checkbox`](/docs/api/controls/checkbox).
+
+The toggle reads and writes the binding you pass. When the user flips the switch, the binding's value changes and views that read it rebuild.
+
+## Declaration
+
+```vex
+struct Toggle: View {
+    init(_ label: string, isOn: Binding<bool>)
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  label: { description: "The text shown before the switch. Also used as its accessibility label.", type: "string", required: true },
+  isOn: { description: "The value the switch reads and writes.", type: "Binding<bool>", required: true },
+}} />
+
+## Example
+
+The Todo app's list can hide completed tasks:
+
+```vex
+struct TaskListScreen: View {
+    tasks: State<[Task]> = State([])
+    showDone: State<bool> = State(true)
+
+    fn body() -> View => List {
+        Section {
+            Toggle("Show completed", isOn: showDone)
+        }
+        Section(header: "Tasks") {
+            for task in tasks.value {
+                if showDone.value || !task.done {
+                    TaskRow(task: task)
+                }
+            }
+        }
+    }
+}
+```
+
+A settings screen bound to an app-wide store:
+
+```vex
+struct Settings {
+    reminders: bool = true
+}
+
+let settings = Store(Settings())
+
+struct SettingsScreen: View {
+    fn body() -> View => Form {
+        Section(header: "Reminders", footer: "Get a notification when a task is due.") {
+            Toggle("Due date reminders", isOn: settings.map(
+                get: { s in s.reminders },
+                set: { on in settings.value.copy(reminders: on) },
+            ))
+        }
+    }
+}
+```
+
+## Modifiers
+
+### `disabled(_ disabled: bool = true)`
+
+Shows the switch dimmed and ignores changes.
+
+```vex
+Toggle("Sync over mobile data", isOn: syncCellular)
+    .disabled(!syncEnabled.value)
+```
+
+### `tint(_ color: Color)`
+
+Sets the colour of the switch when it is on.
+
+```vex
+Toggle("Focus mode", isOn: focus).tint(.purple)
+```
+
+### `labelsHidden()`
+
+Hides the label visually but keeps it for screen readers. Use it when the switch sits next to text that already describes it.
+
+```vex
+extension View {
+    fn labelsHidden() -> View
+}
+```
+
+```vex
+Row {
+    Text("Notifications").font(.headline)
+    Spacer()
+    Toggle("Notifications", isOn: notify).labelsHidden()
+}
+```
+
+## See also
+
+- [Checkbox](/docs/api/controls/checkbox)
+- [State](/docs/api/state/state)
+- [Binding](/docs/api/state/binding)
+- [Form](/docs/api/input/form)
+- [Controls guide](/docs/ui/controls)

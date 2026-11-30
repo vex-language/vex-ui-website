@@ -1,0 +1,129 @@
+---
+title: Refresh and pagination
+description: Adds pull to refresh to a list or scroll view, and loads more items as the user nears the end.
+---
+
+Lists backed by a server usually need two things: a way for the user to fetch the latest data, and a way to load older data as they scroll. `.onRefresh` adds the native pull to refresh control. `.onReachEnd` calls your code when the user scrolls close to the last row, so you can fetch the next page.
+
+Both take an `async` closure. The framework shows the right indicator while the closure runs and hides it when the closure returns or throws.
+
+## Declaration
+
+```vex
+extension View {
+    fn onRefresh(action: async fn()) -> View
+    fn onReachEnd(threshold: int = 5, action: async fn()) -> View
+}
+```
+
+## Parameters
+
+### `.onRefresh`
+
+<TypeTable
+  type={{
+    action: {
+      description: 'Runs when the user pulls down past the threshold. The refresh spinner shows until it returns.',
+      type: 'async fn()',
+      required: true,
+    },
+  }}
+/>
+
+### `.onReachEnd`
+
+<TypeTable
+  type={{
+    threshold: {
+      description: 'How many rows before the last one the action starts. A higher value loads earlier.',
+      type: 'int',
+      default: '5',
+    },
+    action: {
+      description: 'Loads more items. It is not called again until it returns.',
+      type: 'async fn()',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app syncs tasks with a server. Pulling down fetches the newest tasks, and scrolling to the bottom loads older ones:
+
+```vex
+import "package:ui"
+
+struct SyncedTasks: View {
+    api: TaskApi
+    tasks: State<[Task]> = State([])
+    cursor: State<string?> = State(nil)
+    hasMore: State<bool> = State(true)
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task, onToggle: { toggle(task) })
+    }
+    .onRefresh { await refresh() }
+    .onReachEnd(threshold: 10) { await loadMore() }
+    .task { await refresh() }
+
+    async fn refresh() {
+        let page = try? await api.tasks(after: nil)
+        if let page = page {
+            tasks.value = page.items
+            cursor.value = page.next
+            hasMore.value = page.next != nil
+        } else {
+            showToast("Couldn't refresh tasks")
+        }
+    }
+
+    async fn loadMore() {
+        if !hasMore.value { return }
+        let page = try? await api.tasks(after: cursor.value)
+        if let page = page {
+            tasks.value = [...tasks.value, ...page.items]
+            cursor.value = page.next
+            hasMore.value = page.next != nil
+        }
+    }
+
+    fn toggle(task: Task) {
+        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
+    }
+}
+```
+
+`.task` loads the first page when the screen appears; see [Effects](/docs/api/state/effects). `TaskApi` is the app's own networking type; see [Networking and data](/docs/state/networking-and-data).
+
+## `.onRefresh`
+
+Attach `.onRefresh` to a [`List`](/docs/api/lists/list) or a vertical [`ScrollView`](/docs/api/layout/scroll-view). The user pulls the content down, the native spinner appears, and your action runs. The spinner stays until the action returns, so a quick response feels quick and a slow one keeps the user informed.
+
+- Errors inside the action are yours to handle. Use `try?` and show a message, as above; a refresh never fails silently on its own.
+- The refresh control respects the safe area and the navigation bar, including large titles on iOS.
+- To refresh from code, call the same function directly. The spinner only appears for refreshes the user starts.
+
+## `.onReachEnd`
+
+Attach `.onReachEnd` to a `List`. When the row `threshold` places before the last becomes visible, the action runs. While it runs, the list shows a small progress indicator after the last row. When it returns and new items arrive, the list grows and scrolling continues without a jump.
+
+- The action is not called again while it is still running, so fast scrolling never starts duplicate requests.
+- Once there is nothing more to load, return early, as `loadMore` does with `hasMore`. The indicator then no longer appears.
+- If a short first page doesn't fill the screen, the action runs again straight away until the screen is full or nothing more arrives.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">Pull to refresh uses `UIRefreshControl`. The load more indicator is a `UIActivityIndicatorView` in a footer cell.</Tab>
+  <Tab value="Android">Pull to refresh uses `SwipeRefreshLayout` with the theme accent colour. The load more indicator is a `CircularProgressIndicator` in a footer item.</Tab>
+</Tabs>
+
+## See also
+
+- [List](/docs/api/lists/list)
+- [Effects](/docs/api/state/effects)
+- [Effects and async](/docs/state/effects-and-async)
+- [Networking and data](/docs/state/networking-and-data)
+- [ProgressView](/docs/api/controls/progress-view)
+- [Toast](/docs/api/navigation/toast)

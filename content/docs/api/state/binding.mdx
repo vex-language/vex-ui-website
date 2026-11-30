@@ -1,0 +1,178 @@
+---
+title: Binding
+description: A read-write reference to a value owned somewhere else, used by controls to edit state.
+---
+
+A `Binding<T>` lets a view read and write a value without owning it. Controls such as `TextField`, `Toggle` and `Slider` take a binding so that they can show the current value and write back what the user enters. The value itself lives in a [`State`](/docs/api/state/state), a [`Store`](/docs/api/state/store) or anything else that conforms to `Binding<T>`.
+
+Every `State<T>` and `Store<T>` is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `constant` and `map` when the value you have does not match what the control expects.
+
+## Declaration
+
+```vex
+interface Binding<T> {
+    value: T
+}
+
+fn constant<T>(_ value: T) -> Binding<T>
+
+extension Binding {
+    fn map<U>(get: fn(T) -> U, set: fn(U) -> T) -> Binding<U>
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    value: {
+      description: 'The current value. Reading it subscribes the reading view; assigning it writes through to the owner and schedules a re-render.',
+      type: 'T',
+      required: true,
+    },
+  }}
+/>
+
+### `constant`
+
+<TypeTable
+  type={{
+    value: {
+      description: 'The fixed value the binding returns. Writes are ignored.',
+      type: 'T',
+      required: true,
+    },
+  }}
+/>
+
+Returns a `Binding<T>` that always reads `value`.
+
+### `map`
+
+<TypeTable
+  type={{
+    get: {
+      description: 'Converts the source value into the value the new binding exposes.',
+      type: 'fn(T) -> U',
+      required: true,
+    },
+    set: {
+      description: 'Converts a value written to the new binding back into a source value.',
+      type: 'fn(U) -> T',
+      required: true,
+    },
+  }}
+/>
+
+Returns a `Binding<U>` that reads and writes through the original binding.
+
+## Example
+
+A reusable row for the Todo list that takes a binding to one task's `done` flag. The row does not care where the task is stored:
+
+```vex
+import "package:ui"
+
+struct TaskRow: View {
+    let title: string
+    let done: Binding<bool>
+
+    fn body() -> View => Row(spacing: 12) {
+        Checkbox(title, checked: done)
+        Spacer()
+        if done.value {
+            Icon("checkmark", size: 16).color(.success).id("done-mark")
+        }
+    }
+}
+
+struct TodayView: View {
+    let shopping = State(false)
+    let laundry = State(true)
+
+    fn body() -> View => List {
+        TaskRow(title: "Buy groceries", done: shopping)
+        TaskRow(title: "Do the laundry", done: laundry)
+    }
+}
+```
+
+### Deriving a binding with `map`
+
+`map` adapts a binding to a different type. Here a task's `title` field is exposed to a `TextField`, and a priority stored as an `int` is shown in a `Slider` that works in `float`:
+
+```vex
+struct Task {
+    let id: int
+    title: string
+    priority = 1
+    done = false
+}
+
+struct TaskEditor: View {
+    let task: Binding<Task>
+
+    fn body() -> View {
+        let title = task.map(
+            get: { it.title },
+            set: { t in Task(id: task.value.id, title: t, priority: task.value.priority, done: task.value.done) },
+        )
+        let priority = task.map(
+            get: { float(it.priority) },
+            set: { p in Task(id: task.value.id, title: task.value.title, priority: int(p), done: task.value.done) },
+        )
+        return Form {
+            TextField("Title", text: title)
+            Text("Priority {task.value.priority}")
+            Slider(value: priority, range: 1.0..=3.0, step: 1.0)
+        }
+    }
+}
+```
+
+Because `set` builds a new `Task` and assigns it to `task.value`, the owner sees an assignment and rebuilds.
+
+### Previews and tests with `constant`
+
+`constant` is useful when a view needs a binding but nothing should change, such as in a preview, a snapshot test or a read-only screen:
+
+```vex
+test "completed row shows a checkmark" {
+    let tester = ViewTester(TaskRow(title: "Pay rent", done: constant(true)))
+    expect(tester.find(id: "done-mark").exists)
+}
+```
+
+## Writing your own binding
+
+Any struct with a `value` property conforms to `Binding<T>`. Use a getter and setter when the value comes from somewhere the framework does not track, and call into a `Store` or `State` inside the setter so that views rebuild:
+
+```vex
+struct Settings {
+    darkMode = false
+    textScale = 1.0
+}
+
+let settings = Store(Settings())
+
+struct DarkModeSetting: Binding<bool> {
+    get value -> bool => settings.value.darkMode
+    set value(v: bool) {
+        settings.update { s in Settings(darkMode: v, textScale: s.textScale) }
+    }
+}
+
+struct AppearanceForm: View {
+    fn body() -> View => Form {
+        Toggle("Dark mode", isOn: DarkModeSetting())
+    }
+}
+```
+
+## See also
+
+- [State](/docs/api/state/state)
+- [Store](/docs/api/state/store)
+- [Toggle](/docs/api/controls/toggle)
+- [TextField](/docs/api/input/text-field)
+- [State guide](/docs/state/state)

@@ -1,0 +1,165 @@
+---
+title: List
+description: Displays a scrolling column of rows backed by recycled native cells.
+---
+
+<Platforms ios="UICollectionView" android="RecyclerView" />
+
+`List` shows a vertical, scrolling collection of rows. It is built on the platform's own list view: a `UICollectionView` with a list layout on iOS and a `RecyclerView` on Android. Only the rows on screen exist as native views; as you scroll, cells that leave the screen are reused for rows coming in. A list of ten thousand tasks scrolls as smoothly as a list of ten.
+
+There are two forms. The data form takes a list of items, an `id` closure and a `row` closure, and is what you use for almost every list. The static form takes rows written out in a builder block, which suits settings screens and other fixed content.
+
+## Declaration
+
+```vex
+struct List<T>: View {
+    init(_ items: [T], id: fn(T) -> Hashable, style: ListStyle = .plain, row: fn(T) -> View)
+    init(style: ListStyle = .plain, children: [View])
+}
+
+enum ListStyle { plain, inset, grouped }
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    items: {
+      description: 'The data to show, one row per item. Used by the data form.',
+      type: '[T]',
+      required: true,
+    },
+    id: {
+      description: 'Returns a stable, unique identity for an item. Used to match rows between renders.',
+      type: 'fn(T) -> Hashable',
+      required: true,
+    },
+    style: {
+      description: 'The visual style of the list.',
+      type: 'ListStyle',
+      default: '.plain',
+    },
+    row: {
+      description: 'Builds the view for one item, usually written as a trailing block.',
+      type: 'fn(T) -> View',
+      required: true,
+    },
+    children: {
+      description: 'The rows, written as a builder block. Used by the static form.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The main screen of the Todo app. Each task is identified by its `id`, so the list knows which row changed when a task is toggled.
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct Task {
+    let id: string
+    title: string
+    done: bool = false
+    due: DateTime? = nil
+}
+
+struct TasksScreen: View {
+    tasks: State<[Task]> = State([])
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        List(tasks.value, id: { it.id }) { task in
+            TaskRow(task: task, onToggle: { toggle(task) })
+        }
+    }
+
+    fn toggle(task: Task) {
+        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
+    }
+}
+```
+
+`TaskRow` is the row view shown on the [Row](/docs/api/layout/row) page. Tapping a row's checkmark calls `toggle`, which assigns a new list to the state. Vex UI rebuilds the list, compares the new items with the old ones by `id`, and updates only the one native cell whose task changed.
+
+## A static list
+
+Settings screens have a fixed set of rows. Write them as children and group them with [`Section`](/docs/api/lists/section):
+
+```vex
+struct SettingsScreen: View {
+    showCompleted: State<bool> = State(true)
+    sortByDue: State<bool> = State(false)
+
+    fn body() -> View => List(style: .grouped) {
+        Section(header: "Display") {
+            Toggle("Show completed tasks", isOn: showCompleted)
+            Toggle("Sort by due date", isOn: sortByDue)
+        }
+        Section(header: "About", footer: "Version {AppInfo.version} ({AppInfo.build})") {
+            Link("Privacy policy", url: "https://example.com/privacy")
+            NavigationLink("Licences") { LicencesScreen() }
+        }
+    }
+    .navigationTitle("Settings")
+}
+```
+
+## ListStyle
+
+| Case | Meaning |
+|---|---|
+| `plain` | Rows run edge to edge with separators between them. Section headers stick to the top while their section scrolls. |
+| `inset` | Rows sit in a rounded group inset from the screen edges. |
+| `grouped` | Sections are separate rounded groups on a background colour, as in the system Settings app. |
+
+The styles follow each platform's conventions: on iOS they use the matching `UICollectionLayoutListConfiguration` appearance, and on Android they apply Material list spacing, shapes and dividers.
+
+## Identity
+
+The `id` closure is how the list tells rows apart across renders. It must return the same value for the same item every time, and different values for different items.
+
+- Use a stored identifier such as a database key or a UUID: `id: { it.id }`.
+- Don't use the item's position. Inserting a task at the top would shift every position, and every row would be rebuilt and lose its state, such as a text field's focus.
+- Don't use a value that changes, such as the title. Renaming a task would then look like removing one row and adding another, and the change would not animate.
+
+When items are inserted, removed or moved between renders, the list animates the change with the native insert, delete and move animations.
+
+## Row content
+
+A row can be any view. Taps on a row are handled by the views inside it; to make the whole row tappable, use `.onTap` on the row view or wrap it in a [`NavigationLink`](/docs/api/navigation/navigator#navigationlink):
+
+```vex
+List(tasks.value, id: { it.id }) { task in
+    NavigationLink(destination: { TaskDetail(task: task) }) {
+        TaskRow(task: task, onToggle: { toggle(task) })
+    }
+}
+```
+
+A row with a `NavigationLink` shows the platform's disclosure indicator and highlights while pressed.
+
+## Modifiers
+
+These modifiers apply to a list or to its rows. Each has its own page:
+
+- [`.swipeActions`](/docs/api/lists/swipe-actions), [`.onDelete`](/docs/api/lists/swipe-actions#ondelete) and [`.onMove`](/docs/api/lists/swipe-actions#onmove) for row actions and reordering.
+- [`.onRefresh`](/docs/api/lists/refresh-and-pagination) for pull to refresh, and [`.onReachEnd`](/docs/api/lists/refresh-and-pagination#onreachend) to load more.
+- [`.editMode`](/docs/api/lists/list-selection#editmode) and the `selection:` form for selecting rows.
+
+## Performance
+
+- Rows are built lazily when they scroll into view, so keep `row` closures free of heavy work such as parsing or sorting. Prepare data before it reaches the list.
+- A row reads only the item it is given. Changing one task rebuilds only that task's row.
+- Images from URLs are cached; see [Image](/docs/api/images/image).
+
+## See also
+
+- [Section](/docs/api/lists/section)
+- [Swipe actions](/docs/api/lists/swipe-actions)
+- [Refresh and pagination](/docs/api/lists/refresh-and-pagination)
+- [Selection](/docs/api/lists/list-selection)
+- [ScrollView](/docs/api/layout/scroll-view)
+- [Lists guide](/docs/ui/lists)

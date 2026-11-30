@@ -1,0 +1,159 @@
+---
+title: PlatformView
+description: Embeds an existing UIKit or Android view in a Vex UI layout.
+---
+
+<Platforms ios="Any UIView" android="Any android.view.View" />
+
+`PlatformView` places a native view you create yourself inside the Vex UI tree. Use it for widgets the framework doesn't provide, such as a vendor's chart view, a camera preview or a video player, or to reuse a view your team already wrote.
+
+You create the view in C, Objective-C or JNI code and return it as a `NativeView` handle. Vex UI sizes it with the same layout as every other view, adds it to the native hierarchy and removes it when it leaves the tree.
+
+## Declaration
+
+```vex
+struct PlatformView: View {
+    init(ios: fn() -> NativeView, android: fn() -> NativeView)
+}
+
+extern type NativeView
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    ios: { description: 'Creates the UIView when the app runs on iOS. Never called on Android.', type: 'fn() -> NativeView', required: true },
+    android: { description: 'Creates the android.view.View when the app runs on Android. Never called on iOS.', type: 'fn() -> NativeView', required: true },
+  }}
+/>
+
+`NativeView` is an `extern type`: a pointer that native code owns. On iOS it is a `UIView *`; on Android it is a JNI global reference to a `View`. Vex code passes it around but never looks inside.
+
+## Example
+
+Embed a native web view. Declare the C functions that create it, then call them from the factories:
+
+```vex
+import "package:ui"
+
+extern fn web_view_ios(url: string) -> NativeView
+extern fn web_view_android(url: string) -> NativeView
+
+struct HelpPage: View {
+    url: string
+
+    fn body() -> View => PlatformView(
+        ios: fn() -> NativeView => web_view_ios(url),
+        android: fn() -> NativeView => web_view_android(url)
+    )
+    .fill()
+    .navigationTitle("Help")
+}
+```
+
+The native side, in files listed in `package.toml`:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```objc
+// native/web_view.m
+#import <WebKit/WebKit.h>
+
+void *web_view_ios(const char *url) {
+    WKWebView *view = [[WKWebView alloc] initWithFrame:CGRectZero];
+    NSURL *u = [NSURL URLWithString:[NSString stringWithUTF8String:url]];
+    [view loadRequest:[NSURLRequest requestWithURL:u]];
+    return (__bridge_retained void *)view;
+}
+```
+
+  </Tab>
+  <Tab value="Android">
+
+```c
+// native/web_view_android.c
+#include "vexui_android.h"
+
+void *web_view_android(const char *url) {
+    JNIEnv *env = vexui_env();
+    jobject view = vexui_new_object(env, "android/webkit/WebView",
+        "(Landroid/content/Context;)V", vexui_context());
+    jstring u = (*env)->NewStringUTF(env, url);
+    vexui_call_void(env, view, "loadUrl", "(Ljava/lang/String;)V", u);
+    return (*env)->NewGlobalRef(env, view);
+}
+```
+
+  </Tab>
+</Tabs>
+
+On Android, `vexui_android.h` comes with the SDK. It gives native code the current `JNIEnv`, the activity's `Context` and small helpers for creating objects and calling methods.
+
+```toml
+[c.ios]
+sources = ["native/web_view.m"]
+frameworks = ["WebKit"]
+
+[c.android]
+sources = ["native/web_view_android.c"]
+```
+
+For an in-app browser you don't need to write this yourself: the platform package ships a ready `WebView` built exactly this way.
+
+## Lifecycle
+
+- The factory runs once, when the view first appears at its place in the tree. Re-renders of the parent keep the same native view.
+- When the view leaves the tree, Vex UI removes the native view from its superview and releases the handle.
+- Giving the view a new `.id(...)` makes it a new view, so the factory runs again. Use this to rebuild the native view when an input such as the URL changes.
+- Factories run on the main thread, which is the thread that runs your Vex code, so the native code can touch UIKit and Android views directly.
+
+## Updating the native view
+
+Keep the handle the factory returns and call your own native functions on it:
+
+```vex
+extern fn web_view_reload(view: NativeView)
+
+struct WebHandle {
+    view: NativeView? = nil
+}
+
+struct ArticleView: View {
+    url: string
+    let handle = WebHandle()
+
+    fn body() -> View => Column {
+        PlatformView(
+            ios: fn() -> NativeView {
+                let v = web_view_ios(url)
+                handle.view = v
+                return v
+            },
+            android: fn() -> NativeView {
+                let v = web_view_android(url)
+                handle.view = v
+                return v
+            }
+        )
+        .flex()
+        Button("Reload", style: .plain) {
+            if let v = handle.view {
+                web_view_reload(v)
+            }
+        }
+    }
+}
+```
+
+## Layout
+
+The native view takes the size Vex UI gives it. It has no natural size, so give it one with [`.frame`](/docs/api/layout/frame-and-flex), `.fill()` or `.flex()`. Modifiers such as `.padding`, `.cornerRadius` and `.accessibilityLabel` work as on any view.
+
+## See also
+
+- [Native views guide](/docs/platform/native-views)
+- [Platform](/docs/api/platform/platform)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Packages guide](/docs/platform/packages)

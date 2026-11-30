@@ -1,0 +1,22 @@
+{
+  "title": "API reference",
+  "pages": [
+    "app",
+    "views",
+    "text",
+    "controls",
+    "input",
+    "layout",
+    "lists",
+    "images",
+    "navigation",
+    "state",
+    "styling",
+    "gestures",
+    "animation",
+    "accessibility",
+    "localization",
+    "platform",
+    "testing"
+  ]
+}

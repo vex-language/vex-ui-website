@@ -1,0 +1,121 @@
+---
+title: Column
+description: Arranges its children in a vertical line, top to bottom.
+---
+
+<Platforms ios="UIView" android="ViewGroup" />
+
+`Column` places its children one below the other. It is the most common container in Vex UI: screens, cards, form groups and list rows are usually a `Column` at some level. If you know SwiftUI's `VStack` or Flutter's `Column`, this is the same idea.
+
+A column is as wide as its widest child and as tall as its children plus the spacing between them. Children narrower than the column are placed according to `alignment`. Layout is computed in Vex with the same flex model on both platforms, so a column measures identically on iOS and Android.
+
+## Declaration
+
+```vex
+struct Column: View {
+    init(spacing: float = 0, alignment: HorizontalAlignment = .center, children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    spacing: {
+      description: 'The gap between adjacent children, in points on iOS and dp on Android.',
+      type: 'float',
+      default: '0',
+    },
+    alignment: {
+      description: 'How children narrower than the column are placed horizontally.',
+      type: 'HorizontalAlignment',
+      default: '.center',
+    },
+    children: {
+      description: 'The views to stack, written as a builder block.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+A task detail header from the Todo app. The title and due date sit on the leading edge, with a small gap between them.
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct TaskHeader: View {
+    task: Task
+
+    fn body() -> View => Column(spacing: 4, alignment: .leading) {
+        Text(task.title).font(.title2)
+        if let due = task.due {
+            Text("Due {Format.date(due, style: .medium)}")
+                .font(.subheadline)
+                .color(.secondary)
+        }
+    }
+}
+```
+
+Builder blocks accept `if`, `for` and `...spread`, so a column can build its children from data:
+
+```vex
+struct TaskSummary: View {
+    tasks: [Task]
+
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        Text("Today").font(.headline)
+        for task in tasks.filter { !it.done } {
+            Label(task.title, icon: "circle")
+        }
+        if tasks.all { it.done } {
+            Text("All done").color(.success)
+        }
+    }
+}
+```
+
+## Distributing space
+
+A column only takes the height its children need. To push content apart, add a [`Spacer`](/docs/api/layout/spacer), or give a child `.flex()` so it takes the remaining height. To make the column itself fill its parent, use `.fill()` or `.frame(maxWidth: float.infinity)`.
+
+```vex
+Column(spacing: 16) {
+    Text("No tasks yet").font(.headline)
+    Spacer()
+    Button("Add task") { showAdd.value = true }
+}
+.fill()
+.padding(24)
+```
+
+See [Size and flex](/docs/api/layout/frame-and-flex) for how `flex` shares space between several children.
+
+## Alignment of individual children
+
+`alignment` applies to every child. To place one child differently, give it a frame that spans the column and its own alignment:
+
+```vex
+Column(spacing: 8, alignment: .leading) {
+    Text("Groceries").font(.headline)
+    Text("4 of 6 done").color(.secondary)
+    Text("Edit")
+        .color(.accent)
+        .frame(maxWidth: float.infinity, alignment: .trailing)
+}
+```
+
+`.leading` and `.trailing` follow the layout direction, so in a right-to-left locale `.leading` places children on the right. See [Alignment](/docs/api/layout/alignment).
+
+## See also
+
+- [Row](/docs/api/layout/row)
+- [Stack](/docs/api/layout/stack)
+- [Spacer](/docs/api/layout/spacer)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Alignment](/docs/api/layout/alignment)
+- [Layout guide](/docs/ui/layout)

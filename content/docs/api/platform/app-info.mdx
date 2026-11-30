@@ -1,0 +1,94 @@
+---
+title: AppInfo
+description: Reads the version, build number, identifier and name of the running app.
+---
+
+<Platforms ios="Bundle.main info dictionary" android="PackageManager.getPackageInfo" />
+
+`AppInfo` exposes the identity of the installed app, as it was written into the build from `package.toml`. Use it on an About screen, in support emails and in crash reports, so you always know which build a user is running.
+
+The values come from the installed binary, so they always match what the store shows, including the values of the flavor you built.
+
+## Declaration
+
+```vex
+struct AppInfo {
+    static version: string
+    static build: int
+    static bundleId: string
+    static name: string
+}
+```
+
+## Properties
+
+<TypeTable
+  type={{
+    version: { description: 'The user-facing version, from version in the [app] table, such as "1.2.0".', type: 'string' },
+    build: { description: 'The build number, from build in the [app] table. Each store upload needs a higher one.', type: 'int' },
+    bundleId: { description: 'The bundle identifier on iOS or the application ID on Android, such as "com.example.todo".', type: 'string' },
+    name: { description: 'The display name shown under the app icon.', type: 'string' },
+  }}
+/>
+
+## Example
+
+An About section that users can copy into a bug report:
+
+```vex
+import "package:ui"
+
+struct AboutSection: View {
+    fn body() -> View {
+        let details = "{AppInfo.name} {AppInfo.version} ({AppInfo.build})"
+
+        return Section(header: "About", footer: AppInfo.bundleId) {
+            Row {
+                Text("Version")
+                Spacer()
+                Text(details).color(.secondary).selectable()
+            }
+            Button("Copy details", style: .plain) {
+                Clipboard.copy("{details}, {Platform.deviceModel}, system {Platform.osVersion}")
+                showToast("Copied")
+            }
+        }
+    }
+}
+```
+
+Tell staging builds apart from production:
+
+```vex
+let isStaging = AppInfo.bundleId.endsWith(".staging")
+
+fn apiBase() -> string {
+    if isStaging {
+        return "https://staging.api.todo.example.com"
+    }
+    return "https://api.todo.example.com"
+}
+```
+
+## Where the values come from
+
+```toml
+[app]
+id = "com.example.todo"
+name = "Todo"
+version = "1.2.0"
+build = 14
+
+[flavors.staging]
+id = "com.example.todo.staging"
+name = "Todo Staging"
+```
+
+Building with `--flavor staging` gives `AppInfo.bundleId == "com.example.todo.staging"` and `AppInfo.name == "Todo Staging"`. See the [manifest reference](/docs/reference/manifest).
+
+## See also
+
+- [UpdatePolicy](/docs/api/platform/update-policy)
+- [Platform](/docs/api/platform/platform)
+- [Manifest reference](/docs/reference/manifest)
+- [Release checklist](/docs/deploy/release-checklist)

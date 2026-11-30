@@ -1,0 +1,96 @@
+---
+title: Group
+description: Groups several views without adding layout, so modifiers can apply to all of them.
+---
+
+`Group` collects child views without arranging them. Its children are placed directly in the surrounding container, as if you had written them there. A `Group` inside a `Column` adds its children to the column; a `Group` inside a `Row` adds them to the row.
+
+Use it to apply the same modifier to several views at once, or to return more than one view where a single `View` is expected.
+
+## Declaration
+
+```vex
+struct Group: View {
+    init(children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  children: { description: "The views in the group. Usually written as a trailing builder block.", type: "[View]", required: true },
+}} />
+
+## Example
+
+The Todo app's task summary styles three lines of metadata the same way:
+
+```vex
+struct TaskSummary: View {
+    tasks: [Task]
+
+    fn body() -> View {
+        let now = datetime.now()
+        let done = tasks.filter { it.done }.len
+        let overdue = tasks.filter { t in
+            if let due = t.due { !t.done && due < now } else { false }
+        }.len
+
+        return Column(spacing: 4, alignment: .leading) {
+            Text("Today").font(.headline)
+            Group {
+                Text("{tasks.len} tasks")
+                Text("{done} done")
+                Text("{overdue} overdue")
+            }
+            .font(.footnote)
+            .color(.secondary)
+        }
+    }
+}
+```
+
+Returning two views from a view's body places them in whatever container uses that view:
+
+```vex
+struct TaskFields: View {
+    title: State<string>
+    notes: State<string>
+
+    fn body() -> View => Group {
+        TextField("Title", text: title)
+        TextEditor(text: notes, placeholder: "Notes")
+    }
+}
+
+Form {
+    Section(header: "Details") {
+        TaskFields(title: title, notes: notes)
+    }
+}
+```
+
+## How modifiers apply
+
+A modifier on a `Group` applies to each child separately, not to a box around them.
+
+```vex
+Group {
+    Text("Low")
+    Text("Medium")
+    Text("High")
+}
+.padding(8)          // each Text gets 8 points of padding
+.background(.surface) // each Text gets its own background
+```
+
+To style the children as one block, use a [`Column`](/docs/api/layout/column) or [`Row`](/docs/api/layout/row) instead, which has a frame of its own.
+
+Text modifiers such as `.font` and `.color` also pass down to nested views, so a `Group` is a convenient way to style a block of text.
+
+## See also
+
+- [View](/docs/api/views/view)
+- [Conditional content](/docs/api/views/conditional-content)
+- [Column](/docs/api/layout/column)
+- [Layout guide](/docs/ui/layout)

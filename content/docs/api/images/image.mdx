@@ -1,0 +1,183 @@
+---
+title: Image
+description: Displays a picture from the app's assets, a URL, or raw bytes.
+---
+
+<Platforms ios="UIImageView" android="ImageView" />
+
+`Image` shows a bitmap or vector picture. It loads from three sources: an image bundled in the app's [`assets/`](/docs/api/images/assets) folder, a remote URL, or bytes you already have in memory, such as a photo the user just took.
+
+By default an image is drawn at its natural size. Call `.resizable()` to let it take the size its frame gives it, and `.contentMode` to choose whether it fits inside that frame or fills it.
+
+## Declaration
+
+```vex
+struct Image: View {
+    init(_ asset: string)
+    init(url: string, placeholder: View? = nil)
+    init(bytes: Bytes)
+}
+
+enum ContentMode { fit, fill }
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    asset: {
+      description: 'The name of an image in the assets folder, without the scale suffix or extension, such as "logo" or "covers/groceries".',
+      type: 'string',
+      required: true,
+    },
+    url: {
+      description: 'An https URL to download the image from. The result is cached.',
+      type: 'string',
+      required: true,
+    },
+    placeholder: {
+      description: 'A view shown while the image downloads, or if the download fails. When nil, the space stays empty.',
+      type: 'View?',
+      default: 'nil',
+    },
+    bytes: {
+      description: 'Encoded image data in PNG, JPEG, HEIF, WebP or GIF format.',
+      type: 'Bytes',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app shows who a shared task is assigned to. The avatar loads from a URL, with the person's initials as a placeholder:
+
+```vex
+import "package:ui"
+
+struct Person {
+    let id: string
+    name: string
+    avatarUrl: string? = nil
+
+    fn initials() -> string => name.split(" ").filter { !it.isEmpty }.map { it[..1] }.join("").upper()
+}
+
+struct Avatar: View {
+    person: Person
+    size: float = 32
+
+    fn body() -> View {
+        let initials = Text(person.initials())
+            .font(.caption)
+            .weight(.semibold)
+            .color(.white)
+            .frame(width: size, height: size)
+            .background(.accent)
+        if let url = person.avatarUrl {
+            return Image(url: url, placeholder: initials)
+                .resizable()
+                .contentMode(.fill)
+                .frame(width: size, height: size)
+                .clip(Circle())
+        }
+        return initials.clip(Circle())
+    }
+}
+```
+
+A bundled image for the empty state, scaled to fit a fixed height:
+
+```vex
+Image("empty-tasks")
+    .resizable()
+    .contentMode(.fit)
+    .frame(height: 160)
+```
+
+## Modifiers
+
+### `.resizable()`
+
+Lets the image stretch or shrink to the size its frame offers. Without it, the image keeps its natural size in points, and a `.frame` only changes the space around it.
+
+```vex
+Image("logo").resizable().frame(width: 64, height: 64)
+```
+
+### `.contentMode(ContentMode)`
+
+Chooses how a resizable image fills a frame with a different aspect ratio. See [ContentMode](#contentmode).
+
+```vex
+Image(url: list.coverUrl).resizable().contentMode(.fill).frame(height: 140).clip(Rectangle())
+```
+
+### `.tint(Color)`
+
+Draws every opaque pixel of the image in one colour. Use it for single-colour images such as logos and glyphs exported as templates. For icons, prefer [`Icon`](/docs/api/images/icon).
+
+```vex
+Image("brand-mark").tint(.accent)
+```
+
+### `.cornerRadius(float)`
+
+Rounds the corners of the image. It clips the image content, so it works with `.contentMode(.fill)`.
+
+```vex
+Image(url: photo.url).resizable().contentMode(.fill).frame(width: 120, height: 90).cornerRadius(8)
+```
+
+## ContentMode
+
+| Case | Meaning |
+|---|---|
+| `fit` | Scales the image to fit entirely inside the frame, keeping its aspect ratio. Empty space may remain on two sides. |
+| `fill` | Scales the image to cover the whole frame, keeping its aspect ratio. Parts outside the frame are cut off when clipped. |
+
+`ContentMode` is also used by [`.aspectRatio`](/docs/api/layout/frame-and-flex).
+
+## Images from URLs
+
+`Image(url:)` downloads the image off the main thread and decodes it at the size it is displayed, so a large photo shown as a thumbnail doesn't use full-size memory.
+
+- **Caching.** Downloaded images are kept in a memory cache and an on-disk cache. Scrolling back to a row in a [`List`](/docs/api/lists/list) shows its image straight away, and images survive app restarts. The disk cache follows the server's `Cache-Control` headers and is trimmed when it grows large.
+- **Placeholder.** The placeholder shows while loading and stays if the download fails. A [`ProgressView`](/docs/api/controls/progress-view) is a good placeholder for large images: `Image(url: url, placeholder: ProgressView())`.
+- **Reuse.** When a list row is recycled for another item, any download for the old URL is cancelled.
+- **Security.** Only `https` URLs load. To show an image from an `http` server, serve it over https or download it yourself and pass the bytes.
+
+## Images from bytes
+
+Use `Image(bytes:)` for data you already hold, such as a photo from the camera or a file read with [`Asset.read`](/docs/api/images/assets):
+
+```vex
+struct AttachmentPreview: View {
+    data: Bytes
+
+    fn body() -> View => Image(bytes: data)
+        .resizable()
+        .contentMode(.fit)
+        .frame(maxHeight: 240)
+        .cornerRadius(12)
+}
+```
+
+## Accessibility
+
+Screen readers describe an image by its accessibility label. Give meaningful images a label, and hide decorative ones:
+
+```vex
+Avatar(person: owner).accessibilityLabel("Assigned to {owner.name}")
+Image("confetti").accessibilityHidden()
+```
+
+See [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers).
+
+## See also
+
+- [Icon](/docs/api/images/icon)
+- [Assets](/docs/api/images/assets)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Shapes](/docs/api/styling/shapes)
+- [Images and icons guide](/docs/ui/images-and-icons)

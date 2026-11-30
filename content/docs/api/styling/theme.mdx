@@ -1,0 +1,191 @@
+---
+title: Theme
+description: A set of colour, font, corner radius and spacing tokens that styles every view below it.
+---
+
+A `Theme` collects the design decisions of your app in one value: the accent colour, the semantic colour palette, the text styles, the default corner radius and the base spacing unit. Built-in views read their styling from the current theme, so changing the theme restyles buttons, lists, text fields and your own views together.
+
+You set the app-wide theme in [`AppConfig`](/docs/api/app/app-config), override it for part of the tree with the `.theme` modifier, and read it in your own views through `Theme.current`. If you know Flutter's `ThemeData` or Material Theming in Compose, this is the same idea.
+
+## Declaration
+
+```vex
+struct Theme {
+    static standard: Theme
+    static current: Theme
+
+    accent: Color = Color.blue
+    colors: ColorTokens = Theme.standard.colors
+    fonts: FontTokens = Theme.standard.fonts
+    cornerRadius: float = 12
+    spacing: float = 8
+}
+
+struct ColorTokens {
+    primary: Color
+    secondary: Color
+    background: Color
+    surface: Color
+    separator: Color
+    accent: Color
+    error: Color
+    success: Color
+    warning: Color
+}
+
+struct FontTokens {
+    largeTitle: Font
+    title: Font
+    headline: Font
+    body: Font
+    caption: Font
+}
+
+extension View {
+    fn theme(_ theme: Theme) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    accent: {
+      description: 'The brand colour used by filled buttons, links, toggles, sliders and selected states. Resolves Color.accent.',
+      type: 'Color',
+      default: 'Color.blue',
+    },
+    colors: {
+      description: 'The semantic colour palette. Each token resolves the matching semantic Color, such as .primary or .surface.',
+      type: 'ColorTokens',
+      default: 'Theme.standard.colors',
+    },
+    fonts: {
+      description: 'The text styles used by Text, Button and other built-in views. Each token resolves the matching Font style.',
+      type: 'FontTokens',
+      default: 'Theme.standard.fonts',
+    },
+    cornerRadius: {
+      description: 'The default radius for buttons, text fields, cards and sheets.',
+      type: 'float',
+      default: '12',
+    },
+    spacing: {
+      description: 'The base spacing unit. Built-in containers and padding defaults are multiples of it.',
+      type: 'float',
+      default: '8',
+    },
+  }}
+/>
+
+## Example
+
+The Todo app uses an orange accent, a warmer surface colour and a custom font for headings:
+
+```vex
+import "package:ui"
+
+let todoTheme = Theme(
+    accent: Color(hex: 0xEA580C),
+    colors: ColorTokens(
+        primary: Theme.standard.colors.primary,
+        secondary: Theme.standard.colors.secondary,
+        background: Color.dynamic(light: Color(hex: 0xFFFBF7), dark: Color(hex: 0x12100E)),
+        surface: Color.dynamic(light: .white, dark: Color(hex: 0x1F1B18)),
+        separator: Theme.standard.colors.separator,
+        accent: Color(hex: 0xEA580C),
+        error: Theme.standard.colors.error,
+        success: Theme.standard.colors.success,
+        warning: Theme.standard.colors.warning,
+    ),
+    fonts: FontTokens(
+        largeTitle: Font.custom("Inter-Bold", size: 34),
+        title: Font.custom("Inter-SemiBold", size: 28),
+        headline: Font.custom("Inter-SemiBold", size: 17),
+        body: Font.custom("Inter-Regular", size: 17),
+        caption: Font.custom("Inter-Regular", size: 12),
+    ),
+    cornerRadius: 14,
+)
+
+fn main() {
+    app(RootView(), config: AppConfig(name: "Todo", theme: todoTheme))
+}
+```
+
+Custom fonts are registered in `package.toml`; see [Assets](/docs/api/images/assets). Fonts set through `Font.custom` still scale with the user's text size setting.
+
+### Starting from the standard theme
+
+Don't assign to the fields of `Theme.standard`: structs are shared, so the change would leak into every view that uses the standard theme. Build a new theme instead. Fields you leave out keep their standard values:
+
+```vex
+let compact = Theme(cornerRadius: 8, spacing: 4)
+let brand = Theme(accent: Color(hex: 0xEA580C))
+```
+
+## Modifiers
+
+### `theme(_:)`
+
+Applies a theme to a view and everything inside it. Use it to style one screen or component differently from the rest of the app:
+
+```vex
+struct OnboardingScreen: View {
+    fn body() -> View => Column(spacing: 24) {
+        Text("Plan your day").font(.largeTitle)
+        Text("Add tasks, set due dates and tick them off.").color(.secondary)
+        Button("Get started") { navigate(to: TaskListScreen()) }
+    }
+    .padding(32)
+    .theme(Theme(accent: .white))
+    .background(Color(hex: 0xEA580C))
+}
+```
+
+## Reading the theme
+
+`Theme.current` returns the theme in effect where `body` runs. Use it in custom views so they follow the app's tokens instead of hard-coding values:
+
+```vex
+struct Card: View {
+    let children: [View]
+
+    fn body() -> View {
+        let theme = Theme.current
+        return Column(spacing: theme.spacing, alignment: .leading) { ...children }
+            .padding(theme.spacing * 2)
+            .background(theme.colors.surface)
+            .cornerRadius(theme.cornerRadius)
+            .shadow(radius: 4, y: 1)
+    }
+}
+
+struct TaskSummary: View {
+    fn body() -> View => Card {
+        Text("Today").font(.headline)
+        Text("{tasks.value.filter { !it.done }.len} tasks left").color(.secondary)
+    }
+}
+```
+
+A view that reads `Theme.current` rebuilds when the theme above it changes.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+`Theme.standard` uses the UIKit system colours and Dynamic Type text styles, with SF Pro as the font. `accent` sets the window tint colour, so system-drawn controls such as alerts and menus pick it up.
+</Tab>
+<Tab value="Android">
+`Theme.standard` uses the Material 3 baseline colour roles and type scale, with Roboto as the font. `accent` becomes the Material `colorPrimary`, so dialogs, the date picker and other system-drawn components pick it up.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Color](/docs/api/styling/color)
+- [Font](/docs/api/text/font)
+- [ColorScheme](/docs/api/styling/color-scheme)
+- [AppConfig](/docs/api/app/app-config)
+- [Styling and themes guide](/docs/ui/styling-and-themes)

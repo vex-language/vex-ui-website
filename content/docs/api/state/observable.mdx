@@ -1,0 +1,171 @@
+---
+title: Observable
+description: Makes a model struct notify the views that read it when its methods change it.
+---
+
+`Observable` is for models with behaviour: a struct whose methods change its own fields. Instead of building a new value on every change, as you do with [`State`](/docs/api/state/state) and [`Store`](/docs/api/state/store), you change fields in place and call `notify()` when you are done. Every view that read the model during its last `body` rebuilds.
+
+Choose `Observable` when a model has several related fields and operations that belong together, such as a shopping cart, a form with validation, or the Todo list with its filtering and sorting rules. For a single value, `State` or `Store` is simpler.
+
+## Declaration
+
+```vex
+interface Observable { }
+
+extension Observable {
+    fn notify()
+}
+```
+
+## Parameters
+
+`Observable` has no requirements. Conforming to it gives your struct a `notify()` method.
+
+<TypeTable
+  type={{
+    'notify()': {
+      description: 'Schedules a re-render of every view that read this model. Several calls in the same event handler cause one rebuild.',
+      type: 'fn()',
+    },
+  }}
+/>
+
+## Example
+
+A model for the Todo list that owns its tasks and the current filter:
+
+```vex
+import "vex:datetime"
+
+struct Task {
+    let id: int
+    title: string
+    done = false
+    due: DateTime? = nil
+}
+
+enum TaskFilter { all, open, done }
+
+struct TaskList: Observable {
+    tasks: [Task] = []
+    filter = TaskFilter.all
+    nextId = 1
+
+    get visible -> [Task] => match filter {
+        all => tasks
+        open => tasks.filter { !it.done }
+        done => tasks.filter { it.done }
+    }
+
+    get openCount -> int => tasks.filter { !it.done }.len
+
+    fn add(_ title: string, due: DateTime? = nil) {
+        tasks.push(Task(id: nextId, title: title, due: due))
+        nextId += 1
+        notify()
+    }
+
+    fn toggle(_ id: int) {
+        if let task = tasks.find(fn(t) => t.id == id) {
+            task.done = !task.done
+            notify()
+        }
+    }
+
+    fn remove(at index: int) {
+        tasks.remove(at: index)
+        notify()
+    }
+
+    fn show(_ f: TaskFilter) {
+        filter = f
+        notify()
+    }
+}
+
+let todo = TaskList()
+```
+
+Views read the model like any other value. Calling a method that ends in `notify()` rebuilds them:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    let newTitle = State("")
+
+    fn body() -> View => NavigationStack(title: "Tasks ({todo.openCount})") {
+        Column(spacing: 8) {
+            Picker("Show", selection: constant(todo.filter), options: [.all, .open, .done], style: .segmented) { f in
+                match f {
+                    all => "All"
+                    open => "Open"
+                    done => "Done"
+                }
+            }
+            .onChange(of: todo.filter) { _, f in todo.show(f) }
+            .padding(horizontal: 16)
+
+            List(todo.visible, id: { it.id }) { task in
+                Checkbox(task.title, checked: constant(task.done))
+                    .onTap { todo.toggle(task.id) }
+            }
+            .onDelete { index in todo.remove(at: index) }
+
+            TextField("New task", text: newTitle, submitLabel: .done) {
+                todo.add(newTitle.value)
+                newTitle.value = ""
+            }
+            .padding(16)
+        }
+    }
+}
+```
+
+Because structs are shared rather than copied, `task.done = !task.done` inside `toggle` changes the task in the list directly.
+
+### Binding a picker to the model
+
+To let a control write to a model field, derive a binding that calls a method in its setter. This replaces the `constant` and `onChange` pair above:
+
+```vex
+struct FilterBinding: Binding<TaskFilter> {
+    get value -> TaskFilter => todo.filter
+    set value(f: TaskFilter) { todo.show(f) }
+}
+
+Picker("Show", selection: FilterBinding(), options: [.all, .open, .done], style: .segmented) { f in
+    "{f}"
+}
+```
+
+## Rules
+
+- Call `notify()` after every change that views should see. A change without `notify()` shows up only when something else causes a rebuild.
+- Call it once at the end of a method, not after each field. Calls within the same event are merged anyway, but one call reads more clearly.
+- A model can be a top-level `let`, shared app-wide like a `Store`, or a `let` field of a view, owned by that view like a `State`.
+- Views subscribe per model, not per field: any `notify()` rebuilds every view that read any field of that model. Split large models when unrelated screens rebuild too often.
+- In async methods, call `notify()` after the `await` that produced the new data.
+
+```vex
+struct Feed: Observable {
+    posts: [Post] = []
+    loading = false
+
+    async fn refresh() throws {
+        loading = true
+        notify()
+        posts = try await api.posts()
+        loading = false
+        notify()
+    }
+}
+```
+
+## See also
+
+- [Store](/docs/api/state/store)
+- [State](/docs/api/state/state)
+- [Effects](/docs/api/state/effects)
+- [Shared state guide](/docs/state/shared-state)
+- [Effects and async guide](/docs/state/effects-and-async)

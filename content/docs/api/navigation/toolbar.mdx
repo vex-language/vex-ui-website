@@ -1,0 +1,136 @@
+---
+title: Toolbar
+description: Adds buttons and other items to the navigation bar or a bottom toolbar.
+---
+
+`.toolbar` places items in the bar of the enclosing [`NavigationStack`](/docs/api/navigation/navigation-stack), or in a toolbar along the bottom of the screen. Apply it to the screen's content, alongside `.navigationTitle`. The items belong to that screen: they appear when it is pushed and disappear when it is popped.
+
+Each item is any view, but the bar is small, so items are usually plain buttons with an icon or a short title, a [`Menu`](/docs/api/controls/menu), or a toggle.
+
+## Declaration
+
+```vex
+extension View {
+    fn toolbar(items: [ToolbarItem]) -> View
+}
+
+struct ToolbarItem {
+    init(placement: ToolbarPlacement = .trailing, content: fn() -> View)
+}
+
+enum ToolbarPlacement {
+    leading
+    trailing
+    bottom
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    items: {
+      description: 'The items to show, in order within each placement.',
+      type: '[ToolbarItem]',
+      required: true,
+    },
+    placement: {
+      description: 'Where the item goes.',
+      type: 'ToolbarPlacement',
+      default: '.trailing',
+    },
+    content: {
+      description: 'Builds the item. Usually a trailing block.',
+      type: 'fn() -> View',
+      required: true,
+    },
+  }}
+/>
+
+### ToolbarPlacement
+
+| Case | Meaning |
+| --- | --- |
+| `leading` | The leading side of the navigation bar. Replaces the back button area on root screens; on pushed screens the item sits after the back button. |
+| `trailing` | The trailing side of the navigation bar. |
+| `bottom` | A toolbar along the bottom edge of the screen, above the tab bar if there is one. |
+
+## Example
+
+The Todo list has an add button and a sort menu in the bar:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    showAdd: State<bool> = State(false)
+    sort: State<TaskSort> = State(.due)
+
+    fn body() -> View => List(sorted(tasks.value, by: sort.value), id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .navigationTitle("Tasks")
+    .toolbar(items: [
+        ToolbarItem {
+            Menu("Sort", icon: "arrow.up.arrow.down", items: [
+                MenuItem("Due date") { sort.value = .due },
+                MenuItem("Title") { sort.value = .title },
+            ])
+        },
+        ToolbarItem {
+            Button(style: .plain, action: { showAdd.value = true }) {
+                Icon("plus")
+            }
+            .accessibilityLabel("Add task")
+        },
+    ])
+    .sheet(isPresented: showAdd) { AddTaskView() }
+}
+```
+
+A selection screen with a cancel button on the leading side and actions in a bottom toolbar:
+
+```vex
+struct SelectTasksScreen: View {
+    selected: State<Set<int>> = State(Set())
+
+    fn body() -> View => List(tasks.value, id: { it.id }, selection: selected) { task in
+        Text(task.title)
+    }
+    .navigationTitle("{selected.value.len} selected")
+    .toolbar(items: [
+        ToolbarItem(placement: .leading) {
+            Button("Cancel", style: .plain) { back() }
+        },
+        ToolbarItem(placement: .bottom) {
+            Button("Mark done", style: .plain) { markDone(selected.value) }
+        },
+        ToolbarItem(placement: .bottom) {
+            Button("Delete", style: .plain, role: .destructive) { deleteTasks(selected.value) }
+        },
+    ])
+}
+```
+
+## Accessibility
+
+Icon-only items need a label for screen readers. Add `.accessibilityLabel` to the button, as in the add button above. See [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers).
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Items become `UIBarButtonItem`s with custom views in the navigation item. `.bottom` items go in the navigation controller's `UIToolbar`, spread evenly.
+  </Tab>
+  <Tab value="Android">
+    Items are placed in the `MaterialToolbar`; `.leading` items sit next to the navigation icon. `.bottom` items go in a `BottomAppBar`. When trailing items don't fit, the overflow moves into the toolbar's overflow menu.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [NavigationStack](/docs/api/navigation/navigation-stack)
+- [Button](/docs/api/controls/button)
+- [Menu](/docs/api/controls/menu)
+- [Selection](/docs/api/lists/list-selection)
+- [Navigation guide](/docs/ui/navigation)

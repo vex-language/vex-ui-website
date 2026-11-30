@@ -1,0 +1,154 @@
+---
+title: Formatting
+description: Formats numbers, prices and dates for the user's locale with the platform's formatters.
+---
+
+`Format` turns values into text the way the user's region expects. Decimal separators, digit grouping, currency placement, date order and month names all differ between locales, even within one language, so never build these strings by hand. Every function reads `Environment.current.locale` and calls the platform's own formatter, so the result matches what the user sees in system apps.
+
+Use the results directly in views or pass them into translated messages as placeholder values with [`tr`](/docs/api/localization/tr).
+
+## Declaration
+
+```vex
+struct Format {
+    static fn number(_ n: float, decimals: int? = nil) -> string
+    static fn currency(_ amount: float, code: string) -> string
+    static fn date(_ d: DateTime, style: DateStyle = .medium) -> string
+    static fn relative(_ d: DateTime) -> string
+}
+
+enum DateStyle {
+    short
+    medium
+    long
+    full
+}
+```
+
+`DateTime` comes from `vex:datetime`.
+
+## Parameters
+
+<TypeTable
+  type={{
+    n: {
+      description: 'The number to format. Integers can be passed with float(n).',
+      type: 'float',
+      required: true,
+    },
+    decimals: {
+      description: 'The exact number of fraction digits, rounded half to even. nil shows up to three, dropping trailing zeros.',
+      type: 'int?',
+      default: 'nil',
+    },
+    amount: {
+      description: 'The amount in the currency’s main unit, such as 9.99 for €9.99.',
+      type: 'float',
+      required: true,
+    },
+    code: {
+      description: 'The ISO 4217 currency code, such as EUR, USD or JPY. It sets the symbol and the number of fraction digits.',
+      type: 'string',
+      required: true,
+    },
+    d: {
+      description: 'The date and time to format, shown in the device’s time zone.',
+      type: 'DateTime',
+      required: true,
+    },
+    style: {
+      description: 'How much detail to show.',
+      type: 'DateStyle',
+      default: '.medium',
+    },
+  }}
+/>
+
+## Returns
+
+A `string` formatted for the current locale.
+
+## Example
+
+```vex
+Format.number(1234.5)                        // "1,234.5" in en-US, "1.234,5" in de-DE
+Format.number(0.4567, decimals: 1)           // "0.5" in en-US, "0,5" in fr-FR
+Format.currency(9.99, code: "EUR")           // "€9.99" in en-IE, "9,99 €" in de-DE
+Format.currency(1200, code: "JPY")           // "¥1,200" in ja-JP
+Format.date(due)                             // "12 Mar 2026" in en-GB, "Mar 12, 2026" in en-US
+Format.relative(due)                         // "tomorrow", "morgen", "غدًا"
+```
+
+A Todo row shows the due date relative to today, and the detail screen shows the full date:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct TaskRow: View {
+    let task: Task
+
+    fn body() -> View => Row(spacing: 12) {
+        Text(task.title)
+        Spacer()
+        if let due = task.due {
+            Text(Format.relative(due)).font(.caption).color(.secondary)
+        }
+    }
+}
+
+struct TaskDetail: View {
+    let task: Task
+
+    fn body() -> View => Form {
+        Section(header: "Due") {
+            if let due = task.due {
+                Text(Format.date(due, style: .full))
+            } else {
+                Text("No due date").color(.secondary)
+            }
+        }
+    }
+    .navigationTitle(task.title)
+}
+```
+
+A statistics screen combines numbers with a translated message:
+
+```vex
+let ratio = float(doneCount) / float(totalCount) * 100
+Text(tr("stats.completed", values: ["percent": Format.number(ratio, decimals: 0)]))
+```
+
+## DateStyle
+
+| Case | Meaning | Example in en-GB |
+| --- | --- | --- |
+| `short` | Numeric date. | 12/03/2026 |
+| `medium` | Abbreviated month. | 12 Mar 2026 |
+| `long` | Full month name. | 12 March 2026 |
+| `full` | Weekday and full month name. | Thursday, 12 March 2026 |
+
+## Relative dates
+
+`Format.relative` describes a date relative to now: "in 5 minutes", "yesterday", "in 3 days", "last week". The text doesn't update on its own as time passes. For a list that stays open for a long time, refresh it when the app becomes active with [`.onAppPhase`](/docs/api/app/app-phase), or on a timer in a `.task`.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    `Format` uses `NumberFormatter`, `DateFormatter` and `RelativeDateTimeFormatter` configured for the current locale, so the user's region settings, such as a custom date format, are respected.
+  </Tab>
+  <Tab value="Android">
+    `Format` uses ICU's `NumberFormat`, `DateFormat` and `RelativeDateTimeFormatter` for the current locale.
+  </Tab>
+</Tabs>
+
+Both platforms follow CLDR data, but their versions can differ, so a few locales show small differences such as the spacing around a currency symbol. Don't compare formatted strings in tests across platforms; compare the values instead.
+
+## See also
+
+- [tr](/docs/api/localization/tr)
+- [DatePicker](/docs/api/controls/date-picker)
+- [Environment](/docs/api/app/environment)
+- [Internationalisation guide](/docs/platform/internationalization)

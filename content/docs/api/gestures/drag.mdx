@@ -1,0 +1,188 @@
+---
+title: Drag
+description: Tracks a finger as it moves across a view and reports its position, translation and velocity.
+---
+
+`onDrag` follows a single finger from the moment it starts moving until it lifts. Your `onChanged` closure runs for every movement with a `DragEvent` that describes where the drag started, where the finger is now, how far it has moved and how fast. `onEnded` runs once when the finger lifts, which is where you decide whether to snap back, complete an action or throw the view with its velocity.
+
+Combine `onDrag` with [`.offset`](/docs/api/animation/animatable-modifiers) and [`animate`](/docs/api/animation/animate) to build draggable cards, sliders and custom sheets. For swipe-to-delete in lists, use [swipe actions](/docs/api/lists/swipe-actions), which give you the native behaviour.
+
+## Declaration
+
+```vex
+extension View {
+    fn onDrag(onChanged: fn(DragEvent), onEnded: fn(DragEvent)? = nil) -> View
+}
+
+struct DragEvent {
+    start: Point
+    location: Point
+    translation: Point
+    velocity: Point
+}
+
+struct Point {
+    x: float
+    y: float
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    onChanged: {
+      description: 'Called on every movement once the finger has moved a few points from where it touched down.',
+      type: 'fn(DragEvent)',
+      required: true,
+    },
+    onEnded: {
+      description: 'Called once when the finger lifts or the system cancels the gesture.',
+      type: 'fn(DragEvent)?',
+      default: 'nil',
+    },
+  }}
+/>
+
+### `DragEvent`
+
+<TypeTable
+  type={{
+    start: {
+      description: 'Where the finger touched down, in the view’s own coordinates.',
+      type: 'Point',
+    },
+    location: {
+      description: 'Where the finger is now, in the view’s own coordinates.',
+      type: 'Point',
+    },
+    translation: {
+      description: 'location minus start: how far the finger has moved since the drag began.',
+      type: 'Point',
+    },
+    velocity: {
+      description: 'The current speed in points per second along each axis. Positive y is downward.',
+      type: 'Point',
+    },
+  }}
+/>
+
+### `Point`
+
+<TypeTable
+  type={{
+    x: { description: 'The horizontal position or distance. Positive is to the right.', type: 'float', required: true },
+    y: { description: 'The vertical position or distance. Positive is downward.', type: 'float', required: true },
+  }}
+/>
+
+## Example
+
+A focus card for the Todo app. The user drags today's top task to the right to complete it or to the left to postpone it. Below a threshold, the card springs back:
+
+```vex
+import "package:ui"
+import "vex:math"
+
+struct FocusCard: View {
+    let task: Task
+    let offset = State(0.0)
+
+    fn body() -> View {
+        let progress = math.min(math.absf(offset.value) / 120.0, 1.0)
+        return Column(spacing: 8, alignment: .leading) {
+            Text("Up next").font(.caption).color(.secondary)
+            Text(task.title).font(.title2)
+        }
+        .padding(24)
+        .frame(maxWidth: float.infinity, alignment: .leading)
+        .background(if offset.value > 0 { Color.success.opacity(progress) } else { Color.warning.opacity(progress) })
+        .background(.surface)
+        .cornerRadius(20)
+        .offset(x: offset.value)
+        .rotation(degrees: offset.value / 20.0)
+        .onDrag(
+            onChanged: { e in offset.value = e.translation.x },
+            onEnded: { e in
+                let projected = e.translation.x + e.velocity.x * 0.2
+                if projected > 120 {
+                    animate(.easeOut, duration: 200) { offset.value = 500.0 }
+                    toggleTask(task.id)
+                } else if projected < -120 {
+                    animate(.easeOut, duration: 200) { offset.value = -500.0 }
+                    postponeTask(task.id)
+                } else {
+                    animate(.spring()) { offset.value = 0.0 }
+                }
+            },
+        )
+        .accessibilityAction("Complete") { toggleTask(task.id) }
+        .accessibilityAction("Postpone") { postponeTask(task.id) }
+    }
+}
+```
+
+Adding a fraction of the velocity to the translation lets a quick flick complete the action even when the finger has not travelled far.
+
+### Dragging along one axis
+
+To move a view vertically only, use `translation.y` and ignore `x`. Here a custom bottom panel can be pulled down to close:
+
+```vex
+import "vex:math"
+
+struct QuickAddPanel: View {
+    let isOpen: Binding<bool>
+    let pull = State(0.0)
+    let title = State("")
+
+    fn body() -> View => Column(spacing: 12) {
+        Capsule().fill(.separator).frame(width: 36, height: 5)
+        TextField("New task", text: title) {
+            addTask(title.value)
+            title.value = ""
+        }
+    }
+    .padding(16)
+    .background(.surface)
+    .cornerRadius(16)
+    .offset(y: math.max(pull.value, 0.0))
+    .onDrag(
+        onChanged: { e in pull.value = e.translation.y },
+        onEnded: { e in
+            if e.translation.y > 100 || e.velocity.y > 800 {
+                isOpen.value = false
+            }
+            animate(.spring()) { pull.value = 0.0 }
+        },
+    )
+}
+```
+
+For a standard bottom sheet, use [`.sheet`](/docs/api/navigation/sheet) with detents instead.
+
+## Behaviour
+
+- The drag starts after the finger moves about 10 points, so taps on the same view still work.
+- Inside a `ScrollView` or `List`, a drag along the scroll axis scrolls; a drag across it goes to your handler. A view that scrolls vertically still passes horizontal drags to `onDrag`.
+- If the system takes over the touch, for example when a notification banner is pulled down, `onEnded` runs with the last known values.
+- Coordinates are in the view's own space before `.offset` is applied, so moving the view does not feed back into the translation.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Uses `UIPanGestureRecognizer`. The edge-swipe back gesture of a navigation stack takes priority near the leading edge of the screen.
+</Tab>
+<Tab value="Android">
+Uses touch events with `VelocityTracker` for velocity. With gesture navigation turned on, drags that start at the screen edges go to the system back gesture.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Tap and long press](/docs/api/gestures/tap)
+- [Swipe, pinch and rotate](/docs/api/gestures/swipe-and-pinch)
+- [Animatable properties](/docs/api/animation/animatable-modifiers)
+- [animate](/docs/api/animation/animate)
+- [Gestures guide](/docs/ui/gestures)

@@ -1,0 +1,90 @@
+---
+title: Label
+description: Displays a title next to an icon, laid out the platform's standard way.
+---
+
+<Platforms ios="UILabel with a leading UIImageView" android="TextView with a compound drawable" />
+
+`Label` pairs an icon with a short title. It is the standard way to show an item in a menu, a list row, a toolbar button or a tab, and it lays out the icon and text with the spacing and alignment each platform expects.
+
+The icon name comes from the shared icon set, which maps to SF Symbols on iOS and Material Symbols on Android. See [Icon](/docs/api/images/icon) for the names.
+
+## Declaration
+
+```vex
+struct Label: View {
+    init(_ title: string, icon: string)
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  title: { description: "The text shown next to the icon. Also used as the accessibility label.", type: "string", required: true },
+  icon: { description: "The name of an icon in the shared icon set.", type: "string", required: true },
+}} />
+
+## Example
+
+The Todo app's task detail shows metadata as labels:
+
+```vex
+struct TaskMeta: View {
+    task: Task
+
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        if let due = task.due {
+            Label(Format.date(due, style: .medium), icon: "bell")
+        }
+        if task.done {
+            Label("Completed", icon: "checkmark").color(.success)
+        } else {
+            Label("Open", icon: "star").color(.secondary)
+        }
+    }
+}
+```
+
+A label as the content of a button:
+
+```vex
+Button(style: .tonal, action: addTask) {
+    Label("New task", icon: "plus")
+}
+```
+
+## Modifiers
+
+`Label` accepts the text modifiers from [Text](/docs/api/text/text), and they apply to the title. `.color` and `.tint` also set the icon's colour.
+
+### `labelStyle(_ style: LabelStyle)`
+
+Shows the title, the icon or both. Hiding the title keeps it as the accessibility label, so screen readers still announce it.
+
+```vex
+extension View {
+    fn labelStyle(_ style: LabelStyle) -> View
+}
+
+enum LabelStyle { titleAndIcon, titleOnly, iconOnly }
+```
+
+```vex
+Button(style: .plain, action: share) {
+    Label("Share", icon: "share").labelStyle(.iconOnly)
+}
+```
+
+| Case | Meaning |
+| --- | --- |
+| `titleAndIcon` | Shows both. The default. |
+| `titleOnly` | Shows only the title. |
+| `iconOnly` | Shows only the icon; the title is read by screen readers. |
+
+## See also
+
+- [Icon](/docs/api/images/icon)
+- [Text](/docs/api/text/text)
+- [Button](/docs/api/controls/button)
+- [Menu](/docs/api/controls/menu)
+- [Images and icons guide](/docs/ui/images-and-icons)

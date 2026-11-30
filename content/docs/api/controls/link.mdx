@@ -1,0 +1,80 @@
+---
+title: Link
+description: Opens a URL when the user taps it.
+---
+
+<Platforms ios="UIButton opening URL" android="TextView with link span" />
+
+`Link` shows a piece of text in the accent colour that opens a URL when tapped. Web addresses open in the user's default browser; other schemes such as `mailto:` and `tel:`, or another app's deep link, open the app that handles them.
+
+To put a link inside a sentence, use a [`Span`](/docs/api/text/styled-text) with a `link` in `StyledText`. To open a URL from code, call [`openURL`](/docs/api/platform/open-url).
+
+## Declaration
+
+```vex
+struct Link: View {
+    init(_ title: string, url: string)
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  title: { description: "The text shown. Also used as the accessibility label.", type: "string", required: true },
+  url: { description: "The address opened on tap. Any scheme the system can open is allowed.", type: "string", required: true },
+}} />
+
+## Example
+
+The Todo app's about screen links to help, support email and the privacy policy:
+
+```vex
+struct AboutScreen: View {
+    fn body() -> View => Form {
+        Section(header: "Todo {AppInfo.version} ({AppInfo.build})") {
+            Link("Help centre", url: "https://example.com/todo/help")
+            Link("Email support", url: "mailto:support@example.com?subject=Todo%20feedback")
+            Link("Privacy policy", url: "https://example.com/privacy")
+        }
+    }
+}
+```
+
+A link styled as a footnote:
+
+```vex
+Link("Forgot password?", url: "https://example.com/reset")
+    .font(.footnote)
+```
+
+## Modifiers
+
+`Link` accepts the text modifiers from [Text](/docs/api/text/text), such as `.font`, `.weight` and `.color`.
+
+### `disabled(_ disabled: bool = true)`
+
+Shows the link dimmed and ignores taps.
+
+```vex
+Link("Open dashboard", url: dashboardUrl).disabled(!isOnline.value)
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Opens the URL with `UIApplication.open`. Universal links to installed apps open that app. Schemes other than `http` and `https` must be listed in the manifest's iOS settings if you also check them with `canOpenURL`.
+</Tab>
+<Tab value="Android">
+Opens the URL with an `ACTION_VIEW` intent. If no app can handle the URL, the tap does nothing and a message is written to the log.
+</Tab>
+</Tabs>
+
+VoiceOver and TalkBack announce the view as a link.
+
+## See also
+
+- [Open URL](/docs/api/platform/open-url)
+- [StyledText](/docs/api/text/styled-text)
+- [Button](/docs/api/controls/button)
+- [Deep links](/docs/platform/deep-links)

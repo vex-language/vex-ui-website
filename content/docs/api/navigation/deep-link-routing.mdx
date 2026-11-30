@@ -1,0 +1,166 @@
+---
+title: Routes and deep links
+description: Maps URL patterns to screens and opens the right screen when the app receives a link.
+---
+
+A `Router` maps URL paths to screens. Each `Route` pairs a pattern such as `/tasks/:id` with a closure that builds the screen, reading the parts of the URL it needs from `RouteParams`. When the app is opened from a link, a notification or another app, `.onOpenURL` hands you the URL and the router pushes the matching screen.
+
+Routing works with custom schemes such as `todo://tasks/42` and with universal links and App Links such as `https://todo.example.com/tasks/42`. For web links, only the path and query take part in matching; for a custom scheme, everything after `://` counts as the path. One set of routes serves both. Registering the scheme and the associated domains is covered in the [deep links guide](/docs/platform/deep-links).
+
+## Declaration
+
+```vex
+struct Router {
+    init(routes: [Route])
+    fn open(_ url: string) -> bool
+}
+
+struct Route {
+    init(_ pattern: string, build: fn(RouteParams) -> View)
+}
+
+struct RouteParams {
+    fn get(_ name: string) -> string?
+}
+
+extension View {
+    fn onOpenURL(action: fn(string)) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    routes: {
+      description: 'The routes to match, tried in order. The first route whose pattern matches wins.',
+      type: '[Route]',
+      required: true,
+    },
+    pattern: {
+      description: 'A path such as /tasks/:id. Segments starting with a colon capture a value; * at the end matches any remaining path.',
+      type: 'string',
+      required: true,
+    },
+    build: {
+      description: 'Builds the screen for a matched URL. Usually a trailing block.',
+      type: 'fn(RouteParams) -> View',
+      required: true,
+    },
+    'onOpenURL action': {
+      description: 'Called with the full URL each time the app is opened from a link, including the link that launched it.',
+      type: 'fn(string)',
+      required: true,
+    },
+  }}
+/>
+
+## Methods
+
+### `open(_ url: string) -> bool`
+
+Finds the first route that matches the URL, builds its screen and pushes it onto the current [navigation stack](/docs/api/navigation/navigation-stack). Returns `false` when no route matches, so you can fall back to something else.
+
+### `RouteParams.get(_ name: string) -> string?`
+
+Returns a captured path segment or a query parameter by name, or `nil` if the URL doesn't have it. Path segments take precedence over query parameters with the same name. Values are already percent-decoded.
+
+## Example
+
+The Todo app opens a task, a list or the settings screen from links:
+
+```vex
+import "package:ui"
+
+let router = Router(routes: [
+    Route("/tasks/:id") { params in
+        TaskDetailLoader(id: params.get("id") ?? "")
+    },
+    Route("/lists/:listId") { params in
+        TaskListScreen(listId: params.get("listId"), filter: params.get("filter"))
+    },
+    Route("/settings") { _ in SettingsScreen() },
+])
+
+struct RootView: View {
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        TaskListScreen()
+    }
+    .onOpenURL { url in
+        if !router.open(url) {
+            showToast("That link isn't supported")
+        }
+    }
+}
+
+fn main() {
+    app(RootView())
+}
+```
+
+With these routes:
+
+| URL | Screen |
+| --- | --- |
+| `todo://tasks/42` | `TaskDetailLoader(id: "42")` |
+| `https://todo.example.com/lists/home?filter=open` | `TaskListScreen(listId: "home", filter: "open")` |
+| `todo://settings` | `SettingsScreen()` |
+| `todo://unknown` | No match; `open` returns `false` |
+
+## Loading data for a route
+
+Routes receive identifiers, not models. Build a screen that loads what it needs, so the same link works whether or not the data is already in memory:
+
+```vex
+struct TaskDetailLoader: View {
+    let id: string
+    task: State<Task?> = State(nil)
+
+    fn body() -> View => Group {
+        if let loaded = task.value {
+            TaskDetail(task: loaded)
+        } else {
+            ProgressView(label: "Loading task")
+        }
+    }
+    .task {
+        task.value = try? await api.task(id: id)
+    }
+}
+```
+
+## Links with tabs
+
+In an app with a [`TabView`](/docs/api/navigation/tab-view), select the right tab before opening the route, so the screen is pushed onto that tab's stack:
+
+```vex
+.onOpenURL { url in
+    if url.contains("/settings") {
+        selectedTab.value = 2
+    } else {
+        selectedTab.value = 0
+        router.open(url)
+    }
+}
+```
+
+## Testing routes
+
+`open` is plain Vex, so you can check routing in a unit test with a [`ViewTester`](/docs/api/testing/view-tester):
+
+```vex
+test "task links open the task" {
+    let tester = ViewTester(RootView())
+    expect(router.open("todo://tasks/42"))
+    run(tester.settle())
+    expect(tester.find(text: "Loading task").exists)
+}
+```
+
+## See also
+
+- [Navigator](/docs/api/navigation/navigator)
+- [NavigationStack](/docs/api/navigation/navigation-stack)
+- [openURL](/docs/api/platform/open-url)
+- [Deep links guide](/docs/platform/deep-links)
+- [Push notifications guide](/docs/platform/push-notifications)

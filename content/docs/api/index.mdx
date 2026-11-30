@@ -1,0 +1,54 @@
+---
+title: API reference
+description: Every type, modifier and function in the Vex UI framework, grouped by category.
+---
+
+The API reference documents everything in `package:ui`: the views you build screens from, the modifiers that style and arrange them, and the functions that reach the platform. Each page gives the declaration, its parameters, a working example from the Todo app used throughout these docs, and the native widget it uses on iOS and Android.
+
+For an introduction to the concepts behind these APIs, start with the [Building interfaces](/docs/ui/views) guides.
+
+<Callout type="info" title="Preview">
+  This is the 1.0 API, currently in preview. Names and signatures can still change before the 1.0 release.
+</Callout>
+
+## Categories
+
+<Cards>
+  <Card title="App" href="/docs/api/app/app" description="Start the app, configure it, and react to its lifecycle and environment." />
+  <Card title="Views" href="/docs/api/views/view" description="The View interface, custom views, grouping and conditional content." />
+  <Card title="Text" href="/docs/api/text/text" description="Text, fonts, labels with icons and styled runs of text." />
+  <Card title="Controls" href="/docs/api/controls/button" description="Buttons, toggles, sliders, pickers, menus and other native controls." />
+  <Card title="Input" href="/docs/api/input/text-field" description="Text fields, secure fields, multi-line editors, focus and forms." />
+  <Card title="Layout" href="/docs/api/layout/column" description="Columns, rows, stacks, grids, scrolling, sizing, padding and alignment." />
+  <Card title="Lists" href="/docs/api/lists/list" description="Recycled native lists with sections, swipe actions, refresh and selection." />
+  <Card title="Images and icons" href="/docs/api/images/image" description="Images from assets, URLs and bytes, and platform icons from one name." />
+  <Card title="Navigation" href="/docs/api/navigation/navigation-stack" description="Navigation stacks, tabs, toolbars, sheets, alerts, toasts and deep links." />
+  <Card title="State" href="/docs/api/state/state" description="Local state, bindings, app-wide stores, observable models and effects." />
+  <Card title="Styling" href="/docs/api/styling/color" description="Colours, themes, light and dark mode, shapes and visual modifiers." />
+  <Card title="Gestures" href="/docs/api/gestures/tap" description="Taps, long presses, drags, swipes, pinches and rotation." />
+  <Card title="Animation" href="/docs/api/animation/animate" description="Animated state changes, timing curves, transitions and animatable properties." />
+  <Card title="Accessibility" href="/docs/api/accessibility/accessibility-modifiers" description="Labels, roles, grouping, custom actions and announcements for screen readers." />
+  <Card title="Localization" href="/docs/api/localization/tr" description="Translated strings, plurals, locales, right-to-left layout and formatting." />
+  <Card title="Platform" href="/docs/api/platform/platform" description="Device information, haptics, sharing, permissions, storage and native views." />
+  <Card title="Testing" href="/docs/api/testing/view-tester" description="Headless view tests, finders, snapshots and on-device integration tests." />
+</Cards>
+
+## All APIs
+
+- **App:** [app](/docs/api/app/app), [AppConfig](/docs/api/app/app-config), [AppPhase](/docs/api/app/app-phase), [Environment](/docs/api/app/environment)
+- **Views:** [View](/docs/api/views/view), [EmptyView](/docs/api/views/empty-view), [Group](/docs/api/views/group), [Conditional content](/docs/api/views/conditional-content)
+- **Text:** [Text](/docs/api/text/text), [Font](/docs/api/text/font), [Label](/docs/api/text/label), [StyledText](/docs/api/text/styled-text)
+- **Controls:** [Button](/docs/api/controls/button), [Toggle](/docs/api/controls/toggle), [Checkbox](/docs/api/controls/checkbox), [Slider](/docs/api/controls/slider), [Stepper](/docs/api/controls/stepper), [Picker](/docs/api/controls/picker), [DatePicker](/docs/api/controls/date-picker), [ProgressView](/docs/api/controls/progress-view), [Menu](/docs/api/controls/menu), [Link](/docs/api/controls/link)
+- **Input:** [TextField](/docs/api/input/text-field), [SecureField](/docs/api/input/secure-field), [TextEditor](/docs/api/input/text-editor), [Focus](/docs/api/input/focus), [Form](/docs/api/input/form)
+- **Layout:** [Column](/docs/api/layout/column), [Row](/docs/api/layout/row), [Stack](/docs/api/layout/stack), [Spacer](/docs/api/layout/spacer), [Divider](/docs/api/layout/divider), [Grid](/docs/api/layout/grid), [ScrollView](/docs/api/layout/scroll-view), [Size and flex](/docs/api/layout/frame-and-flex), [Padding](/docs/api/layout/padding), [Alignment](/docs/api/layout/alignment), [Safe area](/docs/api/layout/safe-area), [GeometryReader](/docs/api/layout/geometry-reader)
+- **Lists:** [List](/docs/api/lists/list), [Section](/docs/api/lists/section), [Swipe actions](/docs/api/lists/swipe-actions), [Refresh and pagination](/docs/api/lists/refresh-and-pagination), [Selection](/docs/api/lists/list-selection)
+- **Images and icons:** [Image](/docs/api/images/image), [Icon](/docs/api/images/icon), [Assets](/docs/api/images/assets)
+- **Navigation:** [NavigationStack](/docs/api/navigation/navigation-stack), [Navigator](/docs/api/navigation/navigator), [TabView](/docs/api/navigation/tab-view), [Toolbar](/docs/api/navigation/toolbar), [Sheet](/docs/api/navigation/sheet), [Alert](/docs/api/navigation/alert), [Toast](/docs/api/navigation/toast), [Routes and deep links](/docs/api/navigation/deep-link-routing)
+- **State:** [State](/docs/api/state/state), [Binding](/docs/api/state/binding), [Store](/docs/api/state/store), [Observable](/docs/api/state/observable), [Effects](/docs/api/state/effects)
+- **Styling:** [Color](/docs/api/styling/color), [Theme](/docs/api/styling/theme), [ColorScheme](/docs/api/styling/color-scheme), [Shapes](/docs/api/styling/shapes), [Visual modifiers](/docs/api/styling/visual-modifiers)
+- **Gestures:** [Tap and long press](/docs/api/gestures/tap), [Drag](/docs/api/gestures/drag), [Swipe, pinch and rotate](/docs/api/gestures/swipe-and-pinch)
+- **Animation:** [animate](/docs/api/animation/animate), [Curve](/docs/api/animation/curve), [Transition](/docs/api/animation/transition), [Animatable properties](/docs/api/animation/animatable-modifiers)
+- **Accessibility:** [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)
+- **Localization:** [tr](/docs/api/localization/tr), [Formatting](/docs/api/localization/formatting)
+- **Platform:** [Platform](/docs/api/platform/platform), [Haptics](/docs/api/platform/haptics), [Clipboard](/docs/api/platform/clipboard), [share](/docs/api/platform/share), [openURL](/docs/api/platform/open-url), [Permission](/docs/api/platform/permissions), [AppInfo](/docs/api/platform/app-info), [UpdatePolicy](/docs/api/platform/update-policy), [PlatformView](/docs/api/platform/platform-view), [SecureStorage and Preferences](/docs/api/platform/secure-storage)
+- **Testing:** [ViewTester](/docs/api/testing/view-tester), [Finder](/docs/api/testing/finder), [Integration tests](/docs/api/testing/integration-tests)

@@ -1,0 +1,129 @@
+---
+title: Grid
+description: Arranges its children in rows and columns, with a fixed or adaptive number of columns.
+---
+
+<Platforms ios="UIView" android="ViewGroup" />
+
+`Grid` lays out its children in a two-dimensional grid, filling each row from leading to trailing before starting the next. Use it for photo galleries, dashboards, tag clouds and category pickers.
+
+There are two forms. With `columns`, the grid always has that many equal columns. With `minItemWidth`, the grid fits as many columns as it can where each is at least that wide, so it shows two columns on a phone and five on a tablet without extra code.
+
+## Declaration
+
+```vex
+struct Grid: View {
+    init(columns: int, spacing: float = 8, children: [View])
+    init(minItemWidth: float, spacing: float = 8, children: [View])
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    columns: {
+      description: 'The number of equal-width columns. Used by the first form.',
+      type: 'int',
+      required: true,
+    },
+    minItemWidth: {
+      description: 'The smallest width a column may have. The grid fits as many columns as possible. Used by the second form.',
+      type: 'float',
+      required: true,
+    },
+    spacing: {
+      description: 'The gap between rows and between columns.',
+      type: 'float',
+      default: '8',
+    },
+    children: {
+      description: 'The items, written as a builder block.',
+      type: '[View]',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app groups tasks into lists. The lists screen shows each one as a tile in a two-column grid:
+
+```vex
+import "package:ui"
+
+struct TaskList {
+    let id: string
+    name: string
+    icon: string
+    tasks: [Task] = []
+}
+
+struct ListTile: View {
+    list: TaskList
+
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        Icon(list.icon, size: 24).foregroundColor(.accent)
+        Text(list.name).font(.headline)
+        Text("{list.tasks.filter { !it.done }.len} open")
+            .font(.caption)
+            .color(.secondary)
+    }
+    .frame(maxWidth: float.infinity, alignment: .leading)
+    .padding(16)
+    .background(.surface)
+    .cornerRadius(12)
+}
+
+struct ListsScreen: View {
+    lists: [TaskList]
+
+    fn body() -> View => ScrollView {
+        Grid(columns: 2, spacing: 12) {
+            for list in lists {
+                ListTile(list: list).onTap { navigate(to: TaskListScreen(list: list)) }
+            }
+        }
+        .padding(16)
+    }
+}
+```
+
+## Adaptive columns
+
+The same grid with `minItemWidth` shows two columns on a phone in portrait, three or four in landscape, and more on a tablet:
+
+```vex
+Grid(minItemWidth: 160, spacing: 12) {
+    for list in lists {
+        ListTile(list: list)
+    }
+}
+```
+
+The grid divides its width by `minItemWidth`, rounds down to get the column count, and then stretches the columns so they fill the width exactly. It recomputes when the width changes, for example on rotation or when the window is resized on a tablet.
+
+## Row height
+
+Each row is as tall as its tallest item. Items shorter than the row are placed at the top. To make every item fill its row, give the items `.frame(maxHeight: float.infinity)`. For square items, use `.aspectRatio(1)`:
+
+```vex
+Grid(columns: 3, spacing: 2) {
+    for photo in photos {
+        Image(url: photo.thumbnailUrl).resizable().contentMode(.fill).aspectRatio(1)
+    }
+}
+```
+
+## Long grids
+
+`Grid` measures and creates all of its children. That is fine for dozens of items. For hundreds or thousands of rows, use a [`List`](/docs/api/lists/list), which recycles native cells as you scroll.
+
+## See also
+
+- [Row](/docs/api/layout/row)
+- [Column](/docs/api/layout/column)
+- [ScrollView](/docs/api/layout/scroll-view)
+- [List](/docs/api/lists/list)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Adaptive layouts](/docs/ui/adaptive-layouts)

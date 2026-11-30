@@ -1,0 +1,15 @@
+{
+  "title": "Platform",
+  "pages": [
+    "platform",
+    "haptics",
+    "clipboard",
+    "share",
+    "open-url",
+    "permissions",
+    "app-info",
+    "update-policy",
+    "platform-view",
+    "secure-storage"
+  ]
+}

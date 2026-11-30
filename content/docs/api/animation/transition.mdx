@@ -1,0 +1,144 @@
+---
+title: Transition
+description: Defines how a view animates when it is inserted into or removed from the tree.
+---
+
+A transition describes how a view enters and leaves. When an `if` in a builder block flips inside [`animate`](/docs/api/animation/animate), the view that appears plays its transition forwards and the view that disappears plays it in reverse. Without a transition, inserted and removed views fade, which is the `.opacity` transition.
+
+Transitions only run when the change is animated. The same `if` flipping outside `animate`, and without an `.animation` modifier above it, inserts and removes the view instantly.
+
+## Declaration
+
+```vex
+extension View {
+    fn transition(_ t: Transition) -> View
+}
+
+enum Transition {
+    opacity,
+    slide(Edge),
+    scale(float),
+    move(Edge),
+    combined([Transition]),
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    t: {
+      description: 'How the view animates when it appears and disappears.',
+      type: 'Transition',
+      required: true,
+    },
+  }}
+/>
+
+## Cases
+
+| Case | Meaning |
+| --- | --- |
+| `opacity` | Fades in from fully transparent and out to fully transparent. The default. |
+| `slide(Edge)` | Slides in from the given edge by the view's own size, and out towards the same edge. Content around it stays put. |
+| `scale(float)` | Grows from the given scale to full size, and shrinks back to it when removed. `scale(0.0)` grows from nothing. |
+| `move(Edge)` | Moves in from beyond the given edge of the parent's bounds, and back out the same way. Use it for panels and banners that come from off screen. |
+| `combined([Transition])` | Runs several transitions at once, such as a move and a fade. |
+
+`Edge` is the enum from [Safe area](/docs/api/layout/safe-area): `top`, `bottom`, `leading`, `trailing`. Leading and trailing flip in right-to-left layouts.
+
+## Example
+
+The Todo app shows a banner when a task is deleted, with an undo button. It moves in from the top and fades at the same time:
+
+```vex
+import "package:ui"
+import "vex:time"
+
+struct TaskListScreen: View {
+    let deleted = State<Task?>(nil)
+
+    fn delete(_ task: Task) {
+        animate(.easeOut) {
+            deleteTask(task.id)
+            deleted.value = task
+        }
+    }
+
+    fn body() -> View => Stack(alignment: .top) {
+        List(tasks.value, id: { it.id }) { task in
+            Text(task.title)
+                .swipeActions(actions: [
+                    SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) },
+                ])
+        }
+        if let task = deleted.value {
+            Row(spacing: 12) {
+                Text("Deleted “{task.title}”").lineLimit(1)
+                Spacer()
+                Button("Undo", style: .plain) {
+                    animate(.spring()) {
+                        restoreTask(task)
+                        deleted.value = nil
+                    }
+                }
+            }
+            .padding(16)
+            .background(.surface)
+            .cornerRadius(12)
+            .shadow()
+            .padding(16)
+            .transition(.combined([.move(.top), .opacity]))
+            .task {
+                await time.sleep(4000)
+                animate(.easeIn) { deleted.value = nil }
+            }
+        }
+    }
+}
+```
+
+The banner's `.task` starts when it appears and is cancelled if the user taps Undo first, so the timer never hides a banner that is already gone.
+
+## More examples
+
+### Scale for badges and buttons
+
+```vex
+Row(spacing: 6) {
+    Text("Inbox")
+    if unread > 0 {
+        Text("{unread}")
+            .font(.caption)
+            .padding(horizontal: 6, vertical: 2)
+            .background { Capsule().fill(.accent) }
+            .foregroundColor(.white)
+            .transition(.combined([.scale(0.5), .opacity]))
+    }
+}
+.animation(.spring(response: 0.3, damping: 0.6), value: unread)
+```
+
+### Slide between two states
+
+When two views swap places in an `if`/`else`, each uses its own transition. Here the empty state and the list slide in from opposite sides:
+
+```vex
+if tasks.value.isEmpty {
+    EmptyTasks().transition(.slide(.leading))
+} else {
+    TaskList().transition(.slide(.trailing))
+}
+```
+
+## Transitions and lists
+
+Rows in a [`List`](/docs/api/lists/list) are native cells. Inserting and deleting them inside `animate` uses the platform's row animations, which already slide and fade; `.transition` on a list row is ignored. Use transitions for views inside `Column`, `Row`, `Stack` and other layout containers.
+
+## See also
+
+- [animate](/docs/api/animation/animate)
+- [Curve](/docs/api/animation/curve)
+- [Conditional content](/docs/api/views/conditional-content)
+- [Animatable properties](/docs/api/animation/animatable-modifiers)
+- [Animation guide](/docs/ui/animation)

@@ -1,0 +1,173 @@
+---
+title: tr
+description: Looks up a translated string for the user's locale, with placeholders and plurals.
+---
+
+`tr` returns the text for a key in the user's language. Translations live in JSON files in the `l10n/` folder of your project, one file per language, and use ICU message syntax for placeholders, plurals and gender. The files are bundled with the app at build time; no network access is needed.
+
+`tr` reads `Environment.current.locale`, so views that call it rebuild when the user changes the system language. This page also covers `Locale` and `LayoutDirection`, which describe the user's language, region and reading direction.
+
+## Declaration
+
+```vex
+fn tr(_ key: string, values: [string: string] = [:]) -> string
+
+struct Locale {
+    identifier: string
+    languageCode: string
+    regionCode: string?
+
+    static current: Locale
+}
+
+enum LayoutDirection {
+    leftToRight
+    rightToLeft
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    key: {
+      description: 'The message key in the translation files.',
+      type: 'string',
+      required: true,
+    },
+    values: {
+      description: 'Values for the placeholders in the message, by name. Numbers used for plurals are passed as strings, such as "3".',
+      type: '[string: string]',
+      default: '[:]',
+    },
+  }}
+/>
+
+## Returns
+
+The translated, formatted message. If the key is missing from the user's language, `tr` falls back to `en.json`. If it is missing there too, it returns the key itself, so a mistake shows up on screen instead of a blank. `vex analyze` warns about keys used in code that no file defines.
+
+## Translation files
+
+Each file is named after a language code, optionally with a region: `en.json`, `de.json`, `pt-BR.json`. English is the fallback for any key another file lacks, so `en.json` contains every key. A region file such as `pt-BR.json` only needs the keys that differ from `pt.json`.
+
+<Files>
+  <Folder name="l10n" defaultOpen>
+    <File name="en.json" />
+    <File name="de.json" />
+    <File name="ar.json" />
+  </Folder>
+</Files>
+
+```json title="l10n/en.json"
+{
+  "tasks.title": "Tasks",
+  "tasks.add": "Add task",
+  "tasks.empty": "Nothing to do. Enjoy your day.",
+  "tasks.left": "{count, plural, =0 {All done} one {# task left} other {# tasks left}}",
+  "tasks.assigned": "Assigned to {name}"
+}
+```
+
+```json title="l10n/de.json"
+{
+  "tasks.title": "Aufgaben",
+  "tasks.add": "Aufgabe hinzufügen",
+  "tasks.empty": "Nichts zu tun. Genieße den Tag.",
+  "tasks.left": "{count, plural, =0 {Alles erledigt} one {Noch # Aufgabe} other {Noch # Aufgaben}}",
+  "tasks.assigned": "Zugewiesen an {name}"
+}
+```
+
+Plural categories follow the Unicode CLDR rules for each language, so Arabic, Polish and other languages with several plural forms work by adding their categories (`zero`, `two`, `few`, `many`) to the message.
+
+## Example
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    fn body() -> View {
+        let open = tasks.value.filter { !it.done }.len
+        return NavigationStack(title: tr("tasks.title")) {
+            List {
+                Section(footer: tr("tasks.left", values: ["count": "{open}"])) {
+                    for task in tasks.value {
+                        TaskRow(task: task)
+                    }
+                }
+            }
+            .toolbar(items: [
+                ToolbarItem {
+                    Button(style: .plain, action: addTask) { Icon("plus") }
+                        .accessibilityLabel(tr("tasks.add"))
+                },
+            ])
+        }
+    }
+}
+```
+
+In English the footer reads "3 tasks left"; in German, "Noch 3 Aufgaben".
+
+## Locale
+
+`Locale.current` is the locale the app runs in: the best match between the user's preferred languages and the files in `l10n/`, combined with their region. A user who prefers a language you don't ship gets English. It is the same value as `Environment.current.locale`.
+
+<TypeTable
+  type={{
+    identifier: {
+      description: 'The full identifier, such as en-GB or pt-BR.',
+      type: 'string',
+      required: true,
+    },
+    languageCode: {
+      description: 'The ISO 639 language code, such as en or pt.',
+      type: 'string',
+      required: true,
+    },
+    regionCode: {
+      description: 'The ISO 3166 region code, such as GB or BR, if the user has set one.',
+      type: 'string?',
+      required: true,
+    },
+  }}
+/>
+
+```vex
+let units = if Locale.current.regionCode == "US" { "mi" } else { "km" }
+```
+
+To preview a screen in another language, override the locale through the environment:
+
+```vex
+TaskListScreen().environment { env in env.locale = Locale(identifier: "de-DE", languageCode: "de", regionCode: "DE") }
+```
+
+## Right-to-left languages
+
+For Arabic, Hebrew, Persian and Urdu, `Environment.current.layoutDirection` is `.rightToLeft`. Layout flips automatically: `Row` places its first child on the right, `.leading` and `.trailing` alignment swap sides, and navigation transitions slide the other way. Icons with a direction, such as `chevron.right`, are mirrored by the platform.
+
+| Case | Meaning |
+| --- | --- |
+| `leftToRight` | Text and layout run from left to right. |
+| `rightToLeft` | Text and layout run from right to left. |
+
+Read the direction when you draw something that must not flip, or must flip in a custom way:
+
+```vex
+let forward = if Environment.current.layoutDirection == .rightToLeft { -1.0 } else { 1.0 }
+card.offset(x: forward * dragDistance)
+```
+
+## Supported languages
+
+`vex build` reads the file names in `l10n/` and declares those languages to each platform, so the stores list them and the system offers them in per-app language settings.
+
+## See also
+
+- [Formatting](/docs/api/localization/formatting)
+- [Environment](/docs/api/app/environment)
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)
+- [Alignment](/docs/api/layout/alignment)
+- [Internationalisation guide](/docs/platform/internationalization)

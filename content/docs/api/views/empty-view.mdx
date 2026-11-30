@@ -1,0 +1,63 @@
+---
+title: EmptyView
+description: A view that displays nothing and takes up no space.
+---
+
+`EmptyView` stands for "nothing here". It has no size, creates no native widget and is skipped by layout, so a `Column` or `Row` does not add spacing around it. Use it when a function or `body` must return a view but there is nothing to show.
+
+Inside builder blocks you rarely need it: an `if` without an `else` already adds nothing when the condition is false. `EmptyView` is for places that need a single `View` value, such as an `if` used as an expression or an optional slot.
+
+## Declaration
+
+```vex
+struct EmptyView: View {
+    init()
+}
+```
+
+## Parameters
+
+`EmptyView` takes no parameters.
+
+## Example
+
+A due-date badge in the Todo app shows nothing for tasks without a due date:
+
+```vex
+struct DueBadge: View {
+    task: Task
+
+    fn body() -> View => if let due = task.due {
+        Text(Format.date(due, style: .short))
+            .font(.caption)
+            .padding(horizontal: 6, vertical: 2)
+            .background(.surface)
+            .cornerRadius(4)
+    } else {
+        EmptyView()
+    }
+}
+```
+
+A helper that returns an optional accessory view:
+
+```vex
+fn accessory(task: Task) -> View {
+    if task.done {
+        return Icon("checkmark", size: 16).tint(.success)
+    }
+    return EmptyView()
+}
+```
+
+## Behaviour
+
+- Modifiers applied to an `EmptyView` have no visible effect: `EmptyView().padding(16)` still takes no space.
+- Event modifiers such as `.onAppear` attached to an `EmptyView` do not run, because nothing appears.
+- Replacing a view with `EmptyView` removes the old native widget and discards its state. To hide a view but keep its state, use `.hidden()`; see [Conditional content](/docs/api/views/conditional-content).
+
+## See also
+
+- [View](/docs/api/views/view)
+- [Conditional content](/docs/api/views/conditional-content)
+- [Group](/docs/api/views/group)

@@ -1,0 +1,88 @@
+---
+title: AppPhase
+description: Describes whether the app is in the foreground, inactive or in the background.
+---
+
+`AppPhase` tells you where the app is in its lifecycle. The phase changes when the user switches apps, locks the device, pulls down a system panel or returns to your app. React to these changes with the `.onAppPhase` modifier: save drafts when the app leaves the foreground, refresh data when it comes back, pause timers and media while it is hidden.
+
+## Declaration
+
+```vex
+enum AppPhase {
+    active
+    inactive
+    background
+}
+```
+
+## Cases
+
+| Case | Meaning |
+| --- | --- |
+| `active` | The app is in the foreground and receives touches. |
+| `inactive` | The app is visible but not receiving events, for example while the app switcher or a system alert is showing. Usually a short step between `active` and `background`. |
+| `background` | The app is not visible. Your code may be suspended soon after this phase starts. |
+
+## Example
+
+The Todo app saves unsaved edits when it goes to the background and reloads tasks when it becomes active again:
+
+```vex
+struct TaskListScreen: View {
+    tasks: State<[Task]> = State([])
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .onAppPhase { phase in
+        match phase {
+            active => reload()
+            background => TaskRepository.save(tasks.value)
+            inactive => {}
+        }
+    }
+
+    fn reload() {
+        tasks.value = TaskRepository.cached()
+    }
+}
+```
+
+## Modifiers
+
+### `onAppPhase(action:)`
+
+Runs a closure each time the app phase changes. The closure receives the new phase. Attach it to any view that is on screen; it stops being called when that view leaves the tree.
+
+```vex
+extension View {
+    fn onAppPhase(action: fn(AppPhase)) -> View
+}
+```
+
+```vex
+Text("Timer: {seconds.value}s")
+    .onAppPhase { phase in
+        if phase == .active { timer.resume() } else { timer.pause() }
+    }
+```
+
+The closure is not called for the phase the app already has when the view appears. Read the current phase from the first callback, or start work in `.onAppear`.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Phases follow the scene states: `UISceneActivationState.foregroundActive`, `foregroundInactive` and `background`. iOS gives the app a few seconds of background time before suspending it, so keep work in the `background` callback short.
+</Tab>
+<Tab value="Android">
+`active` follows the activity's resumed state, `inactive` its paused state, and `background` its stopped state. Showing a dialog from another app or a split-screen focus change can move the app to `inactive` while it is still visible.
+</Tab>
+</Tabs>
+
+## See also
+
+- [app](/docs/api/app/app)
+- [Effects](/docs/api/state/effects)
+- [UpdatePolicy](/docs/api/platform/update-policy)
+- [Effects and async work](/docs/state/effects-and-async)

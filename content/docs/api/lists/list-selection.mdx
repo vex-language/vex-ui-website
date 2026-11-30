@@ -1,0 +1,172 @@
+---
+title: Selection
+description: Lets the user select one or more rows of a list, and switches a list into edit mode.
+---
+
+A [`List`](/docs/api/lists/list) can track which rows the user has selected. Pass a `selection` binding holding a `Set` of row IDs, and the list adds native selection controls: checkmark circles on iOS and checkboxes on Android. Combine it with `.editMode` to let the user switch between browsing and selecting, as in the system Mail and Files apps.
+
+The IDs in the set are the values your `id` closure returns, so the selection stays correct when rows are inserted, removed or reordered.
+
+## Declaration
+
+```vex
+struct List<T>: View {
+    init<ID: Hashable>(
+        _ items: [T],
+        id: fn(T) -> ID,
+        selection: Binding<Set<ID>>,
+        style: ListStyle = .plain,
+        row: fn(T) -> View
+    )
+}
+
+extension View {
+    fn editMode(_ isEditing: Binding<bool>) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    items: {
+      description: 'The data to show, one row per item.',
+      type: '[T]',
+      required: true,
+    },
+    id: {
+      description: 'Returns a stable, unique identity for an item. The selection holds these values.',
+      type: 'fn(T) -> ID',
+      required: true,
+    },
+    selection: {
+      description: 'The IDs of the selected rows. The list reads it to draw selection and writes it when the user taps.',
+      type: 'Binding<Set<ID>>',
+      required: true,
+    },
+    style: {
+      description: 'The visual style of the list.',
+      type: 'ListStyle',
+      default: '.plain',
+    },
+    row: {
+      description: 'Builds the view for one item.',
+      type: 'fn(T) -> View',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app lets the user select several tasks and delete or complete them in one go. An Edit button in the toolbar turns edit mode on and off:
+
+```vex
+import "package:ui"
+
+struct TasksScreen: View {
+    tasks: State<[Task]> = State([])
+    selected: State<Set<string>> = State(Set<string>())
+    editing: State<bool> = State(false)
+
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        List(tasks.value, id: { it.id }, selection: selected) { task in
+            TaskRow(task: task, onToggle: { toggle(task) })
+        }
+        .editMode(editing)
+        .toolbar {
+            ToolbarItem {
+                Button(if editing.value { "Done" } else { "Edit" }, style: .plain) {
+                    editing.value = !editing.value
+                    if !editing.value { selected.value = Set<string>() }
+                }
+            }
+            if editing.value {
+                ToolbarItem(placement: .bottom) {
+                    Row {
+                        Button("Complete", style: .plain) { completeSelected() }
+                        Spacer()
+                        Text("{selected.value.len} selected").color(.secondary)
+                        Spacer()
+                        Button("Delete", style: .plain, role: .destructive) { deleteSelected() }
+                    }
+                    .disabled(selected.value.isEmpty)
+                }
+            }
+        }
+    }
+
+    fn completeSelected() {
+        tasks.value = tasks.value.map { if selected.value.contains(it.id) { it.copy(done: true) } else { it } }
+        editing.value = false
+        selected.value = Set<string>()
+    }
+
+    fn deleteSelected() {
+        tasks.value = tasks.value.filter { !selected.value.contains(it.id) }
+        editing.value = false
+        selected.value = Set<string>()
+    }
+
+    fn toggle(task: Task) {
+        tasks.value = tasks.value.map { if it.id == task.id { it.copy(done: !it.done) } else { it } }
+    }
+}
+```
+
+## `.editMode`
+
+`.editMode` connects a list's edit mode to a `Binding<bool>`. While it is `true`:
+
+- Rows show selection controls if the list has a `selection` binding, and tapping a row selects or deselects it instead of running its own tap handler.
+- Rows show delete controls if the list has [`.onDelete`](/docs/api/lists/swipe-actions#ondelete), and reorder handles if it has [`.onMove`](/docs/api/lists/swipe-actions#onmove).
+- Swipe actions are turned off.
+
+When the binding is `false`, the list behaves normally. Changing it animates the controls in and out.
+
+## Selection without edit mode
+
+Without `.editMode`, a list with a `selection` binding is always in selection mode. Use this for pickers, such as choosing which lists a task belongs to:
+
+```vex
+struct ListPicker: View {
+    lists: [TaskList]
+    chosen: State<Set<string>> = State(Set<string>())
+
+    fn body() -> View => List(lists, id: { it.id }, selection: chosen, style: .inset) { list in
+        Label(list.name, icon: list.icon)
+    }
+    .navigationTitle("Lists")
+}
+```
+
+## Single selection
+
+For one selected row, keep the set to at most one ID and replace it on each change, or use a [`Picker`](/docs/api/controls/picker) when the options are few. To react to selection changes, use `.onChange`:
+
+```vex
+List(tasks.value, id: { it.id }, selection: selected) { task in
+    TaskRow(task: task, onToggle: { toggle(task) })
+}
+.onChange(of: selected.value) { before, after in
+    if after.len > 1 {
+        selected.value = after.subtracting(before)
+    }
+}
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">Selection uses the collection view's multiple selection during editing, with the circular checkmark accessory. Two-finger pan to select several rows at once works as in system apps.</Tab>
+  <Tab value="Android">Selected rows show a `MaterialCheckBox` and the activated background colour. A long press on a row turns on edit mode when the list has `.editMode`, following Material contextual selection.</Tab>
+</Tabs>
+
+## See also
+
+- [List](/docs/api/lists/list)
+- [Swipe actions](/docs/api/lists/swipe-actions)
+- [Toolbar](/docs/api/navigation/toolbar)
+- [Binding](/docs/api/state/binding)
+- [Effects](/docs/api/state/effects)
+- [Lists guide](/docs/ui/lists)

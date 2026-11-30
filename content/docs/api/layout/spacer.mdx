@@ -1,0 +1,88 @@
+---
+title: Spacer
+description: Takes up the free space along the axis of its containing row or column.
+---
+
+<Platforms ios="UIView" android="ViewGroup" />
+
+`Spacer` is an empty view that expands to fill the space left over in a [`Row`](/docs/api/layout/row) or [`Column`](/docs/api/layout/column). In a row it grows horizontally; in a column it grows vertically. Use it to push views to the edges, or to separate groups of views.
+
+Several spacers in the same container share the free space equally. A spacer outside a row or column has no effect beyond its `minLength`.
+
+## Declaration
+
+```vex
+struct Spacer: View {
+    init(minLength: float = 0)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    minLength: {
+      description: 'The smallest length the spacer keeps, even when there is no free space.',
+      type: 'float',
+      default: '0',
+    },
+  }}
+/>
+
+## Example
+
+The bottom bar of the Todo app's add task screen. The spacer pushes the Save button to the trailing edge, while the count stays on the leading edge.
+
+```vex
+import "package:ui"
+
+struct AddTaskBar: View {
+    title: State<string>
+    onSave: fn()
+
+    fn body() -> View => Row {
+        Text("{title.value.len}/80").font(.caption).color(.secondary)
+        Spacer()
+        Button("Save", action: onSave).disabled(title.value.isEmpty)
+    }
+    .padding(16)
+}
+```
+
+## Centring with two spacers
+
+A spacer before and after a view centres it along the axis:
+
+```vex
+Column {
+    Spacer()
+    Icon("checkmark", size: 48).foregroundColor(.success)
+    Text("All tasks done").font(.headline)
+    Spacer()
+}
+.fill()
+```
+
+## Keeping a minimum gap
+
+`minLength` keeps a gap even when the row is full, so long text never touches the view next to it:
+
+```vex
+Row {
+    Text(task.title).lineLimit(1)
+    Spacer(minLength: 12)
+    Text("Overdue").font(.caption).color(.error)
+}
+```
+
+## Spacer or spacing
+
+Use the container's `spacing` for equal gaps between every child. Use `Spacer` when one gap should absorb whatever space is left. For a fixed gap of a known size between two specific children, use `.padding` on one of them or an empty view with a frame.
+
+## See also
+
+- [Row](/docs/api/layout/row)
+- [Column](/docs/api/layout/column)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Divider](/docs/api/layout/divider)
+- [Layout guide](/docs/ui/layout)

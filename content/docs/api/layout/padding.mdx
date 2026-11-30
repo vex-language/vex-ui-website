@@ -1,0 +1,146 @@
+---
+title: Padding
+description: Modifiers that add space around a view, and the EdgeInsets type that describes it.
+---
+
+`.padding` adds empty space between a view's content and its edges. The padded view is larger than the original by the padding on each side, so backgrounds, borders and tap areas applied after the padding include it.
+
+There are three forms: the same amount on every side, separate horizontal and vertical amounts, or a full [`EdgeInsets`](#edgeinsets) value for full control.
+
+## Declaration
+
+```vex
+extension View {
+    fn padding(_ all: float = 16) -> View
+    fn padding(horizontal: float = 0, vertical: float = 0) -> View
+    fn padding(_ insets: EdgeInsets) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    all: {
+      description: 'Space added to every side. Calling .padding() with no argument adds 16.',
+      type: 'float',
+      default: '16',
+    },
+    horizontal: {
+      description: 'Space added to the leading and trailing sides.',
+      type: 'float',
+      default: '0',
+    },
+    vertical: {
+      description: 'Space added to the top and bottom.',
+      type: 'float',
+      default: '0',
+    },
+    insets: {
+      description: 'Separate amounts for each side.',
+      type: 'EdgeInsets',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+A task card in the Todo app. The padding comes before the background, so the surface colour extends around the text:
+
+```vex
+import "package:ui"
+
+struct TaskCard: View {
+    task: Task
+
+    fn body() -> View => Column(spacing: 4, alignment: .leading) {
+        Text(task.title).font(.headline)
+        if let due = task.due {
+            Text(Format.relative(due)).font(.caption).color(.secondary)
+        }
+    }
+    .frame(maxWidth: float.infinity, alignment: .leading)
+    .padding()
+    .background(.surface)
+    .cornerRadius(12)
+    .padding(horizontal: 16, vertical: 6)
+}
+```
+
+The first `.padding()` is inside the card. The last `.padding(horizontal: 16, vertical: 6)` is outside the background, so it separates the card from the screen edges and its neighbours.
+
+## Padding on one side
+
+Pass an `EdgeInsets` value and set only the sides you need:
+
+```vex
+Text(task.title).padding(EdgeInsets(leading: 40))
+Divider().padding(EdgeInsets(top: 8, bottom: 8))
+```
+
+## EdgeInsets
+
+`EdgeInsets` holds a distance for each of the four sides. It uses `leading` and `trailing` rather than left and right, so padding mirrors in right-to-left locales without extra work.
+
+```vex
+struct EdgeInsets {
+    top: float = 0
+    leading: float = 0
+    bottom: float = 0
+    trailing: float = 0
+
+    static fn all(_ v: float) -> EdgeInsets
+    static fn symmetric(horizontal: float = 0, vertical: float = 0) -> EdgeInsets
+}
+```
+
+<TypeTable
+  type={{
+    top: { description: 'Distance from the top edge.', type: 'float', default: '0' },
+    leading: { description: 'Distance from the leading edge: left in left-to-right locales, right in right-to-left ones.', type: 'float', default: '0' },
+    bottom: { description: 'Distance from the bottom edge.', type: 'float', default: '0' },
+    trailing: { description: 'Distance from the trailing edge.', type: 'float', default: '0' },
+  }}
+/>
+
+### `EdgeInsets.all(_ v: float)`
+
+Returns insets with the same value on every side.
+
+```vex
+let cardInsets = EdgeInsets.all(12)
+```
+
+### `EdgeInsets.symmetric(horizontal:vertical:)`
+
+Returns insets with one value for leading and trailing, and another for top and bottom.
+
+```vex
+Text("Upcoming").padding(EdgeInsets.symmetric(horizontal: 16, vertical: 8))
+```
+
+`EdgeInsets` is also the type of `Environment.current.safeArea`; see [Safe area](/docs/api/layout/safe-area).
+
+## Padding and theme spacing
+
+To keep spacing consistent across the app, use multiples of the theme's spacing unit instead of literal numbers:
+
+```vex
+let unit = Theme.current.spacing
+Column(spacing: unit) {
+    Text("Today").font(.headline)
+    Text("3 tasks").color(.secondary)
+}
+.padding(unit * 2)
+```
+
+See [Theme](/docs/api/styling/theme).
+
+## See also
+
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Safe area](/docs/api/layout/safe-area)
+- [Alignment](/docs/api/layout/alignment)
+- [Visual modifiers](/docs/api/styling/visual-modifiers)
+- [Layout guide](/docs/ui/layout)

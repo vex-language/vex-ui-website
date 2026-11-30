@@ -1,0 +1,98 @@
+---
+title: Slider
+description: Selects a value from a continuous or stepped range by dragging a thumb.
+---
+
+<Platforms ios="UISlider" android="Slider (Material)" />
+
+`Slider` lets the user pick a number by dragging along a track. It suits values where the exact number matters less than the feel, such as volume, brightness or a reminder lead time. For exact whole numbers, use a [`Stepper`](/docs/api/controls/stepper).
+
+The slider updates its binding continuously while the user drags. Use `onEditingEnd` for work that should happen only once the user lets go, such as saving.
+
+## Declaration
+
+```vex
+struct Slider: View {
+    init(value: Binding<float>, range: Range<float> = 0.0..=1.0, step: float? = nil, onEditingEnd: fn()? = nil)
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  value: { description: "The value the slider reads and writes. Values outside the range are clamped.", type: "Binding<float>", required: true },
+  range: { description: "The lowest and highest values.", type: "Range<float>", default: "0.0..=1.0" },
+  step: { description: "The distance between allowed values. When nil, any value in the range is allowed.", type: "float?", default: "nil" },
+  onEditingEnd: { description: "Called when the user lifts their finger after dragging.", type: "fn()?", default: "nil" },
+}} />
+
+## Example
+
+The Todo app's settings let the user choose how many minutes before a due date to send a reminder:
+
+```vex
+struct ReminderSettings: View {
+    leadMinutes: State<float> = State(15.0)
+
+    fn body() -> View => Section(header: "Reminder") {
+        Column(spacing: 8, alignment: .leading) {
+            Text("{int(leadMinutes.value)} minutes before due")
+            Slider(value: leadMinutes, range: 5.0..=120.0, step: 5.0) {
+                Preferences.setInt("reminderLead", int(leadMinutes.value))
+            }
+        }
+    }
+}
+```
+
+A plain 0 to 1 slider for opacity:
+
+```vex
+Slider(value: opacity)
+Text("Preview").opacity(opacity.value)
+```
+
+## Modifiers
+
+### `disabled(_ disabled: bool = true)`
+
+Shows the slider dimmed and ignores drags.
+
+```vex
+Slider(value: volume).disabled(muted.value)
+```
+
+### `tint(_ color: Color)`
+
+Sets the colour of the filled part of the track.
+
+```vex
+Slider(value: progress).tint(.success)
+```
+
+### `accessibilityValue(_ value: string)`
+
+Screen readers announce the slider's value as a percentage by default. Give a clearer description when the number has a unit.
+
+```vex
+Slider(value: leadMinutes, range: 5.0..=120.0, step: 5.0)
+    .accessibilityValue("{int(leadMinutes.value)} minutes")
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+With a `step`, the thumb snaps to the nearest allowed value as the user drags. VoiceOver users adjust the value by swiping up and down.
+</Tab>
+<Tab value="Android">
+With a `step`, the Material slider shows tick marks on the track and a value label above the thumb while dragging. TalkBack users adjust the value with the volume keys or by swiping up and down.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Stepper](/docs/api/controls/stepper)
+- [Binding](/docs/api/state/binding)
+- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)
+- [Controls guide](/docs/ui/controls)

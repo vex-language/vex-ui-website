@@ -1,0 +1,131 @@
+---
+title: Conditional content
+description: Shows, hides and repeats views inside builder blocks with if, for and spread.
+---
+
+Builder blocks are ordinary Vex code. Inside the trailing block of a container such as `Column`, `Row`, `List` or `Form`, each line is one child, and you can use `if`, `else`, `for`, `let` and `...spread` to decide which children appear. There is no separate templating syntax.
+
+When state changes, the block runs again and Vex UI compares the result with the previous one. Views that appear are created, views that disappear are removed, and views that stay are updated in place.
+
+## Syntax
+
+```vex
+Column(spacing: 12) {
+    let remaining = tasks.filter { !it.done }   // local values
+    Text("{remaining.len} left")                // one child per line
+    if remaining.isEmpty {                      // if / else
+        Text("All done")
+    } else {
+        for task in remaining {                 // one child per item
+            TaskRow(task: task)
+        }
+    }
+    ...footerViews                              // spread a [View]
+}
+```
+
+## if and else
+
+An `if` adds its children when the condition is true and nothing otherwise. `if let` unwraps an optional for use inside the branch.
+
+```vex
+struct TaskDetail: View {
+    task: Task
+
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        Text(task.title).font(.title2)
+        if let due = task.due {
+            Label(Format.date(due, style: .medium), icon: "bell")
+        }
+        if task.done {
+            Label("Completed", icon: "checkmark").color(.success)
+        } else {
+            Button("Mark as done") { complete(task) }
+        }
+    }
+    .padding(16)
+}
+```
+
+Switching between the `if` and `else` branches replaces one set of views with another. The views of the branch that goes away lose their state.
+
+## for
+
+A `for` loop adds its body's children once per item. It is the right tool for a short, fixed set of views. For long or changing collections, use [`List`](/docs/api/lists/list), which recycles native rows and tracks identity with `id:`.
+
+```vex
+Row(spacing: 8) {
+    for tag in ["Home", "Work", "Errands"] {
+        Button(tag, style: if tag == filter.value { .filled } else { .outlined }) {
+            filter.value = tag
+        }
+    }
+}
+```
+
+Loops over values that can be inserted, removed or reordered should give each child an identity with `.id(string)`, so state such as a text field's focus stays with the right item:
+
+```vex
+for task in tasks.value {
+    TaskRow(task: task).id("task-{task.id}")
+}
+```
+
+## Spread
+
+`...` inserts every element of a `[View]` list. Use it to build part of a block in a helper function.
+
+```vex
+fn quickActions() -> [View] => [
+    Button("Add task") { showNew.value = true },
+    Button("Clear done", role: .destructive) { clearDone() },
+]
+
+Column(spacing: 8) {
+    Text("Actions").font(.headline)
+    ...quickActions()
+}
+```
+
+## Hiding versus removing
+
+There are two ways to make a view invisible, and they behave differently.
+
+| | `if` | `.hidden(bool)` |
+| --- | --- | --- |
+| Takes space in layout | No | Yes, its frame stays |
+| Native widget | Removed | Kept, made invisible |
+| View state | Discarded | Kept |
+| Reachable by accessibility | No | No |
+
+Use `if` when the view is genuinely absent, such as an error message that has gone. Use `.hidden()` when the layout must not jump, or when the view holds state you want back, such as a half-typed field.
+
+```vex
+Row(spacing: 8) {
+    Text(task.title)
+    Spacer()
+    // Keeps the row the same width whether or not the task is done.
+    Icon("checkmark", size: 16).hidden(!task.done)
+}
+```
+
+## if as a value
+
+Outside builder blocks, `if` with an `else` is an expression, so a `body` can pick between views directly. Both branches must produce a `View`; use [`EmptyView`](/docs/api/views/empty-view) for the empty case.
+
+```vex
+fn body() -> View => if tasks.value.isEmpty {
+    Text("No tasks yet").color(.secondary)
+} else {
+    TaskList(tasks: tasks.value)
+}
+```
+
+## See also
+
+- [View](/docs/api/views/view)
+- [EmptyView](/docs/api/views/empty-view)
+- [Group](/docs/api/views/group)
+- [List](/docs/api/lists/list)
+- [Visual modifiers](/docs/api/styling/visual-modifiers)
+- [Views guide](/docs/ui/views)

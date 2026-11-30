@@ -1,0 +1,162 @@
+---
+title: Shapes
+description: Draws rectangles, rounded rectangles, circles and capsules, and clips views to a shape.
+---
+
+Shapes are views that draw a simple geometric form. They fill all the space their parent offers, so you usually size them with `.frame` or place them behind content with `.background`. Each shape also conforms to the `Shape` interface, which lets you pass it to `.clip` to cut a view to that outline.
+
+Shapes are drawn with Core Animation layers on iOS and with a `ShapeDrawable` on Android, so they are cheap and stay sharp at any scale.
+
+## Declaration
+
+```vex
+interface Shape { }
+
+struct Rectangle: View, Shape {
+    init()
+}
+
+struct RoundedRectangle: View, Shape {
+    init(radius: float)
+}
+
+struct Circle: View, Shape {
+    init()
+}
+
+struct Capsule: View, Shape {
+    init()
+}
+
+extension Shape {
+    fn fill(_ color: Color) -> View
+    fn stroke(_ color: Color, width: float = 1) -> View
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    radius: {
+      description: 'The corner radius of a RoundedRectangle. Values larger than half the shorter side are clamped.',
+      type: 'float',
+      required: true,
+    },
+  }}
+/>
+
+| Shape | Outline |
+| --- | --- |
+| `Rectangle()` | The full frame with square corners. |
+| `RoundedRectangle(radius:)` | The full frame with rounded corners of the given radius. |
+| `Circle()` | The largest circle that fits the frame, centred. |
+| `Capsule()` | A rounded rectangle whose radius is half the shorter side, giving pill-shaped ends. |
+
+## Example
+
+A progress ring and a coloured tag for the Todo app's summary card:
+
+```vex
+import "package:ui"
+
+struct ListTag: View {
+    let name: string
+    let color: Color
+
+    fn body() -> View => Row(spacing: 6) {
+        Circle().fill(color).frame(width: 8, height: 8)
+        Text(name).font(.caption).weight(.medium)
+    }
+    .padding(horizontal: 10, vertical: 4)
+    .background { Capsule().fill(color.opacity(0.15)) }
+}
+
+struct TodaySummary: View {
+    fn body() -> View {
+        let all = tasks.value.len
+        let done = tasks.value.filter { it.done }.len
+        return Row(spacing: 16) {
+            Stack {
+                Circle().stroke(.separator, width: 6)
+                Text("{done}/{all}").font(.headline)
+            }
+            .frame(width: 64, height: 64)
+            Column(spacing: 6, alignment: .leading) {
+                Text("Today").font(.title2)
+                ListTag(name: "Personal", color: .orange)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background { RoundedRectangle(radius: 16).fill(.surface) }
+    }
+}
+```
+
+## Modifiers
+
+### `fill(_:)`
+
+Fills the shape with a colour.
+
+```vex
+RoundedRectangle(radius: 8).fill(.accent).frame(height: 44)
+```
+
+`fill(Color)` on a shape is different from the layout modifier `.fill()` with no arguments, which makes any view take all available space; see [Size and flex](/docs/api/layout/frame-and-flex).
+
+### `stroke(_:width:)`
+
+Draws the outline of the shape. The stroke is centred on the edge, so half its width lies outside the frame.
+
+```vex
+Circle().stroke(.accent, width: 2).frame(width: 24, height: 24)
+```
+
+To get a filled shape with a border, stack the two:
+
+```vex
+Stack {
+    Circle().fill(.surface)
+    Circle().stroke(.separator, width: 1)
+}
+.frame(width: 40, height: 40)
+```
+
+## Clipping with shapes
+
+Any shape can be passed to [`.clip`](/docs/api/styling/visual-modifiers) to cut a view to its outline. This is how you make round avatars and pill-shaped images:
+
+```vex
+struct Avatar: View {
+    let url: string
+
+    fn body() -> View => Image(url: url, placeholder: Circle().fill(.separator))
+        .contentMode(.fill)
+        .frame(width: 40, height: 40)
+        .clip(Circle())
+}
+```
+
+For rounded corners on a rectangle, `.cornerRadius(12)` is shorter than `.clip(RoundedRectangle(radius: 12))` and does the same thing.
+
+## Shapes as backgrounds
+
+Shapes take the full size of the space they are given. Inside `.background`, that space is the size of the view being decorated, so the shape matches its content exactly:
+
+```vex
+Text("3 overdue")
+    .font(.caption)
+    .color(.white)
+    .padding(horizontal: 8, vertical: 2)
+    .background { Capsule().fill(.error) }
+```
+
+## See also
+
+- [Visual modifiers](/docs/api/styling/visual-modifiers)
+- [Color](/docs/api/styling/color)
+- [Stack](/docs/api/layout/stack)
+- [Size and flex](/docs/api/layout/frame-and-flex)
+- [Styling and themes guide](/docs/ui/styling-and-themes)

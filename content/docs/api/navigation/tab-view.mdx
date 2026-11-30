@@ -1,0 +1,137 @@
+---
+title: TabView
+description: Switches between top-level sections of an app with a tab bar.
+---
+
+<Platforms ios="UITabBarController" android="BottomNavigationView" />
+
+`TabView` shows a bar of tabs at the bottom of the screen and the content of the selected tab above it. Use it for the top-level sections of an app, typically three to five. Each tab keeps its own state and its own navigation history while the user switches between them.
+
+Each tab's content is built the first time the tab is selected, then kept alive. If a tab needs drill-down navigation, put a [`NavigationStack`](/docs/api/navigation/navigation-stack) inside it, not around the `TabView`.
+
+## Declaration
+
+```vex
+struct TabView: View {
+    init(selection: Binding<int>? = nil, tabs: [Tab])
+}
+
+struct Tab {
+    init(_ title: string, icon: string, badge: string? = nil, content: fn() -> View)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    selection: {
+      description: 'The index of the selected tab. Pass a binding to read or change the tab from code. Without one, the tab view tracks the selection itself and starts on the first tab.',
+      type: 'Binding<int>?',
+      default: 'nil',
+    },
+    tabs: {
+      description: 'The tabs, in the order they appear in the bar.',
+      type: '[Tab]',
+      required: true,
+    },
+  }}
+/>
+
+### Tab
+
+<TypeTable
+  type={{
+    title: {
+      description: 'The label under the icon.',
+      type: 'string',
+      required: true,
+    },
+    icon: {
+      description: 'An icon name from the shared icon set.',
+      type: 'string',
+      required: true,
+    },
+    badge: {
+      description: 'A short badge on the icon, such as an unread count. nil hides it; an empty string shows a dot.',
+      type: 'string?',
+      default: 'nil',
+    },
+    content: {
+      description: 'Builds the tab content. Usually a trailing block.',
+      type: 'fn() -> View',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+The Todo app has three tabs, each with its own navigation stack. The Tasks tab shows the number of open tasks:
+
+```vex
+import "package:ui"
+
+let tasks = Store<[Task]>([])
+
+struct RootView: View {
+    fn body() -> View {
+        let open = tasks.value.filter { !it.done }.len
+        return TabView(tabs: [
+            Tab("Tasks", icon: "checkmark", badge: if open > 0 { "{open}" } else { nil }) {
+                NavigationStack(title: "Tasks") { TaskListScreen() }
+            },
+            Tab("Search", icon: "magnifyingglass") {
+                NavigationStack(title: "Search") { SearchScreen() }
+            },
+            Tab("Settings", icon: "gear") {
+                NavigationStack(title: "Settings") { SettingsScreen() }
+            },
+        ])
+    }
+}
+
+fn main() {
+    app(RootView())
+}
+```
+
+## Selecting a tab from code
+
+Bind `selection` to switch tabs in response to an event, such as a notification that opens a task:
+
+```vex
+struct RootView: View {
+    selectedTab: State<int> = State(0)
+
+    fn body() -> View => TabView(selection: selectedTab, tabs: [
+        Tab("Tasks", icon: "checkmark") { NavigationStack(title: "Tasks") { TaskListScreen() } },
+        Tab("Settings", icon: "gear") { NavigationStack(title: "Settings") { SettingsScreen() } },
+    ])
+    .onOpenURL { url in
+        if url == "todo://settings" {
+            selectedTab.value = 1
+        }
+    }
+}
+```
+
+Tapping the already selected tab pops its navigation stack to the root, as users expect on both platforms.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The tab bar is a `UITabBarController`. Icons use SF Symbols and the bar follows the system material. With more than five tabs, the extra tabs move into a "More" tab.
+  </Tab>
+  <Tab value="Android">
+    The tab bar is a `BottomNavigationView` with Material Symbols icons. Badges use Material badges. Material guidelines allow three to five destinations; more than five is not supported, so keep the list short.
+  </Tab>
+</Tabs>
+
+## See also
+
+- [NavigationStack](/docs/api/navigation/navigation-stack)
+- [Icon](/docs/api/images/icon)
+- [Store](/docs/api/state/store)
+- [Navigation guide](/docs/ui/navigation)

@@ -1,0 +1,146 @@
+---
+title: Icon
+description: Displays a system symbol that maps to SF Symbols on iOS and Material Symbols on Android.
+---
+
+<Platforms ios="UIImageView with SF Symbol" android="ImageView with Material Symbol" />
+
+`Icon` draws a symbol from the platform's own icon library. You write one name, and Vex UI looks it up in its shared icon set, which maps it to the matching SF Symbol on iOS and Material Symbol on Android. Your app gets native-looking icons on both platforms from the same line of code.
+
+Icons are vector glyphs. They scale without blurring, take the current foreground colour, and grow with the user's text size setting when used next to text.
+
+## Declaration
+
+```vex
+struct Icon: View {
+    init(_ name: string, size: float = 20)
+    init(ios: string, android: string, size: float = 20)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    name: {
+      description: 'A name from the shared icon set, such as "trash" or "chevron.right".',
+      type: 'string',
+      required: true,
+    },
+    ios: {
+      description: 'An SF Symbol name used on iOS. Used by the second form.',
+      type: 'string',
+      required: true,
+    },
+    android: {
+      description: 'A Material Symbol name used on Android. Used by the second form.',
+      type: 'string',
+      required: true,
+    },
+    size: {
+      description: 'The point size of the glyph, in points on iOS and dp on Android.',
+      type: 'float',
+      default: '20',
+    },
+  }}
+/>
+
+## Example
+
+A Todo app task row uses icons for the done state, the due date and the disclosure indicator:
+
+```vex
+import "package:ui"
+
+struct TaskRow: View {
+    task: Task
+    onToggle: fn()
+
+    fn body() -> View => Row(spacing: 12) {
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
+            .foregroundColor(if task.done { Color.success } else { Color.secondary })
+            .onTap(action: onToggle)
+            .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
+        Text(task.title)
+        Spacer()
+        if task.due != nil {
+            Icon("calendar", size: 16).foregroundColor(.secondary)
+        }
+        Icon("chevron.right", size: 14).foregroundColor(.tertiary)
+    }
+}
+```
+
+## Common names
+
+The shared icon set covers the symbols most apps need. These are the names you use most:
+
+| Name | iOS (SF Symbol) | Android (Material Symbol) |
+|---|---|---|
+| `house` | `house` | `home` |
+| `magnifyingglass` | `magnifyingglass` | `search` |
+| `gear` | `gearshape` | `settings` |
+| `person` | `person` | `person` |
+| `heart` | `heart` | `favorite` |
+| `star` | `star` | `star` |
+| `plus` | `plus` | `add` |
+| `trash` | `trash` | `delete` |
+| `chevron.right` | `chevron.right` | `chevron_right` |
+| `xmark` | `xmark` | `close` |
+| `checkmark` | `checkmark` | `check` |
+| `bell` | `bell` | `notifications` |
+| `cart` | `cart` | `shopping_cart` |
+| `share` | `square.and.arrow.up` | `share` |
+| `calendar` | `calendar` | `calendar_today` |
+| `circle` | `circle` | `radio_button_unchecked` |
+| `checkmark.circle.fill` | `checkmark.circle.fill` | `check_circle` |
+
+Material names are also accepted where they differ, so `Icon("search")` and `Icon("magnifyingglass")` draw the same symbol. Filled variants use the `.fill` suffix, which selects the filled style of the Material Symbol on Android.
+
+## Platform-specific names
+
+When the two platforms use different symbols for the same idea, and the shared set doesn't have the pair you want, name each one directly:
+
+```vex
+Icon(ios: "square.and.arrow.up", android: "share")
+Icon(ios: "ellipsis.circle", android: "more_vert", size: 24)
+```
+
+The iOS name must be an SF Symbol available on the app's minimum iOS version. The Android name must be a Material Symbol; it is bundled into the app at build time, so only the symbols you use add to its size.
+
+## Modifiers
+
+### `.foregroundColor(Color)`
+
+Sets the colour of the glyph. Without it, an icon uses the current foreground colour, which is `Color.primary` unless a parent changes it. Icons inside buttons take the button's tint.
+
+```vex
+Icon("trash").foregroundColor(.error)
+```
+
+### `.accessibilityLabel(string)`
+
+Icons used on their own, such as a tappable checkmark, need a label for screen readers. Icons next to text that says the same thing should be hidden with `.accessibilityHidden()`.
+
+## Icons in other views
+
+Many views take an icon name directly and draw an `Icon` for you: [`Label`](/docs/api/text/label), [`Tab`](/docs/api/navigation/tab-view), [`SwipeAction`](/docs/api/lists/swipe-actions), [`Menu`](/docs/api/controls/menu) items. They all use the same names.
+
+```vex
+Label("Due tomorrow", icon: "calendar")
+```
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">Icons are SF Symbols drawn by `UIImageView` with a symbol configuration at the given point size. They align to text baselines and follow Dynamic Type when the size comes from a text style.</Tab>
+  <Tab value="Android">Icons are Material Symbols in the Outlined style, rendered as vector drawables by `ImageView`. The `.fill` suffix selects the Filled style.</Tab>
+</Tabs>
+
+## See also
+
+- [Image](/docs/api/images/image)
+- [Label](/docs/api/text/label)
+- [Button](/docs/api/controls/button)
+- [Color](/docs/api/styling/color)
+- [Images and icons guide](/docs/ui/images-and-icons)

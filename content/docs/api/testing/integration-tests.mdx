@@ -1,0 +1,131 @@
+---
+title: Integration tests
+description: Runs your whole app on a simulator, emulator or device and drives it like a user.
+---
+
+Integration tests check what view tests can't: real native widgets, the platform keyboard, permissions prompts, networking and navigation across the whole app. They run your app on a simulator, an emulator or a connected device and drive it through `AppTester`, which has the same methods as [`ViewTester`](/docs/api/testing/view-tester) plus screenshots.
+
+Keep most tests as fast view tests, and use integration tests for the few journeys that matter most, such as signing in and creating a first task.
+
+## Declaration
+
+```vex
+struct AppTester {
+    init(_ root: View)
+
+    fn find(text: string) -> Finder
+    fn find(label: string) -> Finder
+    fn find(id: string) -> Finder
+    fn tap(_ finder: Finder)
+    fn enter(_ text: string, into: Finder)
+    fn scroll(_ finder: Finder, to: Finder)
+    fn pump()
+    async fn settle()
+    fn render() -> string
+    fn screenshot(_ name: string)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    root: { description: 'The root view to launch, usually the same view you pass to app in main.', type: 'View', required: true },
+  }}
+/>
+
+## Methods
+
+`AppTester` has every method of [`ViewTester`](/docs/api/testing/view-tester), acting on the real native views. Taps and text entry go through the platform's accessibility layer, so they behave like a user's touch.
+
+### `screenshot(_ name:)`
+
+Captures the device screen as a PNG at `build/screenshots/<device>/<name>.png`. Use screenshots to review layouts across devices, or as store screenshots.
+
+## Project layout
+
+Integration tests live in `integration_test/`, in files ending in `_test.vx`:
+
+<Files>
+  <Folder name="todo" defaultOpen>
+    <Folder name="lib" />
+    <Folder name="test" />
+    <Folder name="integration_test" defaultOpen>
+      <File name="sign_in_test.vx" />
+      <File name="create_task_test.vx" />
+    </Folder>
+    <File name="main.vx" />
+    <File name="package.toml" />
+  </Folder>
+</Files>
+
+## Example
+
+```vex
+// integration_test/create_task_test.vx
+import "package:ui"
+
+test "creates the first task" {
+    let tester = AppTester(TodoApp())
+    run(tester.settle())
+
+    tester.tap(tester.find(label: "Add task"))
+    tester.enter("Renew passport", into: tester.find(id: "task-title"))
+    tester.tap(tester.find(text: "Save"))
+    run(tester.settle())
+
+    expect(tester.find(text: "Renew passport").exists)
+    tester.screenshot("task-list")
+}
+
+test "settings opens from the tab bar" {
+    let tester = AppTester(TodoApp())
+    run(tester.settle())
+
+    tester.tap(tester.find(text: "Settings"))
+    expect(tester.find(text: "Show completed").exists)
+}
+```
+
+## Running
+
+Pass a device ID to `vex test` to run the integration tests on it. `vex devices` lists the IDs.
+
+```sh
+vex devices
+vex test --device "iPhone 16"
+vex test --device emulator-5554 -filter passport
+```
+
+```text
+Building todo for iPhone 16 (simulator)...
+Installing and launching...
+✓ creates the first task (4.2s)
+✓ settings opens from the tab bar (1.8s)
+
+2 tests: 2 passed, 0 failed
+```
+
+Each test starts the app fresh, with its data cleared, so tests don't depend on one another. `vex test` without `--device` runs only the view tests in `test/`.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Tests run in the iOS Simulator or on a device connected to a Mac with Xcode. A device needs a development signing team in `[app.ios]`.
+  </Tab>
+  <Tab value="Android">
+    Tests run on an emulator or a device with USB debugging enabled, from macOS, Windows or Linux. Start an emulator first with `vex emulators --launch <id>`.
+  </Tab>
+</Tabs>
+
+<Callout type="info" title="Continuous integration">
+  Android integration tests run on any CI machine with an emulator. iOS integration tests need a macOS runner with Xcode. See [continuous delivery](/docs/deploy/continuous-delivery).
+</Callout>
+
+## See also
+
+- [ViewTester](/docs/api/testing/view-tester)
+- [Finder](/docs/api/testing/finder)
+- [Testing guide](/docs/testing/testing)
+- [CLI reference](/docs/reference/cli)

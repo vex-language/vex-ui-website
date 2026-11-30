@@ -1,0 +1,147 @@
+---
+title: Alert
+description: Shows a native alert or confirmation dialog with a title, message and actions.
+---
+
+<Platforms ios="UIAlertController" android="MaterialAlertDialog" />
+
+`.alert` shows a modal dialog while a `bool` binding is `true`. Use it for information the user must acknowledge, or to confirm an action that is hard to undo. Any action closes the alert and sets the binding back to `false`.
+
+`.confirmationDialog` takes the same parameters and presents a list of choices that slides up from the bottom: an action sheet on iOS and a bottom sheet on Android. Use it when the user picks one of several actions, such as the options for a task.
+
+## Declaration
+
+```vex
+extension View {
+    fn alert(
+        _ title: string,
+        isPresented: Binding<bool>,
+        message: string? = nil,
+        actions: [AlertAction]
+    ) -> View
+
+    fn confirmationDialog(
+        _ title: string,
+        isPresented: Binding<bool>,
+        message: string? = nil,
+        actions: [AlertAction]
+    ) -> View
+}
+
+struct AlertAction {
+    init(_ title: string, role: ButtonRole = .normal, action: fn() = fn() {})
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    title: {
+      description: 'The bold title at the top of the dialog.',
+      type: 'string',
+      required: true,
+    },
+    isPresented: {
+      description: 'Shows the dialog while true. Set to false when any action is chosen.',
+      type: 'Binding<bool>',
+      required: true,
+    },
+    message: {
+      description: 'Body text under the title.',
+      type: 'string?',
+      default: 'nil',
+    },
+    actions: {
+      description: 'The buttons, in order.',
+      type: '[AlertAction]',
+      required: true,
+    },
+  }}
+/>
+
+### AlertAction
+
+<TypeTable
+  type={{
+    title: {
+      description: 'The button text.',
+      type: 'string',
+      required: true,
+    },
+    role: {
+      description: '.destructive shows the button in the error colour. .cancel marks the action that runs when the dialog is dismissed without a choice.',
+      type: 'ButtonRole',
+      default: '.normal',
+    },
+    action: {
+      description: 'Runs after the dialog closes. Usually a trailing block. Defaults to doing nothing, which suits a cancel button.',
+      type: 'fn()',
+      default: 'fn() {}',
+    },
+  }}
+/>
+
+## Example
+
+The Todo app asks before deleting all completed tasks:
+
+```vex
+import "package:ui"
+
+struct TaskListScreen: View {
+    confirmClear: State<bool> = State(false)
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .toolbar(items: [
+        ToolbarItem {
+            Button("Clear done", style: .plain) { confirmClear.value = true }
+        },
+    ])
+    .alert("Clear completed tasks?", isPresented: confirmClear,
+           message: "This removes them from all your devices.", actions: [
+        AlertAction("Cancel", role: .cancel),
+        AlertAction("Clear", role: .destructive) { clearDone() },
+    ])
+}
+```
+
+A simple alert after an error, with a single button:
+
+```vex
+.alert("Couldn't sync", isPresented: showSyncError,
+       message: "Check your connection and try again.", actions: [
+    AlertAction("OK"),
+])
+```
+
+## Confirmation dialogs
+
+A long press on a task offers several actions:
+
+```vex
+TaskRow(task: task)
+    .onLongPress { showActions.value = true }
+    .confirmationDialog(task.title, isPresented: showActions, actions: [
+        AlertAction("Edit") { navigate(to: TaskEditor(task: task)) },
+        AlertAction("Duplicate") { duplicateTask(task.id) },
+        AlertAction("Delete", role: .destructive) { deleteTask(task.id) },
+        AlertAction("Cancel", role: .cancel),
+    ])
+```
+
+## Roles and order
+
+Give every dialog with a destructive action a `.cancel` action. The platform decides where the cancel button goes: on iOS it sits on the leading side in a two-button alert and at the bottom of an action sheet; on Android it sits before the confirming button. Write the actions in the order that reads naturally and let the platform place them.
+
+Tapping outside an alert does nothing on iOS. On Android, tapping outside or pressing back runs the `.cancel` action if there is one, and otherwise just closes the dialog.
+
+## See also
+
+- [Sheet](/docs/api/navigation/sheet)
+- [Toast](/docs/api/navigation/toast)
+- [Button](/docs/api/controls/button)
+- [Menu](/docs/api/controls/menu)
+- [Navigation guide](/docs/ui/navigation)

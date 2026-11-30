@@ -1,0 +1,148 @@
+---
+title: UpdatePolicy
+description: Prompts users to update, or blocks old versions, based on a remote config file.
+---
+
+<Platforms ios="UIAlertController and the App Store page" android="MaterialAlertDialog and the Google Play page" />
+
+`UpdatePolicy` is built-in force update. You host a small JSON file that names the oldest version you still support and the newest version in the stores. When the app becomes active, Vex UI fetches the file and compares it with [`AppInfo.version`](/docs/api/platform/app-info):
+
+- Below the minimum version, the app shows a blocking native prompt. The only action opens the store page, and the prompt comes back until the user updates.
+- Below the latest version, the app shows a prompt the user can dismiss. It is shown once per latest version.
+- Otherwise nothing happens.
+
+Use it when an old version talks to an API you are retiring, or when a release fixes a serious bug. Because the check reads a file you control, you can raise the minimum without shipping a new build.
+
+## Declaration
+
+```vex
+struct UpdatePolicy {
+    configUrl: string
+    checkOn: [AppPhase] = [.active]
+    storeUrl: StoreUrls
+}
+
+struct StoreUrls {
+    ios: string
+    android: string
+}
+
+async fn checkForUpdate() -> UpdateStatus
+
+enum UpdateStatus {
+    upToDate
+    optional(latest: string)
+    required(minimum: string)
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    configUrl: { description: 'The HTTPS address of the JSON config file.', type: 'string', required: true },
+    checkOn: { description: 'The app phases that trigger a check. The default checks on launch and each time the app returns to the foreground.', type: '[AppPhase]', default: '[.active]' },
+    storeUrl: { description: 'The store pages the prompt opens on each platform.', type: 'StoreUrls', required: true },
+  }}
+/>
+
+## Config file
+
+Host this file anywhere that serves HTTPS: your API, a storage bucket or a static site.
+
+```json
+{
+  "minimumVersion": "2.3.0",
+  "latestVersion": "2.5.0",
+  "message": "This version adds shared lists and fixes sync on slow networks."
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `minimumVersion` | The oldest version that may run. Older versions are blocked. |
+| `latestVersion` | The newest version in the stores. Older versions see an optional prompt. |
+| `message` | Optional text shown in the prompt under the title. |
+
+Versions compare as numbers part by part, so `2.10.0` is newer than `2.9.3`. When the file can't be fetched or parsed, the check is treated as `upToDate`, so a network problem never locks users out.
+
+## Example
+
+Turn on force update in the [app config](/docs/api/app/app-config):
+
+```vex
+import "package:ui"
+
+fn main() {
+    app(TodoApp(), config: AppConfig(
+        name: "Todo",
+        update: UpdatePolicy(
+            configUrl: "https://todo.example.com/app-version.json",
+            storeUrl: StoreUrls(
+                ios: "https://apps.apple.com/app/id1234567890",
+                android: "https://play.google.com/store/apps/details?id=com.example.todo"
+            )
+        )
+    ))
+}
+```
+
+## checkForUpdate
+
+`checkForUpdate` runs the same check on demand and returns the result without showing any prompt. Use it for a "Check for updates" row in Settings, or to show your own banner instead of the native prompt.
+
+```vex
+struct UpdateRow: View {
+    let status = State<UpdateStatus?>(nil)
+
+    async fn check() {
+        status.value = await checkForUpdate()
+    }
+
+    fn body() -> View => Row {
+        Text("Version {AppInfo.version}")
+        Spacer()
+        if let s = status.value {
+            Text(match s {
+                upToDate => "Up to date"
+                optional(latest) => "{latest} available"
+                required(minimum) => "Update required"
+            })
+            .color(.secondary)
+        } else {
+            ProgressView()
+        }
+    }
+    .task { await check() }
+}
+```
+
+## UpdateStatus
+
+| Case | Meaning |
+|---|---|
+| `upToDate` | The installed version is at least `latestVersion`, or the config couldn't be read. |
+| `optional(latest:)` | A newer version is available; the installed one is still supported. |
+| `required(minimum:)` | The installed version is below `minimumVersion` and must be updated. |
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The prompt is a `UIAlertController`. "Update" opens the App Store page from `storeUrl.ios`. The blocking prompt has no cancel action and reappears when the user returns to the app.
+  </Tab>
+  <Tab value="Android">
+    The prompt is a `MaterialAlertDialog` that can't be dismissed by tapping outside or pressing back when the update is required. "Update" opens the Google Play page from `storeUrl.android`.
+  </Tab>
+</Tabs>
+
+<Callout type="info" title="Store review">
+  Raise `latestVersion` only after the new build is live in both stores, or users are sent to a page that still offers the old version.
+</Callout>
+
+## See also
+
+- [Force update guide](/docs/platform/force-update)
+- [AppConfig](/docs/api/app/app-config)
+- [AppPhase](/docs/api/app/app-phase)
+- [AppInfo](/docs/api/platform/app-info)

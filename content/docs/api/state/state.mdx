@@ -1,0 +1,144 @@
+---
+title: State
+description: Holds a value owned by a view and rebuilds the views that read it when the value changes.
+---
+
+`State<T>` is the simplest way to make a view interactive. You create it as a field of a view, read it through `value`, and assign to `value` to change it. Each assignment schedules a re-render: on the next frame, every view whose `body` read that state runs `body` again, the new tree is diffed against the old one, and only the native views that changed are updated.
+
+A state value belongs to the view's place in the tree. It is created the first time the view appears, survives every rebuild of its parent, and is released when the view leaves the tree. If you know SwiftUI's `@State` or Compose's `remember { mutableStateOf() }`, this is the same idea without the annotation.
+
+## Declaration
+
+```vex
+struct State<T>: Binding<T> {
+    init(_ initial: T)
+    value: T
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    initial: {
+      description: 'The value the state holds the first time the view appears. Later rebuilds keep the current value and ignore this argument.',
+      type: 'T',
+      required: true,
+    },
+    value: {
+      description: 'The current value. Reading it subscribes the reading view to changes; assigning it schedules a re-render.',
+      type: 'T',
+    },
+  }}
+/>
+
+## Example
+
+A counter that tracks how many tasks you have finished today:
+
+```vex
+import "package:ui"
+
+struct DoneCounter: View {
+    let done = State(0)
+
+    fn body() -> View => Column(spacing: 12) {
+        Text("{done.value} tasks done today").font(.headline)
+        Row(spacing: 8) {
+            Button("Undo", style: .outlined) { done.value -= 1 }
+                .disabled(done.value == 0)
+            Button("Done") { done.value += 1 }
+        }
+    }
+}
+```
+
+The field is a `let`: the `State` object itself never changes, only the value inside it does.
+
+### Passing state to controls
+
+Every `State<T>` is a `Binding<T>`, so you pass it straight to any control that edits a value. This form adds tasks to the Todo list:
+
+```vex
+import "package:ui"
+import "vex:datetime"
+
+struct Task {
+    let id: int
+    title: string
+    done = false
+    due: DateTime? = nil
+}
+
+struct NewTaskForm: View {
+    let title = State("")
+    let hasDue = State(false)
+    let due = State(datetime.now())
+    let tasks = State<[Task]>([])
+
+    fn add() {
+        let task = Task(
+            id: tasks.value.len + 1,
+            title: title.value.trim(),
+            due: if hasDue.value { due.value } else { nil },
+        )
+        tasks.value = [...tasks.value, task]
+        title.value = ""
+    }
+
+    fn body() -> View => Form {
+        Section(header: "New task") {
+            TextField("Title", text: title, submitLabel: .done, onSubmit: add)
+            Toggle("Due date", isOn: hasDue)
+            if hasDue.value {
+                DatePicker("Due", selection: due, mode: .dateAndTime)
+            }
+            Button("Add task", action: add)
+                .disabled(title.value.trim().len == 0)
+        }
+        Section(header: "{tasks.value.len} tasks") {
+            for task in tasks.value {
+                Text(task.title)
+            }
+        }
+    }
+}
+```
+
+## Changing collections
+
+Assigning `value` is what triggers a rebuild. Changing a list or struct in place through `value` does not:
+
+```vex
+tasks.value.push(task)              // no rebuild
+tasks.value = [...tasks.value, task] // rebuilds
+```
+
+Build a new value and assign it. For a model with many methods that change it in place, use [`Observable`](/docs/api/state/observable) instead, which lets you call `notify()` after a change.
+
+## Rules
+
+- Declare `State` as a `let` field of a view. A `State` created inside `body` is new on every rebuild and loses its value.
+- Keep state as close as possible to the views that read it. Only views that read `value` rebuild, so local state keeps updates small.
+- Several assignments in the same event handler cause one rebuild, not several.
+- Assigning a value equal to the current one (for `Equatable` types) does not schedule a rebuild.
+- State is only touched on the main isolate. In a `.task` block you can assign it after `await`; the framework resumes the block on the main isolate.
+- To share a value with views elsewhere in the app, use a [`Store`](/docs/api/state/store).
+
+## Identity
+
+A view's state is tied to its position in the tree and, inside a `List` or `for`, to its `id`. When the identity changes, the old state is released and a new one is created with the initial value. You can use this on purpose to reset a view:
+
+```vex
+TaskEditor(task: selected).id("{selected.id}")
+```
+
+Changing `selected` gives the editor a new identity, so its fields start fresh.
+
+## See also
+
+- [Binding](/docs/api/state/binding)
+- [Store](/docs/api/state/store)
+- [Effects](/docs/api/state/effects)
+- [State guide](/docs/state/state)
+- [Shared state guide](/docs/state/shared-state)
