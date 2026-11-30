@@ -493,21 +493,25 @@ export function LatestNews() {
 /// The closing call to action.
 export function GetStartedBand() {
   return (
-    <section className="bg-bg">
-      <div className="mx-auto max-w-[1200px] px-4 pt-4 pb-20 md:px-0 md:pb-28">
-        <div className="flex flex-col justify-between gap-8 rounded-3xl border border-ember/25 bg-ember/[0.07] p-10 md:flex-row md:items-center md:p-16">
-          <div className="flex flex-col gap-3">
-            <h2 className="font-display text-4xl font-light md:text-5xl">Get started</h2>
-            <p className="text-lg leading-7 text-muted">Install the SDK and run your first native app on iOS and Android in minutes.</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/docs/get-started/install" className="rounded-xl bg-ember px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-ember/90">
-              Install
-            </Link>
-            <Link href="/docs" className="rounded-xl border border-line bg-bg px-6 py-3.5 text-[15px] font-semibold text-text transition-colors hover:bg-chip">
-              Read the docs
-            </Link>
-          </div>
+    <section className="border-t border-line bg-night text-white">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-8 px-4 py-20 md:px-0">
+        <div className="max-w-xl">
+          <h2 className="font-display text-3xl font-light tracking-tight md:text-[42px] md:leading-[1.15]">Start building with Vex UI</h2>
+          <p className="mt-3 text-[17px] text-[#94a3b8]">Install the SDK and run your first native app on iOS and Android in minutes.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/docs/get-started/install"
+            className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-ember px-6 text-[15px] font-semibold text-white transition-colors hover:bg-ember/90"
+          >
+            Install the SDK <ArrowRight className="size-4" />
+          </Link>
+          <Link
+            href="/docs"
+            className="inline-flex h-12 items-center rounded-[10px] border border-white/25 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
+          >
+            Read the docs
+          </Link>
         </div>
       </div>
     </section>
