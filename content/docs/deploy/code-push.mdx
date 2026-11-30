@@ -1,0 +1,347 @@
+---
+title: Code push
+description: Ship fixes to the Vex code of an installed app as signed patches from your own static host, without a store release.
+---
+
+A store release takes days: you build, upload, wait for review and wait again while users update. When the fix is a wrong label, a broken screen or a bug in your own logic, that is a long time to leave it in people's hands.
+
+Code push sends changes to your Vex code straight to apps that are already installed. You record each store build as a release, and later compile your fixed code into a small signed patch for it. You upload the patch to any HTTPS static host, and installed apps download, verify and apply it on their next launch. There is no service to sign up for and no server code to run.
+
+## How it works
+
+`vex release` builds the store build and keeps a copy of what it compiled, the release baseline. `vex patch` compiles your current code, compares it with that baseline, and writes only what changed into a patch. Patches count up from 1 for each release, and each one contains every change since the store build, so an app can jump straight from the store build to the newest patch.
+
+Unchanged code keeps running as compiled machine code. Functions that a patch changes run in the Vex patch interpreter, which ships inside every app built with Vex UI. Both the App Store and Google Play allow an app to download code that runs in an interpreter built into the app, as long as it doesn't change the app's primary purpose. Code push is designed around that rule; see [store rules](#store-rules) for what it means for your patches.
+
+Next to the patch, `vex patch` writes a channel file, `channel.json`, that tells apps which patch to install. The folder you upload looks like this, with one folder per platform and per release:
+
+<Files>
+  <Folder name="patches" defaultOpen>
+    <Folder name="ios" defaultOpen>
+      <Folder name="1.3.0+15" defaultOpen>
+        <Folder name="1">
+          <File name="patch.vxp" />
+        </Folder>
+        <Folder name="2" defaultOpen>
+          <File name="patch.vxp" />
+        </Folder>
+        <Folder name="production" defaultOpen>
+          <File name="channel.json" />
+        </Folder>
+      </Folder>
+    </Folder>
+    <Folder name="android">
+      <Folder name="1.3.0+15" />
+    </Folder>
+  </Folder>
+</Files>
+
+An app built as version `1.3.0`, build `15`, reads only the channel file for its own platform, release and channel. When the channel names a patch newer than the one installed, the app downloads it, checks its signature and checksum, and installs it. By default the patch takes effect the next time the app starts.
+
+The next store release compiles everything natively again. Patches made for older releases never apply to it, so each release starts from patch 1.
+
+## Setting it up
+
+<Steps>
+<Step>
+
+### Create a signing key
+
+```sh
+vex patch keygen
+```
+
+```text
+Wrote keys/updates.key (private key, keep it secret)
+Wrote keys/updates.pub (public key, commit it)
+```
+
+The app embeds the public key and installs only patches signed with the matching private key. Commit `keys/updates.pub`. Keep `keys/updates.key` out of version control: add it to `.gitignore`, keep a copy in your password manager, and store it as a secret on your CI service.
+
+<Callout type="warn" title="Keep the private key safe">
+  Anyone with the private key can sign patches your apps will run. If you lose it, you can't publish patches for any release already in the stores; a new store release with a new key is the only way back.
+</Callout>
+
+</Step>
+<Step>
+
+### Add the updates table to the manifest
+
+```toml title="package.toml"
+[updates]
+url = "https://updates.todo.example.com/patches"
+public_key = "keys/updates.pub"
+```
+
+`url` is the HTTPS address where you will upload the `patches` folder. The other settings have sensible defaults; see [Manifest settings](#manifest-settings).
+
+</Step>
+<Step>
+
+### Build the store release
+
+Use `vex release` instead of `vex build --release` for every build you send to the stores:
+
+```sh
+vex release ios
+vex release android
+```
+
+```text
+Compiling todo (release, arm64)... 24.8s
+Archiving with Xcode 26.1...
+Signing with Apple Distribution: Acme Ltd (ABCDE12345)
+Exporting for App Store...
+
+Built build/ios/ipa/Todo.ipa (14.6 MB)
+Recorded release 1.3.0+15 for ios in build/releases/1.3.0+15/
+```
+
+The store build is exactly what `vex build ios --release` or `vex build android --release` produces, so upload and submit it as usual. See [Build for iOS](/docs/deploy/build-for-ios) and [Build for Android](/docs/deploy/build-for-android).
+
+`vex release` also records the release baseline in `build/releases/1.3.0+15/`. Keep this folder for as long as the release is in use: without it, you can't make patches for that release. The `build` folder is usually ignored by version control, so either commit `build/releases/` with an exception in `.gitignore`, or keep it as a CI artefact and restore it before patching.
+
+</Step>
+<Step>
+
+### Make a patch
+
+Fix the bug, then run `vex patch` for each platform:
+
+```sh
+vex patch ios --notes "Fixes due dates shown a day early"
+```
+
+```text
+Comparing with release 1.3.0+15 (ios)
+Changed: 3 functions in lib/tasks.vx, 1 view in lib/task_row.vx, l10n/de.json
+Signing with keys/updates.key
+
+Patch 1 for 1.3.0+15 (ios): build/patches/ios/1.3.0+15/1/patch.vxp (18 KB)
+Channel production: build/patches/ios/1.3.0+15/production/channel.json
+```
+
+`vex patch` uses the `version` and `build` in your manifest to find the release, so run it on the code of that release with your fix applied, usually on a branch made from the release tag. To patch a different release, name it with `--release 1.3.0+15`.
+
+If your change touches anything a patch can't carry, `vex patch` stops and lists each change that needs a store release instead. See [What a patch can change](#what-a-patch-can-change).
+
+</Step>
+<Step>
+
+### Upload the folder
+
+Upload the contents of `build/patches/` to the address in `url`, keeping the folder structure. Any HTTPS static host works: a CDN, a storage bucket or Firebase Hosting. For example, with a storage bucket:
+
+```sh
+gsutil -m rsync -r build/patches gs://todo-updates/patches
+```
+
+Serve `channel.json` with a short cache lifetime, such as `Cache-Control: max-age=60`, so apps see a new patch or a rollback within minutes. Patch files never change once written, so they can be cached for as long as the host allows.
+
+Apps pick up the patch on their next check.
+
+</Step>
+</Steps>
+
+## Manifest settings
+
+All code push settings live in the `[updates]` table of `package.toml`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `url` | required | The HTTPS base address of the uploaded `patches` folder. |
+| `public_key` | required | The path to the Ed25519 public key file, such as `keys/updates.pub`. |
+| `channel` | `"production"` | The channel the app reads, and the channel `vex patch` publishes to by default. |
+| `check` | `"launch"` | When the app looks for a patch: `"launch"` on each launch, `"resume"` on launch and each time the app returns to the foreground, `"manual"` only when your code calls [`CodePush.check`](/docs/api/platform/code-push#check). |
+| `install` | `"next-launch"` | When a downloaded patch takes effect: `"next-launch"` the next time the app starts, `"immediately"` by restarting into it as soon as it has downloaded. |
+
+`"immediately"` restarts the app's interface, so only use it when the check happens before the user has done anything, such as with `check = "launch"`. Otherwise, a user filling in a form loses their input.
+
+```toml title="package.toml"
+[updates]
+url = "https://updates.todo.example.com/patches"
+public_key = "keys/updates.pub"
+channel = "production"
+check = "resume"
+install = "next-launch"
+```
+
+The settings are written into the app when you build it, so changes take effect with the next store release.
+
+## What a patch can change
+
+A patch carries your Vex code and the data it uses. Anything compiled to native code by Xcode or Gradle, or read by the system before your code runs, needs a store release.
+
+| A patch can change | A patch can't change |
+|---|---|
+| Vex code in your app: functions, structs, views and stores | Native code: C, Objective-C, Kotlin and the native side of a [`PlatformView`](/docs/api/platform/platform-view) |
+| Pure-Vex packages, including adding and updating them | Packages that contain native code |
+| Strings and translations in `l10n/` | Permissions and usage strings |
+| Bundled assets, up to 10 MB per patch in total | Other manifest, `Info.plist` and `AndroidManifest.xml` entries |
+| | App icons and the splash screen |
+| | The app's `version` and `build` |
+
+When a change falls in the right-hand column, `vex patch` refuses and names it:
+
+```text
+error: these changes need a store release:
+  package.toml: [app.ios] usage.camera added
+  packages/scanner: contains native code (ios/Scanner.m)
+```
+
+### Performance of patched code
+
+Patched functions run in the interpreter, which is slower than compiled code. For most fixes you won't notice: a view's `body`, a store method or a network call spends its time elsewhere. Heavy loops that run many thousands of times, such as image processing or parsing a large file, are better fixed in a store release. Once that release ships, everything is compiled natively again.
+
+## Rollout, channels and rollback
+
+### Staged rollout
+
+Send a new patch to a share of devices first, and widen it once you are confident:
+
+```sh
+vex patch android --rollout 10
+```
+
+Each install draws a random number once and keeps it, so the same 10% of devices get the patch every time and a device never switches back and forth. When crash reports look normal, publish a channel file that sends patch 2 to everyone:
+
+```sh
+vex patch promote 2 --rollout 100
+```
+
+Upload the folder again after each command. `promote` and `rollback` only write a new `channel.json`; they never build anything.
+
+### Channels
+
+Channels let you test a patch before your users get it. Publish to a staging channel:
+
+```sh
+vex patch ios --channel staging
+```
+
+Testers need a release build that reads that channel. Build a test app with `channel = "staging"` in `[updates]`, or switch an internal build at run time with [`CodePush.setChannel`](/docs/api/platform/code-push#setchannel), for example from a hidden settings screen. When the patch is good, promote the same patch to production:
+
+```sh
+vex patch promote 3 --channel production
+```
+
+Promoting serves the exact file the testers had, rather than building it again.
+
+### Rolling back
+
+If a patch causes a problem, point the channel back at the previous patch:
+
+```sh
+vex patch rollback --channel production
+```
+
+Upload the folder, and apps switch to the previous patch, or to the store build if you rolled back patch 1, on their next check.
+
+Apps also protect themselves. If the app crashes before drawing its first frame twice in a row after installing a patch, it goes back to the previous patch, or the store build, and reports the rollback on its next check. A broken patch can't stop an app from starting.
+
+## Security
+
+- Every patch is signed with your private key. The app checks the signature against the public key embedded in the store build, and the checksum of the downloaded file, before installing anything.
+- An unsigned or altered patch is discarded, and the app keeps running what it had.
+- Patches and channel files are only downloaded over HTTPS. `vex release` refuses a `url` that doesn't start with `https://`.
+
+Because the app trusts only your key, the host doesn't need to be trusted. A compromised bucket can stop updates or serve old patches, but it can't make your app run code you didn't sign.
+
+## Store rules
+
+The App Store Review Guidelines and Google Play's Developer Program Policies allow apps to download code that runs in an interpreter bundled with the app, provided it doesn't change the app's primary purpose or bypass the stores' review. Code push is built for that: patches change only Vex code that runs in the Vex patch interpreter, and native code and permissions can only change through a store release.
+
+Use patches for fixes and small improvements to the app users already have. Features that change what the app is or does belong in a store release, where they go through review.
+
+## Code push and force update
+
+Code push and [force update](/docs/platform/force-update) solve different problems, and most apps use both:
+
+- **Code push** fixes Vex code in place, in minutes, without users doing anything.
+- **Force update** with [`UpdatePolicy`](/docs/api/platform/update-policy) sends users to the store when a change needs a new build, such as new native code, a new permission or a release that drops an old API.
+
+Patch what you can. When a fix needs a store release and old versions can't keep working, ship the release and raise `minimumVersion`.
+
+## Testing patches
+
+Patches are never applied in debug builds, because debug builds run your code with hot reload instead. To test a patch:
+
+1. Set `channel = "staging"` in `[updates]`, then build a release and install it on a device: `vex run ios --release`.
+2. Publish the patch with `--channel staging` and upload it.
+3. Restart the app twice: once to download the patch, once to run it. [`CodePush.currentPatch`](/docs/api/platform/code-push#currentpatch) shows the installed patch number, which is useful on a debug screen in internal builds.
+
+## Patching on CI
+
+Patch from the same CI that builds your releases, so the private key never sits on a laptop. Store the contents of `keys/updates.key` as a secret named `VEX_UPDATES_KEY`; `vex patch` reads the key from that environment variable when `--key` isn't given.
+
+This GitHub Actions workflow runs by hand, from the branch with the fix, for a release you name. It restores the release baselines that the release workflow saved, makes both patches and uploads them. The SDK step is the same as in [Continuous delivery](/docs/deploy/continuous-delivery).
+
+```yaml title=".github/workflows/patch.yml"
+name: Patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release to patch, such as 1.3.0+15"
+        required: true
+      release_run:
+        description: "Run ID of the release workflow that built it"
+        required: true
+      rollout:
+        description: "Percentage of devices"
+        default: "10"
+
+env:
+  VEX_UI_VERSION: "1.0.0"
+
+jobs:
+  patch:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Vex UI SDK
+        run: |
+          curl -fsSL -o sdk.tar.xz \
+            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-macos-arm64.tar.xz"
+          mkdir -p "$HOME/sdk"
+          tar -xJf sdk.tar.xz -C "$HOME/sdk"
+          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Restore the release baselines
+        uses: actions/download-artifact@v4
+        with:
+          name: release-${{ inputs.release }}
+          path: build/releases/${{ inputs.release }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.release_run }}
+
+      - run: vex get
+
+      - name: Make the patches
+        env:
+          VEX_UPDATES_KEY: ${{ secrets.VEX_UPDATES_KEY }}
+        run: |
+          vex patch ios --release "${{ inputs.release }}" --rollout "${{ inputs.rollout }}"
+          vex patch android --release "${{ inputs.release }}" --rollout "${{ inputs.rollout }}"
+
+      - name: Upload to the static host
+        env:
+          UPLOAD_TOKEN: ${{ secrets.UPDATES_UPLOAD_TOKEN }}
+        run: ./scripts/upload-patches.sh build/patches
+```
+
+The release workflow runs `vex release` in place of `vex build --release` and saves `build/releases/` with `actions/upload-artifact`, under a name such as `release-1.3.0+15`. Set the retention of that artefact to cover the life of the release, or commit the baseline instead. Replace the upload step with your host's own command, such as `gsutil rsync`, `aws s3 sync` or `firebase deploy`.
+
+## Command reference
+
+Every command and option used on this page is listed under [`vex release`](/docs/reference/cli#vex-release) and [`vex patch`](/docs/reference/cli#vex-patch) in the command line reference, and the `[updates]` table under [`[updates]`](/docs/reference/manifest#updates) in the manifest reference.
+
+## See also
+
+- [`CodePush`](/docs/api/platform/code-push) API reference
+- [Force update](/docs/platform/force-update)
+- [Release checklist](/docs/deploy/release-checklist)
+- [Continuous delivery](/docs/deploy/continuous-delivery)
+- [Signing](/docs/deploy/signing)

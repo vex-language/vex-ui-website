@@ -7,6 +7,8 @@ Once an app is in the stores, you no longer control which version people run. So
 
 Vex UI has force update built in. You host a small JSON file that names the oldest version you still support and the newest one in the stores, and turn on [`UpdatePolicy`](/docs/api/platform/update-policy) in the app config. Each time the app becomes active it reads the file and, when needed, shows a native prompt that sends the user to the store. Because the file lives on your server, you can raise the minimum at any time without shipping a build.
 
+Force update is for changes that need a new build from the store. To fix your Vex code in apps that are already installed, without a store release, use [code push](/docs/deploy/code-push). Most apps use both: patch what you can, and send users to the store for the rest.
+
 ## How the check works
 
 When the app becomes active, Vex UI fetches the config file and compares its versions with [`AppInfo.version`](/docs/api/platform/app-info), the `version` from your manifest:
@@ -194,5 +196,6 @@ The optional prompt is remembered once dismissed. Reinstall the app, or change `
 
 - [`UpdatePolicy`](/docs/api/platform/update-policy) API reference
 - [`AppConfig`](/docs/api/app/app-config) and [`AppInfo`](/docs/api/platform/app-info)
+- [Code push](/docs/deploy/code-push) for fixing Vex code without a store release
 - [Release checklist](/docs/deploy/release-checklist)
 - [Manifest reference](/docs/reference/manifest) for `version` and `build`

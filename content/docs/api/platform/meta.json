@@ -9,6 +9,7 @@
     "permissions",
     "app-info",
     "update-policy",
+    "code-push",
     "platform-view",
     "secure-storage"
   ]
