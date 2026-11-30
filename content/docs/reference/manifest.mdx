@@ -54,6 +54,12 @@ firebase = "github.com/vex-language/ui-firebase@1.2"
 [flavors.staging]
 id = "com.example.todo.staging"
 name = "Todo Staging"
+
+[[bindgen]]
+lang = "objc"
+headers = ["AVFoundation"]
+include = ["AVSpeech*"]
+out = "lib/bindings/speech_ios.vx"
 ```
 
 ## [package]
@@ -149,7 +155,7 @@ domains = ["staging.todo.example.com"]
 
 ## [firebase]
 
-The locations of the Firebase configuration files, read by the [Firebase package](/docs/platform/push-notifications#setting-up-firebase) when the project depends on it. Download both files from the Firebase console for the app `id` in `[app]`.
+The Firebase configuration, read by the [Firebase package](/docs/packages/firebase) when the project depends on it. Download both files from the Firebase console for the app `id` in `[app]`.
 
 ```toml
 [firebase]
@@ -161,6 +167,7 @@ android = "firebase/google-services.json"
 |---|---|---|
 | `ios` | string | The path to `GoogleService-Info.plist`, which `vex build` copies into the iOS app bundle. |
 | `android` | string | The path to `google-services.json`, which the Android build reads at build time. |
+| `services` | [string] | The Firebase products the app uses. See the [Firebase package](/docs/packages/firebase#manifest-keys). |
 
 ## [assets]
 
@@ -199,11 +206,11 @@ charts = { path = "../charts" }
 
 | Form | Meaning |
 |---|---|
-| `"host/owner/repo@1.2"` | The newest `1.2.x` release. |
-| `"host/owner/repo@1.2.3"` | Exactly that release. |
+| `"host/owner/repo@1.2"` | `1.2.0` or a newer `1.x` release that another dependency needs. `vex get` locks the oldest version that every dependency accepts. |
+| `"host/owner/repo@1.2.3"` | `1.2.3` or a newer `1.x` release, chosen the same way. A different major version is never accepted. |
 | `{ path = "..." }` | A package in a local folder, for working on a package and an app together. |
 
-See the [packages guide](/docs/platform/packages).
+See [Using packages](/docs/packages/using-packages).
 
 ## [flavors]
 
@@ -265,16 +272,63 @@ libs = ["log"]
 
 | Field | Type | Meaning |
 |---|---|---|
-| `sources` | [string] | `.c` and `.m` files, or prebuilt `.o` and `.a` files. `.m` files are compiled with automatic reference counting. |
+| `sources` | [string] | `.c` and `.m` files, or prebuilt `.o` and `.a` files. `.m` files are compiled with automatic reference counting. In `[c.ios]`, also `.xcframework` folders. In `[c.android]`, also `.so` files, with `{abi}` in the path for one file per ABI, and `.jar` and `.aar` libraries. |
 | `libs` | [string] | Libraries linked with `-l`. |
 | `frameworks` | [string] | Apple frameworks linked on iOS. |
 | `flags` | [string] | Compiler flags starting with `-D`, `-U`, `-I`, `-L`, `-O`, `-f`, `-W`, `-m` or `-std=`. |
+| `headers` | [string] | Headers to include when building, so `extern const` declarations can read their values. |
 
-See the [native views guide](/docs/platform/native-views).
+See [C libraries](/docs/native/c-libraries) and the [native views guide](/docs/platform/native-views).
+
+## [[bindgen]]
+
+Bindings that [`vex bindgen`](/docs/native/bindgen) generates. Each `[[bindgen]]` entry describes one generated Vex file; the double brackets make a list, so a project can have several. `vex bindgen` with no arguments regenerates them all.
+
+```toml
+[[bindgen]]
+lang = "c"
+headers = ["native/sqlite3.h"]
+include = ["sqlite3_*", "SQLITE_*"]
+exclude = ["sqlite3_*16*"]
+out = "lib/bindings/sqlite.vx"
+
+[[bindgen]]
+lang = "java"
+classes = ["android.os.BatteryManager", "android.os.PowerManager"]
+out = "lib/bindings/power_android.vx"
+```
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `lang` | string | yes | `"c"` for C headers, `"objc"` for Objective-C and `@objc` Swift APIs, `"java"` for Java and Kotlin classes. |
+| `headers` | [string] | for `c` and `objc` | Header files in the project. For `objc`, also framework names such as `"UIKit"` and `.xcframework` paths. |
+| `classes` | [string] | for `java` | Full class names, such as `"android.os.BatteryManager"`, with `$` before a nested class. |
+| `out` | string | yes | The Vex file to write, usually in `lib/bindings/`. Commit it. |
+| `include` | [string] | no | Name patterns of the declarations to bind, with `*` for any characters and `Class.member` for one member. Without it, everything is bound. |
+| `exclude` | [string] | no | Name patterns of declarations to leave out, applied after `include`. |
+
+The shims and JNI glue for `objc` and `java` entries are generated into `build/` and compiled with the iOS or Android build. See the [vex bindgen guide](/docs/native/bindgen).
+
+## [plugin]
+
+Platform capabilities a native package adds to every app that depends on it. Only packages have this table. It is written as `[plugin.ios]` and `[plugin.android]`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ios.capabilities` | [string] | Entitlements to add, such as `"push"` for `aps-environment`. |
+| `ios.backgroundModes` | [string] | Values added to `UIBackgroundModes`, such as `"remote-notification"`. |
+| `android.manifest` | string | An `AndroidManifest.xml` fragment merged into the app's manifest. |
+
+See [Developing packages](/docs/packages/developing-packages#platform-capabilities).
+
+## Package tables
+
+Some packages read a table named after them, such as `[firebase]` or `[maps]`. The keys are documented on each package's page: [firebase](/docs/packages/firebase#manifest-keys), [payments](/docs/packages/payments#manifest-keys), [purchases](/docs/packages/purchases#manifest-keys), [maps](/docs/packages/maps#manifest-keys), [notifications](/docs/packages/notifications#manifest-keys) and [biometrics](/docs/packages/biometrics#manifest-keys).
 
 ## See also
 
 - [Command line](/docs/reference/cli)
+- [Native code](/docs/native)
 - [Project structure](/docs/get-started/project-structure)
 - [Signing](/docs/deploy/signing)
 - [Permissions guide](/docs/platform/permissions)
