@@ -1,0 +1,236 @@
+---
+title: Notifications
+description: Schedule local notifications on the device at a time, after a delay or on a repeating schedule, and open the right screen when they are tapped.
+---
+
+<Platforms ios="UNUserNotificationCenter (UserNotifications)" android="NotificationManagerCompat, with AlarmManager for scheduling" />
+
+The notifications package schedules notifications that the device shows by itself, with no server involved: a reminder when a task is due, a daily summary each morning, or a nudge an hour after the user leaves a list unfinished. The system shows them even when your app isn't running, and tapping one opens the app with the data you attached.
+
+For notifications your server sends, use Firebase Cloud Messaging; see [Push notifications](/docs/platform/push-notifications). Both work together in one app, and both open screens through the same [router](/docs/platform/deep-links).
+
+## Install
+
+```toml title="package.toml"
+[dependencies]
+notifications = "github.com/vex-language/ui-notifications@1.0"
+
+[app.android]
+usage.notifications = true
+```
+
+`usage.notifications` declares the `POST_NOTIFICATIONS` permission that Android 13 and later require. iOS needs no usage string. The package adds the `RECEIVE_BOOT_COMPLETED` permission and a receiver on Android, so scheduled notifications survive a restart, and `SCHEDULE_EXACT_ALARM` when you use exact timing.
+
+### Manifest keys
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `android.icon` | string | no | A white-on-transparent PNG for the status bar, such as `"assets/notification_icon.png"`. Defaults to a monochrome version of the app icon. |
+| `android.exact` | bool | no | Adds `SCHEDULE_EXACT_ALARM`, so notifications can fire at the exact minute. Defaults to `false`. |
+
+## Asking for permission
+
+Notifications need the user's permission, through the core [`Permission`](/docs/api/platform/permissions) API. Ask when a reminder clearly helps, such as when the user first sets a due time:
+
+```vex
+async fn enableReminders() -> bool {
+    if Permission.notifications.status() == .notDetermined {
+        await Permission.notifications.request()
+    }
+    return Permission.notifications.status() == .granted
+}
+```
+
+## Scheduling a notification
+
+Give each notification an ID you can find again, such as the task's ID, so you can replace or cancel it when the task changes:
+
+```vex title="lib/reminders.vx"
+import "package:ui"
+import "package:notifications"
+import "vex:datetime"
+
+async fn scheduleReminder(_ task: Task) {
+    if let due = task.due {
+        try? await Notifications.schedule(LocalNotification(
+            id: "task-{task.id}",
+            title: task.title,
+            body: "Due {Format.relative(due)}",
+            trigger: .at(due.subtract(15.minutes)),
+            data: ["url": "todo://tasks/{task.id}"]
+        ))
+    }
+}
+
+fn cancelReminder(_ task: Task) {
+    Notifications.cancel(id: "task-{task.id}")
+}
+```
+
+Scheduling with an ID that is already pending replaces the old notification, so calling `scheduleReminder` again after the user edits the due date is enough.
+
+### Triggers
+
+| Trigger | Fires |
+|---|---|
+| `.at(DateTime)` | Once, at that moment. |
+| `.after(Duration)` | Once, after that much time, such as `.after(2.hours)`. |
+| `.daily(hour: int, minute: int)` | Every day at that local time. |
+| `.weekly(weekday: int, hour: int, minute: int)` | Every week on that day, from 1 for Monday to 7 for Sunday. |
+
+Repeating triggers follow the device's time zone, so a daily summary at 8:00 stays at 8:00 when the user travels.
+
+```vex
+try await Notifications.schedule(LocalNotification(
+    id: "daily-summary",
+    title: "Today's tasks",
+    body: "See what's due today.",
+    trigger: .daily(hour: 8, minute: 0),
+    data: ["url": "todo://today"]
+))
+```
+
+## Opening the right screen
+
+`Notifications.onOpen` is called when the user taps a notification, both when the app was running and when the tap launched it. Put a deep link in `data` and hand it to your router, exactly as for push messages:
+
+```vex title="lib/root_view.vx"
+import "package:ui"
+import "package:notifications"
+
+struct RootView: View {
+    fn body() -> View => NavigationStack(title: "Tasks") {
+        TaskListScreen()
+    }
+    .onOpenURL { url in router.open(url) }
+    .onAppear {
+        Notifications.onOpen { response in
+            if response.actionId == "complete" {
+                todo.complete(id: response.notification.data["taskId"] ?? "")
+            } else if let url = response.notification.data["url"] {
+                router.open(url)
+            }
+        }
+    }
+}
+```
+
+## Actions
+
+Add buttons to a notification with `actions`. The user can act without opening the app; `response.actionId` tells you which button they chose:
+
+```vex
+LocalNotification(
+    id: "task-{task.id}",
+    title: task.title,
+    trigger: .at(due),
+    data: ["url": "todo://tasks/{task.id}", "taskId": task.id],
+    actions: [
+        NotificationAction(id: "complete", title: "Mark as done"),
+        NotificationAction(id: "snooze", title: "Remind me in an hour"),
+    ]
+)
+```
+
+An action with `opensApp: false` runs your `onOpen` handler in the background for a few seconds without bringing the app to the front. Keep that work short, such as saving a change.
+
+## Channels on Android
+
+Android 8 and later group notifications into channels that users can turn off or change one by one. The package creates a default channel named after your app. Create your own when the app sends different kinds of notifications, so users can keep reminders but mute summaries:
+
+```vex
+Notifications.createChannel(id: "reminders", name: "Task reminders", importance: .high)
+Notifications.createChannel(id: "summaries", name: "Daily summary", importance: .low)
+```
+
+Then set `channel: "reminders"` on the notification. On iOS, `channel` sets the notification's thread, which groups notifications together in Notification Centre.
+
+## Badges
+
+```vex
+Notifications.setBadge(overdueCount)
+```
+
+On iOS this sets the number on the app icon. On Android, launchers show a dot or count based on the notifications still in the shade, and `setBadge` sets the count shown where the launcher supports it.
+
+## API summary
+
+```vex
+struct Notifications {
+    static async fn schedule(_ notification: LocalNotification) throws(NotificationError)
+    static fn cancel(id: string)
+    static fn cancelAll()
+    static async fn pending() -> [LocalNotification]
+    static fn removeDelivered(id: string)
+    static fn onOpen(_ handler: fn(NotificationResponse))
+    static fn onPresent(_ handler: fn(LocalNotification) -> bool)
+    static fn setBadge(_ count: int)
+    static fn canScheduleExact() -> bool
+    static fn createChannel(id: string, name: string, importance: Importance = .normal, description: string? = nil)
+}
+
+struct LocalNotification {
+    id: string
+    title: string
+    body: string? = nil
+    trigger: NotificationTrigger
+    data: [string: string] = [:]
+    actions: [NotificationAction] = []
+    sound: bool = true
+    channel: string? = nil
+}
+
+enum NotificationTrigger {
+    at(DateTime)
+    after(Duration)
+    daily(hour: int, minute: int)
+    weekly(weekday: int, hour: int, minute: int)
+}
+
+struct NotificationAction {
+    id: string
+    title: string
+    destructive: bool = false
+    opensApp: bool = true
+}
+
+struct NotificationResponse {
+    notification: LocalNotification
+    actionId: string?
+}
+
+enum Importance { low, normal, high }
+
+enum NotificationError {
+    notAuthorized
+    tooMany
+    invalidTrigger
+}
+```
+
+`onPresent` decides whether a notification that fires while the app is open is shown as a banner. Return `false` to handle it in your own UI instead. Without a handler, notifications are shown as banners.
+
+## Platform notes
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    iOS keeps at most 64 pending notifications per app, and `schedule` throws `tooMany` beyond that. Schedule the nearest reminders first, and schedule more when the app next opens. Notifications fire within a few seconds of their time. Users can turn on Scheduled Summary, which may deliver your notifications in a batch.
+  </Tab>
+  <Tab value="Android">
+    Without `android.exact`, Android may delay notifications by several minutes to save battery, especially in Doze mode. With it, they fire at the exact minute; on Android 14 and later, users grant exact alarms in Settings, so check `Notifications.canScheduleExact()` and fall back to inexact timing. Some manufacturers stop background apps aggressively, which can delay notifications on their devices.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- Notifications are scheduled on one device. To remind the user on all their devices, send push messages from your server.
+- `data` is for small values such as IDs and links. Load anything larger when the app opens.
+- Notifications can't run code at the scheduled time, apart from actions with `opensApp: false` when the user taps them.
+- View tests don't show notifications. Check the scheduled list in integration tests with `Notifications.pending()`.
+
+## See also
+
+- [Push notifications](/docs/platform/push-notifications)
+- [Deep links](/docs/platform/deep-links) for routing taps to screens
+- [Permissions](/docs/platform/permissions)
+- [Firebase](/docs/packages/firebase)

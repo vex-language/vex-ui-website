@@ -1,0 +1,19 @@
+{
+  "title": "Packages",
+  "pages": [
+    "index",
+    "using-packages",
+    "developing-packages",
+    "publishing",
+    "built-in",
+    "---First-party packages---",
+    "firebase",
+    "payments",
+    "purchases",
+    "maps",
+    "notifications",
+    "camera",
+    "biometrics",
+    "analytics"
+  ]
+}

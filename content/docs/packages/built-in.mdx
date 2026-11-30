@@ -1,0 +1,84 @@
+---
+title: First-party packages
+description: The packages maintained by the Vex UI team for Firebase, payments, in-app purchases, maps, notifications, camera, biometrics and analytics.
+---
+
+First-party packages wrap the platform features most apps need, so you don't have to write native code for them. The Vex UI team maintains them in the `vex-language` organisation, releases them together with the framework, and tests every one on iOS and Android devices with each Vex UI release.
+
+They are ordinary packages: you add them to `[dependencies]` like any other, and their source is open for you to read. Each one uses the system or vendor SDK that the platform's own apps use, so behaviour, appearance and store rules match what users expect.
+
+<Cards>
+  <Card title="Firebase" href="/docs/packages/firebase" description="Auth, Firestore, Messaging, Storage, Remote Config and Crashlytics." />
+  <Card title="Payments" href="/docs/packages/payments" description="Apple Pay and Google Pay for physical goods and services." />
+  <Card title="Purchases" href="/docs/packages/purchases" description="Subscriptions and one-off purchases with StoreKit 2 and Google Play Billing." />
+  <Card title="Maps" href="/docs/packages/maps" description="MapKit on iOS and the Google Maps SDK on Android, with markers and routes." />
+  <Card title="Notifications" href="/docs/packages/notifications" description="Local notifications at a time, after a delay or on a schedule." />
+  <Card title="Camera" href="/docs/packages/camera" description="Photo and video capture with a live preview, and barcode scanning." />
+  <Card title="Biometrics" href="/docs/packages/biometrics" description="Face ID, Touch ID and BiometricPrompt, and secrets they protect." />
+  <Card title="Analytics" href="/docs/packages/analytics" description="Events, screen views and crash reports, sent to providers such as Firebase." />
+</Cards>
+
+## Catalogue
+
+The name in the first column is the key used in `[dependencies]` throughout these docs, and the name you import: `import "package:maps"`.
+
+| Name | Source address | iOS | Android |
+|---|---|---|---|
+| `firebase` | `github.com/vex-language/ui-firebase` | Firebase Apple SDK | Firebase Android SDK |
+| `payments` | `github.com/vex-language/ui-payments` | PassKit (Apple Pay) | Google Pay API |
+| `purchases` | `github.com/vex-language/ui-purchases` | StoreKit 2 | Google Play Billing Library |
+| `maps` | `github.com/vex-language/ui-maps` | MapKit | Google Maps SDK for Android |
+| `notifications` | `github.com/vex-language/ui-notifications` | UserNotifications | NotificationManager and AlarmManager |
+| `camera` | `github.com/vex-language/ui-camera` | AVFoundation and Vision | CameraX and ML Kit barcode scanning |
+| `biometrics` | `github.com/vex-language/ui-biometrics` | LocalAuthentication and Keychain | AndroidX Biometric and Android Keystore |
+| `analytics` | `github.com/vex-language/ui-analytics` | Provider SDKs, such as Firebase Analytics | Provider SDKs, such as Firebase Analytics |
+
+Add any of them with its address and the current version:
+
+```toml title="package.toml"
+[dependencies]
+firebase = "github.com/vex-language/ui-firebase@1.2"
+maps = "github.com/vex-language/ui-maps@1.0"
+purchases = "github.com/vex-language/ui-purchases@1.0"
+```
+
+Then run `vex get`, or just `vex run`. Each package's page lists the manifest entries, usage strings and console setup it needs.
+
+## Platform support
+
+Every first-party package supports the same platform versions as Vex UI itself: iOS 16 and later, and Android 8.0 (API level 26) and later. Where a feature needs a newer system, the package's page says so, and the API reports the feature as unavailable on older systems instead of failing to build.
+
+| Package | Also needs |
+|---|---|
+| `firebase` | A Firebase project with iOS and Android apps registered. |
+| `payments` | An Apple Pay merchant ID, and a Google Pay merchant account for production. Google Play services on Android. |
+| `purchases` | Products set up in App Store Connect and the Google Play Console. |
+| `maps` | A Google Maps API key, and Google Play services on Android. |
+| `camera` | Google Play services on Android for barcode scanning. |
+
+## Versions and support
+
+First-party packages follow semantic versioning, like any package. A new Vex UI release comes with releases of the first-party packages that support it, tested together, so the newest version of each package always works with the newest framework. Each package's changelog lists the framework versions it supports.
+
+Breaking changes come only with a major version, and each one is listed in the changelog with what to update. Report bugs and request features in the package's own repository.
+
+## Choosing between packages
+
+Some packages overlap on purpose. Use this table when you aren't sure which one you need:
+
+| You want to | Use |
+|---|---|
+| Sell physical goods, services or donations | [Payments](/docs/packages/payments) |
+| Sell digital content, features or subscriptions inside the app | [Purchases](/docs/packages/purchases). Store rules require it. |
+| Show notifications your server sends | [Firebase](/docs/packages/firebase) Messaging; see [Push notifications](/docs/platform/push-notifications) |
+| Remind the user at a time, with no server | [Notifications](/docs/packages/notifications) |
+| Record events with one API and a choice of back ends | [Analytics](/docs/packages/analytics) |
+| Use Crashlytics directly alongside other Firebase services | [Firebase](/docs/packages/firebase) |
+| Take photos or scan codes inside your own screen | [Camera](/docs/packages/camera) |
+
+## See also
+
+- [Using packages](/docs/packages/using-packages)
+- [Packages overview](/docs/packages)
+- [Permissions](/docs/platform/permissions)
+- [Native code](/docs/native), when no package covers what you need

@@ -173,11 +173,11 @@ Any view that reads `tasks.value` rebuilds when one of these functions changes i
 
 `ios/` and `android/` contain a minimal Xcode project and Gradle project. Each one starts the Vex runtime, hands it the main window or activity, and links the compiled Vex code as a native library. The SDK regenerates the parts it owns from `package.toml` on every build: the identifier, version, display name, icons, permissions and usage descriptions. Change those in the manifest, not in Xcode or Android Studio.
 
-You open the host projects only for native work that the manifest doesn't cover, such as adding an app extension on iOS or a Gradle plugin on Android. Your edits there are kept; [Native views](/docs/platform/native-views) and [Packages](/docs/platform/packages) explain how to add native code. Commit both folders to version control.
+You open the host projects only for native work that the manifest doesn't cover, such as adding an app extension on iOS or a Gradle plugin on Android. Your edits there are kept; [Native views](/docs/platform/native-views) and [Developing packages](/docs/packages/developing-packages) explain how to add native code. Commit both folders to version control.
 
 ## See also
 
 - [Manifest reference](/docs/reference/manifest)
 - [Modules in the Vex language](https://vexlang.org/docs/projects/modules)
 - [Assets](/docs/api/images/assets)
-- [Packages](/docs/platform/packages)
+- [Packages](/docs/packages)

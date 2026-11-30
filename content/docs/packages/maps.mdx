@@ -1,0 +1,268 @@
+---
+title: Maps
+description: Show interactive native maps with markers, routes and the user's location, using MapKit on iOS and the Google Maps SDK on Android.
+---
+
+<Platforms ios="MKMapView (MapKit)" android="MapView (Google Maps SDK for Android)" />
+
+The maps package adds `MapView`, an interactive map that uses each platform's own map: Apple Maps through MapKit on iOS, and Google Maps on Android. Users pan, zoom and rotate it with the gestures they know, and it follows the system's light and dark appearance. You place markers and routes from Vex code and react when the user taps them.
+
+The Todo app uses it to show where a task should be done, such as the garage for "Book the car service".
+
+## Install
+
+<Steps>
+<Step>
+
+### Get a Google Maps API key
+
+In the [Google Cloud console](https://console.cloud.google.com/google/maps-apis), enable **Maps SDK for Android** for your project and create an API key. Restrict the key to Android apps with your app's `id` and the SHA-1 fingerprints of your debug and release signing keys, so it can't be used elsewhere. iOS needs no key: MapKit is part of the system.
+
+</Step>
+<Step>
+
+### Add the package
+
+```toml title="package.toml"
+[dependencies]
+maps = "github.com/vex-language/ui-maps@1.0"
+
+[maps]
+android.apiKey = "AIzaSyD3x...your key"
+```
+
+The key is written into the Android manifest's `com.google.android.geo.API_KEY` entry.
+
+</Step>
+<Step>
+
+### Ask for location, if you show it
+
+Showing the user's own location needs the location permission. Add the usage entries, and request [`Permission.location`](/docs/api/platform/permissions) before turning on `.showsUserLocation()`:
+
+```toml title="package.toml"
+[app.ios]
+usage.location = "Todo shows where you are next to your tasks' places."
+
+[app.android]
+usage.location = true
+```
+
+A map without the user's location needs no permission.
+
+</Step>
+</Steps>
+
+### Manifest keys
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `android.apiKey` | string | yes, on Android | Your Google Maps API key. |
+| `android.mapId` | string | no | A map ID from the Google Cloud console, for cloud-based map styling. |
+
+## Showing a map
+
+`MapView` needs a centre and a zoom level. Give it a size like any [native view](/docs/platform/native-views): a fixed height, `.fill()` or `.flex()`.
+
+```vex title="lib/place_screen.vx"
+import "package:ui"
+import "package:maps"
+
+struct PlaceScreen: View {
+    place: Place
+
+    fn body() -> View => MapView(center: place.coordinate, zoom: 15)
+        .fill()
+        .navigationTitle(place.name)
+}
+```
+
+`Coordinate` holds a latitude and longitude in degrees:
+
+```vex
+struct Place {
+    id: string
+    name: string
+    coordinate: Coordinate
+}
+
+let garage = Place(id: "p1", name: "High Street Garage", coordinate: Coordinate(latitude: 51.5072, longitude: -0.1276))
+```
+
+Zoom levels follow the usual web map scale on both platforms: 3 shows a continent, 10 a city, 15 streets and 18 buildings. Fractional levels are allowed.
+
+## Markers
+
+Pass markers to show places, and react to taps with `.onMarkerTap`:
+
+```vex title="lib/places_map.vx"
+import "package:ui"
+import "package:maps"
+
+struct PlacesMap: View {
+    tasks: [Task]
+    let selected = State<Task?>(nil)
+    let showDetail = State(false)
+
+    fn markers() -> [Marker] {
+        var result: [Marker] = []
+        for task in tasks {
+            if let place = task.place {
+                result.push(Marker(
+                    id: task.id,
+                    coordinate: place.coordinate,
+                    title: task.title,
+                    subtitle: place.name,
+                    tint: if task.done { .gray } else { .accent }
+                ))
+            }
+        }
+        return result
+    }
+
+    fn body() -> View => MapView(center: londonCentre, zoom: 12, markers: markers())
+        .onMarkerTap { marker in
+            selected.value = tasks.find { it.id == marker.id }
+            showDetail.value = true
+        }
+        .sheet(isPresented: showDetail, detents: [.medium]) {
+            if let task = selected.value {
+                TaskDetail(task: task)
+            }
+        }
+}
+
+let londonCentre = Coordinate(latitude: 51.5072, longitude: -0.1276)
+```
+
+Markers are compared by `id` between renders, so changing the list adds, moves and removes only the markers that changed, with the platform's own animation.
+
+## Moving the camera
+
+The camera is the part of the map on screen. Passing a different `center` or `zoom` moves it with an animation. To follow the user's own panning and keep it, bind the camera instead:
+
+```vex
+struct NearbyScreen: View {
+    let camera = State(MapCamera(center: Coordinate(latitude: 51.5072, longitude: -0.1276), zoom: 13))
+
+    fn body() -> View => Stack(alignment: .bottomTrailing) {
+        MapView(camera: camera)
+            .showsUserLocation()
+            .fill()
+        Button(style: .filled, action: fn() { recenter() }) { Icon("location") }
+            .padding(16)
+    }
+
+    async fn recenter() {
+        if await Permission.location.request() == .granted {
+            if let here = await Location.current() {
+                animate { camera.value = MapCamera(center: here, zoom: 15) }
+            }
+        }
+    }
+}
+```
+
+`MapView(camera:)` writes the camera back to the binding when the user moves the map, once the gesture ends. To show several places at once, fit the camera to them: `camera.value = MapCamera.fitting(places.map { it.coordinate }, padding: 48)`.
+
+## Routes and shapes
+
+Draw a route or an area with `.polylines` and `.polygons`:
+
+```vex
+MapView(center: start, zoom: 13)
+    .polylines([Polyline(coordinates: route, color: .accent, width: 5)])
+    .polygons([Polygon(coordinates: deliveryArea, fill: Color.accent.opacity(0.15), stroke: .accent)])
+```
+
+The package draws routes you already have, for example from your server or a directions API. It doesn't calculate them.
+
+## API summary
+
+```vex
+struct MapView: View {
+    init(center: Coordinate, zoom: float = 12, markers: [Marker] = [], style: MapStyle = .standard)
+    init(camera: Binding<MapCamera>, markers: [Marker] = [], style: MapStyle = .standard)
+}
+
+struct Coordinate: Codable, Hashable {
+    latitude: float
+    longitude: float
+}
+
+struct Marker {
+    id: string
+    coordinate: Coordinate
+    title: string? = nil
+    subtitle: string? = nil
+    tint: Color? = nil
+    icon: string? = nil
+}
+
+struct MapCamera {
+    center: Coordinate
+    zoom: float = 12
+    heading: float = 0
+    pitch: float = 0
+    static fn fitting(_ coordinates: [Coordinate], padding: float = 32) -> MapCamera
+}
+
+struct Polyline {
+    coordinates: [Coordinate]
+    color: Color = .accent
+    width: float = 4
+}
+
+struct Polygon {
+    coordinates: [Coordinate]
+    fill: Color = .clear
+    stroke: Color = .accent
+    strokeWidth: float = 2
+}
+
+enum MapStyle { standard, satellite, hybrid, muted }
+
+struct Location {
+    static async fn current() -> Coordinate?
+}
+```
+
+### Modifiers
+
+| Modifier | Effect |
+|---|---|
+| `.onMarkerTap(action: fn(Marker))` | Called when the user taps a marker. |
+| `.onMapTap(action: fn(Coordinate))` | Called when the user taps the map outside a marker. |
+| `.showsUserLocation(_ show: bool = true)` | Shows the user's location as the platform's blue dot. Needs location permission. |
+| `.polylines(_ lines: [Polyline])` | Draws lines, such as routes. |
+| `.polygons(_ shapes: [Polygon])` | Draws filled areas. |
+| `.mapControls(compass: bool = true, scale: bool = false, zoomButtons: bool = false)` | Shows the platform's map controls. |
+| `.interactive(_ enabled: bool = true)` | Turns panning and zooming off, for a static preview. |
+
+`Location.current()` returns the device's current location once, or `nil` when permission isn't granted or no fix arrives within ten seconds. For continuous location updates, use a native package of your own.
+
+## Platform notes
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Maps are Apple Maps tiles, so map data, place labels and search results in other Apple apps match what the user sees. `muted` uses MapKit's muted standard emphasis. Markers are `MKMarkerAnnotationView`s, and `icon` takes an SF Symbol name. The map attribution and Legal link stay visible, as Apple's terms require.
+  </Tab>
+  <Tab value="Android">
+    Maps are Google Maps tiles, and need Google Play services; on devices without them, `MapView` shows an empty area with a message. `muted` applies a light, low-contrast style; use `android.mapId` for your own cloud-based style. Markers are Google Maps markers, and `icon` takes a Material Symbol name. Each map holds its own `MapView`, so avoid more than a few on one screen.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- Tiles, styles and place data differ between Apple Maps and Google Maps. Coordinates are the same everywhere, so markers and routes land in the same places.
+- Clustering of many markers isn't built in. Group nearby markers in Vex before passing them, based on the camera's zoom.
+- Offline maps, geocoding and directions aren't part of the package. Call a web service from Vex for geocoding and directions.
+- In view tests, `MapView` renders as a placeholder of its size with its markers listed in `ViewTester.render()` output, so you can check which markers a screen shows.
+- Google Maps usage is billed by Google beyond the free monthly quota; MapKit has no usage charge for apps.
+
+## See also
+
+- [Native views](/docs/platform/native-views), which explains how native views like `MapView` take part in layout
+- [Permissions](/docs/platform/permissions) for location access
+- [Device features](/docs/platform/device-features) for opening places in other map apps
+- [Using packages](/docs/packages/using-packages)

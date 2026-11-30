@@ -12,9 +12,9 @@ There is no bridge or message channel involved. Vex calls C directly, so your na
 | You need | Use |
 |---|---|
 | A control Vex UI already has | The Vex UI view. It is native already. |
-| A common feature such as maps | A [package](/docs/platform/packages), if one exists |
+| A common feature such as maps | A [package](/docs/packages/built-in), if one exists |
 | A system view or a vendor SDK's view | `PlatformView` |
-| A platform API with no UI, such as reading sensors | C interop alone, without `PlatformView` |
+| A platform API with no UI, such as reading sensors | [Bindings or C interop](/docs/native), without `PlatformView` |
 
 ## How it works
 
@@ -266,12 +266,15 @@ View tests run on the headless backend, where no UIKit or Android views exist. A
 
 ## Sharing a native view as a package
 
-Once a native view works, move it into its own package so other apps can use it. `vex new --template plugin` creates a package with a `native/` folder for both platforms and an example app. The package's `package.toml` lists the native sources, and apps that depend on it compile them automatically. See [Packages](/docs/platform/packages).
+Once a native view works, move it into its own package so other apps can use it. `vex new --template plugin` creates a package with a `native/` folder for both platforms and an example app. The package's `package.toml` lists the native sources, and apps that depend on it compile them automatically. See [Developing packages](/docs/packages/developing-packages#packages-with-native-code).
 
 ## See also
 
 - [`PlatformView`](/docs/api/platform/platform-view) API reference
 - [Platform](/docs/api/platform/platform) and compile-time checks with `os.target`
-- [Packages](/docs/platform/packages)
+- [Developing packages](/docs/packages/developing-packages)
+- [Native code](/docs/native): calling platform APIs and C libraries
+- [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings)
+- [vex bindgen](/docs/native/bindgen)
 - [Manifest reference](/docs/reference/manifest#c)
 - [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

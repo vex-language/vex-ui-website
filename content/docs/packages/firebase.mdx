@@ -1,0 +1,476 @@
+---
+title: Firebase
+description: Use Firebase Authentication, Cloud Firestore, Cloud Messaging, Cloud Storage, Remote Config and Crashlytics from a Vex UI app.
+---
+
+<Platforms ios="Firebase Apple SDK" android="Firebase Android SDK" />
+
+The Firebase package gives a Vex UI app the Firebase services most apps use, behind one Vex API on both platforms: sign-in with Authentication, data with Cloud Firestore, push with Cloud Messaging, files with Cloud Storage, feature flags with Remote Config and crash reports with Crashlytics. It wraps the official Firebase SDKs, so data, rules and the Firebase console work exactly as they do for any other app.
+
+This page sets the package up for the Todo app, which signs users in, keeps their tasks in Firestore and stores attachments in Cloud Storage.
+
+## Install
+
+<Steps>
+<Step>
+
+### Create the Firebase apps
+
+In the [Firebase console](https://console.firebase.google.com), create a project and add an iOS app and an Android app with the `id` from `[app]` in your `package.toml`, such as `com.example.todo`. Download the two configuration files, `GoogleService-Info.plist` and `google-services.json`, and put them in a `firebase/` folder in the project.
+
+</Step>
+<Step>
+
+### Add the package
+
+```toml title="package.toml"
+[dependencies]
+firebase = "github.com/vex-language/ui-firebase@1.2"
+
+[firebase]
+ios = "firebase/GoogleService-Info.plist"
+android = "firebase/google-services.json"
+services = ["auth", "firestore", "storage", "messaging", "remoteConfig", "crashlytics"]
+```
+
+</Step>
+<Step>
+
+### Run the app
+
+```sh
+vex run ios
+```
+
+The package initialises Firebase from the configuration files before `main` runs, so there is no set-up code to write. Firebase services are ready as soon as your first view appears.
+
+</Step>
+</Steps>
+
+### Manifest keys
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `ios` | string | yes | Path to `GoogleService-Info.plist`. It is copied into the iOS app bundle. |
+| `android` | string | yes | Path to `google-services.json`. Its values are compiled into the Android app's resources. |
+| `services` | [string] | no | The services to link: `auth`, `firestore`, `storage`, `messaging`, `remoteConfig` and `crashlytics`. Defaults to all of them. |
+| `auth.apple` | bool | no | Adds the Sign in with Apple capability on iOS, for `Auth.signInWithApple()`. Defaults to `false`. |
+
+<Callout type="info" title="Link only what you use">
+  Each Firebase SDK adds to your app's download size. List only the services you call in `services`; the others are left out of the build entirely.
+</Callout>
+
+## Authentication
+
+`Auth` signs users in with email and password, Apple, Google or anonymously, and keeps them signed in between launches.
+
+```vex title="lib/sign_in_screen.vx"
+import "package:ui"
+import "package:firebase"
+
+struct SignInScreen: View {
+    let email = State("")
+    let password = State("")
+    let error = State<string?>(nil)
+    let busy = State(false)
+
+    async fn signIn() {
+        busy.value = true
+        try await Auth.signIn(email: email.value, password: password.value) catch e {
+            error.value = match e {
+                invalidCredentials => "That email and password don't match."
+                network => "Check your connection and try again."
+                _ => "Sign-in failed. Try again."
+            }
+        }
+        busy.value = false
+    }
+
+    async fn signInWithApple() { try? await Auth.signInWithApple() }
+    async fn signInWithGoogle() { try? await Auth.signInWithGoogle() }
+
+    fn body() -> View => Form {
+        Section {
+            TextField("Email", text: email, keyboard: .email).contentType(.email)
+            SecureField("Password", text: password)
+        }
+        if let message = error.value {
+            Text(message).color(.error)
+        }
+        Button("Sign in") { signIn() }.disabled(busy.value)
+        Button("Continue with Apple", style: .outlined) { signInWithApple() }
+        Button("Continue with Google", style: .outlined) { signInWithGoogle() }
+    }
+    .navigationTitle("Sign in")
+}
+```
+
+Show the right screen for the signed-in state by observing `Auth.onChange` from a [store](/docs/api/state/store):
+
+```vex title="lib/session.vx"
+import "package:ui"
+import "package:firebase"
+
+let session = Store<AuthUser?>(Auth.currentUser)
+
+fn watchSession() {
+    Auth.onChange { user in session.value = user }
+}
+
+struct RootView: View {
+    fn body() -> View {
+        if let user = session.value {
+            return TaskListScreen(ownerId: user.uid)
+        }
+        return SignInScreen()
+    }
+}
+```
+
+Send the user's ID token with requests to your own server, which verifies it with the Firebase Admin SDK:
+
+```vex
+if let user = Auth.currentUser {
+    let token = try await user.idToken()
+    request.headers["Authorization"] = "Bearer {token}"
+}
+```
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Google sign-in opens the Google account sheet; the package adds the URL scheme it returns through from `GoogleService-Info.plist`. Sign in with Apple uses the system sheet and needs `auth.apple = true`, and the capability enabled for your app ID. App Review requires Sign in with Apple in an app that offers other third-party sign-in.
+  </Tab>
+  <Tab value="Android">
+    Google sign-in uses Credential Manager, which shows the accounts on the device. Add your app's SHA-1 and SHA-256 signing fingerprints, for debug and release, in the Firebase console. Sign in with Apple opens a browser tab and returns to the app.
+  </Tab>
+</Tabs>
+
+Turn on each sign-in method you use under **Authentication → Sign-in method** in the Firebase console.
+
+## Cloud Firestore
+
+`Firestore` reads and writes documents as your own `Codable` structs. A field named `id` is filled with the document's ID when reading and isn't stored as a field.
+
+```vex title="lib/task.vx"
+import "vex:datetime"
+
+struct Task: Codable {
+    id: string = ""
+    title: string
+    done: bool = false
+    due: datetime.DateTime? = nil
+    ownerId: string
+}
+```
+
+### Reading and writing
+
+```vex
+let tasks = Firestore.collection("tasks")
+
+// Add a document with a generated ID.
+let ref = tasks.newDocument()
+try await ref.set(Task(title: "Book the car service", ownerId: user.uid))
+
+// Change some fields.
+try await ref.update(["done": .flag(true), "doneAt": .serverTimestamp])
+
+// Read one document.
+let task: Task? = try await tasks.document("8fK2aQ").get()
+
+// Query.
+let open: [Task] = try await tasks
+    .filter("ownerId", .equals, .text(user.uid))
+    .filter("done", .equals, .flag(false))
+    .orderBy("due")
+    .limit(50)
+    .get()
+
+// Delete.
+try await ref.delete()
+```
+
+### Live updates
+
+`listen` calls its handler with the current results, then again whenever they change, on this device or any other. Keep the returned `Listener` and cancel it when the screen goes away:
+
+```vex title="lib/task_list_screen.vx"
+import "package:ui"
+import "package:firebase"
+
+struct TaskListScreen: View {
+    ownerId: string
+    let tasks = State<[Task]>([])
+    let listener = State<Listener?>(nil)
+
+    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .navigationTitle("Tasks")
+    .onAppear {
+        listener.value = Firestore.collection("tasks")
+            .filter("ownerId", .equals, .text(ownerId))
+            .orderBy("due")
+            .listen(fn(results: [Task]) { tasks.value = results })
+    }
+    .onDisappear { listener.value?.cancel() }
+}
+```
+
+### Offline
+
+Firestore keeps a cache on the device. Reads work offline from the cache, and writes are applied locally at once and sent when the device is back online, so `set` and `update` return without waiting for the network when offline. Listeners report cached results first, then server results.
+
+Protect your data with [Firestore security rules](https://firebase.google.com/docs/firestore/security/get-started). The app's code runs on the user's device and can't be trusted to enforce access.
+
+## Cloud Messaging
+
+`Messaging` registers the device for push notifications and delivers messages and taps to your code. The [Push notifications](/docs/platform/push-notifications) guide covers the full set-up, including APNs keys and sending messages from your server.
+
+```vex
+if let token = try? await Messaging.token() {
+    try? await api.registerDevice(token: token)
+}
+Messaging.onTokenRefresh { token in api.registerDevice(token: token) }
+Messaging.onOpen { message in
+    if let url = message.data["url"] { router.open(url) }
+}
+```
+
+When `messaging` is in `services`, the package declares the push capability and the `remote-notification` background mode on iOS, and the Firebase messaging service on Android, so you don't add them yourself.
+
+## Cloud Storage
+
+`Storage` uploads and downloads files, such as photos attached to tasks:
+
+```vex
+async fn attach(_ photo: Bytes, to task: Task) throws -> string {
+    let ref = Storage.ref("attachments/{task.ownerId}/{task.id}.jpg")
+    try await ref.put(photo, contentType: "image/jpeg")
+    return try await ref.downloadURL()
+}
+```
+
+Show the uploaded image with [`Image(url:)`](/docs/api/images/image), which caches it. Uploads continue while the app is in the foreground; an upload interrupted by the app going to the background fails with `FirebaseError.cancelled`, and you can retry it. Restrict access with Storage security rules, as with Firestore.
+
+## Remote Config
+
+`RemoteConfig` changes app behaviour from the Firebase console without a release. Set defaults first, so the app works before the first fetch and offline:
+
+```vex title="main.vx"
+import "package:ui"
+import "package:firebase"
+
+fn main() {
+    RemoteConfig.setDefaults([
+        "show_shared_lists": "false",
+        "max_attachments": "5",
+    ])
+    RemoteConfig.fetchAndActivate()
+    watchSession()
+    app(RootView(), config: AppConfig(name: "Todo"))
+}
+```
+
+```vex
+if RemoteConfig.getBool("show_shared_lists") {
+    NavigationLink("Shared lists") { SharedListsScreen() }
+}
+```
+
+`fetchAndActivate` fetches at most once every 12 hours in release builds, and every time in debug builds. Values fetched during a launch take effect immediately, so read them in `body` rather than caching them at start-up.
+
+## Crashlytics
+
+With `crashlytics` in `services`, crashes are reported automatically, with Vex stack traces symbolicated from the debug information `vex build` uploads for release builds. Add context to make reports useful:
+
+```vex
+Crashlytics.setUserId(user.uid)
+Crashlytics.setKey("list_count", "{lists.len}")
+Crashlytics.log("Opened shared list {list.id}")
+
+try await save(task) catch e {
+    Crashlytics.record(e)
+    showToast("Couldn't save the task")
+}
+```
+
+`record` reports an error that didn't crash the app, as a non-fatal issue. Crash collection is on by default; turn it off until the user agrees, where your privacy policy requires it, with `Crashlytics.setCollectionEnabled(false)`.
+
+For events and screen views as well as crashes, through Firebase or another back end, see the [Analytics package](/docs/packages/analytics).
+
+## API summary
+
+### Auth
+
+```vex
+struct Auth {
+    static currentUser: AuthUser?
+    static async fn signIn(email: string, password: string) throws(AuthError) -> AuthUser
+    static async fn createAccount(email: string, password: string) throws(AuthError) -> AuthUser
+    static async fn signInWithApple() throws(AuthError) -> AuthUser
+    static async fn signInWithGoogle() throws(AuthError) -> AuthUser
+    static async fn signInAnonymously() throws(AuthError) -> AuthUser
+    static async fn sendPasswordReset(email: string) throws(AuthError)
+    static fn signOut()
+    static fn onChange(_ handler: fn(AuthUser?))
+}
+
+struct AuthUser {
+    uid: string
+    email: string?
+    displayName: string?
+    photoURL: string?
+    isAnonymous: bool
+    async fn idToken(forceRefresh: bool = false) throws(AuthError) -> string
+    async fn delete() throws(AuthError)
+}
+
+enum AuthError {
+    invalidCredentials
+    userNotFound
+    emailInUse
+    weakPassword
+    requiresRecentLogin
+    tooManyRequests
+    network
+    cancelled
+    other(message: string)
+}
+```
+
+### Firestore
+
+```vex
+struct Firestore {
+    static fn collection(_ path: string) -> CollectionRef
+    static fn document(_ path: string) -> DocumentRef
+}
+
+struct CollectionRef: Query {
+    fn document(_ id: string) -> DocumentRef
+    fn newDocument() -> DocumentRef
+}
+
+interface Query {
+    fn filter(_ field: string, _ op: FilterOp, _ value: FieldValue) -> Query
+    fn orderBy(_ field: string, descending: bool = false) -> Query
+    fn limit(_ count: int) -> Query
+    async fn get<T: Codable>() throws(FirebaseError) -> [T]
+    fn listen<T: Codable>(_ handler: fn([T])) -> Listener
+}
+
+struct DocumentRef {
+    id: string
+    path: string
+    async fn get<T: Codable>() throws(FirebaseError) -> T?
+    async fn set<T: Codable>(_ value: T, merge: bool = false) throws(FirebaseError)
+    async fn update(_ fields: [string: FieldValue]) throws(FirebaseError)
+    async fn delete() throws(FirebaseError)
+    fn listen<T: Codable>(_ handler: fn(T?)) -> Listener
+}
+
+struct Listener {
+    fn cancel()
+}
+
+enum FilterOp { equals, notEquals, lessThan, lessThanOrEquals, greaterThan, greaterThanOrEquals, arrayContains, isIn }
+
+enum FieldValue {
+    text(string)
+    integer(int)
+    number(float)
+    flag(bool)
+    date(DateTime)
+    list([FieldValue])
+    null
+    serverTimestamp
+    increment(int)
+    delete
+}
+```
+
+### Messaging, Storage, Remote Config and Crashlytics
+
+```vex
+struct Messaging {
+    static async fn token() throws(FirebaseError) -> string
+    static fn onTokenRefresh(_ handler: fn(string))
+    static fn onMessage(_ handler: fn(RemoteMessage))
+    static fn onOpen(_ handler: fn(RemoteMessage))
+    static fn setBadge(_ count: int)
+    static async fn subscribe(topic: string) throws(FirebaseError)
+    static async fn unsubscribe(topic: string) throws(FirebaseError)
+}
+
+struct RemoteMessage {
+    title: string?
+    body: string?
+    data: [string: string]
+}
+
+struct Storage {
+    static fn ref(_ path: string) -> StorageRef
+}
+
+struct StorageRef {
+    path: string
+    async fn put(_ data: Bytes, contentType: string? = nil) throws(FirebaseError)
+    async fn get(maxSize: int = 10_000_000) throws(FirebaseError) -> Bytes
+    async fn downloadURL() throws(FirebaseError) -> string
+    async fn delete() throws(FirebaseError)
+}
+
+struct RemoteConfig {
+    static fn setDefaults(_ values: [string: string])
+    static async fn fetchAndActivate() throws(FirebaseError) -> bool
+    static fn getString(_ key: string) -> string
+    static fn getBool(_ key: string) -> bool
+    static fn getInt(_ key: string) -> int
+    static fn getFloat(_ key: string) -> float
+}
+
+struct Crashlytics {
+    static fn log(_ message: string)
+    static fn setUserId(_ id: string?)
+    static fn setKey(_ key: string, _ value: string)
+    static fn record(_ error: Error)
+    static fn setCollectionEnabled(_ enabled: bool)
+}
+
+enum FirebaseError {
+    network
+    permissionDenied
+    notFound
+    unauthenticated
+    quotaExceeded
+    cancelled
+    other(message: string)
+}
+```
+
+## Platform notes
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    The package links the Firebase Apple SDK as prebuilt frameworks, so the first build after adding it takes longer than usual; later builds reuse them. Crashlytics uploads dSYM files for release builds made with `vex build ios --release`. Push needs an APNs key uploaded to Firebase, as described in [Push notifications](/docs/platform/push-notifications).
+  </Tab>
+  <Tab value="Android">
+    The package compiles the values from `google-services.json` into the app's resources at build time, so the host project needs no Gradle plugin. Crashlytics uploads the native symbol files for release builds made with `vex build android --release`. Devices without Google Play services can use Auth, Firestore, Storage and Remote Config, but not Messaging.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- The package covers the services listed above. For other Firebase services, such as Realtime Database or App Check, call them from a [native package](/docs/packages/developing-packages#packages-with-native-code) of your own.
+- Firestore documents are at most 1 MiB, and a query can filter on several fields only with a composite index, which the error message links to.
+- Firebase services run in the app process. Background work, such as syncing while the app is closed, needs push messages or your own server.
+- View tests run without Firebase. Wrap Firebase calls in an interface of your own, such as a `TaskRepository`, and give tests a fake implementation.
+
+## See also
+
+- [Push notifications](/docs/platform/push-notifications)
+- [Analytics](/docs/packages/analytics)
+- [Networking and data](/docs/state/networking-and-data)
+- [Using packages](/docs/packages/using-packages)
+- [Firebase documentation](https://firebase.google.com/docs)

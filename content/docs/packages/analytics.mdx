@@ -1,0 +1,256 @@
+---
+title: Analytics
+description: Record events, screen views and crash reports with one API, and send them to Firebase or another provider, with user consent built in.
+---
+
+<Platforms ios="The provider's own SDK, such as Firebase Analytics and Crashlytics" android="The provider's own SDK, such as Firebase Analytics and Crashlytics" />
+
+The analytics package gives your app one API for measuring how it is used: events such as "task completed", screen views, user properties and crash reports. Where the data goes is decided by providers that you configure once at start-up, such as Firebase, your own server, or the debug console during development. Your views and models call `Analytics` and never depend on a particular vendor, so you can add or change providers without touching them.
+
+## Install
+
+```toml title="package.toml"
+[dependencies]
+analytics = "github.com/vex-language/ui-analytics@1.0"
+firebase = "github.com/vex-language/ui-firebase@1.2"
+
+[firebase]
+ios = "firebase/GoogleService-Info.plist"
+android = "firebase/google-services.json"
+services = ["crashlytics"]
+```
+
+The package itself has no native code. Each provider brings what it needs: the Firebase provider uses the [Firebase package](/docs/packages/firebase) and adds the Firebase Analytics SDK. Without a Firebase provider, Firebase isn't needed at all.
+
+## Configuring providers
+
+Configure the providers in `main`, before the first view appears. Events are sent to every provider:
+
+```vex title="main.vx"
+import "package:ui"
+import "package:analytics"
+
+fn main() {
+    Analytics.configure(
+        providers: [
+            FirebaseAnalyticsProvider(),
+            DebugConsoleProvider(),
+        ],
+        enabled: Preferences.getBool("analytics.consent") ?? false
+    )
+    app(RootView(), config: AppConfig(name: "Todo"))
+}
+```
+
+`DebugConsoleProvider` prints each event to the `vex run` output in debug builds and does nothing in release builds, so you can see what the app records as you use it.
+
+## Recording events
+
+Name events in `snake_case` after what the user did, and add parameters that help you understand it. Keep the set of names small and stable, so reports stay comparable over time:
+
+```vex
+fn complete(_ task: Task) {
+    task.done = true
+    todo.notify()
+    Analytics.log("task_completed", params: [
+        "list": .text(task.listName),
+        "had_due_date": .flag(task.due != nil),
+        "subtasks": .integer(task.subtasks.len),
+    ])
+}
+```
+
+| Value | Holds |
+|---|---|
+| `.text(string)` | Text, up to 100 characters. |
+| `.integer(int)` | A whole number. |
+| `.number(float)` | A decimal number. |
+| `.flag(bool)` | `true` or `false`. |
+
+Never put personal data in events: no names, email addresses, task titles or free text the user typed. Most providers' terms forbid it, and it doesn't belong in analytics.
+
+### Screen views
+
+Mark each screen with `.trackScreen`, and a screen view is recorded every time it appears:
+
+```vex
+struct TaskListScreen: View {
+    fn body() -> View => List(todo.tasks, id: { it.id }) { task in
+        TaskRow(task: task)
+    }
+    .navigationTitle("Tasks")
+    .trackScreen("task_list")
+}
+```
+
+### Users and properties
+
+Set a user ID once the user signs in, so events from their devices are grouped, and properties that describe them:
+
+```vex
+Analytics.setUserId(user.uid)
+Analytics.setUserProperty("plan", if isPro.value { "pro" } else { "free" })
+```
+
+Use an opaque ID from your own system, never an email address. Clear it with `Analytics.setUserId(nil)` when the user signs out.
+
+## Crash reports
+
+With a crash-reporting provider configured, crashes are reported automatically. Report errors you handled, but want to know about, with `recordError`, and leave breadcrumbs that are attached to the next report:
+
+```vex
+try await sync() catch e {
+    Analytics.recordError(e, context: "sync")
+    showToast("Couldn't sync. Your changes are saved on this phone.")
+}
+
+Analytics.breadcrumb("Opened shared list")
+```
+
+`FirebaseAnalyticsProvider` sends crash reports to Crashlytics when `crashlytics` is in the Firebase package's `services`.
+
+## Consent
+
+In many regions, including the EU and the UK, you need the user's consent before collecting analytics. The package starts disabled when you pass `enabled: false`: nothing is recorded, sent or stored, and providers aren't started. Ask the user, then turn it on:
+
+```vex title="lib/consent_sheet.vx"
+import "package:ui"
+import "package:analytics"
+
+struct ConsentSheet: View {
+    onDone: fn()
+
+    fn choose(_ allowed: bool) {
+        Preferences.setBool("analytics.consent", allowed)
+        Analytics.setEnabled(allowed)
+        onDone()
+    }
+
+    fn body() -> View => Column(spacing: 16) {
+        Text("Help improve Todo").font(.title2)
+        Text("Share anonymous usage data and crash reports. You can change this at any time in Settings.")
+            .color(.secondary)
+        Button("Share usage data") { choose(true) }
+        Button("Don't share", style: .outlined) { choose(false) }
+    }
+    .padding(24)
+}
+```
+
+`setEnabled(false)` stops collection at once and asks each provider to delete data stored on the device that hasn't been sent. Deleting data already sent is done in each provider's console or API.
+
+The package doesn't use the advertising identifier, so on iOS it doesn't need App Tracking Transparency permission. Declare what you collect in App Store Connect's privacy details and in Google Play's data safety form.
+
+## Writing a provider
+
+To send events to your own server or another service, implement `AnalyticsProvider`. Providers are called on the main thread; queue events and send them in batches so the UI never waits. The package calls `flush` when the app goes to the background:
+
+```vex title="lib/server_analytics.vx"
+import "package:analytics"
+
+/// Events waiting to be sent.
+struct EventBuffer {
+    events: [AnalyticsEvent] = []
+    userId: string? = nil
+}
+
+struct ServerAnalyticsProvider: AnalyticsProvider {
+    let buffer = EventBuffer()
+
+    fn log(_ event: AnalyticsEvent) {
+        buffer.events.push(event)
+        if buffer.events.len >= 20 { flush() }
+    }
+
+    fn screen(_ name: string) {
+        log(AnalyticsEvent(name: "screen_view", params: ["screen": .text(name)]))
+    }
+
+    fn setUserId(_ id: string?) { buffer.userId = id }
+    fn setUserProperty(_ name: string, _ value: string?) {}
+    fn recordError(_ error: Error, context: string?) {}
+    fn setEnabled(_ enabled: bool) {
+        if !enabled { buffer.events = [] }
+    }
+
+    async fn flush() {
+        let batch = buffer.events
+        buffer.events = []
+        try? await api.sendEvents(batch, userId: buffer.userId)
+    }
+}
+```
+
+## API summary
+
+```vex
+struct Analytics {
+    static fn configure(providers: [AnalyticsProvider], enabled: bool = true)
+    static fn log(_ name: string, params: [string: AnalyticsValue] = [:])
+    static fn screen(_ name: string)
+    static fn setUserId(_ id: string?)
+    static fn setUserProperty(_ name: string, _ value: string?)
+    static fn recordError(_ error: Error, context: string? = nil)
+    static fn breadcrumb(_ message: string)
+    static fn setEnabled(_ enabled: bool)
+    static isEnabled: bool
+}
+
+enum AnalyticsValue {
+    text(string)
+    integer(int)
+    number(float)
+    flag(bool)
+}
+
+struct AnalyticsEvent {
+    name: string
+    params: [string: AnalyticsValue] = [:]
+    timestamp: DateTime = datetime.now()
+}
+
+interface AnalyticsProvider {
+    fn log(_ event: AnalyticsEvent)
+    fn screen(_ name: string)
+    fn setUserId(_ id: string?)
+    fn setUserProperty(_ name: string, _ value: string?)
+    fn recordError(_ error: Error, context: string?)
+    fn setEnabled(_ enabled: bool)
+    async fn flush()
+}
+
+struct FirebaseAnalyticsProvider: AnalyticsProvider {
+    init()
+}
+
+struct DebugConsoleProvider: AnalyticsProvider {
+    init()
+}
+```
+
+The `.trackScreen(_ name: string)` modifier calls `Analytics.screen` each time the view appears.
+
+## Platform notes
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    Firebase Analytics sends events in batches about once an hour, and when the app goes to the background. In debug builds, the Firebase provider turns on debug mode, so events appear in the Firebase console's DebugView within seconds. Release builds never use debug mode.
+  </Tab>
+  <Tab value="Android">
+    Firebase Analytics sends events in batches about once an hour, and when the app goes to the background. In debug builds, the Firebase provider turns on debug mode for your app, so events appear in the Firebase console's DebugView within seconds.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- Providers apply their own limits. Firebase Analytics, for example, allows 500 distinct event names, 25 parameters per event and 100 characters per text value; values over the limits are dropped by the provider.
+- Event names must start with a letter and contain only letters, digits and underscores, at most 40 characters. Names that break this rule are dropped in release builds and stop the app with a clear message in debug builds.
+- Analytics are recorded on the device and sent when there is a connection. Events from a device that never reconnects are lost.
+- In view tests, analytics are disabled. Pass a test provider to `Analytics.configure` in an integration test to check which events a flow records.
+
+## See also
+
+- [Firebase](/docs/packages/firebase) for Crashlytics and other Firebase services
+- [Debugging](/docs/testing/debugging)
+- [Release checklist](/docs/deploy/release-checklist) for privacy declarations
+- [Using packages](/docs/packages/using-packages)

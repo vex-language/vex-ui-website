@@ -1,0 +1,197 @@
+---
+title: Biometrics
+description: Confirm the user with Face ID, Touch ID or the Android biometric prompt, and keep secrets that only a successful check can unlock.
+---
+
+<Platforms ios="LocalAuthentication (LAContext) and Keychain access control" android="AndroidX BiometricPrompt and Android Keystore" />
+
+The biometrics package asks the user to confirm who they are with the face or fingerprint check built into their device: Face ID or Touch ID on iOS, and the system biometric prompt on Android. Your app never sees the face or fingerprint; the system checks it and tells your app the result.
+
+Use it to unlock the app after it has been in the background, to confirm a sensitive action such as deleting a shared list, or to protect a stored secret such as a refresh token so that it can only be read after a successful check.
+
+## Install
+
+```toml title="package.toml"
+[dependencies]
+biometrics = "github.com/vex-language/ui-biometrics@1.0"
+
+[biometrics]
+ios.faceIdUsage = "Todo uses Face ID to unlock your private lists."
+```
+
+`ios.faceIdUsage` becomes `NSFaceIDUsageDescription` in `Info.plist`; iOS shows it the first time the app uses Face ID, and an app that uses Face ID without it is stopped by the system. On Android, the package adds the `USE_BIOMETRIC` permission, which needs no prompt.
+
+### Manifest keys
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `ios.faceIdUsage` | string | yes, on iOS | Why the app uses Face ID. |
+
+## Checking availability
+
+Check what the device offers before showing biometric options, and name the right method in your UI:
+
+```vex title="lib/security_settings.vx"
+import "package:ui"
+import "package:biometrics"
+
+struct SecuritySettings: View {
+    let lockEnabled = State(Preferences.getBool("lock.enabled") ?? false)
+
+    fn methodName() -> string? => match Biometrics.availability() {
+        available(type) => match type {
+            faceId => "Face ID"
+            touchId => "Touch ID"
+            face => "Face Unlock"
+            fingerprint => "Fingerprint"
+            iris => "Iris"
+            multiple => "Biometrics"
+        }
+        _ => nil
+    }
+
+    fn body() -> View => Form {
+        Section(footer: "Ask for confirmation when Todo opens.") {
+            if let name = methodName() {
+                Toggle("Unlock with {name}", isOn: lockEnabled)
+                    .onChange(of: lockEnabled.value) { old, new in
+                        Preferences.setBool("lock.enabled", new)
+                    }
+            } else {
+                Text("Set up Face ID, Touch ID or a fingerprint in Settings to lock Todo.")
+                    .color(.secondary)
+            }
+        }
+    }
+    .navigationTitle("Security")
+}
+```
+
+| Availability | Meaning |
+|---|---|
+| `available(BiometricType)` | Biometrics are set up and ready. |
+| `notEnrolled` | The hardware exists, but the user hasn't enrolled a face or fingerprint. |
+| `lockedOut` | Too many failed attempts; the user must unlock the device with the passcode first. |
+| `notAvailable` | No biometric hardware, or it is turned off by policy. |
+
+## Confirming the user
+
+`authenticate` shows the system prompt with your reason, and returns when the user passes. It throws when they cancel or fail:
+
+```vex title="lib/lock_screen.vx"
+import "package:ui"
+import "package:biometrics"
+
+struct LockScreen: View {
+    onUnlock: fn()
+    let message = State<string?>(nil)
+
+    async fn unlock() {
+        try await Biometrics.authenticate(reason: "Unlock your lists") catch e {
+            message.value = match e {
+                cancelled => nil
+                lockedOut => "Unlock your phone with its passcode, then try again."
+                _ => "That didn't work. Try again."
+            }
+            return
+        }
+        onUnlock()
+    }
+
+    fn body() -> View => Column(spacing: 16) {
+        Icon("lock", size: 48)
+        Text("Todo is locked").font(.title2)
+        if let text = message.value {
+            Text(text).color(.secondary).align(.center)
+        }
+        Button("Unlock") { unlock() }
+    }
+    .padding(24)
+    .onAppear { unlock() }
+}
+```
+
+By default the user can fall back to the device passcode, PIN or pattern when biometrics fail or aren't set up, which is what most apps want. Pass `allowDeviceCredential: false` to accept biometrics only.
+
+Show the lock screen when the app returns from the background with [`.onAppPhase`](/docs/api/app/app-phase), and keep a short grace period so switching apps briefly doesn't ask again.
+
+## Protecting secrets
+
+A `true` from a check in your own code can be bypassed on a compromised device. When something really must be protected, such as the refresh token that keeps the user signed in, store it so the system itself only releases it after a successful check. The secret is encrypted with a key held in the Secure Enclave on iOS or the hardware-backed Keystore on Android, and the key can only be used after the user passes:
+
+```vex
+// When the user turns on the lock.
+try await Biometrics.setSecret("auth.refresh", refreshToken)
+
+// At launch: shows the biometric prompt, then returns the secret.
+let token = try await Biometrics.secret("auth.refresh", reason: "Sign in to Todo")
+```
+
+If the user adds a new face or fingerprint, the system invalidates the key, and `secret` throws `invalidated`. Ask the user to sign in again with their password and store the secret afresh. This stops someone who learns the passcode from enrolling their own fingerprint to read it.
+
+For secrets that don't need a biometric check, use the core [`SecureStorage`](/docs/api/platform/secure-storage).
+
+## API summary
+
+```vex
+struct Biometrics {
+    static fn availability() -> BiometricAvailability
+    static async fn authenticate(reason: string, allowDeviceCredential: bool = true, cancelTitle: string? = nil) throws(BiometricError)
+    static async fn setSecret(_ key: string, _ value: string) throws(BiometricError)
+    static async fn secret(_ key: string, reason: string) throws(BiometricError) -> string?
+    static fn removeSecret(_ key: string)
+}
+
+enum BiometricAvailability {
+    available(BiometricType)
+    notEnrolled
+    lockedOut
+    notAvailable
+}
+
+enum BiometricType { faceId, touchId, face, fingerprint, iris, multiple }
+
+enum BiometricError {
+    cancelled
+    failed
+    lockedOut
+    notAvailable
+    notEnrolled
+    invalidated
+}
+```
+
+### Parameters of `authenticate`
+
+<TypeTable
+  type={{
+    reason: { description: 'Why you are asking, shown in the prompt: "Unlock your lists". On iOS with Face ID, the usage string from the manifest is shown the first time instead.', type: 'string', required: true },
+    allowDeviceCredential: { description: 'Whether the user can enter the device passcode, PIN or pattern instead.', type: 'bool', default: 'true' },
+    cancelTitle: { description: 'The title of the cancel button. Defaults to the system text.', type: 'string?', default: 'nil' },
+  }}
+/>
+
+## Platform notes
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    In the iOS Simulator, enrol and match a face or fingerprint from the **Features → Face ID** or **Touch ID** menu. Face ID shows its own animation, and Touch ID a system alert with your reason. After five failed attempts, biometrics lock until the user enters the passcode.
+  </Tab>
+  <Tab value="Android">
+    The package uses AndroidX `BiometricPrompt`, which shows the system's bottom sheet on every supported Android version. Only Class 3 (strong) biometrics can unlock secrets; devices with only weaker face unlock report them for `authenticate` but `setSecret` throws `notAvailable`. In the emulator, enrol a fingerprint in Settings and touch the sensor from the emulator's extended controls.
+  </Tab>
+</Tabs>
+
+## Limits
+
+- Biometrics confirm that the person holding the device is an enrolled user of that device. They don't tell you which user, and they don't replace signing in to your service.
+- The system decides how the prompt looks. Only the reason and the cancel title can be set.
+- Secrets are tied to the device and aren't included in backups or restored on a new phone.
+- View tests can't show the prompt. Wrap `Biometrics` in an interface of your own and give tests a fake that passes, fails or cancels.
+
+## See also
+
+- [`SecureStorage`](/docs/api/platform/secure-storage)
+- [App phase](/docs/api/app/app-phase) for locking when the app returns from the background
+- [Permissions](/docs/platform/permissions)
+- [Using packages](/docs/packages/using-packages)
