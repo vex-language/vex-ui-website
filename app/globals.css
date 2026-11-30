@@ -1,8 +1,11 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-display: 'Outfit Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   --color-ember: #ea580c;
   --color-apricot: #fdba74;
@@ -10,8 +13,55 @@
   --color-night: #0b1220;
   --color-ink: #0f172a;
   --color-slate: #64748b;
+  --color-code: #0f172a;
 }
 
 :root {
-  color-scheme: light dark;
+  --bg: #ffffff;
+  --alt: #f8fafc;
+  --card: #ffffff;
+  --line: #e2e8f0;
+  --chip: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --faint: #64748b;
+  --accent: #ea580c;
+  --accent-soft: #9a3412;
+}
+
+.dark {
+  --bg: #0b1220;
+  --alt: #0d1526;
+  --card: #0f172a;
+  --line: #1e293b;
+  --chip: #111b2e;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --faint: #64748b;
+  --accent: #fdba74;
+  --accent-soft: #fdba74;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-alt: var(--alt);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-chip: var(--chip);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.vx-code pre,
+.vx-code code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  background: transparent !important;
 }
