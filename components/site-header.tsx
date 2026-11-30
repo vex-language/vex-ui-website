@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { SearchButton } from '@/components/search-button';
 import { Lockup } from '@/components/lockup';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { GitHubIcon } from '@/components/icons';
@@ -41,14 +42,7 @@ export function SiteHeader() {
             </ul>
           </div>
           <div className="flex items-center gap-2 md:gap-3">
-            <Link
-              href="/docs"
-              className="hidden items-center gap-2.5 rounded-[10px] border border-line bg-chip py-2 pr-2.5 pl-3 text-[13px] text-faint transition-colors hover:text-muted md:flex"
-            >
-              <Search className="size-[15px]" />
-              <span className="w-24">Search docs</span>
-              <kbd className="rounded-[5px] bg-line px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted">⌘K</kbd>
-            </Link>
+            <SearchButton />
             <ThemeToggle />
             <a href={githubOrg} aria-label="GitHub" className="rounded-[10px] p-2 text-muted transition-colors hover:bg-chip hover:text-text">
               <GitHubIcon className="size-[18px]" />
