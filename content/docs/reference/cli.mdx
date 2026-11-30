@@ -1,0 +1,279 @@
+---
+title: Command line
+description: Every vex command for creating, running, testing and building Vex UI apps.
+---
+
+The `vex` command comes with the Vex UI SDK. It creates projects, runs them with hot reload, runs tests, builds release binaries for the stores and checks that your machine is set up. Run `vex help` for a summary, or `vex help <command>` for the options of one command.
+
+Commands that work on a project look for `package.toml` in the current folder and its parents, so you can run them from any folder inside the project.
+
+## Overview
+
+| Command | What it does |
+|---|---|
+| [`vex new`](#vex-new) | Creates a new app, package or plugin. |
+| [`vex run`](#vex-run) | Builds the app in debug mode, runs it and starts hot reload. |
+| [`vex devices`](#vex-devices) | Lists connected devices, simulators and running emulators. |
+| [`vex emulators`](#vex-emulators) | Lists and launches Android emulators and iOS simulators. |
+| [`vex build ios`](#vex-build-ios) | Builds an iOS app or archive. |
+| [`vex build android`](#vex-build-android) | Builds an Android App Bundle or APK. |
+| [`vex test`](#vex-test) | Runs view tests, or integration tests on a device. |
+| [`vex devtools`](#vex-devtools) | Opens DevTools for a running app. |
+| [`vex doctor`](#vex-doctor) | Checks the SDK, Xcode, Android Studio and devices. |
+| [`vex get`](#vex-get) | Downloads the dependencies in `package.toml`. |
+| [`vex clean`](#vex-clean) | Deletes build output and caches. |
+| [`vex icons`](#vex-icons) | Generates app icons and splash screens from the manifest. |
+| [`vex format`](#vex-format) | Formats Vex source files. |
+| [`vex analyze`](#vex-analyze) | Type-checks the project and reports problems. |
+
+## vex new
+
+Creates a project in a new folder named after the project.
+
+```sh
+vex new <name> [--template app|package|plugin] [--org com.example]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--template app` | yes | An app with `main.vx`, `lib/`, `assets/`, `test/`, and generated `ios/` and `android/` host projects. |
+| `--template package` | | A library of views and code that apps add as a dependency. No host projects. |
+| `--template plugin` | | A package with native code: `native/` with Objective-C and Android sources, and an example app. |
+| `--org <id>` | `com.example` | The reverse domain used to build the app ID, such as `com.acme.todo`. |
+
+```sh
+vex new todo --org com.acme
+cd todo
+vex run ios
+```
+
+The name must be lowercase letters, digits and underscores, starting with a letter. See [project structure](/docs/get-started/project-structure) for what the template contains.
+
+## vex run
+
+Builds the app in debug mode, installs it on a device and starts a hot reload session.
+
+```sh
+vex run [ios|android] [--device <id>] [--release] [--flavor <name>]
+```
+
+| Option | Meaning |
+|---|---|
+| `ios`, `android` | The platform to run on. Without it, `vex run` uses the only connected device, or asks when there are several. |
+| `--device <id>` | The device, simulator or emulator to use, by ID or name from `vex devices`. |
+| `--release` | Builds with optimisations and without hot reload, to check real performance. |
+| `--flavor <name>` | Uses the values from `[flavors.<name>]` in `package.toml`. |
+
+While `vex run` is running, press these keys in the terminal:
+
+| Key | Action |
+|---|---|
+| `r` | Hot reload: recompiles changed code and rebuilds the view tree, keeping state. |
+| `R` | Hot restart: restarts the app from `main`, resetting all state. |
+| `d` | Opens DevTools in the browser. |
+| `q` | Quits the session and stops the app. |
+
+Saving a file in a connected editor triggers a hot reload too. See [hot reload](/docs/get-started/hot-reload).
+
+```text
+$ vex run ios
+Building todo for iPhone 16 (simulator)... 3.1s
+Launching on iPhone 16...
+Hot reload ready. r reload · R restart · d DevTools · q quit
+```
+
+## vex devices
+
+Lists every device `vex run` and `vex test` can use: connected phones and tablets, booted iOS simulators and running Android emulators.
+
+```sh
+vex devices
+```
+
+```text
+iPhone 16 (simulator)   5C1F2A3B-7E44-4C1D-9A0E-2B6D8F1E3C55   ios 18.2
+Ann's iPhone            00008110-001A2B3C4D5E6F70               ios 18.1
+Pixel 8 (emulator)      emulator-5554                           android 15
+```
+
+## vex emulators
+
+Lists the iOS simulators and Android virtual devices installed on this machine, and launches one.
+
+```sh
+vex emulators [--launch <id>]
+```
+
+| Option | Meaning |
+|---|---|
+| `--launch <id>` | Boots the simulator or emulator with this ID, as shown in the list. |
+
+```sh
+vex emulators --launch Pixel_8_API_35
+```
+
+Simulators and emulators are created in Xcode and Android Studio; `vex` lists and starts them but never installs them.
+
+## vex build ios
+
+Builds the iOS app. Needs a Mac with Xcode.
+
+```sh
+vex build ios [--release] [--export app-store|ad-hoc|development] [--simulator]
+```
+
+| Option | Meaning |
+|---|---|
+| `--release` | Builds with optimisations and signs with the distribution certificate. |
+| `--export app-store` | Produces an `.ipa` ready to upload to App Store Connect. |
+| `--export ad-hoc` | Produces an `.ipa` for devices registered in your provisioning profile. |
+| `--export development` | Produces an `.ipa` signed for development devices. |
+| `--simulator` | Builds a `.app` for the iOS Simulator instead of a device. |
+| `--flavor <name>` | Uses the values from `[flavors.<name>]`. |
+
+Output goes to `build/ios/`. Signing uses the team in `[app.ios]`. See [build for iOS](/docs/deploy/build-for-ios) and [signing](/docs/deploy/signing).
+
+```sh
+vex build ios --release --export app-store
+```
+
+## vex build android
+
+Builds the Android app. Works on macOS, Windows and Linux.
+
+```sh
+vex build android [--release] [--format aab|apk]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--release` | | Builds with optimisations and signs with your upload key. |
+| `--format aab` | yes | An Android App Bundle for Google Play. |
+| `--format apk` | | An APK for direct installation or other stores. |
+| `--flavor <name>` | | Uses the values from `[flavors.<name>]`. |
+
+Output goes to `build/android/`. See [build for Android](/docs/deploy/build-for-android).
+
+```sh
+vex build android --release --format aab
+```
+
+## vex test
+
+Runs tests. Without `--device`, it runs the view tests in `test/` with the headless backend. With `--device`, it builds the app and runs the integration tests in `integration_test/` on that device.
+
+```sh
+vex test [--device <id>] [-filter name] [--update-snapshots]
+```
+
+| Option | Meaning |
+|---|---|
+| `--device <id>` | Runs `integration_test/*_test.vx` on this device, simulator or emulator. |
+| `-filter <name>` | Runs only the tests whose names contain `name`. |
+| `--update-snapshots` | Rewrites the files in `test/snapshots/` with the current output instead of comparing. |
+
+```text
+$ vex test
+✓ adds a task
+✓ completing a task moves it to Done
+✓ task row in dark mode
+
+3 tests: 3 passed, 0 failed
+```
+
+The exit status is 1 when a test fails. See [ViewTester](/docs/api/testing/view-tester) and [integration tests](/docs/api/testing/integration-tests).
+
+## vex devtools
+
+Opens DevTools in the browser and connects it to the app started by `vex run`. DevTools shows the view tree, layout bounds, state values, rebuild counts and frame timings. See [DevTools](/docs/testing/devtools).
+
+```sh
+vex devtools
+```
+
+## vex doctor
+
+Checks everything needed to build and run apps and prints what is missing, with the steps to fix it.
+
+```sh
+vex doctor
+```
+
+```text
+✓ Vex UI SDK 1.0.0 (Vex 0.9.4)
+✓ Xcode 16.2, iOS SDK 18.2
+✓ Android Studio, Android SDK 35, NDK 27.1
+✗ No Android emulators
+    Create one in Android Studio: Device Manager, then Create device.
+✓ 2 devices connected
+```
+
+`vex doctor` never installs Xcode or Android Studio. iOS checks are skipped on Windows and Linux, which build Android only.
+
+## vex get
+
+Downloads the packages listed under `[dependencies]` in `package.toml` and records the exact versions in `package.lock`.
+
+```sh
+vex get
+```
+
+`vex run`, `vex build` and `vex test` run `vex get` for you when the manifest changed. Commit `package.lock` so every machine builds with the same versions.
+
+## vex clean
+
+Deletes `build/`, compiled caches and generated files in the host projects. Run it when a build behaves unexpectedly after changing Xcode, the Android SDK or the manifest.
+
+```sh
+vex clean
+```
+
+## vex icons
+
+Generates every app icon size and the splash screens for both platforms from the `[app.icon]` and `[app.splash]` tables of `package.toml`, and writes them into the host projects.
+
+```sh
+vex icons
+```
+
+Run it again after changing the source images or colours. See [app icons and splash](/docs/deploy/app-icons-and-splash).
+
+## vex format
+
+Rewrites `.vx` files in the standard style: four-space indentation, one blank line between declarations, and builder blocks laid out one view per line.
+
+```sh
+vex format            # every file in the project
+vex format lib/       # one folder
+vex format --check    # lists unformatted files and exits with 1, for CI
+```
+
+## vex analyze
+
+Type-checks the whole project without building it and prints errors and warnings, such as unused state or a modifier that has no effect.
+
+```sh
+vex analyze
+```
+
+```text
+lib/task_row.vx:14:9: warning: State 'editing' is never read
+1 warning
+```
+
+The exit status is 1 when there are errors. Editors show the same results live through the language server; see [editor setup](/docs/get-started/editor-setup).
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `VEX_UI_HOME` | The SDK folder. Set automatically from the location of `bin/vex`. |
+| `ANDROID_HOME` | The Android SDK, when it is not in the default location. |
+| `DEVELOPER_DIR` | The Xcode to use, when several are installed. |
+
+## See also
+
+- [Manifest reference](/docs/reference/manifest)
+- [Install](/docs/get-started/install)
+- [Hot reload](/docs/get-started/hot-reload)
+- [Continuous delivery](/docs/deploy/continuous-delivery)

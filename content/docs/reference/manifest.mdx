@@ -1,0 +1,215 @@
+---
+title: Manifest
+description: Every field of package.toml for Vex UI apps and packages.
+---
+
+`package.toml` sits at the root of every project. It names the package, describes the app the stores see, lists assets, fonts and dependencies, and defines flavors. `vex build` reads it and writes the matching values into the generated iOS and Android host projects, so you rarely edit `Info.plist` or `AndroidManifest.xml` by hand.
+
+The file uses [TOML](https://toml.io). Paths are relative to the project folder.
+
+## Complete example
+
+```toml
+[package]
+name = "todo"
+version = "1.2.0"
+description = "A simple, fast task list."
+
+[app]
+id = "com.example.todo"
+name = "Todo"
+version = "1.2.0"
+build = 14
+queriesSchemes = ["comgooglemaps"]
+
+[app.ios]
+team = "ABCDE12345"
+deploymentTarget = "16.0"
+usage.camera = "Todo uses the camera to scan documents into tasks."
+usage.location = "Todo uses your location for place-based reminders."
+
+[app.android]
+minSdk = 26
+targetSdk = 35
+usage.camera = true
+usage.location = true
+
+[app.icon]
+image = "assets/icon.png"
+background = "#EA580C"
+
+[app.splash]
+image = "assets/splash.png"
+background = "#FFFFFF"
+
+[assets]
+paths = ["assets/"]
+
+[fonts]
+Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
+
+[dependencies]
+firebase = "github.com/vex-language/ui-firebase@1.2"
+
+[flavors.staging]
+id = "com.example.todo.staging"
+name = "Todo Staging"
+```
+
+## [package]
+
+Describes the Vex package. Every project has this table, apps and libraries alike.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `name` | string | yes | The package name: lowercase letters, digits and underscores. Other packages import it by this name. |
+| `version` | string | yes | The package version, in semantic versioning: `1.2.0`. |
+| `description` | string | no | One sentence shown by package listings. |
+
+## [app]
+
+Describes the installed app. Only app projects have this table.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | string | yes | The bundle identifier on iOS and the application ID on Android, such as `com.example.todo`. It can't change after the first store release. |
+| `name` | string | yes | The display name under the app icon. Keep it short; the home screen truncates long names. |
+| `version` | string | yes | The version users see in the store, such as `1.2.0`. Read it in code with [`AppInfo.version`](/docs/api/platform/app-info). |
+| `build` | int | yes | The build number. Each upload to a store needs a higher number than the last. |
+| `queriesSchemes` | [string] | no | URL schemes of other apps that [`canOpenURL`](/docs/api/platform/open-url) may check. |
+
+## [app.ios]
+
+iOS settings. Ignored when building for Android.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `team` | string | none | Your Apple Developer team ID, used to sign device builds and archives. |
+| `deploymentTarget` | string | `"16.0"` | The oldest iOS version the app installs on. 16.0 is the lowest supported. |
+| `usage.<permission>` | string | none | The text iOS shows when asking for a permission. Required for every [`Permission`](/docs/api/platform/permissions) the app requests. |
+
+The keys for `usage` are the [`Permission`](/docs/api/platform/permissions) cases: `camera`, `microphone`, `photos`, `location`, `locationAlways`, `contacts`, `calendar` and `bluetooth`. `notifications` needs no usage string. Each becomes the matching `Info.plist` key, such as `NSCameraUsageDescription`.
+
+## [app.android]
+
+Android settings. Ignored when building for iOS.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `minSdk` | int | `26` | The oldest Android API level the app installs on. 26 (Android 8.0) is the lowest supported. |
+| `targetSdk` | int | `35` | The API level the app is tested against. Google Play requires a recent one. |
+| `usage.<permission>` | bool | `false` | Declares the permission in the Android manifest. Set it to `true` for every permission the app requests. |
+
+Each `usage` key adds the matching `uses-permission` entries, such as `android.permission.CAMERA` for `camera` or both location permissions for `location`.
+
+## [app.icon]
+
+The source for every app icon size. `vex icons` generates the icons; see [app icons and splash](/docs/deploy/app-icons-and-splash).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `image` | string | A square PNG, at least 1024 by 1024 pixels, without transparency on iOS. |
+| `background` | string | A hex colour for the background layer of Android adaptive icons. |
+
+## [app.splash]
+
+The launch screen shown while the app starts.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `image` | string | A PNG centred on the screen, usually your logo. |
+| `background` | string | A hex colour filling the rest of the screen. |
+
+## [assets]
+
+Files bundled with the app and read with [`Image`](/docs/api/images/image) and [`Asset`](/docs/api/images/assets).
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `paths` | [string] | `["assets/"]` | Folders and files to bundle. A folder includes everything inside it. |
+
+Images with `@2x` and `@3x` variants next to them are bundled as one asset, and each device loads the scale it needs.
+
+## [fonts]
+
+Custom fonts, by family name. Each key is the family name you pass to [`Font.custom`](/docs/api/text/font), and its value lists the font files of that family. Weights are read from the files.
+
+```toml
+[fonts]
+Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
+"JetBrains Mono" = ["assets/fonts/JetBrainsMono-Regular.ttf"]
+```
+
+```vex
+Text("Today").font(.custom("Inter", size: 28)).weight(.semibold)
+```
+
+## [dependencies]
+
+Packages the project uses, by name. The value is the package's source address and version, separated by `@`. `vex get` downloads them.
+
+```toml
+[dependencies]
+firebase = "github.com/vex-language/ui-firebase@1.2"
+maps = "github.com/vex-language/ui-maps@1.0"
+charts = { path = "../charts" }
+```
+
+| Form | Meaning |
+|---|---|
+| `"host/owner/repo@1.2"` | The newest `1.2.x` release. |
+| `"host/owner/repo@1.2.3"` | Exactly that release. |
+| `{ path = "..." }` | A package in a local folder, for working on a package and an app together. |
+
+See the [packages guide](/docs/platform/packages).
+
+## [flavors]
+
+Flavors build variants of the same app, such as staging and production, side by side on one device. Each `[flavors.<name>]` table overrides fields of `[app]`, and may contain `ios` and `android` tables that override `[app.ios]` and `[app.android]`.
+
+```toml
+[flavors.staging]
+id = "com.example.todo.staging"
+name = "Todo Staging"
+
+[flavors.staging.icon]
+image = "assets/icon-staging.png"
+background = "#64748B"
+```
+
+Pick a flavor with `--flavor` on `vex run`, `vex build ios` and `vex build android`:
+
+```sh
+vex run ios --flavor staging
+vex build android --release --flavor staging
+```
+
+## [c]
+
+Native sources compiled into the app, for [`PlatformView`](/docs/api/platform/platform-view) and other C interop. `[c]` applies to both platforms; `[c.ios]` and `[c.android]` add sources for one platform.
+
+```toml
+[c.ios]
+sources = ["native/web_view.m"]
+frameworks = ["WebKit"]
+
+[c.android]
+sources = ["native/web_view_android.c"]
+libs = ["log"]
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `sources` | [string] | `.c` and `.m` files, or prebuilt `.o` and `.a` files. `.m` files are compiled with automatic reference counting. |
+| `libs` | [string] | Libraries linked with `-l`. |
+| `frameworks` | [string] | Apple frameworks linked on iOS. |
+| `flags` | [string] | Compiler flags starting with `-D`, `-U`, `-I`, `-L`, `-O`, `-f`, `-W`, `-m` or `-std=`. |
+
+See the [native views guide](/docs/platform/native-views).
+
+## See also
+
+- [Command line](/docs/reference/cli)
+- [Project structure](/docs/get-started/project-structure)
+- [Signing](/docs/deploy/signing)
+- [Permissions guide](/docs/platform/permissions)

@@ -1,0 +1,129 @@
+---
+title: Glossary
+description: Short definitions of the terms used throughout the Vex UI documentation.
+---
+
+This page defines the words the documentation uses for Vex UI concepts. Each entry links to the page that explains the idea in full. Terms are in alphabetical order.
+
+## Alignment
+
+How a container places children that are smaller than the space it has, such as `.leading` in a [`Column`](/docs/api/layout/column) or `.topTrailing` in a [`Stack`](/docs/api/layout/stack). Leading and trailing flip in right-to-left languages. See [alignment](/docs/api/layout/alignment).
+
+## Binding
+
+A read-write reference to a value that lives somewhere else. Controls such as [`Toggle`](/docs/api/controls/toggle) and [`TextField`](/docs/api/input/text-field) take a `Binding<T>`, so they can show a value and change it. Every `State<T>` and `Store<T>` is a binding. See [Binding](/docs/api/state/binding).
+
+## Body
+
+The `body()` method of a [view](#view). It returns the views this view is made of. Vex UI calls it again whenever state it reads changes. See [View](/docs/api/views/view).
+
+## Builder block
+
+A trailing `{ ... }` block that builds a list of views, one per line. Containers such as `Column` and `List` take their children this way. Inside a builder block you can use `let`, `if`/`else`, `for` and `...spread`. See [conditional content](/docs/api/views/conditional-content).
+
+```vex
+Column(spacing: 8) {
+    Text("Today")
+    for task in tasks {
+        TaskRow(task: task)
+    }
+}
+```
+
+## Colour scheme
+
+Light or dark appearance. Semantic colours such as `.primary` and `.background` adapt to it automatically. See [color scheme](/docs/api/styling/color-scheme).
+
+## Detent
+
+A height at which a [sheet](/docs/api/navigation/sheet) rests: `.medium`, `.large` or a fixed `.height(...)`. The user drags between the detents you allow.
+
+## Diff
+
+The comparison of the new view tree with the previous one after state changes. The diff finds which views were added, removed or changed, so only those native views are touched. See [views](/docs/ui/views).
+
+## Environment
+
+Values that flow down the view tree, such as the colour scheme, locale, layout direction, text scale and safe area. Read them with `Environment.current` and override them for a subtree with `.environment`. See [Environment](/docs/api/app/environment).
+
+## Flavor
+
+A named variant of the app, such as staging, with its own app ID, name and icon, defined in `[flavors.<name>]` in `package.toml`. Different flavors install side by side. See the [manifest reference](/docs/reference/manifest).
+
+## Headless backend
+
+A platform layer that keeps the view tree in memory instead of creating native views. [`ViewTester`](/docs/api/testing/view-tester) uses it to run view tests in milliseconds without a simulator.
+
+## Hot reload
+
+Applying code changes to a running app without restarting it. Vex UI recompiles the changed code, rebuilds the view tree and keeps all state, so you stay on the same screen. Press `r` in `vex run`. See [hot reload](/docs/get-started/hot-reload).
+
+## Hot restart
+
+Restarting the running app from `main` with new code, without reinstalling it. All state is reset. Press `R` in `vex run`.
+
+## Identity
+
+What tells Vex UI that a view in the new tree is the same as one in the old tree, so it keeps its state and native view. Identity comes from a view's position in the tree, the `id:` closure of a [`List`](/docs/api/lists/list), or the `.id(...)` modifier.
+
+## Integration test
+
+A test that runs the whole app on a simulator, emulator or device and drives it with `AppTester`. See [integration tests](/docs/api/testing/integration-tests).
+
+## Modifier
+
+A method on a view that returns a new view with a change applied, such as `.padding(16)` or `.font(.title)`. Modifiers chain, and their order matters: padding then background differs from background then padding. See [visual modifiers](/docs/api/styling/visual-modifiers).
+
+## Native view
+
+A widget of the platform's own toolkit: a `UIView` on iOS or an Android `View`. Vex UI creates one native view for each control and container, and you can embed your own with [`PlatformView`](/docs/api/platform/platform-view).
+
+## Observable
+
+An interface for model structs with methods. A view that reads an observable model rebuilds after the model calls `notify()`. See [Observable](/docs/api/state/observable).
+
+## Patch
+
+One change the [diff](#diff) produces, such as setting a label's text, inserting a row or removing a view. The platform layer applies patches to the native views in one batch per frame.
+
+## Platform layer
+
+The part of Vex UI that turns patches into calls to UIKit on iOS and Android Views on Android, through C interop. Your code never talks to it directly.
+
+## Safe area
+
+The part of the screen not covered by the status bar, the notch, the home indicator or the navigation bar. Content stays inside it unless you use `.ignoresSafeArea`. See [safe area](/docs/api/layout/safe-area).
+
+## Snapshot
+
+A stored text rendering of a view, compared on every test run by `expectSnapshot`. Snapshots live in `test/snapshots/` and are updated with `vex test --update-snapshots`. See [ViewTester](/docs/api/testing/view-tester).
+
+## State
+
+A value owned by a view that can change over time, declared as `State<T>`. Assigning `value` schedules a re-render of the views that read it. State lives as long as the view keeps its place in the tree. See [State](/docs/api/state/state).
+
+## Store
+
+App-wide state declared as a top-level `let`, so any view can read and change it. Every view that reads a store rebuilds when it changes. See [Store](/docs/api/state/store).
+
+## Test ID
+
+A string attached to a view with `.id(...)` so tests can find it with `find(id:)`, independent of its text or translations. See [Finder](/docs/api/testing/finder).
+
+## Transition
+
+How a view animates as it enters or leaves the tree, such as fading or sliding in from an edge. See [transition](/docs/api/animation/transition).
+
+## View
+
+A struct that conforms to the `View` interface and describes part of the interface. Views are cheap values: Vex UI creates new ones on every render and keeps the native views underneath. See [View](/docs/api/views/view).
+
+## View tree
+
+The nested structure of views that the app's root view produces through each view's `body`. Vex UI keeps the current tree, builds a new one when state changes, and [diffs](#diff) the two.
+
+## See also
+
+- [Building interfaces](/docs/ui/views)
+- [State and data](/docs/state/state)
+- [API reference](/docs/api)
