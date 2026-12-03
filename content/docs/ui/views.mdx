@@ -59,7 +59,7 @@ Column(spacing: 8) {
 }
 ```
 
-Inside a builder block you can use `let`, `if`, `else`, `for` and `...` to spread a list, so the structure of your code follows the structure of the screen:
+Inside a builder block you can use `let`, `if`, `else`, `for`, `ForEach` and `...` to spread a list, so the structure of your code follows the structure of the screen. Children made from data use `ForEach` with a key, so each row keeps its state when items move; a `for` loop is for fixed content:
 
 ```vex
 Column(spacing: 8) {
@@ -68,7 +68,7 @@ Column(spacing: 8) {
     if pending.isEmpty {
         Text("All done").color(.secondary)
     } else {
-        for task in pending {
+        ForEach(pending, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
     }
@@ -87,7 +87,7 @@ A modifier is a method on `View` that returns a new view wrapping the original o
 Text("Buy milk")
     .font(.body)
     .color(.primary)
-    .padding(horizontal: 16, vertical: 12)
+    .paddingAxes(horizontal: 16, vertical: 12)
     .background(.surface)
     .cornerRadius(8)
 ```
@@ -168,14 +168,14 @@ Typing into the field changes `draft`, which only `NewTaskBar` reads, so the lis
 Your view structs are lightweight descriptions; creating one is as cheap as creating any small struct. Vex UI turns them into native widgets in three steps:
 
 1. **Build.** It calls `body` recursively until it reaches built-in views, producing a tree of descriptions.
-2. **Diff.** It compares the tree with the one from the previous render, matching views by their position and type, and by `id` in lists.
-3. **Patch.** It creates, updates or removes only the native widgets that differ, and lays out the result.
+2. **Diff.** It compares the tree with the one from the previous render, matching views by their position and type, and by their key in `ForEach` and lists.
+3. **Patch.** It lays out the result, measuring text and native controls from their description, then creates, updates or removes only the native widgets that differ, in one commit per frame.
 
 A built-in view that appears in the same place in two renders keeps the same native widget. That is why a text field keeps its cursor and a scroll view keeps its position while the screen around them updates. The page for each built-in view shows the widget it uses on each platform:
 
 <Platforms ios="UILabel" android="TextView" />
 
-That is the `Text` view. Layout containers such as `Column` and `Row` don't need their own widgets: their layout is computed in Vex and their children are placed in a plain container view.
+That is the `Text` view. Layout containers such as `Column`, `Row` and `Stack`, and modifiers such as `.padding` and `.frame`, create no native view of their own: their layout is computed in Vex and their children are placed directly in the nearest native view. A plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group.
 
 ## Grouping without layout
 

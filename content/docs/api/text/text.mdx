@@ -5,6 +5,10 @@ description: Displays one or more lines of read-only text.
 
 <Platforms ios="UILabel" android="TextView" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Text` shows a string. It wraps onto as many lines as it needs by default, uses the theme's body font and the primary text colour, and scales with the user's preferred text size. Use it for titles, labels, descriptions and any other text the user reads but does not edit.
 
 The string is plain text. Interpolate values with braces, and use [`StyledText`](/docs/api/text/styled-text) when parts of the text need different styles.
@@ -13,7 +17,7 @@ The string is plain text. Interpolate values with braces, and use [`StyledText`]
 
 ```vex
 struct Text: View {
-    init(_ content: string)
+    pub content: string
 }
 
 enum TextAlign { start, center, end, justified }
@@ -57,7 +61,7 @@ Text(task.title)
 
 ## Modifiers
 
-### `font(_ font: Font)`
+### `font(font: Font)`
 
 Sets the font. Use the semantic styles such as `.title` and `.caption` so text scales with the user's settings. See [Font](/docs/api/text/font).
 
@@ -65,7 +69,7 @@ Sets the font. Use the semantic styles such as `.title` and `.caption` so text s
 Text("Groceries").font(.headline)
 ```
 
-### `weight(_ weight: FontWeight)`
+### `weight(weight: FontWeight)`
 
 Changes the weight of the current font without changing its size.
 
@@ -73,7 +77,7 @@ Changes the weight of the current font without changing its size.
 Text("Overdue").font(.footnote).weight(.semibold)
 ```
 
-### `size(_ size: float)`
+### `size(size: float)`
 
 Changes the point size of the current font. The size still scales with the user's text size setting.
 
@@ -81,7 +85,7 @@ Changes the point size of the current font. The size still scales with the user'
 Text("{count.value}").size(48).weight(.bold)
 ```
 
-### `color(_ color: Color)`
+### `color(color: Color)`
 
 Sets the text colour. Semantic colours such as `.secondary` adapt to light and dark mode. See [Color](/docs/api/styling/color).
 
@@ -89,7 +93,7 @@ Sets the text colour. Semantic colours such as `.secondary` adapt to light and d
 Text("Completed").color(.success)
 ```
 
-### `lineLimit(_ lines: int?)`
+### `lineLimit(lines: int?)`
 
 Limits the number of lines. Text that doesn't fit is truncated. Pass `nil` for no limit, which is the default.
 
@@ -97,7 +101,7 @@ Limits the number of lines. Text that doesn't fit is truncated. Pass `nil` for n
 Text(task.title).lineLimit(1)
 ```
 
-### `align(_ alignment: TextAlign)`
+### `align(alignment: TextAlign)`
 
 Aligns lines within the text's frame. `start` and `end` follow the reading direction, so they flip in right-to-left languages.
 
@@ -114,7 +118,7 @@ Text("No tasks yet. Add one to get started.")
 | `end` | Lines end at the trailing edge. |
 | `justified` | Lines fill the full width, except the last line. |
 
-### `selectable(_ enabled: bool = true)`
+### `selectable(enabled: bool = true)`
 
 Lets the user select and copy the text with a long press.
 
@@ -122,7 +126,7 @@ Lets the user select and copy the text with a long press.
 Text("Order ID: {order.id}").selectable()
 ```
 
-### `truncation(_ mode: Truncation)`
+### `truncation(mode: Truncation)`
 
 Chooses where the ellipsis goes when text doesn't fit within its line limit.
 

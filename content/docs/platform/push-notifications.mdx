@@ -3,6 +3,10 @@ title: Push notifications
 description: Send notifications from your server to the app on iOS and Android with the Firebase package, and open the right screen when they are tapped.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 A push notification is a message your server sends to a user's device through the platform's push service. The system shows it even when your app isn't running, and tapping it opens the app. In the Todo app, pushes tell users when someone shares a list with them or assigns them a task.
 
 Each platform has its own push service: Apple Push Notification service (APNs) on iOS and Firebase Cloud Messaging (FCM) on Android. The Firebase package, `github.com/vex-language/ui-firebase`, wraps both behind one API, so your server sends one kind of request and your app handles one kind of message. This guide sets it up end to end.
@@ -125,8 +129,8 @@ Get the token after the user signs in and send it to your server. Tokens change 
 import "package:firebase"
 
 /// Sends [token] to the server for the signed-in user.
-async fn sendToken(_ token: string) {
-    let platform = if Platform.isIOS { "ios" } else { "android" }
+async fn sendToken(token: string) {
+    let platform = if Platform.isIos { "ios" } else { "android" }
     try? await api.registerDevice(token: token, platform: platform)
 }
 
@@ -191,7 +195,7 @@ struct RootView: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
         TaskListScreen()
     }
-    .onOpenURL { url in router.open(url) }
+    .onOpenUrl { url in router.open(url) }
     .onAppear {
         Messaging.onOpen { message in
             if let url = message.data["url"] {

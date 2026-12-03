@@ -61,7 +61,7 @@ A test that runs longer than 30 seconds fails; change the limit with `-timeout <
 
 The exit status is 1 when any test fails, so `vex test` works as a gate in [continuous delivery](/docs/deploy/continuous-delivery).
 
-A test file imports the modules it tests like any other file, such as `import "lib/todo"`. As in the rest of the guides, the samples below leave out imports other than `package:ui`.
+A test file imports the modules it tests like any other file, such as `import "lib/todo"`. The testing tools come from `package:ui/testing`. As in the rest of the guides, the samples below leave out imports other than `package:ui` and `package:ui/testing`.
 
 ## Unit tests
 
@@ -86,30 +86,31 @@ Logic that lives in methods outside `body`, such as a store's `add` or an observ
 
 ## View tests
 
-[`ViewTester`](/docs/api/testing/view-tester) renders a view with the headless backend: the same view tree, diffing and layout as on a device, drawn into memory instead of UIKit or Android views. You find views by their text, accessibility label or test ID, act on them, and check what is on screen.
+[`ViewTester`](/docs/api/testing/view-tester) renders a view with the headless backend: the same view tree, diffing and layout as on a device, drawn into memory instead of UIKit or Android views. You find views by their text, accessibility label or test id, act on them, and check what is on screen.
 
 ```vex title="task_list_test.vx"
 import "package:ui"
+import "package:ui/testing"
 
 test "adds a task" {
     let tester = ViewTester(TaskListScreen())
 
-    tester.enter("Buy milk", into: tester.find(id: "new-task"))
+    tester.enterText("Buy milk", into: tester.find(testId: "new-task"))
     tester.tap(tester.find(text: "Add"))
 
     expect(tester.find(text: "Buy milk").exists)
-    expect(tester.find(id: "new-task").text == "")
+    expect(tester.find(testId: "new-task").text == "")
 }
 
 test "trims spaces from new titles" {
     let tester = ViewTester(TaskListScreen())
-    tester.enter("  Buy milk  ", into: tester.find(id: "new-task"))
+    tester.enterText("  Buy milk  ", into: tester.find(testId: "new-task"))
     tester.tap(tester.find(text: "Add"))
     expect(tester.find(text: "Buy milk").exists)
 }
 ```
 
-`tap` and `enter` re-render for you. `tap` fails the test when the view is disabled or hidden, so a test can never press a button the user couldn't. When test code changes state directly, call `pump()` to apply it.
+`tap` and `enterText` re-render for you. `tap` fails the test when the view is disabled or hidden, so a test can never press a button the user couldn't. When test code changes state directly, call `pump()` to apply it.
 
 ### Finding views
 
@@ -117,15 +118,17 @@ test "trims spaces from new titles" {
 |---|---|---|
 | `find(text:)` | The displayed text of a `Text`, a button title or a field's text | Checking what the user reads |
 | `find(label:)` | The accessibility label | Icon buttons, and checking your labels at the same time |
-| `find(id:)` | The `.id("...")` modifier | Views a test must reach even when copy or translations change |
+| `find(testId:)` | The `.testId("...")` modifier | Views a test must reach even when copy or translations change |
 
-Each returns a [`Finder`](/docs/api/testing/finder) with `exists`, `count`, `text` and `at(_ index:)`. Finding never fails on its own; check the result with `expect`.
+Each returns a [`Finder`](/docs/api/testing/finder) with `exists`, `count`, `text` and `at(index)`. Finding never fails on its own; check the result with `expect`.
 
-Add test IDs to the views your tests rely on:
+Add test ids to the views your tests rely on:
 
 ```vex
-TextField("New task", text: draft, onSubmit: add).id("new-task")
+TextField("New task", text: draft, onSubmit: add).testId("new-task")
 ```
+
+A test id only names the view for tests. It is not the same as `.id(value)`, which keys a view and resets its state when the value changes.
 
 Finding by accessibility label has a useful side effect: a test that can't find an icon button by its label has found an accessibility bug. See [Accessibility](/docs/platform/accessibility).
 
@@ -216,12 +219,13 @@ Integration tests run the real app on a device, with real native widgets, the pl
 
 ```vex title="integration/create_task_test.vx"
 import "package:ui"
+import "package:ui/testing"
 
 test "creates the first task" {
     let tester = AppTester(TodoApp())
     run(tester.settle())
 
-    tester.enter("Renew passport", into: tester.find(id: "new-task"))
+    tester.enterText("Renew passport", into: tester.find(testId: "new-task"))
     tester.tap(tester.find(text: "Add"))
     run(tester.settle())
 

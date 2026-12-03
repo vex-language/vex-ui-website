@@ -5,15 +5,20 @@ description: Lets the user enter and edit several lines of text.
 
 <Platforms ios="UITextView" android="multi-line TextInputEditText" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `TextEditor` is a multi-line text input bound to a `string`. The return key inserts a new line instead of submitting, and the editor scrolls when the text is taller than its frame. Use it for notes, descriptions, comments and messages.
 
-By default the editor grows with its content. Give it a fixed or minimum height with [`.frame`](/docs/api/layout/frame-and-flex) to control how much space it takes.
+By default the editor grows with its content. Give it a fixed height with [`.frame`](/docs/api/layout/frame-and-flex), or a minimum with `.frameLimits`, to control how much space it takes.
 
 ## Declaration
 
 ```vex
 struct TextEditor: View {
-    init(text: Binding<string>, placeholder: string? = nil)
+    pub text: Binding<string>
+    pub placeholder: string? = nil
 }
 ```
 
@@ -36,7 +41,7 @@ struct TaskNotes: View {
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
         Text("Notes").font(.headline)
         TextEditor(text: notes, placeholder: "Add details, links or a checklist")
-            .frame(minHeight: 120, maxHeight: 320)
+            .frameLimits(minHeight: 120, maxHeight: 320)
             .maxLength(5000)
         Text("{notes.value.len} / 5000")
             .font(.caption)
@@ -59,7 +64,7 @@ TextEditor(text: feedback, placeholder: "Tell us what you think")
 
 `TextEditor` accepts `.autocapitalize`, `.autocorrect`, `.maxLength`, `.focused` and `.disabled`, which behave as described for [TextField](/docs/api/input/text-field). Text styling uses `.font` and `.color` from [Text](/docs/api/text/text).
 
-### `font(_ font: Font)`
+### `font(font: Font)`
 
 Sets the font of the edited text. The default is `.body`.
 
@@ -67,13 +72,13 @@ Sets the font of the edited text. The default is `.body`.
 TextEditor(text: code).font(.monospaced(size: 14)).autocorrect(false)
 ```
 
-### `scrollDismissesKeyboard(_ enabled: bool = true)`
+### `scrollDismissesKeyboard(enabled: bool = true)`
 
 Hides the keyboard when the user scrolls the editor's content downwards.
 
 ```vex
 extension View {
-    fn scrollDismissesKeyboard(_ enabled: bool = true) -> View
+    fn scrollDismissesKeyboard(enabled: bool = true) -> View
 }
 ```
 

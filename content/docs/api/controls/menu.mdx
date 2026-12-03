@@ -5,6 +5,10 @@ description: Shows a button that opens a list of actions.
 
 <Platforms ios="UIMenu" android="PopupMenu" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Menu` is a button that opens a short list of actions when tapped. Use it to keep secondary actions out of the way, such as sorting, sharing or deleting, especially in toolbars and on list rows. Each item is a `MenuItem` with a title, an optional icon and an action.
 
 Items are written one per line in a builder block. You can use `if` and `for` to decide which items appear.
@@ -13,11 +17,16 @@ Items are written one per line in a builder block. You can use `if` and `for` to
 
 ```vex
 struct Menu: View {
-    init(_ title: string, icon: string? = nil, items: [MenuItem])
+    pub title: string
+    pub icon: string? = nil
+    pub items: [MenuItem]
 }
 
 struct MenuItem {
-    init(_ title: string, icon: string? = nil, role: ButtonRole = .normal, action: fn())
+    pub title: string
+    pub icon: string? = nil
+    pub role: ButtonRole = .normal
+    pub action: fn()
 }
 ```
 
@@ -72,7 +81,7 @@ Menu("Sort") {
 
 ## Modifiers
 
-### `labelStyle(_ style: LabelStyle)`
+### `labelStyle(style: LabelStyle)`
 
 Shows the button's title, icon or both. See [Label](/docs/api/text/label). Hiding the title keeps it for screen readers.
 
@@ -83,7 +92,7 @@ Menu("More", icon: "gear") {
 .labelStyle(.iconOnly)
 ```
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the button dimmed and stops the menu from opening.
 

@@ -12,10 +12,12 @@ Entries live only as long as something reads them. When no scope has read an ent
 ## Declaration
 
 ```vex
-struct KeyedStore<K: Hashable, T> {
-    init(keepAlive: bool = false, _ initial: fn(K) -> T)
-    operator [](key: K) -> Store<T>
-    fn remove(_ key: K)
+pub struct KeyedStore<K: Hashable, T> {
+    pub keepAlive: bool = false
+    pub initial: fn(K) -> T
+
+    pub operator [](key: K) -> Store<T>
+    pub fn remove(key: K)
 }
 ```
 
@@ -53,7 +55,7 @@ import "package:ui"
 import "package:ui/state"
 
 /// The unsaved title of each task, by task id.
-let titleDrafts = KeyedStore<int, string> { id in
+let titleDrafts = KeyedStore<int, string>() { id in
     tasks.value.find { it.id == id }?.title ?? ""
 }
 
@@ -78,7 +80,7 @@ Two screens open on the same task share one draft; screens for different tasks n
 Entries are often loaded from the server. Combine a keyed store with [`Loadable`](/docs/api/state/async-store#loadable) and a `.task` effect:
 
 ```vex
-let taskDetail = KeyedStore<string, Loadable<TaskDetail>> { id in .loading }
+let taskDetail = KeyedStore<string, Loadable<TaskDetail>>() { id in .loading }
 
 struct TaskDetailScreen: View {
     let id: string

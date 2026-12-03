@@ -3,6 +3,10 @@ title: Transition
 description: Defines how a view animates when it is inserted into or removed from the tree.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 A transition describes how a view enters and leaves. When an `if` in a builder block flips inside [`animate`](/docs/api/animation/animate), the view that appears plays its transition forwards and the view that disappears plays it in reverse. Without a transition, inserted and removed views fade, which is the `.opacity` transition.
 
 Transitions only run when the change is animated. The same `if` flipping outside `animate`, and without an `.animation` modifier above it, inserts and removes the view instantly.
@@ -11,15 +15,15 @@ Transitions only run when the change is animated. The same `if` flipping outside
 
 ```vex
 extension View {
-    fn transition(_ t: Transition) -> View
+    fn transition(transition: Transition) -> View
 }
 
 enum Transition {
     opacity,
-    slide(Edge),
-    scale(float),
-    move(Edge),
-    combined([Transition]),
+    slide(edge: Edge),
+    scale(from: float),
+    move(edge: Edge),
+    combined(transitions: [Transition]),
 }
 ```
 
@@ -27,7 +31,7 @@ enum Transition {
 
 <TypeTable
   type={{
-    t: {
+    transition: {
       description: 'How the view animates when it appears and disappears.',
       type: 'Transition',
       required: true,
@@ -40,12 +44,12 @@ enum Transition {
 | Case | Meaning |
 | --- | --- |
 | `opacity` | Fades in from fully transparent and out to fully transparent. The default. |
-| `slide(Edge)` | Slides in from the given edge by the view's own size, and out towards the same edge. Content around it stays put. |
-| `scale(float)` | Grows from the given scale to full size, and shrinks back to it when removed. `scale(0.0)` grows from nothing. |
-| `move(Edge)` | Moves in from beyond the given edge of the parent's bounds, and back out the same way. Use it for panels and banners that come from off screen. |
-| `combined([Transition])` | Runs several transitions at once, such as a move and a fade. |
+| `slide(edge: Edge)` | Slides in from the given edge by the view's own size, and out towards the same edge. Content around it stays put. |
+| `scale(from: float)` | Grows from the given scale to full size, and shrinks back to it when removed. `scale(0.0)` grows from nothing. |
+| `move(edge: Edge)` | Moves in from beyond the given edge of the parent's bounds, and back out the same way. Use it for panels and banners that come from off screen. |
+| `combined(transitions: [Transition])` | Runs several transitions at once, such as a move and a fade. |
 
-`Edge` is the enum from [Safe area](/docs/api/layout/safe-area): `top`, `bottom`, `leading`, `trailing`. Leading and trailing flip in right-to-left layouts.
+`Edge` is the enum from [Safe area](/docs/api/layout/safe-area): `top`, `leading`, `bottom`, `trailing`. Leading and trailing flip in right-to-left layouts.
 
 ## Example
 
@@ -56,9 +60,9 @@ import "package:ui"
 import "vex:time"
 
 struct TaskListScreen: View {
-    let deleted = State<Task?>(nil)
+    deleted: State<Task?> = State(nil)
 
-    fn delete(_ task: Task) {
+    fn delete(task: Task) {
         animate(.easeOut) {
             removeTask(task)
             deleted.value = task
@@ -76,12 +80,12 @@ struct TaskListScreen: View {
             Row(spacing: 12) {
                 Text("Deleted “{task.title}”").lineLimit(1)
                 Spacer()
-                Button("Undo", style: .plain) {
-                    animate(.spring()) {
-                        tasks.update { list in [...list, task] }
+                Button("Undo") {
+                    animate(.spring(response: 0.5, damping: 0.8)) {
+                        tasks.update { it.push(task) }
                         deleted.value = nil
                     }
-                }
+                }.buttonStyle(.plain)
             }
             .padding(16)
             .background(.surface)
@@ -110,8 +114,8 @@ Row(spacing: 6) {
     if unread > 0 {
         Text("{unread}")
             .font(.caption)
-            .padding(horizontal: 6, vertical: 2)
-            .background { Capsule().fill(.accent) }
+            .paddingAxes(horizontal: 6, vertical: 2)
+            .backgroundContent { Capsule().filled(.accent) }
             .foregroundColor(.white)
             .transition(.combined([.scale(0.5), .opacity]))
     }

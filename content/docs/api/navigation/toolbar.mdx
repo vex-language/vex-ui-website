@@ -3,6 +3,10 @@ title: Toolbar
 description: Adds buttons and other items to the navigation bar or a bottom toolbar.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `.toolbar` places items in the bar of the enclosing [`NavigationStack`](/docs/api/navigation/navigation-stack), or in a toolbar along the bottom of the screen. Apply it to the screen's content, alongside `.navigationTitle`. The items belong to that screen: they appear when it is pushed and disappear when it is popped.
 
 Each item is any view, but the bar is small, so items are usually plain buttons with an icon or a short title, a [`Menu`](/docs/api/controls/menu), or a toggle.
@@ -11,14 +15,15 @@ Each item is any view, but the bar is small, so items are usually plain buttons 
 
 ```vex
 extension View {
-    fn toolbar(items: [ToolbarItem]) -> View
+    pub fn toolbar(items: [ToolbarItem]) -> View
 }
 
-struct ToolbarItem {
-    init(placement: ToolbarPlacement = .trailing, content: fn() -> View)
+pub struct ToolbarItem {
+    pub placement: ToolbarPlacement = .trailing
+    pub content: fn() -> View
 }
 
-enum ToolbarPlacement {
+pub enum ToolbarPlacement {
     leading
     trailing
     bottom
@@ -78,9 +83,9 @@ struct TaskListScreen: View {
             ])
         },
         ToolbarItem {
-            Button(style: .plain, action: fn() { showAdd.value = true }) {
+            Button.content(action: fn() { showAdd.value = true }) {
                 Icon("plus")
-            }
+            }.buttonStyle(.plain)
             .accessibilityLabel("Add task")
         },
     ])
@@ -100,13 +105,13 @@ struct SelectTasksScreen: View {
     .navigationTitle("{selected.value.len} selected")
     .toolbar(items: [
         ToolbarItem(placement: .leading) {
-            Button("Cancel", style: .plain) { back() }
+            Button("Cancel") { back() }.buttonStyle(.plain)
         },
         ToolbarItem(placement: .bottom) {
-            Button("Mark done", style: .plain) { markDone(selected.value) }
+            Button("Mark done") { markDone(selected.value) }.buttonStyle(.plain)
         },
         ToolbarItem(placement: .bottom) {
-            Button("Delete", style: .plain, role: .destructive) { deleteTasks(selected.value) }
+            Button("Delete", role: .destructive) { deleteTasks(selected.value) }.buttonStyle(.plain)
         },
     ])
 }

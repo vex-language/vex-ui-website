@@ -155,9 +155,19 @@ Because you changed `main`, press `R` in the terminal for a hot restart this tim
 
 ### Tick tasks off
 
-Make each row a [`Checkbox`](/docs/api/controls/checkbox) bound to the task's `done` field. Add a method that returns a binding for one task:
+Make each row a [`Checkbox`](/docs/api/controls/checkbox) bound to the task's `done` field. Add a small binding that reads and writes `done` for one task, and a method that makes one:
 
 ```vex title="main.vx"
+struct DoneBinding: Binding<bool> {
+    tasks: State<[Task]>
+    id: string
+
+    get value -> bool => tasks.value.find { it.id == id }?.done ?? false
+    set value(done: bool) {
+        tasks.value = tasks.value.map { t in if t.id == id { t.copy(done: done) } else { t } }
+    }
+}
+
 struct TodoScreen: View {
     tasks = State([
         Task(title: "Buy milk"),
@@ -165,12 +175,7 @@ struct TodoScreen: View {
         Task(title: "Call the bank", done: true),
     ])
 
-    fn doneBinding(task: Task) -> Binding<bool> => tasks.map(
-        get: fn(list) => task.done,
-        set: fn(done) => tasks.value.map { t in
-            if t.id == task.id { t.copy(done: done) } else { t }
-        },
-    )
+    fn doneBinding(task: Task) -> Binding<bool> => DoneBinding(tasks: tasks, id: task.id)
 
     fn body() -> View => NavigationStack(title: "Todo") {
         List(tasks.value, id: fn(task) => task.id) { task in
@@ -180,7 +185,7 @@ struct TodoScreen: View {
 }
 ```
 
-A [`Binding`](/docs/api/state/binding) is a value a control can read and write. `tasks.map(get:set:)` makes a binding that reads `done` from the task and, when the checkbox changes, writes back a new list with that one task replaced. Assigning the new list to `tasks` re-renders the screen.
+A [`Binding`](/docs/api/state/binding) is a value a control can read and write: an interface with a `value` getter and setter. `DoneBinding` reads `done` from the task and, when the checkbox changes, writes back a new list with that one task replaced. Assigning the new list to `tasks` re-renders the screen.
 
 </Step>
 <Step>
@@ -201,12 +206,7 @@ struct TodoScreen: View {
         draft.value = ""
     }
 
-    fn doneBinding(task: Task) -> Binding<bool> => tasks.map(
-        get: fn(list) => task.done,
-        set: fn(done) => tasks.value.map { t in
-            if t.id == task.id { t.copy(done: done) } else { t }
-        },
-    )
+    fn doneBinding(task: Task) -> Binding<bool> => DoneBinding(tasks: tasks, id: task.id)
 
     fn body() -> View => NavigationStack(title: "Todo") {
         Column {
@@ -256,13 +256,13 @@ fn body() -> View {
                 .color(.secondary)
                 .padding(12)
         }
-        .toolbar(items: [
+        .toolbar {
             ToolbarItem {
-                Button("Clear done", style: .plain) {
+                Button("Clear done") {
                     tasks.value = tasks.value.filter { !it.done }
-                }
-            },
-        ])
+                }.buttonStyle(.plain)
+            }
+        }
     }
 }
 ```

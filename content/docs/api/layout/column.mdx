@@ -3,17 +3,19 @@ title: Column
 description: Arranges its children in a vertical line, top to bottom.
 ---
 
-<Platforms ios="UIView" android="ViewGroup" />
+<Platforms ios="none (layout only)" android="none (layout only)" />
 
 `Column` places its children one below the other. It is the most common container in Vex UI: screens, cards, form groups and list rows are usually a `Column` at some level.
 
-A column is as wide as its widest child and as tall as its children plus the spacing between them. Children narrower than the column are placed according to `alignment`. Layout is computed in Vex with the same flex model on both platforms, so a column measures identically on iOS and Android.
+A column is as wide as its widest child and as tall as its children plus the spacing between them. Children narrower than the column are placed according to `alignment`. Layout is computed in Vex with the same flex model on both platforms, so a column measures identically on iOS and Android. A column creates no native view of its own: its children are placed directly in the nearest native parent. A plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group.
 
 ## Declaration
 
 ```vex
-struct Column: View {
-    init(spacing: float = 0, alignment: HorizontalAlignment = .center, children: [View])
+pub struct Column: View {
+    pub spacing: float = 0
+    pub alignment: HorizontalAlignment = .center
+    pub children: [View]
 }
 ```
 
@@ -61,7 +63,7 @@ struct TaskHeader: View {
 }
 ```
 
-Builder blocks accept `if`, `for` and `...spread`, so a column can build its children from data:
+Builder blocks accept `if`, `for` and `...spread`. Children built from data use `ForEach`, which keys each child by the item's id:
 
 ```vex
 struct TaskSummary: View {
@@ -69,10 +71,10 @@ struct TaskSummary: View {
 
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
         Text("Today").font(.headline)
-        for task in tasks.filter { !it.done } {
+        ForEach(tasks.filter { !it.done }, id: fn(t) => t.id) { task in
             Label(task.title, icon: "circle")
         }
-        if tasks.all { it.done } {
+        if tasks.all(fn(t) => t.done) {
             Text("All done").color(.success)
         }
     }
@@ -81,7 +83,7 @@ struct TaskSummary: View {
 
 ## Distributing space
 
-A column only takes the height its children need. To push content apart, add a [`Spacer`](/docs/api/layout/spacer), or give a child `.flex()` so it takes the remaining height. To make the column itself fill its parent, use `.fill()` or `.frame(maxWidth: float.infinity)`.
+A column only takes the height its children need. To push content apart, add a [`Spacer`](/docs/api/layout/spacer), or give a child `.flex()` so it takes the remaining height. To make the column itself fill its parent, use `.fill()`, or `.fill(.horizontal)` for the width only.
 
 ```vex
 Column(spacing: 16) {
@@ -97,7 +99,7 @@ See [Size and flex](/docs/api/layout/frame-and-flex) for how `flex` shares space
 
 ## Alignment of individual children
 
-`alignment` applies to every child. To place one child differently, give it a frame that spans the column and its own alignment:
+`alignment` applies to every child. To place one child differently, let it fill the column's width and give it its own alignment:
 
 ```vex
 Column(spacing: 8, alignment: .leading) {
@@ -105,7 +107,7 @@ Column(spacing: 8, alignment: .leading) {
     Text("4 of 6 done").color(.secondary)
     Text("Edit")
         .color(.accent)
-        .frame(maxWidth: float.infinity, alignment: .trailing)
+        .fill(.horizontal, alignment: .trailing)
 }
 ```
 

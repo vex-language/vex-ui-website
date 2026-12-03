@@ -17,7 +17,7 @@ Vex UI takes a third path. You describe each screen once, in Vex, and the framew
 import "package:ui"
 
 struct Counter: View {
-    count: State<int> = State(0)
+    count = State(0)
 
     fn body() -> View => Column(spacing: 12) {
         Text("Count: {count.value}").font(.title)

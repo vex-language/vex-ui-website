@@ -12,20 +12,22 @@ Loading starts the first time a scope reads the store, and every screen that rea
 ## Declaration
 
 ```vex
-struct AsyncStore<T> {
-    init(keepAlive: bool = false, _ load: async fn() throws -> T)
-    get value -> Loadable<T>
-    get isRefreshing -> bool
-    async fn refresh()
-    fn select<U>(_ slice: fn(Loadable<T>) -> U) -> U
+pub struct AsyncStore<T> {
+    pub keepAlive: bool = false
+    pub load: async fn() throws -> T
+
+    pub get value -> Loadable<T>
+    pub get isRefreshing -> bool
+    pub async fn refresh()
+    pub fn select<U>(slice: fn(Loadable<T>) -> U) -> U
 }
 
-enum Loadable<T> {
+pub enum Loadable<T> {
     loading
-    loaded(T)
-    failed(string)
+    loaded(value: T)
+    failed(message: string)
 
-    fn loadedOr(_ fallback: T) -> T
+    pub fn loadedOr(fallback: T) -> T
 }
 ```
 
@@ -120,12 +122,12 @@ If both screens appear at once, `api.projects()` is called once and both get the
       description: 'The first load has not finished yet.',
       type: 'Loadable<T>',
     },
-    'loaded(T)': {
+    'loaded(value)': {
       description: 'The load returned this value.',
       type: 'Loadable<T>',
     },
-    'failed(string)': {
-      description: 'The load threw. The string is the error message, ready to show.',
+    'failed(message)': {
+      description: 'The load threw. The message is the error message, ready to show.',
       type: 'Loadable<T>',
     },
     'loadedOr(fallback)': {

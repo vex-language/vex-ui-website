@@ -42,7 +42,7 @@ A value that a view owns and changes is a `State<T>`. Declare it as a field with
 import "package:ui"
 
 struct NewTaskCounter: View {
-    let count = State(0)
+    count = State(0)
 
     fn body() -> View => Column(spacing: 12) {
         Text("Tasks added: {count.value}")
@@ -53,7 +53,7 @@ struct NewTaskCounter: View {
 
 - `count.value` reads the current value.
 - Assigning `count.value` stores the new value and schedules a re-render. Several assignments in the same event produce one re-render, not several.
-- The field itself is `let`: the `State` box never changes, only the value inside it.
+- The value belongs to the view's place in the tree, not to the struct. When the parent runs `body` again and creates a new `NewTaskCounter`, the count carries over; the starting value is used only the first time.
 
 `State` is a plain struct from `package:ui`, with no property wrapper or compiler plugin involved. If you are coming from another framework, [Coming from other frameworks](/docs/get-started/coming-from-other-frameworks) maps it to the state types you already know.
 
@@ -76,7 +76,7 @@ When a whole view rebuilding is more than you want, for example a large screen w
 
 A `State` lives as long as its view keeps its place in the tree. When the view is removed, for example because an `if` stops showing it or the user navigates back, its state is dropped. When it appears again, it starts from its initial value.
 
-Vex UI matches views between renders by their position and type. Inside lists, it matches by the `id:` you give, so a task's row keeps its state when tasks are reordered. See [Lists](/docs/ui/lists) for the details.
+Vex UI matches views between renders by their position and type. Inside `ForEach` and lists, it matches by the `id:` you give, so a task's row keeps its state when tasks are reordered. See [Lists](/docs/ui/lists) for the details. To reset a view's state on purpose, give it a key with `.id(value)`: when the value changes, the view starts again from its initial state.
 
 ## Changing lists and structs
 
@@ -86,28 +86,33 @@ Assigning to `.value` is what schedules a re-render. Changing the value in place
 tasks.value.push(task)         // the list changes, but no re-render is scheduled
 ```
 
-Assign a new value instead. `filter`, `map` and `copy` all give new lists, and a struct's `copy(...)` gives a new struct with some fields changed:
+There are two correct ways. Assign a new value, or make the change inside `update`, which runs your closure on the current value and then schedules a re-render:
+
+```vex
+tasks.value = [...tasks.value, task]       // assign a new value
+tasks.update { it.push(task) }             // change it in place, then schedule
+```
+
+`filter`, `map` and `copy` all give new lists, and a struct's `copy(...)` gives a new struct with some fields changed:
 
 ```vex
 struct TaskListScreen: View {
-    let tasks: State<[Task]> = State([])
-    let draft = State("")
+    tasks = State<[Task]>([])
+    draft = State("")
 
     fn add() {
         if draft.value.trim().isEmpty { return }
-        let next = tasks.value.copy()
-        next.push(Task(title: draft.value.trim()))
-        tasks.value = next
+        tasks.update { it.push(Task(title: draft.value.trim())) }
         draft.value = ""
     }
 
-    fn toggle(_ task: Task) {
+    fn toggle(task: Task) {
         tasks.value = tasks.value.map { t in
             if t.id == task.id { t.copy(done: !t.done) } else { t }
         }
     }
 
-    fn delete(_ task: Task) {
+    fn delete(task: Task) {
         tasks.value = tasks.value.filter { it.id != task.id }
     }
 
@@ -116,18 +121,18 @@ struct TaskListScreen: View {
             TextField("New task", text: draft, submitLabel: .done, onSubmit: add)
             Button("Add", action: add).disabled(draft.value.trim().isEmpty)
         }
-        .padding(horizontal: 16)
+        .paddingAxes(horizontal: 16)
 
         List(tasks.value, id: fn(task) => task.id) { task in
             Row(spacing: 12) {
-                Icon(task.done ? "checkmark.circle.fill" : "circle")
-                Text(task.title).color(task.done ? .secondary : .primary)
+                Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
+                Text(task.title).color(if task.done { .secondary } else { .primary })
                 Spacer()
             }
             .onTap { toggle(task) }
-            .swipeActions(actions: [
+            .swipeActions {
                 SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) }
-            ])
+            }
         }
     }
 }
@@ -136,7 +141,7 @@ struct TaskListScreen: View {
 The methods `add`, `toggle` and `delete` are ordinary methods of the view. Keeping the changes in named methods, rather than inline in every closure, makes `body` easier to read and the logic easier to test.
 
 <Callout type="warn" title="Treat state values as read-only">
-  Struct values in Vex are shared, not copied. If you change a field of a task that is still in `tasks.value`, the change is visible everywhere that task is used, but no view is told about it. Always produce a new value with `copy(...)` and assign it.
+  Struct values in Vex are shared, not copied. If you change a field of a task that is still in `tasks.value`, the change is visible everywhere that task is used, but no view is told about it. Produce a new value with `copy(...)` and assign it, or make the change inside `update`.
 </Callout>
 
 ## Passing state down with bindings
@@ -151,28 +156,30 @@ Your own views can take bindings too. Here a row edits a single flag that the pa
 
 ```vex
 struct TaskRow: View {
-    let title: string
-    let done: Binding<bool>
+    title: string
+    done: Binding<bool>
 
     fn body() -> View => Checkbox(title, checked: done)
 }
 ```
 
-The parent decides where the value comes from. When the value lives inside a list, derive a binding with `map`, which reads and writes through the parent's state:
+The parent decides where the value comes from. When the value is one field of a struct held in state, derive a binding to that field with `field`, which reads and writes through the parent's state:
 
 ```vex
-List(tasks.value, id: fn(task) => task.id) { task in
-    TaskRow(
-        title: task.title,
-        done: tasks.map(
-            get: fn(list) => list.find { it.id == task.id }?.done ?? false,
-            set: fn(done) => tasks.value.map { t in if t.id == task.id { t.copy(done: done) } else { t } }
+struct EditTaskScreen: View {
+    draft = State(Task(title: "Buy milk"))
+
+    fn body() -> View => Form {
+        TextField("Title", text: draft.field(get: fn(t) => t.title, set: fn(t, v) => t.copy(title: v)))
+        TaskRow(
+            title: draft.value.title,
+            done: draft.field(get: fn(t) => t.done, set: fn(t, v) => t.copy(done: v)),
         )
-    )
+    }
 }
 ```
 
-`get` turns the parent value into the child's value, and `set` turns the child's new value into a new parent value, which is then assigned. The child knows nothing about lists or task identifiers; it only sees a `Binding<bool>`.
+`get` reads the field from the parent value, and `set` returns a copy of the parent value with the field changed, which is then assigned. The child knows nothing about tasks; it only sees a `Binding<bool>`. For rows of a list, pass the task and an action instead, as `TaskListScreen` above does with `toggle`.
 
 For previews and tests, `constant(...)` gives a binding that never changes:
 

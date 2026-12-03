@@ -5,6 +5,11 @@ description: Checks for, downloads and applies code push patches from your own c
 
 <Platforms ios="The Vex patch interpreter built into the app" android="The Vex patch interpreter built into the app" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `CodePush` gives your code control over [code push](/docs/deploy/code-push), which sends fixes to your Vex code straight to installed apps as signed patches. With the default settings you don't need it: the app checks for a patch on each launch and installs it the next time it starts.
 
 Use `CodePush` when you set `check = "manual"` in the `[updates]` table of `package.toml` and want to decide when to look for a patch, for example to show a "Restart to update" banner. It also tells you which patch is running, which is useful on an About screen and in support emails, and lets internal builds switch channel.
@@ -12,19 +17,19 @@ Use `CodePush` when you set `check = "manual"` in the `[updates]` table of `pack
 ## Declaration
 
 ```vex
-struct CodePush {
-    static fn currentPatch() -> int?
-    static fn channel() -> string
-    static fn setChannel(_ name: string)
-    static async fn check() throws -> PatchInfo?
-    static async fn download(_ patch: PatchInfo) throws
-    static fn restart()
+pub struct CodePush {
+    pub static fn currentPatch() -> int?
+    pub static fn channel() -> string
+    pub static fn setChannel(name: string)
+    pub static async fn check() throws -> PatchInfo?
+    pub static async fn download(patch: PatchInfo) throws
+    pub static fn restart()
 }
 
-struct PatchInfo {
-    let number: int
-    let size: int
-    let notes: string?
+pub struct PatchInfo {
+    pub let number: int
+    pub let size: int
+    pub let notes: string?
 }
 ```
 
@@ -69,7 +74,7 @@ struct UpdateBanner: View {
             return Row(spacing: 12) {
                 Icon("arrow.clockwise.circle").foregroundColor(.accent)
                 Text(patch.notes ?? "An update is ready.").flex()
-                Button("Restart", style: .tonal) { CodePush.restart() }
+                Button("Restart") { CodePush.restart() }.buttonStyle(.tonal)
             }
             .padding(12)
             .background(.surface)
@@ -105,7 +110,9 @@ struct VersionRow: View {
 ### currentPatch
 
 ```vex
-static fn currentPatch() -> int?
+pub struct CodePush {
+    pub static fn currentPatch() -> int?
+}
 ```
 
 Returns the number of the patch the app is running, or `nil` when it runs the store build as shipped. It is always `nil` in debug builds, which never apply patches.
@@ -113,7 +120,9 @@ Returns the number of the patch the app is running, or `nil` when it runs the st
 ### channel
 
 ```vex
-static fn channel() -> string
+pub struct CodePush {
+    pub static fn channel() -> string
+}
 ```
 
 Returns the channel the app reads: the one set with `setChannel`, or `channel` from `[updates]`, which defaults to `"production"`.
@@ -121,7 +130,9 @@ Returns the channel the app reads: the one set with `setChannel`, or `channel` f
 ### setChannel
 
 ```vex
-static fn setChannel(_ name: string)
+pub struct CodePush {
+    pub static fn setChannel(name: string)
+}
 ```
 
 Switches the channel the app reads from the next check on. The choice is saved on the device and survives restarts. Use it in internal builds to move a tester to `"staging"` from a hidden settings screen:
@@ -142,7 +153,9 @@ A patch installed from another channel keeps running until the new channel offer
 ### check
 
 ```vex
-static async fn check() throws -> PatchInfo?
+pub struct CodePush {
+    pub static async fn check() throws -> PatchInfo?
+}
 ```
 
 Fetches the channel file and returns the patch the app should install, or `nil` when the app is up to date. A device outside a staged rollout gets `nil` too. It throws when the request can't be made, for example when the device is offline, or when the host answers with an error or a channel file that can't be read. It returns `nil` in debug builds without making a request.
@@ -150,7 +163,9 @@ Fetches the channel file and returns the patch the app should install, or `nil` 
 ### download
 
 ```vex
-static async fn download(_ patch: PatchInfo) throws
+pub struct CodePush {
+    pub static async fn download(patch: PatchInfo) throws
+}
 ```
 
 Downloads the patch, checks its signature against the public key in the app and its checksum, and installs it for the next start. It throws when the download fails or the patch doesn't pass the checks; a patch that fails the checks is discarded and the app keeps what it had.
@@ -158,7 +173,9 @@ Downloads the patch, checks its signature against the public key in the app and 
 ### restart
 
 ```vex
-static fn restart()
+pub struct CodePush {
+    pub static fn restart()
+}
 ```
 
 Restarts the app's interface into the newest installed patch. The process keeps running, but every view, store and piece of state starts again, as on a cold launch. Save drafts before calling it, and only call it when the user asks, such as from a "Restart" button. When no newer patch is installed, it does nothing.

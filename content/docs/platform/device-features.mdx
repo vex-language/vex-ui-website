@@ -3,6 +3,10 @@ title: Device features
 description: Use haptics, the clipboard, the share sheet, links to other apps, device information and orientation from Vex code.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Small touches make an app feel at home on a phone: a tap of haptic feedback when a task is ticked off, a share button that opens the system sheet, a support link that opens the mail app. Vex UI wraps the most common device features in short APIs that behave the same way on both platforms and use each platform's own implementation underneath.
 
 This guide tours those features using the Todo app, then shows where to go for features outside the core framework.
@@ -14,13 +18,13 @@ This guide tours those features using the Todo app, then shows where to go for f
 | Haptic feedback | [`Haptics`](/docs/api/platform/haptics) | `UIFeedbackGenerator` | `performHapticFeedback` |
 | Clipboard | [`Clipboard`](/docs/api/platform/clipboard) | `UIPasteboard` | `ClipboardManager` |
 | Share sheet | [`share`](/docs/api/platform/share) | `UIActivityViewController` | `ACTION_SEND` chooser |
-| Opening links and other apps | [`openURL`](/docs/api/platform/open-url) | `UIApplication.open` | `ACTION_VIEW` intent |
+| Opening links and other apps | [`openUrl`](/docs/api/platform/open-url) | `UIApplication.open` | `ACTION_VIEW` intent |
 | Device and system information | [`Platform`](/docs/api/platform/platform) | `UIDevice` | `Build` |
 | App version and identity | [`AppInfo`](/docs/api/platform/app-info) | `Bundle.main` | `PackageManager` |
 | Secrets and settings | [`SecureStorage` and `Preferences`](/docs/api/platform/secure-storage) | Keychain, `UserDefaults` | Keystore, `SharedPreferences` |
 | Toasts | [`showToast`](/docs/api/navigation/toast) | Native banner | `Toast` |
 
-None of these needs a permission or a manifest entry, except `canOpenURL` for custom schemes, covered below.
+None of these needs a permission or a manifest entry, except `canOpenUrl` for custom schemes, covered below.
 
 ## Haptic feedback
 
@@ -37,12 +41,12 @@ struct TaskRow: View {
             todo.toggle(task.id)
             Haptics.impact(.light)
         }
-        .swipeActions(actions: [
+        .swipeActions {
             SwipeAction("Delete", icon: "trash", role: .destructive) {
                 todo.remove(task.id)
                 Haptics.notify(.warning)
             }
-        ])
+        }
 }
 ```
 
@@ -62,18 +66,18 @@ Use haptics sparingly. Feedback on every tap stops meaning anything. The system 
 Copy text with one call. Pair it with a toast or a haptic so the user knows it worked:
 
 ```vex
-Button("Copy link", style: .plain) {
+Button("Copy link") {
     Clipboard.copy("https://todo.example.com/lists/{list.id}")
     showToast("Link copied")
-}
+}.buttonStyle(.plain)
 ```
 
 Read the clipboard only when the user asks, for example from a "Paste" button. iOS shows a paste notice, or asks for consent, every time an app reads the clipboard without a user action:
 
 ```vex
-Button("Paste code", style: .plain) {
+Button("Paste code") {
     code.value = Clipboard.read() ?? ""
-}
+}.buttonStyle(.plain)
 ```
 
 ## Sharing
@@ -91,15 +95,15 @@ struct TaskDetail: View {
         }
     }
     .padding(16)
-    .toolbar(items: [
+    .toolbar {
         ToolbarItem {
-            Button(style: .plain, action: fn() {
+            Button.content(action: fn() {
                 share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
             }) {
                 Icon("share").accessibilityLabel("Share task")
-            }
+            }.buttonStyle(.plain)
         }
-    ])
+    }
 }
 ```
 
@@ -107,7 +111,7 @@ Share a link to your own app's content, and the [deep links guide](/docs/platfor
 
 ## Opening links and other apps
 
-`openURL` hands a URL to the system. Web links open in the browser; `mailto:`, `tel:` and `sms:` open the matching app; universal links and app links open the app that owns them:
+`openUrl` hands a URL to the system. Web links open in the browser; `mailto:`, `tel:` and `sms:` open the matching app; universal links and app links open the app that owns them:
 
 ```vex
 import "vex:http"
@@ -115,7 +119,7 @@ import "vex:http"
 struct SupportSection: View {
     async fn emailSupport() {
         let subject = "Todo {AppInfo.version} on {Platform.deviceModel}"
-        let opened = await openURL("mailto:help@todo.example.com?subject={http.encodeQuery(subject)}")
+        let opened = await openUrl("mailto:help@todo.example.com?subject={http.encodeQuery(subject)}")
         if !opened {
             Clipboard.copy("help@todo.example.com")
             showToast("No mail app. Address copied.")
@@ -123,7 +127,7 @@ struct SupportSection: View {
     }
 
     fn body() -> View => Section(header: "Support") {
-        Button("Email us", style: .plain) { emailSupport() }
+        Button("Email us") { emailSupport() }.buttonStyle(.plain)
         Link("Help centre", url: "https://todo.example.com/help")
     }
 }
@@ -133,7 +137,7 @@ For a plain link with no logic, [`Link`](/docs/api/controls/link) is simpler.
 
 ### Checking for other apps
 
-`canOpenURL` tells you whether an app that handles a URL is installed, so you can hide a button that would do nothing. Both platforms only answer for schemes the app declares, in a field that is planned and may change:
+`canOpenUrl` tells you whether an app that handles a URL is installed, so you can hide a button that would do nothing. Both platforms only answer for schemes the app declares, in a field that is planned and may change:
 
 ```toml title="package.toml"
 [app]
@@ -142,7 +146,7 @@ queriesSchemes = ["comgooglemaps", "whatsapp"]
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    `vex build` writes the list into `LSApplicationQueriesSchemes` in `Info.plist`. `canOpenURL` returns `false` for any custom scheme not on the list, even when the app is installed. iOS allows up to 50 entries.
+    `vex build` writes the list into `LSApplicationQueriesSchemes` in `Info.plist`. `canOpenUrl` returns `false` for any custom scheme not on the list, even when the app is installed. iOS allows up to 50 entries.
   </Tab>
   <Tab value="Android">
     `vex build` adds an `intent` with `ACTION_VIEW` and each scheme to the `queries` element of the Android manifest, as package visibility rules on Android 11 and later require.
@@ -150,10 +154,10 @@ queriesSchemes = ["comgooglemaps", "whatsapp"]
 </Tabs>
 
 ```vex
-if canOpenURL("comgooglemaps://") {
-    Button("Open in Google Maps", style: .plain) {
-        openURL("comgooglemaps://?q={http.encodeQuery(place.address)}")
-    }
+if canOpenUrl("comgooglemaps://") {
+    Button("Open in Google Maps") {
+        openUrl("comgooglemaps://?q={http.encodeQuery(place.address)}")
+    }.buttonStyle(.plain)
 }
 ```
 
@@ -170,7 +174,7 @@ fn diagnostics() -> string =>
 Avoid branching on `Platform` for things the framework already handles. Views use the native look on each platform, and layout is identical. Use it for genuinely different content, such as naming the right store:
 
 ```vex
-let store = if Platform.isIOS { "the App Store" } else { "Google Play" }
+let store = if Platform.isIos { "the App Store" } else { "Google Play" }
 Text("Rate Todo on {store}")
 ```
 
@@ -193,11 +197,11 @@ fn main() {
 
 ## Foreground and background
 
-The system moves your app between active, inactive and background as the user switches apps or locks the phone. React with `.onAppPhase`, for example to save work when the user leaves:
+The system moves your app between active, inactive and background as the user switches apps or locks the phone. React with `.onPhaseChange`, for example to save work when the user leaves:
 
 ```vex
 RootView()
-    .onAppPhase { phase in
+    .onPhaseChange { phase in
         if phase == .background { todo.save() }
     }
 ```
@@ -223,7 +227,7 @@ A package adds its views and functions to your app and declares the native frame
 ## See also
 
 - [Platform API reference](/docs/api/platform/platform)
-- [Haptics](/docs/api/platform/haptics), [Clipboard](/docs/api/platform/clipboard), [share](/docs/api/platform/share) and [openURL](/docs/api/platform/open-url)
+- [Haptics](/docs/api/platform/haptics), [Clipboard](/docs/api/platform/clipboard), [share](/docs/api/platform/share) and [openUrl](/docs/api/platform/open-url)
 - [Permissions](/docs/platform/permissions)
 - [Native views](/docs/platform/native-views)
 - [Packages](/docs/packages)

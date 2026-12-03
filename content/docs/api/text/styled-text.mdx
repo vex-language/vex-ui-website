@@ -5,6 +5,10 @@ description: Displays text made of spans with their own font, colour, weight and
 
 <Platforms ios="UILabel with an attributed string" android="TextView with spans" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `StyledText` shows a paragraph whose parts look different: a bold word, a coloured date, a tappable link. You build it from `Span` values, written one per line in a builder block. The spans flow together and wrap as one piece of text.
 
 For text in a single style, use [`Text`](/docs/api/text/text).
@@ -13,15 +17,15 @@ For text in a single style, use [`Text`](/docs/api/text/text).
 
 ```vex
 struct StyledText: View {
-    init(spans: [Span])
+    pub spans: [Span]
 }
 
 struct Span {
-    text: string
-    font: Font? = nil
-    color: Color? = nil
-    weight: FontWeight? = nil
-    link: string? = nil
+    pub text: string
+    pub font: Font? = nil
+    pub color: Color? = nil
+    pub weight: FontWeight? = nil
+    pub link: string? = nil
 }
 ```
 

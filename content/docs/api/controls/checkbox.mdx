@@ -5,6 +5,10 @@ description: Marks an item as checked or unchecked.
 
 <Platforms ios="UIButton (checkmark configuration)" android="MaterialCheckBox" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Checkbox` shows a box with a checkmark next to a label, bound to a `bool`. Use it for items the user ticks off, such as tasks in a list, and for options in a form that are confirmed together, such as agreeing to terms.
 
 For settings that take effect immediately, a [`Toggle`](/docs/api/controls/toggle) is usually the better fit.
@@ -13,7 +17,8 @@ For settings that take effect immediately, a [`Toggle`](/docs/api/controls/toggl
 
 ```vex
 struct Checkbox: View {
-    init(_ label: string, checked: Binding<bool>)
+    pub label: string
+    pub checked: Binding<bool>
 }
 ```
 
@@ -26,7 +31,7 @@ struct Checkbox: View {
 
 ## Example
 
-Each row in the Todo list is a checkbox bound to the task's `done` field. `binding.map` turns the store of tasks into a binding for one task:
+Each row in the Todo list is a checkbox bound to the task's `done` field. `field` turns the store of tasks into a binding for one task:
 
 ```vex
 let tasks = Store<[Task]>([])
@@ -34,9 +39,9 @@ let tasks = Store<[Task]>([])
 struct TaskRow: View {
     task: Task
 
-    fn body() -> View => Checkbox(task.title, checked: tasks.map(
+    fn body() -> View => Checkbox(task.title, checked: tasks.field(
         get: fn(list) => list.find { it.id == task.id }?.done ?? false,
-        set: fn(done) => tasks.value.map { t in if t.id == task.id { t.copy(done: done) } else { t } },
+        set: fn(list, done) => list.map { t in if t.id == task.id { t.copy(done: done) } else { t } },
     ))
     .color(if task.done { .secondary } else { .primary })
 }
@@ -60,7 +65,7 @@ struct SignUpScreen: View {
 
 ## Modifiers
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the checkbox dimmed and ignores taps.
 
@@ -68,7 +73,7 @@ Shows the checkbox dimmed and ignores taps.
 Checkbox(task.title, checked: done).disabled(isSyncing.value)
 ```
 
-### `tint(_ color: Color)`
+### `tint(color: Color)`
 
 Sets the colour of the box when checked.
 

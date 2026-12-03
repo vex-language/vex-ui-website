@@ -5,6 +5,10 @@ description: Selects a date, a time of day or both.
 
 <Platforms ios="UIDatePicker" android="MaterialDatePicker and MaterialTimePicker" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `DatePicker` lets the user choose a moment, bound to a `DateTime` from `vex:datetime`. It shows the current value in a compact field; tapping it opens the platform's calendar or clock. The mode decides whether the user picks a date, a time or both, and an optional range limits which moments can be picked.
 
 Dates are shown in the user's locale and time zone, and the first day of the week follows their region.
@@ -15,7 +19,10 @@ Dates are shown in the user's locale and time zone, and the first day of the wee
 import "vex:datetime"
 
 struct DatePicker: View {
-    init(_ label: string, selection: Binding<DateTime>, mode: DatePickerMode = .date, range: Range<DateTime>? = nil)
+    pub label: string
+    pub selection: Binding<DateTime>
+    pub mode: DatePickerMode = .date
+    pub range: Range<DateTime>? = nil
 }
 
 enum DatePickerMode { date, time, dateAndTime }
@@ -61,9 +68,7 @@ struct NewTaskForm: View {
     }
 
     fn add() {
-        tasks.update { list in
-            [...list, Task(title: title.value.trim(), due: if hasDue.value { due.value } else { nil })]
-        }
+        tasks.update { it.push(Task(title: title.value.trim(), due: if hasDue.value { due.value } else { nil })) }
         back()
     }
 }
@@ -85,7 +90,7 @@ DatePicker("Daily summary at", selection: summaryTime, mode: .time)
 
 ## Modifiers
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the field dimmed and stops it from opening.
 
@@ -93,13 +98,13 @@ Shows the field dimmed and stops it from opening.
 DatePicker("Due", selection: due).disabled(task.done)
 ```
 
-### `datePickerStyle(_ style: DatePickerStyle)`
+### `datePickerStyle(style: DatePickerStyle)`
 
 Chooses between the compact field and a calendar shown in place. The inline style suits screens built around a date, such as a calendar view.
 
 ```vex
 extension View {
-    fn datePickerStyle(_ style: DatePickerStyle) -> View
+    fn datePickerStyle(style: DatePickerStyle) -> View
 }
 
 enum DatePickerStyle { compact, inline }

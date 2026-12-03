@@ -10,7 +10,7 @@ You make a custom view by conforming a struct to `View` and implementing `body`.
 ## Declaration
 
 ```vex
-interface View {
+pub interface View {
     fn body() -> View
 }
 ```
@@ -43,9 +43,9 @@ struct TaskRow: View {
     task: Task
 
     fn body() -> View => Row(spacing: 12) {
-        Button(style: .plain, action: fn() => toggle(task)) {
+        Button.content(action: fn() => toggle(task)) {
             Icon("checkmark", size: 18).tint(if task.done { .success } else { .separator })
-        }
+        }.buttonStyle(.plain)
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Column(spacing: 2, alignment: .leading) {
             Text(task.title)
@@ -56,11 +56,11 @@ struct TaskRow: View {
         }
         Spacer()
     }
-    .padding(horizontal: 16, vertical: 10)
+    .paddingAxes(horizontal: 16, vertical: 10)
 }
 ```
 
-You use it like any other view, passing fields as named arguments:
+You use it like any other view. Its constructor is its fields in order, so the call names the task:
 
 ```vex
 TaskRow(task: task)
@@ -72,12 +72,12 @@ TaskRow(task: task)
 
 - `body` describes the view; it does not draw anything. Keep it fast and free of side effects such as network calls. Start work in [`.task` or `.onAppear`](/docs/api/state/effects) instead.
 - When a `State` value the body read changes, Vex UI calls `body` again, compares the new tree with the previous one and updates only the native views that changed.
-- A view's `State` fields belong to its place in the tree, not to the struct value. Rebuilding a parent creates a new `TaskRow` value, but the row keeps its state as long as it stays in the same position, or has the same `id` in a list.
+- A view's `State` fields belong to its place in the tree, not to the struct value. Rebuilding a parent creates a new `TaskRow` value, but the row keeps its state as long as it has the same type and stays in the same position, or has the same key from `ForEach` or `.id`.
 - Views are cheap to create. Split large bodies into smaller views freely; it makes each rebuild smaller, not larger.
 
 ## Views with state
 
-Declare state as a field with a default. Reading `.value` in `body` subscribes the view to changes:
+Declare state as a field with a default. Reading `.value` in `body` subscribes the view to changes, and assigning it schedules an update:
 
 ```vex
 struct NewTaskBar: View {
@@ -86,7 +86,7 @@ struct NewTaskBar: View {
 
     fn body() -> View => Row(spacing: 8) {
         TextField("New task", text: title, submitLabel: .done) { add() }
-        Button("Add", style: .tonal) { add() }
+        Button("Add") { add() }.buttonStyle(.tonal)
             .disabled(title.value.trim().isEmpty)
     }
     .padding(16)
@@ -104,7 +104,7 @@ Modifiers are methods on `View` that return a new view wrapping the original. Th
 
 ```vex
 Text("Overdue")
-    .padding(horizontal: 8, vertical: 4)  // padding inside the background
+    .paddingAxes(horizontal: 8, vertical: 4)  // padding inside the background
     .background(.error)
     .cornerRadius(6)
     .color(.white)

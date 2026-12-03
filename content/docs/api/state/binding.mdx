@@ -3,21 +3,27 @@ title: Binding
 description: A read-write reference to a value owned somewhere else, used by controls to edit state.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 A `Binding<T>` lets a view read and write a value without owning it. Controls such as `TextField`, `Toggle` and `Slider` take a binding so that they can show the current value and write back what the user enters. The value itself lives in a [`State`](/docs/api/state/state), a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) or anything else that conforms to `Binding<T>`.
 
-Every `State<T>` and `Store<T>` is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `constant` and `map` when the value you have does not match what the control expects.
+Every `State<T>` and `Store<T>` is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `field`, `map` and `constant` when the value you have does not match what the control expects.
 
 ## Declaration
 
 ```vex
-interface Binding<T> {
-    value: T
+pub interface Binding<T> {
+    get value -> T
+    set value(v: T)
 }
 
-fn constant<T>(_ value: T) -> Binding<T>
+pub fn constant<T>(value: T) -> Binding<T>
 
 extension Binding {
-    fn map<U>(get: fn(T) -> U, set: fn(U) -> T) -> Binding<U>
+    pub fn field<U>(get: fn(T) -> U, set: fn(T, U) -> T) -> Binding<U>
+    pub fn map<U>(get: fn(T) -> U, set: fn(U) -> T) -> Binding<U>
 }
 ```
 
@@ -46,6 +52,25 @@ extension Binding {
 />
 
 Returns a `Binding<T>` that always reads `value`.
+
+### `field`
+
+<TypeTable
+  type={{
+    get: {
+      description: 'Reads one field from the source value.',
+      type: 'fn(T) -> U',
+      required: true,
+    },
+    set: {
+      description: 'Returns a copy of the source value with the field changed, usually with copy.',
+      type: 'fn(T, U) -> T',
+      required: true,
+    },
+  }}
+/>
+
+Returns a `Binding<U>` to one field of the value. Writing it assigns the copy that `set` returns to the original binding.
 
 ### `map`
 
@@ -81,7 +106,7 @@ struct ChecklistRow: View {
         Checkbox(title, checked: done)
         Spacer()
         if done.value {
-            Icon("checkmark", size: 16).color(.success).id("done-mark")
+            Icon("checkmark", size: 16).color(.success).testId("done-mark")
         }
     }
 }
@@ -97,9 +122,9 @@ struct TodayView: View {
 }
 ```
 
-### Deriving a binding with `map`
+### Deriving bindings with `field` and `map`
 
-`map` adapts a binding to a different type. Here a task's `title` field is exposed to a `TextField`, and its optional `due` date is shown as a `Toggle` that works in `bool`:
+`field` gives a control one field of a struct, and `map` adapts a binding to a different type. Here a task's `title` field is exposed to a `TextField`, and its optional `due` date is shown as a `Toggle` that works in `bool`:
 
 ```vex
 import "vex:datetime"
@@ -108,10 +133,7 @@ struct TaskEditor: View {
     let task: Binding<Task>
 
     fn body() -> View {
-        let title = task.map(
-            get: fn(t) => t.title,
-            set: fn(t) => task.value.copy(title: t),
-        )
+        let title = task.field(get: fn(t) => t.title, set: fn(t, v) => t.copy(title: v))
         let hasDue = task.map(
             get: fn(t) => t.due != nil,
             set: fn(on) => task.value.copy(due: if on { task.value.due ?? datetime.now() + 1.days } else { nil }),
@@ -124,7 +146,7 @@ struct TaskEditor: View {
 }
 ```
 
-`Task` is the Todo app's model from [project structure](/docs/get-started/project-structure). Because `set` builds a new `Task` and assigns it to `task.value`, the owner sees an assignment and rebuilds.
+`Task` is the Todo app's model from [project structure](/docs/get-started/project-structure). Because each `set` builds a new `Task` that is assigned to `task.value`, the owner sees an assignment and rebuilds.
 
 ### Previews and tests with `constant`
 
@@ -133,7 +155,7 @@ struct TaskEditor: View {
 ```vex
 test "completed row shows a checkmark" {
     let tester = ViewTester(ChecklistRow(title: "Pay rent", done: constant(true)))
-    expect(tester.find(id: "done-mark").exists)
+    expect(tester.find(testId: "done-mark").exists)
 }
 ```
 
@@ -152,7 +174,7 @@ let settings = Store(Settings())
 struct DarkModeSetting: Binding<bool> {
     get value -> bool => settings.value.darkMode
     set value(v: bool) {
-        settings.update { s in Settings(darkMode: v, textScale: s.textScale) }
+        settings.update { it.darkMode = v }
     }
 }
 

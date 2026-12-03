@@ -5,16 +5,18 @@ description: Draws a thin line that separates content.
 
 <Platforms ios="hairline UIView" android="MaterialDivider" />
 
-`Divider` draws a hairline in the platform's separator colour. In a [`Column`](/docs/api/layout/column) it is a horizontal line across the column's width; in a [`Row`](/docs/api/layout/row) it is a vertical line across the row's height. Elsewhere it is horizontal.
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+`Divider` draws a hairline in the platform's separator colour. In a [`Column`](/docs/api/layout/column) it is a horizontal line across the column's width; in a [`Row`](/docs/api/layout/row) it is a vertical line that runs the row's full height, with no fixed frame needed. Elsewhere it is horizontal.
 
 The line is one physical pixel thick on every screen density, and its colour is the semantic `Color.separator`, so it adapts to light and dark mode on its own.
 
 ## Declaration
 
 ```vex
-struct Divider: View {
-    init()
-}
+pub struct Divider: View {}
 ```
 
 ## Parameters
@@ -34,9 +36,9 @@ struct TaskOptions: View {
 
     fn body() -> View => Column(alignment: .leading) {
         Toggle("Show completed tasks", isOn: showCompleted).padding(16)
-        Divider().padding(EdgeInsets(leading: 16))
+        Divider().paddingEdges(leading: 16)
         Toggle("Remind me on the due date", isOn: remindMe).padding(16)
-        Divider().padding(EdgeInsets(leading: 16))
+        Divider().paddingEdges(leading: 16)
         Link("Help", url: "https://example.com/help").padding(16)
     }
     .background(.surface)

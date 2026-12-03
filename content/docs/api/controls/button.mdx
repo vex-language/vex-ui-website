@@ -5,16 +5,27 @@ description: Performs an action when the user taps it.
 
 <Platforms ios="UIButton" android="MaterialButton" />
 
-`Button` runs a closure when tapped. The simple form takes a title; the second form takes any views as its label, such as a [`Label`](/docs/api/text/label) with an icon. The action is usually written as a trailing block.
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
 
-A style sets how prominent the button is, and a role tells the platform what the button does, so destructive actions get the right colour and cancel buttons the right placement in dialogs.
+`Button` runs a closure when tapped. The common form takes a title; `Button.content` takes any views as its label, such as a [`Label`](/docs/api/text/label) with an icon. The action is usually written as a trailing block.
+
+The `.buttonStyle(...)` modifier sets how prominent buttons are, for one button or every button inside a view, and a role tells the platform what the button does, so destructive actions get the right colour and cancel buttons the right placement in dialogs.
 
 ## Declaration
 
 ```vex
 struct Button: View {
-    init(_ title: string, style: ButtonStyle = .filled, role: ButtonRole = .normal, action: fn())
-    init(style: ButtonStyle = .filled, action: fn(), label: [View])
+    pub title: string
+    pub role: ButtonRole = .normal
+    pub action: fn()
+
+    pub static fn content(role: ButtonRole = .normal, action: fn(), label: [View]) -> Button
+}
+
+extension View {
+    fn buttonStyle(style: ButtonStyle) -> View
 }
 
 enum ButtonStyle { filled, tonal, outlined, plain }
@@ -25,10 +36,9 @@ enum ButtonRole { normal, destructive, cancel }
 
 <TypeTable type={{
   title: { description: "The text shown on the button. Also used as its accessibility label.", type: "string", required: true },
-  style: { description: "How prominent the button looks.", type: "ButtonStyle", default: ".filled" },
   role: { description: "What the button does. Destructive buttons use the error colour.", type: "ButtonRole", default: ".normal" },
   action: { description: "The closure run when the user taps the button.", type: "fn()", required: true },
-  label: { description: "The views shown inside the button, for the second form. Written as a trailing builder block.", type: "[View]", required: true },
+  label: { description: "The views shown inside the button, for `Button.content`. Written as a trailing builder block.", type: "[View]", required: true },
 }} />
 
 ## Example
@@ -45,31 +55,33 @@ struct EditTaskScreen: View {
         Button("Save") { save() }
             .disabled(title.value.trim().isEmpty)
             .fill()
-        Button("Delete task", style: .plain, role: .destructive) {
+        Button("Delete task", role: .destructive) {
             removeTask(task)
             back()
-        }
+        }.buttonStyle(.plain)
     }
     .padding(16)
     .onAppear { title.value = task.title }
 
     fn save() {
         let updated = task.copy(title: title.value.trim())
-        tasks.update { list in list.map { t in if t.id == task.id { updated } else { t } } }
+        tasks.value = tasks.value.map { t in if t.id == task.id { updated } else { t } }
         back()
     }
 }
 ```
 
-A button with an icon and text uses the label form. The action comes before the label because the label is the trailing block:
+A button with an icon and text uses `Button.content`. The action comes before the label because the label is the trailing block:
 
 ```vex
-Button(style: .tonal, action: fn() { showAdd.value = true }) {
+Button.content(action: fn() { showAdd.value = true }) {
     Label("New task", icon: "plus")
-}
+}.buttonStyle(.tonal)
 ```
 
 ## Button style
+
+`.buttonStyle(...)` applies to the button it is called on and to every button inside the view it is called on. Without it, buttons are `.filled`.
 
 | Case | Meaning |
 | --- | --- |
@@ -80,7 +92,7 @@ Button(style: .tonal, action: fn() { showAdd.value = true }) {
 
 ```vex
 Row(spacing: 8) {
-    Button("Cancel", style: .outlined) { back() }
+    Button("Cancel") { back() }.buttonStyle(.outlined)
     Button("Save") { save() }
 }
 ```
@@ -95,7 +107,7 @@ Row(spacing: 8) {
 
 ## Modifiers
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Greys out the button and ignores taps. Screen readers announce it as dimmed or disabled.
 
@@ -104,12 +116,12 @@ Button("Add") { add() }
     .disabled(title.value.isEmpty)
 ```
 
-### `tint(_ color: Color)`
+### `tint(color: Color)`
 
 Changes the button's accent colour.
 
 ```vex
-Button("Mark all done", style: .tonal) { markAllDone() }
+Button("Mark all done") { markAllDone() }.buttonStyle(.tonal)
     .tint(.success)
 ```
 

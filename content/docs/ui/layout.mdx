@@ -47,7 +47,7 @@ A [`Spacer`](/docs/api/layout/spacer) takes all the free space along its contain
 
 ```vex
 Row {
-    Button("Cancel", style: .plain) { dismiss() }
+    Button("Cancel") { dismiss() }.buttonStyle(.plain)
     Spacer()
     Button("Save") { save() }
 }
@@ -69,20 +69,20 @@ Row(spacing: 8) {
 
 ## Size with frame
 
-[`.frame`](/docs/api/layout/frame-and-flex) sets a fixed size, or limits how small or large a view may be:
+[`.frame`](/docs/api/layout/frame-and-flex) sets a fixed size, and `.frameLimits` limits how small or large a view may be:
 
 ```vex
 Image("avatar").resizable().frame(width: 48, height: 48)
 
-Text(task.title).frame(maxWidth: 480)
+Text(task.title).frameLimits(maxWidth: 480)
 
-Text("No tasks yet").frame(minHeight: 200, alignment: .top)
+Text("No tasks yet").frameLimits(minHeight: 200, alignment: .top)
 ```
 
-`.fill()` is short for `.frame(maxWidth: float.infinity, maxHeight: float.infinity)`, so the view takes all the space its parent offers. To fill only the width, write `.frame(maxWidth: float.infinity)`. A full-width button is a common case:
+`.fill()` makes the view take all the space its parent offers. To fill only the width, write `.fill(.horizontal)`. A full-width button is a common case:
 
 ```vex
-Button("Add task") { submit() }.frame(maxWidth: float.infinity)
+Button("Add task") { submit() }.fill(.horizontal)
 ```
 
 `.aspectRatio(16.0 / 9.0)` keeps a view's proportions while it fits the space offered.
@@ -94,8 +94,8 @@ Button("Add task") { submit() }.frame(maxWidth: float.infinity)
 ```vex
 Text("All edges").padding()                          // 16 on every edge
 Text("Even").padding(8)
-Text("Axis").padding(horizontal: 16, vertical: 8)
-Text("Custom").padding(EdgeInsets(top: 4, leading: 16, bottom: 12))
+Text("Axis").paddingAxes(horizontal: 16, vertical: 8)
+Text("Custom").paddingEdges(top: 4, leading: 16, bottom: 12)
 ```
 
 Use the theme's spacing for consistent gaps across the app: `.padding(Theme.current.spacing * 2)`. See [Styling and themes](/docs/ui/styling-and-themes).
@@ -109,27 +109,27 @@ Stack(alignment: .bottomTrailing) {
     Image("cover").resizable().contentMode(.fill).frame(height: 180)
     Text("3 tasks")
         .font(.caption)
-        .padding(horizontal: 8, vertical: 4)
+        .paddingAxes(horizontal: 8, vertical: 4)
         .background(.surface)
         .cornerRadius(6)
         .padding(8)
 }
 ```
 
-For a single background or overlay, `.background(content:)` is often simpler than a stack, because the background takes the size of the view it is attached to.
+For a single background or overlay, `.backgroundContent { }` is often simpler than a stack, because the background takes the size of the view it is attached to.
 
 ## Grids
 
 [`Grid`](/docs/api/layout/grid) arranges children in rows and columns. Give it a fixed number of columns, or a minimum item width and let it fit as many columns as the width allows:
 
 ```vex
-Grid(columns: 2, spacing: 12) {
+Grid(columns: .fixed(2), spacing: 12) {
     for project in projects {
         ProjectCard(project: project)
     }
 }
 
-Grid(minItemWidth: 160, spacing: 12) {
+Grid(columns: .adaptive(minWidth: 160), spacing: 12) {
     for project in projects {
         ProjectCard(project: project)
     }
@@ -156,7 +156,7 @@ ScrollView {
 }
 ```
 
-Inside a vertical scroll view, children are offered unlimited height, so a `Spacer` there has nothing to fill. Use `ScrollView(axis: .horizontal)` for a horizontal strip, such as a row of filter chips. On iOS it is a `UIScrollView` and on Android a `ScrollView` or `HorizontalScrollView`, so scrolling physics and indicators are native.
+Inside a vertical scroll view, children are offered unlimited height, so a `Spacer` there has nothing to fill. Use `ScrollView(axes: .horizontal)` for a horizontal strip, such as a row of filter chips. On iOS it is a `UIScrollView` and on Android a `ScrollView` or `HorizontalScrollView`, so scrolling physics and indicators are native.
 
 ## Safe areas
 
@@ -164,7 +164,7 @@ By default, Vex UI keeps content out of the areas covered by the status bar, the
 
 ```vex
 Stack {
-    Rectangle().fill(.accent).ignoresSafeArea()
+    Rectangle().filled(.accent).ignoresSafeArea()
     Column(spacing: 12) {
         Icon("checkmark.circle", size: 64).color(.white)
         Text("All done").font(.title).color(.white)
@@ -183,9 +183,9 @@ struct TaskRow: View {
     task: Task
 
     fn body() -> View => Row(spacing: 12) {
-        Button(style: .plain, action: fn() => toggle(task)) {
+        Button.content(action: fn() => toggle(task)) {
             Icon(if task.done { "checkmark.circle" } else { "circle" })
-        }
+        }.buttonStyle(.plain)
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
 
         Column(spacing: 2, alignment: .leading) {
@@ -204,7 +204,7 @@ struct TaskRow: View {
             Icon("checkmark", size: 16).color(.success)
         }
     }
-    .padding(vertical: 8)
+    .paddingAxes(vertical: 8)
 }
 ```
 
@@ -214,5 +214,5 @@ The text column flexes to take the width between the checkbox and the icon, long
 
 - [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row), [`Stack`](/docs/api/layout/stack)
 - [Size and flex](/docs/api/layout/frame-and-flex)
-- [`GeometryReader`](/docs/api/layout/geometry-reader)
+- [`SizeReader`](/docs/api/layout/geometry-reader)
 - [Adaptive layouts](/docs/ui/adaptive-layouts)

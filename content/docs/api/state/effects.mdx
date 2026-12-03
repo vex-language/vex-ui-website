@@ -3,16 +3,20 @@ title: Effects
 description: Runs code when a view appears, disappears or when a value it depends on changes.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `body` describes what a view looks like and runs often, so it must not start work such as network requests, timers or analytics events. Effect modifiers give that work a place to live, tied to the view's lifetime: `onAppear` and `onDisappear` run when the view enters and leaves the tree, `task` runs async work that is cancelled automatically, and `onChange` reacts to a value changing between rebuilds.
 
 ## Declaration
 
 ```vex
 extension View {
-    fn onAppear(action: fn()) -> View
-    fn onDisappear(action: fn()) -> View
-    fn task(action: async fn()) -> View
-    fn onChange<T: Equatable>(of: T, action: fn(T, T)) -> View
+    pub fn onAppear(action: fn()) -> View
+    pub fn onDisappear(action: fn()) -> View
+    pub fn task(action: async fn()) -> View
+    pub fn onChange<T: Equatable>(of: T, action: fn(T, T)) -> View
 }
 ```
 
@@ -122,7 +126,7 @@ import "vex:datetime"
 import "vex:time"
 
 struct SyncStatus: View {
-    let lastSync = State<DateTime?>(nil)
+    let lastSync = State<datetime.DateTime?>(nil)
 
     fn body() -> View => Text(if let t = lastSync.value { "Synced {Format.relative(t)}" } else { "Not synced yet" })
         .font(.footnote)

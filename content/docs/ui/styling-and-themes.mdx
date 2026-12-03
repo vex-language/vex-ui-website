@@ -3,6 +3,10 @@ title: Styling and themes
 description: Colour, shape and decorate views with semantic colours and visual modifiers, support light and dark mode, and give the whole app a consistent look with a theme.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Vex UI views start out looking like the platform: system fonts, system colours and native controls. You style them with modifiers such as `.color`, `.background` and `.cornerRadius`, and you set the app-wide look, such as the accent colour, fonts, corner radius and spacing, once in a [`Theme`](/docs/api/styling/theme).
 
 This page styles the Todo app: semantic colours that work in light and dark mode, a card style for the summary at the top of the list, and a theme with the app's own accent colour and font.
@@ -26,7 +30,7 @@ struct TaskRow: View {
         }
         Spacer()
     }
-    .padding(horizontal: 16, vertical: 10)
+    .paddingAxes(horizontal: 16, vertical: 10)
     .background(.surface)
 }
 ```
@@ -47,7 +51,7 @@ On iOS these map to the UIKit system colours such as `label` and `systemBackgrou
 When you need a specific colour, create it from a hex value or RGB components. Use `Color.dynamic` to give it a light and a dark variant, so it stays readable in both:
 
 ```vex
-let overdueRed = Color.dynamic(light: Color(hex: 0xC62828), dark: Color(hex: 0xFF8A80))
+let overdueRed = Color.dynamic(light: Color.hex(0xC62828), dark: Color.hex(0xFF8A80))
 
 Text("Overdue").font(.caption).weight(.semibold).color(overdueRed)
 ```
@@ -61,7 +65,7 @@ Fixed colours such as `.white`, `.black` and `.orange` stay the same in both mod
 ```vex
 Text("Personal")
     .font(.caption)
-    .padding(horizontal: 10, vertical: 4)
+    .paddingAxes(horizontal: 10, vertical: 4)
     .background(Color.orange.opacity(0.15))
     .cornerRadius(6)
 
@@ -80,9 +84,9 @@ As with all modifiers, order matters: `.padding` before `.background` puts the c
 
 ```vex
 Section(header: "Danger zone") {
-    Button("Delete all completed tasks", style: .plain, role: .destructive) {
-        tasks.update { list in list.filter { !it.done } }
-    }
+    Button("Delete all completed tasks", role: .destructive) {
+        tasks.value = tasks.value.filter { !it.done }
+    }.buttonStyle(.plain)
 }
 .tint(.error)
 ```
@@ -97,15 +101,15 @@ struct ListTag: View {
     color: Color
 
     fn body() -> View => Row(spacing: 6) {
-        Circle().fill(color).frame(width: 8, height: 8)
+        Circle().filled(color).frame(width: 8, height: 8)
         Text(name).font(.caption).weight(.medium)
     }
-    .padding(horizontal: 10, vertical: 4)
-    .background { Capsule().fill(color.opacity(0.15)) }
+    .paddingAxes(horizontal: 10, vertical: 4)
+    .backgroundContent { Capsule().filled(color.opacity(0.15)) }
 }
 ```
 
-`.clip(Circle())` crops an avatar to a circle, and `.background { RoundedRectangle(radius: 16).fill(.surface) }` draws a card behind its content. Shapes take the size their parent offers, so a shape in a background takes the size of the view it decorates.
+`.clip(Circle())` crops an avatar to a circle, and `.backgroundContent { RoundedRectangle(radius: 16).filled(.surface) }` draws a card behind its content. Shapes take the size their parent offers, so a shape in a background takes the size of the view it decorates.
 
 ## Reusable styles
 
@@ -148,7 +152,7 @@ A [`Theme`](/docs/api/styling/theme) holds the app-wide design tokens: the accen
 import "package:ui"
 
 let todoTheme = Theme(
-    accent: Color(hex: 0xEA580C),
+    accent: Color.hex(0xEA580C),
     fonts: FontTokens(
         largeTitle: Font.custom("Inter", size: 34),
         title: Font.custom("Inter", size: 28),
@@ -169,7 +173,7 @@ Fields you leave out keep the values of `Theme.standard`. Buttons, toggles, slid
 Read the active theme in your own views with `Theme.current`, as the `card` modifier does. Use `.theme` to give one part of the app a different theme, such as an onboarding flow with a larger corner radius:
 
 ```vex
-OnboardingScreen().theme(Theme(accent: Color(hex: 0xEA580C), cornerRadius: 24))
+OnboardingScreen().theme(Theme(accent: Color.hex(0xEA580C), cornerRadius: 24))
 ```
 
 ## Light and dark mode

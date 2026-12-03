@@ -5,6 +5,11 @@ description: Reads the version, build number, identifier and name of the running
 
 <Platforms ios="Bundle.main info dictionary" android="PackageManager.getPackageInfo" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `AppInfo` exposes the identity of the installed app, as it was written into the build from `package.toml`. Use it on an About screen, in support emails and in crash reports, so you always know which build a user is running.
 
 The values come from the installed binary, so they always match what the store shows, including the values of the flavor you built.
@@ -12,11 +17,11 @@ The values come from the installed binary, so they always match what the store s
 ## Declaration
 
 ```vex
-struct AppInfo {
-    static version: string
-    static build: int
-    static bundleId: string
-    static name: string
+pub struct AppInfo {
+    pub static let version: string
+    pub static let build: int
+    pub static let bundleId: string
+    pub static let name: string
 }
 ```
 
@@ -48,10 +53,10 @@ struct AboutSection: View {
                 Spacer()
                 Text(details).color(.secondary).selectable()
             }
-            Button("Copy details", style: .plain) {
+            Button("Copy details") {
                 Clipboard.copy("{details}, {Platform.deviceModel}, system {Platform.osVersion}")
                 showToast("Copied")
-            }
+            }.buttonStyle(.plain)
         }
     }
 }

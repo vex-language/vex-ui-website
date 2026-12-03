@@ -5,6 +5,10 @@ description: Selects one value from a list of options, shown as a menu, segmente
 
 <Platforms ios="UIButton with UIMenu" android="exposed dropdown menu" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Picker` lets the user choose one value from a fixed list. You give it the options, a binding to the selected value and a closure that turns each option into the text shown. The options can be any `Hashable` type: strings, numbers, enums or your own structs.
 
 The style decides how the choices appear. A menu keeps the screen compact, a segmented control shows two to five options side by side, and a wheel suits longer ordered lists.
@@ -13,7 +17,11 @@ The style decides how the choices appear. A menu keeps the screen compact, a seg
 
 ```vex
 struct Picker<T: Hashable>: View {
-    init(_ label: string, selection: Binding<T>, options: [T], style: PickerStyle = .menu, title: fn(T) -> string)
+    pub label: string
+    pub selection: Binding<T>
+    pub options: [T]
+    pub style: PickerStyle = .menu
+    pub title: fn(T) -> string
 }
 
 enum PickerStyle { menu, segmented, wheel }
@@ -54,7 +62,7 @@ struct TaskListScreen: View {
         Picker("Show", selection: filter, options: TaskFilter.allCases, style: .segmented) {
             it.label()
         }
-        .padding(horizontal: 16)
+        .paddingAxes(horizontal: 16)
 
         List(visible(), id: fn(task) => task.id) { task in
             TaskRow(task: task)
@@ -97,7 +105,7 @@ Picker("Reminder", selection: reminderHour, options: (0..24).toList(), style: .w
 
 ## Modifiers
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the picker dimmed and ignores input.
 

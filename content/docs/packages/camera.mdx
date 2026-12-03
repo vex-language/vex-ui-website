@@ -5,6 +5,10 @@ description: Show a live camera preview, take photos, record video and scan barc
 
 <Platforms ios="AVCaptureSession with AVCaptureVideoPreviewLayer; Vision for barcodes" android="CameraX PreviewView; ML Kit barcode scanning" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 The camera package puts the camera inside your app's own screens. `CameraPreview` shows the live picture in your layout, a `Camera` takes photos and records video from it, and `BarcodeScanner` reads QR codes and barcodes as they come into view. In the Todo app, users photograph a receipt to attach it to a task, and scan a QR code to join a shared list.
 
 ## Install
@@ -29,7 +33,7 @@ import "package:ui"
 import "package:camera"
 
 struct CaptureScreen: View {
-    let status = State(Permission.camera.status())
+    status = State(Permission.camera.status())
 
     fn body() -> View {
         if status.value == .granted {
@@ -37,7 +41,7 @@ struct CaptureScreen: View {
         }
         return Column(spacing: 12) {
             Text("Todo needs the camera to photograph receipts.").align(.center)
-            Button("Open Settings", style: .tonal) { openSettings() }
+            Button("Open Settings") { openSettings() }.buttonStyle(.tonal)
         }
         .padding(24)
         .task { status.value = await Permission.camera.request() }
@@ -55,8 +59,8 @@ import "package:camera"
 
 struct ReceiptCamera: View {
     let camera = Camera(position: .back)
-    let flash = State(FlashMode.auto)
-    let busy = State(false)
+    flash = State(FlashMode.auto)
+    busy = State(false)
 
     async fn capture() {
         busy.value = true
@@ -70,16 +74,16 @@ struct ReceiptCamera: View {
         CameraPreview(camera)
             .ignoresSafeArea()
         Row(spacing: 32) {
-            Button(style: .plain, action: fn() { flash.value = if flash.value == .off { .auto } else { .off } }) {
+            Button.content(action: fn() { flash.value = if flash.value == .off { .auto } else { .off } }) {
                 Icon(if flash.value == .off { "bolt.slash" } else { "bolt" })
-            }
-            Button(style: .filled, action: fn() { capture() }) {
+            }.buttonStyle(.plain)
+            Button.content(action: fn() { capture() }) {
                 Icon("camera", size: 28)
-            }
+            }.buttonStyle(.filled)
             .disabled(busy.value)
-            Button(style: .plain, action: fn() { camera.switchPosition() }) {
+            Button.content(action: fn() { camera.switchPosition() }) {
                 Icon("arrow.triangle.2.circlepath.camera")
-            }
+            }.buttonStyle(.plain)
         }
         .padding(24)
     }
@@ -97,7 +101,7 @@ struct AttachPhotoScreen: View {
     photo: Photo
 
     fn body() -> View => Column(spacing: 16) {
-        Image(bytes: photo.data).resizable().contentMode(.fit)
+        Image.bytes(photo.data).resizable().contentMode(.fit)
         Button("Attach to task") { attach(photo.data) }
     }
     .padding(16)
@@ -108,20 +112,29 @@ Upload it as it is, or with a smaller size: `try await camera.takePhoto(maxDimen
 
 ## Recording video
 
-Add a `recording` state and this method to a camera view such as `ReceiptCamera`, and call it from a record button:
+Keep a `recording` state next to the camera, and start and stop recording from a record button:
 
 ```vex
-let recording = State(false)
+struct VideoCamera: View {
+    camera = Camera(position: .back)
+    recording = State(false)
 
-async fn toggleRecording() {
-    if recording.value {
-        if let video = try? await camera.stopRecording() {
-            navigate(to: AttachVideoScreen(path: video.path, duration: video.duration))
+    async fn toggleRecording() {
+        if recording.value {
+            if let video = try? await camera.stopRecording() {
+                navigate(to: AttachVideoScreen(path: video.path, duration: video.duration))
+            }
+            recording.value = false
+        } else {
+            try? await camera.startRecording(audio: true, maxDuration: 60.seconds)
+            recording.value = true
         }
-        recording.value = false
-    } else {
-        try? await camera.startRecording(audio: true, maxDuration: 60.seconds)
-        recording.value = true
+    }
+
+    fn body() -> View => Stack(alignment: .bottom) {
+        CameraPreview(camera).ignoresSafeArea()
+        Button(if recording.value { "Stop" } else { "Record" }) { toggleRecording() }
+            .padding(24)
     }
 }
 ```
@@ -137,7 +150,7 @@ import "package:ui"
 import "package:camera"
 
 struct JoinListScreen: View {
-    let handled = State(false)
+    handled = State(false)
 
     fn body() -> View => BarcodeScanner(formats: [.qr]) { code in
         if handled.value { return }
@@ -152,31 +165,34 @@ struct JoinListScreen: View {
 }
 ```
 
-The handler is called for every frame in which a code is visible, so ignore repeats, as `handled` does here. Each `Barcode` also has `bounds`, the code's position in the preview, if you want to draw a highlight over it.
+The handler is called for every frame in which a code is visible, so ignore repeats, as `handled` does here. Each `Barcode` also has `bounds`, a `Rect` with the code's position in the preview, if you want to draw a highlight over it.
 
 ## API summary
 
 ```vex
 struct Camera {
-    init(position: CameraPosition = .back, resolution: CameraResolution = .high)
-    position: CameraPosition
+    pub position: CameraPosition = .back
+    pub resolution: CameraResolution = .high
     async fn takePhoto(flash: FlashMode = .auto, maxDimension: int? = nil, quality: float = 0.9) throws(CameraError) -> Photo
     async fn startRecording(audio: bool = true, maxDuration: Duration? = nil) throws(CameraError)
     async fn stopRecording() throws(CameraError) -> Video
     fn switchPosition()
-    fn setTorch(_ on: bool)
-    fn setZoom(_ factor: float)
-    fn focus(_ point: Point)
+    fn setTorch(on: bool)
+    fn setZoom(factor: float)
+    fn focus(point: Point)
     fn stop()
-    static fn isAvailable(_ position: CameraPosition) -> bool
+    static fn isAvailable(position: CameraPosition) -> bool
 }
 
 struct CameraPreview: View {
-    init(_ camera: Camera, fill: bool = true)
+    pub camera: Camera
+    pub fill: bool = true
 }
 
 struct BarcodeScanner: View {
-    init(formats: [BarcodeFormat] = [.qr], torch: bool = false, onScan: fn(Barcode))
+    pub formats: [BarcodeFormat] = [.qr]
+    pub torch: bool = false
+    pub onScan: fn(Barcode)
 }
 
 struct Photo {
@@ -196,13 +212,6 @@ struct Barcode {
     bounds: Rect
 }
 
-struct Rect {
-    x: float
-    y: float
-    width: float
-    height: float
-}
-
 enum CameraPosition { back, front }
 enum CameraResolution { medium, high, max }
 enum FlashMode { off, on, auto }
@@ -216,7 +225,7 @@ enum CameraError {
 }
 ```
 
-`CameraPreview(fill: true)` fills its frame and crops the picture's edges, like the system camera; `fill: false` shows the whole picture with bars. `setZoom` takes a factor from 1, the widest view of the current lens, up to the device's limit.
+`CameraPreview(camera, fill: true)` fills its frame and crops the picture's edges, like the system camera; `fill: false` shows the whole picture with bars. `setZoom` takes a factor from 1, the widest view of the current lens, up to the device's limit.
 
 ## Platform notes
 

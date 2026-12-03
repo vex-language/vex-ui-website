@@ -3,6 +3,10 @@ title: Permissions
 description: Declare, check and request access to the camera, location, photos, notifications and other protected features on iOS and Android.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Both platforms keep sensitive features behind a permission the user grants: the camera, the microphone, the photo library, location, contacts, calendars, Bluetooth and notifications. An app has to say in its manifest why it needs each one, and ask the user at run time before using it.
 
 Vex UI gives you one API for both platforms, [`Permission`](/docs/api/platform/permissions), and one place to declare permissions, `package.toml`. This guide walks through the whole flow in the Todo app: scanning a document into a task with the camera, and place-based reminders with location.
@@ -122,7 +126,7 @@ Ask when the user does something that needs the feature, so the prompt makes sen
 import "package:ui"
 
 struct ScanButton: View {
-    let showDenied = State(false)
+    showDenied = State(false)
 
     async fn scan() {
         let status = await Permission.camera.request()
@@ -133,13 +137,12 @@ struct ScanButton: View {
         }
     }
 
-    fn body() -> View => Button("Scan document", style: .tonal) { scan() }
+    fn body() -> View => Button("Scan document") { scan() }.buttonStyle(.tonal)
         .alert("Camera access is off", isPresented: showDenied,
-            message: "Turn on camera access for Todo in Settings to scan documents.",
-            actions: [
-                AlertAction("Not now", role: .cancel),
-                AlertAction("Open Settings") { openSettings() },
-            ])
+            message: "Turn on camera access for Todo in Settings to scan documents.") {
+            AlertAction("Not now", role: .cancel)
+            AlertAction("Open Settings") { openSettings() }
+        }
 }
 ```
 
@@ -151,7 +154,7 @@ For permissions whose value isn't obvious, show your own short explanation first
 
 ```vex
 struct RemindersIntro: View {
-    let onDone: fn()
+    onDone: fn()
 
     async fn enable() {
         await Permission.location.request()
@@ -165,7 +168,7 @@ struct RemindersIntro: View {
             .align(.center)
             .color(.secondary)
         Button("Turn on location") { enable() }
-        Button("Not now", style: .plain, action: onDone)
+        Button("Not now", action: onDone).buttonStyle(.plain)
     }
     .padding(24)
 }
@@ -179,7 +182,7 @@ The user may change a permission in Settings while your app is in the background
 
 ```vex
 struct ScannerGate: View {
-    let status = State(Permission.camera.status())
+    status = State(Permission.camera.status())
 
     fn body() -> View {
         let content: View = if status.value == .granted || status.value == .limited {
@@ -187,7 +190,7 @@ struct ScannerGate: View {
         } else {
             CameraOffNotice()
         }
-        return content.onAppPhase { phase in
+        return content.onPhaseChange { phase in
             if phase == .active { status.value = Permission.camera.status() }
         }
     }
@@ -204,7 +207,7 @@ struct CameraOffNotice: View {
         Text("Scanning needs the camera. You can turn it on for Todo in Settings.")
             .align(.center)
             .color(.secondary)
-        Button("Open Settings", style: .tonal) { openSettings() }
+        Button("Open Settings") { openSettings() }.buttonStyle(.tonal)
     }
     .padding(24)
 }
@@ -273,6 +276,7 @@ In view tests there is no system prompt. Keep the permission check out of the vi
 
 ```vex title="test/scanner_gate_test.vx"
 import "package:ui"
+import "package:ui/testing"
 
 test "explains how to turn the camera on" {
     let tester = ViewTester(CameraOffNotice())

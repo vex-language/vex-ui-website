@@ -3,6 +3,10 @@ title: Input and forms
 description: Collect text with text fields, secure fields and text editors, move focus between them, and build validated forms that feel native on both platforms.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 People type into native text widgets: a `UITextField` on iOS and a Material `TextInputLayout` on Android. Vex UI keeps the platform's own cursor, selection, autocorrect, autofill and keyboard, and gives you one API to bind the text to your state, choose the keyboard and move focus.
 
 This page builds the new task screen of the Todo app: a title field, a notes editor, a due date and a save button that stays disabled until the form is valid.
@@ -66,7 +70,7 @@ struct SignInForm: View {
     fn body() -> View => Column(spacing: 12) {
         TextField("Email", text: email, keyboard: .email).contentType(.username)
         SecureField("Password", text: password, onSubmit: signIn).contentType(.password)
-        Button("Sign in", action: signIn).frame(maxWidth: float.infinity)
+        Button("Sign in", action: signIn).fill(.horizontal)
     }
     .padding()
 }
@@ -80,7 +84,7 @@ On iOS, fields marked as a username and password pair show the iCloud Keychain b
 
 ```vex
 TextEditor(text: notes, placeholder: "Notes")
-    .frame(minHeight: 120)
+    .frameLimits(minHeight: 120)
 ```
 
 <Platforms ios="UITextView" android="multi-line TextInputEditText" />
@@ -104,7 +108,7 @@ struct TaskFields: View {
         .focused(focus, equals: .title)
 
         TextEditor(text: notes, placeholder: "Notes")
-            .frame(minHeight: 120)
+            .frameLimits(minHeight: 120)
             .focused(focus, equals: .notes)
     }
     .onAppear { focus.value = .title }
@@ -202,9 +206,7 @@ struct NewTaskScreen: View {
             Haptics.notify(.error)
             return
         }
-        tasks.update { list in
-            [...list, Task(title: title.value.trim(), due: if hasDue.value { due.value } else { nil })]
-        }
+        tasks.update { it.push(Task(title: title.value.trim(), due: if hasDue.value { due.value } else { nil })) }
         back()
     }
 }

@@ -3,6 +3,10 @@ title: Persistence
 description: Save settings, secrets and app data on the device so they survive restarts, with Preferences, SecureStorage, JSON and SQLite.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 State lives in memory, and memory is cleared when the system ends your app, which it does whenever it needs the resources. Anything the user expects to find again, such as their tasks, their settings or their signed-in session, has to be written to the device.
 
 Vex UI gives you two key-value stores backed by each platform's own storage, and the Vex language gives you JSON and C interop for everything larger. This guide picks the right one for each kind of data and saves the Todo app's tasks between launches.
@@ -138,7 +142,7 @@ extension TodoModel {
 Then call it next to `notify()`:
 
 ```vex
-fn add(_ title: string) {
+fn add(title: string) {
     let trimmed = title.trim()
     if trimmed.isEmpty { return }
     tasks.push(Task(title: trimmed))
@@ -170,7 +174,7 @@ Saving after every change is the safest choice for small data. If saving is expe
 
 ```vex
 RootView()
-    .onAppPhase { phase in
+    .onPhaseChange { phase in
         if phase == .background { todo.save() }
     }
 ```
@@ -250,14 +254,14 @@ extern fn db_close(db: Db)
 struct Database {
     let handle: Db
 
-    static fn open(_ name: string) -> Database? {
+    static fn open(name: string) -> Database? {
         if let db = db_open(name) {
             return Database(handle: db)
         }
         return nil
     }
 
-    fn exec(_ sql: string) -> bool => db_exec(handle, sql) == 0
+    fn exec(sql: string) -> bool => db_exec(handle, sql) == 0
 }
 ```
 

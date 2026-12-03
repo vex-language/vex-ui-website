@@ -5,6 +5,10 @@ description: Shows the progress of a task, or that work is happening when the pr
 
 <Platforms ios="UIActivityIndicatorView or UIProgressView" android="CircularProgressIndicator or LinearProgressIndicator" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `ProgressView` tells the user that something is in progress. Without a value it is indeterminate: a spinner or a moving bar for work of unknown length, such as loading a list. With a value from 0 to 1 it is determinate and shows how much is done, such as an upload.
 
 An optional label describes the work. It is shown under the indicator and read by screen readers.
@@ -13,7 +17,8 @@ An optional label describes the work. It is shown under the indicator and read b
 
 ```vex
 struct ProgressView: View {
-    init(value: float? = nil, label: string? = nil)
+    pub value: float? = nil
+    pub label: string? = nil
 }
 
 enum ProgressStyle { circular, linear }
@@ -64,7 +69,7 @@ struct TodayScreen: View {
 A small spinner inside a button while saving:
 
 ```vex
-Button(style: .filled, action: save) {
+Button.content(action: save) {
     if isSaving.value {
         ProgressView().tint(.white)
     } else {
@@ -76,7 +81,7 @@ Button(style: .filled, action: save) {
 
 ## Modifiers
 
-### `style(_ style: ProgressStyle)`
+### `style(style: ProgressStyle)`
 
 Chooses between a circular and a linear indicator. The default is circular.
 
@@ -89,7 +94,7 @@ ProgressView(value: upload.value).style(.linear)
 | `circular` | A spinner, or a ring that fills when determinate. The default. |
 | `linear` | A horizontal bar that fills from the leading edge. Stretches to the available width. |
 
-### `tint(_ color: Color)`
+### `tint(color: Color)`
 
 Sets the colour of the indicator.
 

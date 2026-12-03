@@ -3,6 +3,10 @@ title: Font
 description: Describes a typeface, size and weight, with semantic styles that scale with the user's settings.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Font` describes how text is drawn. Most of the time you use one of the semantic styles, such as `.title` or `.body`. They pick the right size and weight for each platform and scale with the user's preferred text size, which is called Dynamic Type on iOS and font size on Android.
 
 For precise control, create a font with a fixed point size, a custom typeface bundled with the app, or a monospaced face. All fonts scale with the user's setting, including custom ones.
@@ -11,19 +15,19 @@ For precise control, create a font with a fixed point size, a custom typeface bu
 
 ```vex
 struct Font {
-    static largeTitle: Font
-    static title: Font
-    static title2: Font
-    static headline: Font
-    static body: Font
-    static callout: Font
-    static subheadline: Font
-    static footnote: Font
-    static caption: Font
+    pub static let largeTitle: Font
+    pub static let title: Font
+    pub static let title2: Font
+    pub static let headline: Font
+    pub static let body: Font
+    pub static let callout: Font
+    pub static let subheadline: Font
+    pub static let footnote: Font
+    pub static let caption: Font
 
-    static fn system(size: float, weight: FontWeight = .regular) -> Font
-    static fn custom(_ name: string, size: float) -> Font
-    static fn monospaced(size: float) -> Font
+    pub static fn system(size: float, weight: FontWeight = .regular) -> Font
+    pub static fn custom(name: string, size: float) -> Font
+    pub static fn monospaced(size: float) -> Font
 }
 
 enum FontWeight { thin, light, regular, medium, semibold, bold, heavy }

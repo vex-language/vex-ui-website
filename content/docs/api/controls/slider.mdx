@@ -5,6 +5,10 @@ description: Selects a value from a continuous or stepped range by dragging a th
 
 <Platforms ios="UISlider" android="Slider (Material)" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Slider` lets the user pick a number by dragging along a track. It suits values where the exact number matters less than the feel, such as volume, brightness or a reminder lead time. For exact whole numbers, use a [`Stepper`](/docs/api/controls/stepper).
 
 The slider updates its binding continuously while the user drags. Use `onEditingEnd` for work that should happen only once the user lets go, such as saving.
@@ -13,7 +17,10 @@ The slider updates its binding continuously while the user drags. Use `onEditing
 
 ```vex
 struct Slider: View {
-    init(value: Binding<float>, range: Range<float> = 0.0..=1.0, step: float? = nil, onEditingEnd: fn()? = nil)
+    pub value: Binding<float>
+    pub range: Range<float> = 0.0..=1.0
+    pub step: float? = nil
+    pub onEditingEnd: fn()? = nil
 }
 ```
 
@@ -54,7 +61,7 @@ Text("Preview").opacity(opacity.value)
 
 ## Modifiers
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the slider dimmed and ignores drags.
 
@@ -62,7 +69,7 @@ Shows the slider dimmed and ignores drags.
 Slider(value: volume).disabled(muted.value)
 ```
 
-### `tint(_ color: Color)`
+### `tint(color: Color)`
 
 Sets the colour of the filled part of the track.
 
@@ -70,7 +77,7 @@ Sets the colour of the filled part of the track.
 Slider(value: progress).tint(.success)
 ```
 
-### `accessibilityValue(_ value: string)`
+### `accessibilityValue(value: string)`
 
 Screen readers announce the slider's value as a percentage by default. Give a clearer description when the number has a unit.
 

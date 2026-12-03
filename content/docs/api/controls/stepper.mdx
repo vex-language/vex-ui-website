@@ -5,6 +5,10 @@ description: Increases or decreases a whole number with plus and minus buttons.
 
 <Platforms ios="UIStepper" android="two MaterialButtons with a TextView" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Stepper` changes an integer by a fixed step each time the user taps plus or minus. Use it for small, exact counts such as a quantity, a number of repeats or a priority level. The buttons disable themselves at the ends of the range.
 
 The label is shown before the buttons. Include the current value in it so the user sees what they are changing.
@@ -13,7 +17,10 @@ The label is shown before the buttons. Include the current value in it so the us
 
 ```vex
 struct Stepper: View {
-    init(_ label: string, value: Binding<int>, range: Range<int> = 0..=100, step: int = 1)
+    pub label: string
+    pub value: Binding<int>
+    pub range: Range<int> = 0..=100
+    pub step: int = 1
 }
 ```
 
@@ -50,7 +57,7 @@ Stepper("Eggs: {eggs.value}", value: eggs, range: 0..=24, step: 2)
 
 ## Modifiers
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Disables both buttons.
 

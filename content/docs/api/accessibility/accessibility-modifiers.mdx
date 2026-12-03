@@ -3,6 +3,10 @@ title: Accessibility modifiers
 description: Describes views to VoiceOver and TalkBack, groups elements and adds custom actions.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Vex UI views are real platform widgets, so VoiceOver on iOS and TalkBack on Android read them without extra work. A `Text` is read as text, a `Button` as a button with its title, a `Toggle` as a switch with its state. The accessibility modifiers fill the gaps: they name icon-only controls, describe values, group related views into one element, hide decoration, and expose actions that would otherwise need a gesture.
 
 Each modifier sets the matching property on the native view: `accessibilityLabel`, `accessibilityHint`, `accessibilityTraits` and custom actions on iOS, and `contentDescription`, `stateDescription`, role info and accessibility actions on Android.
@@ -11,12 +15,12 @@ Each modifier sets the matching property on the native view: `accessibilityLabel
 
 ```vex
 extension View {
-    fn accessibilityLabel(_ label: string) -> View
-    fn accessibilityHint(_ hint: string) -> View
-    fn accessibilityValue(_ value: string) -> View
-    fn accessibilityHidden(_ hidden: bool = true) -> View
-    fn accessibilityRole(_ role: AccessibilityRole) -> View
-    fn accessibilityAction(_ name: string, action: fn()) -> View
+    fn accessibilityLabel(label: string) -> View
+    fn accessibilityHint(hint: string) -> View
+    fn accessibilityValue(value: string) -> View
+    fn accessibilityHidden(hidden: bool = true) -> View
+    fn accessibilityRole(role: AccessibilityRole) -> View
+    fn accessibilityAction(name: string, action: fn()) -> View
     fn accessibilityElement(children: AccessibilityChildren) -> View
 }
 
@@ -37,7 +41,7 @@ enum AccessibilityChildren {
     contain
 }
 
-fn announce(_ message: string)
+fn announce(message: string)
 ```
 
 ## Example
@@ -51,9 +55,9 @@ struct TaskRow: View {
     task: Task
 
     fn body() -> View => Row(spacing: 12) {
-        Button(style: .plain, action: fn() => toggle(task)) {
+        Button.content(action: fn() => toggle(task)) {
             Icon(if task.done { "checkmark" } else { "circle" })
-        }
+        }.buttonStyle(.plain)
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Column(alignment: .leading) {
             Text(task.title)
@@ -64,7 +68,7 @@ struct TaskRow: View {
         Spacer()
         Icon("chevron.right", size: 14).color(.tertiary).accessibilityHidden()
     }
-    .padding(horizontal: 16, vertical: 12)
+    .paddingAxes(horizontal: 16, vertical: 12)
     .accessibilityElement(children: .combine)
     .accessibilityAction(if task.done { "Mark as not done" } else { "Complete" }) { toggle(task) }
 }
@@ -74,27 +78,27 @@ struct TaskRow: View {
 
 ## Modifiers
 
-### `accessibilityLabel(_ label: string)`
+### `accessibilityLabel(label: string)`
 
 Replaces what the screen reader says for the view. Every icon-only button and image that carries meaning needs one. Describe the purpose, not the appearance: "Add task", not "Plus".
 
 ```vex
-Button(style: .plain, action: fn() { showAdd.value = true }) { Icon("plus") }
+Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.buttonStyle(.plain)
     .accessibilityLabel("Add task")
 ```
 
 Don't include the role in the label. The screen reader already says "button".
 
-### `accessibilityHint(_ hint: string)`
+### `accessibilityHint(hint: string)`
 
 A short sentence read after a pause, describing what happens when the user activates the view. Use it only when the label alone leaves the result unclear.
 
 ```vex
-Button("Archive", style: .tonal, action: archive)
+Button("Archive", action: archive).buttonStyle(.tonal)
     .accessibilityHint("Moves completed tasks out of this list.")
 ```
 
-### `accessibilityValue(_ value: string)`
+### `accessibilityValue(value: string)`
 
 The current value of a view whose state is not in its label, such as a custom slider, a rating, or a progress ring.
 
@@ -104,7 +108,7 @@ ProgressRing(progress: doneRatio)
     .accessibilityValue("{int(doneRatio * 100)} percent")
 ```
 
-### `accessibilityHidden(_ hidden: bool = true)`
+### `accessibilityHidden(hidden: bool = true)`
 
 Hides the view and its children from screen readers. Use it for purely decorative images, dividers drawn with shapes, and icons repeated by nearby text. The view stays visible on screen.
 
@@ -112,7 +116,7 @@ Hides the view and its children from screen readers. Use it for purely decorativ
 Image("illustrations/empty").accessibilityHidden()
 ```
 
-### `accessibilityRole(_ role: AccessibilityRole)`
+### `accessibilityRole(role: AccessibilityRole)`
 
 Tells the screen reader what kind of element a custom view is. Built-in controls already have the right role; set it on views you make interactive with `onTap`, or on text that acts as a section heading.
 
@@ -131,7 +135,7 @@ Text("Overdue").font(.headline).accessibilityRole(.header)
 | `tab` | One tab in a custom tab bar. |
 | `none` | No role. Removes the role a view would get automatically. |
 
-### `accessibilityAction(_ name: string, action: fn())`
+### `accessibilityAction(name: string, action: fn())`
 
 Adds a named action the user can pick from the VoiceOver rotor or the TalkBack actions menu. Use it for anything that needs a gesture: swipe actions, long presses, double taps and drags. Add the modifier once per action.
 
@@ -180,7 +184,7 @@ Row(spacing: 8) {
 ```vex
 fn clearDone() {
     let count = tasks.value.filter { it.done }.len
-    tasks.update { list in list.filter { !it.done } }
+    tasks.value = tasks.value.filter { !it.done }
     announce("Removed {count} completed tasks")
 }
 ```

@@ -88,7 +88,7 @@ iOS bindings exist only in iOS builds, and Android bindings only in Android buil
 ```vex
 import "vex:os"
 
-fn speak(_ text: string) {
+fn speak(text: string) {
     if os.target == .ios {
         IosSpeech.shared.speak(text)
     } else if os.target == .android {
@@ -97,7 +97,7 @@ fn speak(_ text: string) {
 }
 ```
 
-Every branch is still type-checked, so a mistake in Android code shows up when you build for iOS. `Platform.isIOS` is decided at run time and compiles both branches, so don't use it to guard native calls. See [Platform](/docs/api/platform/platform#compile-time-checks-with-ostarget).
+Every branch is still type-checked, so a mistake in Android code shows up when you build for iOS. `Platform.isIos` is decided at run time and compiles both branches, so don't use it to guard native calls. See [Platform](/docs/api/platform/platform#compile-time-checks-with-ostarget).
 
 ## Rules that apply everywhere
 

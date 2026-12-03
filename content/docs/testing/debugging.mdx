@@ -34,7 +34,7 @@ Vex UI adds its own warnings to the log in debug builds, such as a list row with
 
 ## The error screen
 
-When your code fails at run time in a debug build, for example by indexing past the end of a list or unwrapping `nil`, Vex UI stops rendering and shows the error on screen in place of the app:
+When your code fails at run time in a debug build, for example by indexing past the end of a list or unwrapping `nil`, the program stops. For a moment before the app exits, Vex UI shows the error on screen in place of the app, with the view whose `body` or action was running:
 
 ```text
 index out of range: index 3, length 3
@@ -44,19 +44,19 @@ index out of range: index 3, length 3
   at todo.TodoApp.body (lib/todo/app.vx:12:9)
 ```
 
-The same message and stack trace appear in the terminal. Fix the code and save: the next [hot reload](/docs/get-started/hot-reload) replaces the error screen and the app carries on with its state intact. If the error happened during start-up, press `R` for a hot restart instead.
+The same message and stack trace appear in the terminal, and `vex run` offers to restart the app. Fix the code and save: the next [hot reload](/docs/get-started/hot-reload) restarts the app with the fixed code. A run-time error can't be caught, so state from before the error is gone.
 
 In release builds, a run-time error ends the app, and the stack trace goes to the platform's crash reports. See [Crashes in release builds](#crashes-in-release-builds).
 
 ## Errors you throw
 
-Functions that can fail are marked `throws`, and callers handle them with `try` or `try?`. An error that is caught and turned into a message never reaches the error screen, so log it where you catch it:
+Functions that can fail are marked `throws`, and callers handle them with `try` or `try?`. A thrown error doesn't stop the app. An error that an action or effect doesn't catch is printed with its trace in debug builds, shown in DevTools, and passed to the `onError: fn(Error, ErrorSource)` handler set in the [app configuration](/docs/api/app/app-config), where you can send it to crash reporting. Vex UI never shows an error screen of its own for a thrown error in release builds; what the user sees is up to you, through state. An error you catch and turn into a message is yours to log:
 
 ```vex
 struct TaskListScreen: View {
-    let api: Api
-    let tasks: State<[Task]> = State([])
-    let failed = State(false)
+    api: Api
+    tasks = State<[Task]>([])
+    failed = State(false)
 
     fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         Text(task.title)

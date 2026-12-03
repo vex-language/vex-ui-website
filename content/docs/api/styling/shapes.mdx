@@ -3,6 +3,10 @@ title: Shapes
 description: Draws rectangles, rounded rectangles, circles and capsules, and clips views to a shape.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Shapes are views that draw a simple geometric form. They fill all the space their parent offers, so you usually size them with `.frame` or place them behind content with `.background`. Each shape also conforms to the `Shape` interface, which lets you pass it to `.clip` to cut a view to that outline.
 
 Shapes are drawn with Core Animation layers on iOS and with a `ShapeDrawable` on Android, so they are cheap and stay sharp at any scale.
@@ -12,25 +16,19 @@ Shapes are drawn with Core Animation layers on iOS and with a `ShapeDrawable` on
 ```vex
 interface Shape { }
 
-struct Rectangle: View, Shape {
-    init()
-}
+struct Rectangle: View, Shape { }
 
 struct RoundedRectangle: View, Shape {
-    init(radius: float)
+    pub radius: float
 }
 
-struct Circle: View, Shape {
-    init()
-}
+struct Circle: View, Shape { }
 
-struct Capsule: View, Shape {
-    init()
-}
+struct Capsule: View, Shape { }
 
 extension Shape {
-    fn fill(_ color: Color) -> View
-    fn stroke(_ color: Color, width: float = 1) -> View
+    fn filled(color: Color) -> View
+    fn stroked(color: Color, width: float = 1) -> View
 }
 ```
 
@@ -65,11 +63,11 @@ struct ListTag: View {
     let color: Color
 
     fn body() -> View => Row(spacing: 6) {
-        Circle().fill(color).frame(width: 8, height: 8)
+        Circle().filled(color).frame(width: 8, height: 8)
         Text(name).font(.caption).weight(.medium)
     }
-    .padding(horizontal: 10, vertical: 4)
-    .background { Capsule().fill(color.opacity(0.15)) }
+    .paddingAxes(horizontal: 10, vertical: 4)
+    .backgroundContent { Capsule().filled(color.opacity(0.15)) }
 }
 
 struct TodaySummary: View {
@@ -78,7 +76,7 @@ struct TodaySummary: View {
         let done = tasks.value.filter { it.done }.len
         return Row(spacing: 16) {
             Stack {
-                Circle().stroke(.separator, width: 6)
+                Circle().stroked(.separator, width: 6)
                 Text("{done}/{all}").font(.headline)
             }
             .frame(width: 64, height: 64)
@@ -89,37 +87,37 @@ struct TodaySummary: View {
             Spacer()
         }
         .padding(16)
-        .background { RoundedRectangle(radius: 16).fill(.surface) }
+        .backgroundContent { RoundedRectangle(radius: 16).filled(.surface) }
     }
 }
 ```
 
 ## Modifiers
 
-### `fill(_:)`
+### `filled(color:)`
 
 Fills the shape with a colour.
 
 ```vex
-RoundedRectangle(radius: 8).fill(.accent).frame(height: 44)
+RoundedRectangle(radius: 8).filled(.accent).frame(height: 44)
 ```
 
-`fill(Color)` on a shape is different from the layout modifier `.fill()` with no arguments, which makes any view take all available space; see [Size and flex](/docs/api/layout/frame-and-flex).
+`filled(color)` on a shape has its own name so it never clashes with the layout modifier `.fill()`, which makes any view take all available space; see [Size and flex](/docs/api/layout/frame-and-flex).
 
-### `stroke(_:width:)`
+### `stroked(color:width:)`
 
 Draws the outline of the shape. The stroke is centred on the edge, so half its width lies outside the frame.
 
 ```vex
-Circle().stroke(.accent, width: 2).frame(width: 24, height: 24)
+Circle().stroked(.accent, width: 2).frame(width: 24, height: 24)
 ```
 
 To get a filled shape with a border, stack the two:
 
 ```vex
 Stack {
-    Circle().fill(.surface)
-    Circle().stroke(.separator, width: 1)
+    Circle().filled(.surface)
+    Circle().stroked(.separator, width: 1)
 }
 .frame(width: 40, height: 40)
 ```
@@ -132,7 +130,7 @@ Any shape can be passed to [`.clip`](/docs/api/styling/visual-modifiers) to cut 
 struct Avatar: View {
     let url: string
 
-    fn body() -> View => Image(url: url, placeholder: Circle().fill(.separator))
+    fn body() -> View => Image.url(url, placeholder: Circle().filled(.separator))
         .contentMode(.fill)
         .frame(width: 40, height: 40)
         .clip(Circle())
@@ -149,8 +147,8 @@ Shapes take the full size of the space they are given. Inside `.background`, tha
 Text("3 overdue")
     .font(.caption)
     .color(.white)
-    .padding(horizontal: 8, vertical: 2)
-    .background { Capsule().fill(.error) }
+    .paddingAxes(horizontal: 8, vertical: 2)
+    .backgroundContent { Capsule().filled(.error) }
 ```
 
 ## See also

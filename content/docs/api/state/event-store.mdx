@@ -12,13 +12,15 @@ Choose an event store when you want to know how the state got where it is: flows
 ## Declaration
 
 ```vex
-struct EventStore<S, E> {
-    init(_ initial: S, _ reduce: fn(S, E) -> S)
-    get value -> S
-    get events -> Stream<E>
-    fn send(_ event: E)
-    fn on(_ handler: async fn(E))
-    fn select<U>(_ slice: fn(S) -> U) -> U
+pub struct EventStore<S, E> {
+    pub initial: S
+    pub reduce: fn(S, E) -> S
+
+    pub get value -> S
+    pub get events -> Stream<E>
+    pub fn send(event: E)
+    pub fn on(handler: async fn(E))
+    pub fn select<U>(slice: fn(S) -> U) -> U
 }
 ```
 
@@ -120,7 +122,7 @@ struct TaskListScreen: View {
             taskList.send(.add(title: draft.value))
             draft.value = ""
         }
-        .padding(horizontal: 16)
+        .paddingAxes(horizontal: 16)
 
         List(taskList.value.tasks, id: fn(task) => task.id) { task in
             Checkbox(task.title, checked: constant(task.done))
@@ -132,7 +134,7 @@ struct TaskListScreen: View {
                 ])
         }
         .toolbar(items: [
-            ToolbarItem { Button("Clear done", style: .plain) { taskList.send(.clearDone) } },
+            ToolbarItem { Button("Clear done") { taskList.send(.clearDone) }.buttonStyle(.plain) },
         ])
     }
 }

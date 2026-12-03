@@ -3,6 +3,10 @@ title: Environment
 description: Read system values such as colour scheme, locale, text size and safe area, and override them for part of the view tree.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Some values that shape the UI don't come from your app at all. The user picks dark mode, a language and a text size in the system settings; the device has a notch and a home indicator; the user may ask for reduced motion. Vex UI gathers these into one value, the environment, and makes it available to every view.
 
 ## Reading the environment
@@ -11,14 +15,14 @@ Some values that shape the UI don't come from your app at all. The user picks da
 
 ```vex
 struct TaskRow: View {
-    let task: Task
+    task: Task
 
     fn body() -> View {
         let env = Environment.current
         let large = env.textScale > 1.3
 
         return if large {
-            Column(alignment: .leading, spacing: 4) {
+            Column(spacing: 4, alignment: .leading) {
                 Text(task.title)
                 if let due = task.due { Text(Format.date(due)).font(.caption) }
             }
@@ -58,11 +62,11 @@ The full declaration is on the [Environment](/docs/api/app/environment) API page
 When `reduceMotion` is on, replace movement with a fade or skip the animation:
 
 ```vex
-fn complete(_ task: Task) {
+fn complete(task: Task) {
     if Environment.current.reduceMotion {
         todo.toggle(task.id)
     } else {
-        animate(.spring()) { todo.toggle(task.id) }
+        animate(.spring(response: 0.4, damping: 0.8)) { todo.toggle(task.id) }
     }
 }
 ```
@@ -72,7 +76,7 @@ fn complete(_ task: Task) {
 Semantic colours such as `.primary`, `.background` and `.surface` already adapt to light and dark, so most views never read `colorScheme`. Read it when you need a different asset rather than a different colour:
 
 ```vex
-Image(Environment.current.colorScheme == .dark ? "empty-dark" : "empty-light")
+Image(if Environment.current.colorScheme == .dark { "empty-dark" } else { "empty-light" })
 ```
 
 ### Platform differences
@@ -81,7 +85,7 @@ Image(Environment.current.colorScheme == .dark ? "empty-dark" : "empty-light")
 
 ```vex
 Text("Swipe left on a task to delete it")
-    .font(Platform.isIOS ? .footnote : .caption)
+    .font(if Platform.isIos { .footnote } else { .caption })
 ```
 
 See [Platform](/docs/api/platform/platform) for the fields available.
@@ -109,7 +113,7 @@ Overrides are useful in three places:
 
 ```vex
 ChartView(points: history)
-    .environment { env in env.layoutDirection = .leftToRight }
+    .layoutDirection(.leftToRight)
 ```
 
 <Callout type="warn" title="Don't fight the user's settings">

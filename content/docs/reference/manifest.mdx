@@ -68,7 +68,7 @@ Describes the installed app. Only app projects have this table.
 | `id` | string | yes | The bundle identifier on iOS and the application ID on Android, such as `com.acme.todo`. `vex new --app` sets it from `--id`, or `com.example.<name>`. It can't change after the first store release. |
 | `name` | string | yes | The display name under the app icon. `vex new --app` sets it from the package name in title case. Keep it short; the home screen truncates long names. |
 | `build` | int | yes | The build number both stores compare. Each upload to a store needs a higher number than the last. `vex build --build-number` overrides it. |
-| `queriesSchemes` | [string] | no | URL schemes of other apps that [`canOpenURL`](/docs/api/platform/open-url) may check. Planned. |
+| `queriesSchemes` | [string] | no | URL schemes of other apps that [`canOpenUrl`](/docs/api/platform/open-url) may check. Planned. |
 
 ## [app.icon]
 
@@ -124,7 +124,7 @@ The keys are the [`Permission`](/docs/api/platform/permissions) cases: `camera`,
 `[app.links]` is planned, and its fields may change.
 </Callout>
 
-The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. `.onOpenURL` receives them and a [`Router`](/docs/api/navigation/deep-link-routing) turns them into screens; see the [deep links guide](/docs/platform/deep-links).
+The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. `.onOpenUrl` receives them and a [`Router`](/docs/api/navigation/deep-link-routing) turns them into screens; see the [deep links guide](/docs/platform/deep-links).
 
 ```toml
 [app.links]

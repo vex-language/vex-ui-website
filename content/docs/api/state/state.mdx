@@ -12,9 +12,11 @@ For most screens this is all you need. When a view is large and only a small par
 ## Declaration
 
 ```vex
-struct State<T>: Binding<T> {
-    init(_ initial: T)
-    value: T
+pub struct State<T>: Binding<T> {
+    pub initial: T
+    pub get value -> T
+    pub set value(v: T)
+    pub fn update(change: fn(T))
 }
 ```
 
@@ -30,6 +32,10 @@ struct State<T>: Binding<T> {
     value: {
       description: 'The current value. Reading it in body subscribes the view to changes; assigning it re-runs the body of every view that read it, and their children rebuild.',
       type: 'T',
+    },
+    update: {
+      description: 'Runs the closure on the current value, then schedules the views that read it, whatever the closure changed. Use it to change a list or struct in place.',
+      type: 'fn(fn(T))',
     },
   }}
 />
@@ -47,7 +53,7 @@ struct DoneCounter: View {
     fn body() -> View => Column(spacing: 12) {
         Text("{done.value} tasks done today").font(.headline)
         Row(spacing: 8) {
-            Button("Undo", style: .outlined) { done.value -= 1 }
+            Button("Undo") { done.value -= 1 }.buttonStyle(.outlined)
                 .disabled(done.value == 0)
             Button("Done") { done.value += 1 }
         }
@@ -99,7 +105,7 @@ struct NewTaskForm: View {
                 .disabled(title.value.trim().len == 0)
         }
         Section(header: "{tasks.value.len} tasks") {
-            for task in tasks.value {
+            ForEach(tasks.value, id: fn(t) => t.id) { task in
                 Text(task.title)
             }
         }
@@ -109,30 +115,36 @@ struct NewTaskForm: View {
 
 ## Changing collections
 
-Assigning `value` is what triggers a rebuild. Changing a list or struct in place through `value` does not:
+Lists and structs are shared references, so changing one in place through `value` doesn't assign the state, and nothing is scheduled:
 
 ```vex
-tasks.value.push(task)              // no rebuild
-tasks.value = [...tasks.value, task] // rebuilds
+tasks.value.push(task)                 // no rebuild
 ```
 
-Build a new value and assign it. For a model with many methods that change it in place, use [`Observable`](/docs/api/state/observable) instead, which lets you call `notify()` after a change.
+There are two correct ways. Assign a new value, or change it in place inside `update`, which schedules the update afterwards:
+
+```vex
+tasks.value = [...tasks.value, task]   // assign a new value
+tasks.update { it.push(task) }         // change it in place, then schedule
+```
+
+For a model with many methods that change it in place, use [`Observable`](/docs/api/state/observable) instead, which lets you call `notify()` after a change.
 
 ## Rules
 
 - Declare `State` as a `let` field of a view. A `State` created inside `body` is new on every rebuild and loses its value.
 - Keep state as close as possible to the views that read it. Only views that read `value` rebuild, together with the views inside them, so local state keeps updates small.
 - Several assignments in the same event handler cause one rebuild, not several.
-- Assigning a value equal to the current one (for `Equatable` types) does not schedule a rebuild.
+- Every assignment schedules an update, even of a value equal to the current one. The rebuild finds nothing changed and patches nothing.
 - State is only touched on the main isolate. In a `.task` block you can assign it after `await`; the framework resumes the block on the main isolate.
 - To share a value with views elsewhere in the app, use a [`Store`](/docs/api/state/store) from `package:ui/state`.
 
 ## Identity
 
-A view's state is tied to its position in the tree and, inside a `List` or `for`, to its `id`. When the identity changes, the old state is released and a new one is created with the initial value. You can use this on purpose to reset a view:
+A view's state is tied to its position in the tree and, inside a `ForEach` or `List`, to its key. When the identity changes, the old state is released and a new one is created with the initial value. You can use this on purpose to reset a view:
 
 ```vex
-TaskEditor(task: selected).id("{selected.id}")
+TaskEditor(task: selected).id(selected.id)
 ```
 
 Changing `selected` gives the editor a new identity, so its fields start fresh.

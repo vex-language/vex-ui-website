@@ -5,6 +5,10 @@ description: Show interactive native maps with markers, routes and the user's lo
 
 <Platforms ios="MKMapView (MapKit)" android="MapView (Google Maps SDK for Android)" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 The maps package adds `MapView`, an interactive map that uses each platform's own map: Apple Maps through MapKit on iOS, and Google Maps on Android. Users pan, zoom and rotate it with the gestures they know, and it follows the system's light and dark appearance. You place markers and routes from Vex code and react when the user taps them.
 
 The Todo app uses it to show where a task should be done, such as the garage for "Book the car service".
@@ -98,8 +102,8 @@ import "package:maps"
 
 struct PlacesMap: View {
     tasks: [Task]
-    let selected = State<Task?>(nil)
-    let showDetail = State(false)
+    selected = State<Task?>(nil)
+    showDetail = State(false)
 
     fn markers() -> [Marker] {
         var result: [Marker] = []
@@ -136,17 +140,17 @@ Markers are compared by `id` between renders, so changing the list adds, moves a
 
 ## Moving the camera
 
-The camera is the part of the map on screen. Passing a different `center` or `zoom` moves it with an animation. To follow the user's own panning and keep it, bind the camera instead:
+The camera is the part of the map on screen. Passing a different `center` or `zoom` moves it with an animation. To follow the user's own panning and keep it, bind the camera with `MapView.withCamera` instead:
 
 ```vex
 struct NearbyScreen: View {
-    let camera = State(MapCamera(center: Coordinate(latitude: 51.5072, longitude: -0.1276), zoom: 13))
+    camera = State(MapCamera(center: Coordinate(latitude: 51.5072, longitude: -0.1276), zoom: 13))
 
     fn body() -> View => Stack(alignment: .bottomTrailing) {
-        MapView(camera: camera)
+        MapView.camera(camera)
             .showsUserLocation()
             .fill()
-        Button(style: .filled, action: fn() { recenter() }) { Icon("location") }
+        Button.content(action: fn() { recenter() }) { Icon("location") }.buttonStyle(.filled)
             .padding(16)
     }
 
@@ -178,8 +182,12 @@ The package draws routes you already have, for example from your server or a dir
 
 ```vex
 struct MapView: View {
-    init(center: Coordinate, zoom: float = 12, markers: [Marker] = [], style: MapStyle = .standard)
-    init(camera: Binding<MapCamera>, markers: [Marker] = [], style: MapStyle = .standard)
+    pub center: Coordinate
+    pub zoom: float = 12
+    pub markers: [Marker] = []
+    pub style: MapStyle = .standard
+
+    pub static fn camera(camera: Binding<MapCamera>, markers: [Marker] = [], style: MapStyle = .standard) -> MapView
 }
 
 struct Coordinate: Codable, Hashable {
@@ -201,7 +209,7 @@ struct MapCamera {
     zoom: float = 12
     heading: float = 0
     pitch: float = 0
-    static fn fitting(_ coordinates: [Coordinate], padding: float = 32) -> MapCamera
+    static fn fitting(coordinates: [Coordinate], padding: float = 32) -> MapCamera
 }
 
 struct Polyline {
@@ -230,11 +238,11 @@ struct Location {
 |---|---|
 | `.onMarkerTap(action: fn(Marker))` | Called when the user taps a marker. |
 | `.onMapTap(action: fn(Coordinate))` | Called when the user taps the map outside a marker. |
-| `.showsUserLocation(_ show: bool = true)` | Shows the user's location as the platform's blue dot. Needs location permission. |
-| `.polylines(_ lines: [Polyline])` | Draws lines, such as routes. |
-| `.polygons(_ shapes: [Polygon])` | Draws filled areas. |
+| `.showsUserLocation(show: bool = true)` | Shows the user's location as the platform's blue dot. Needs location permission. |
+| `.polylines(lines: [Polyline])` | Draws lines, such as routes. |
+| `.polygons(shapes: [Polygon])` | Draws filled areas. |
 | `.mapControls(compass: bool = true, scale: bool = false, zoomButtons: bool = false)` | Shows the platform's map controls. |
-| `.interactive(_ enabled: bool = true)` | Turns panning and zooming off, for a static preview. |
+| `.interactive(enabled: bool = true)` | Turns panning and zooming off, for a static preview. |
 
 `Location.current()` returns the device's current location once, or `nil` when permission isn't granted or no fix arrives within ten seconds. For continuous location updates, use a native package of your own.
 

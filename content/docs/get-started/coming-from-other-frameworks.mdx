@@ -31,7 +31,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `@Binding var isOn: Bool` | `isOn: Binding<bool>` |
     | `@Observable class Model` | `struct Model: Observable`, calling `notify()` after changes |
     | `@Environment(\.colorScheme)` | `Environment.current.colorScheme` |
-    | `List`, `ForEach` | [`List`](/docs/api/lists/list), `for` in a builder block |
+    | `List`, `ForEach` | [`List`](/docs/api/lists/list), `ForEach(items, id:)` in a builder block |
     | `NavigationStack`, `NavigationLink` | [`NavigationStack`](/docs/api/navigation/navigation-stack), [`NavigationLink`](/docs/api/navigation/navigator) |
     | `.sheet`, `.alert` | [`.sheet`](/docs/api/navigation/sheet), [`.alert`](/docs/api/navigation/alert) |
     | `.task`, `.onAppear`, `.onChange` | [`.task`, `.onAppear`, `.onChange`](/docs/api/state/effects) |
@@ -52,12 +52,12 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `CompositionLocal` | [`Environment`](/docs/api/app/environment) |
     | `LazyColumn` with `items(key = ...)` | [`List`](/docs/api/lists/list) with `id:` |
     | `LazyVerticalGrid` | [`Grid`](/docs/api/layout/grid) |
-    | `Modifier.padding(16).fillMaxWidth()` | `.padding(16).fill()` |
+    | `Modifier.padding(16).fillMaxWidth()` | `.padding(16).fill(.horizontal)` |
     | `Modifier.weight(1f)` | [`.flex()`](/docs/api/layout/frame-and-flex) |
     | `Scaffold` with `TopAppBar` | [`NavigationStack`](/docs/api/navigation/navigation-stack) with [`.toolbar`](/docs/api/navigation/toolbar) |
     | `NavHost` | [`NavigationStack`](/docs/api/navigation/navigation-stack) and [`Router`](/docs/api/navigation/deep-link-routing) |
     | `LaunchedEffect` | [`.task`](/docs/api/state/effects) |
-    | `animate*AsState` | [`.animation(_:value:)`](/docs/api/animation/animate) |
+    | `animate*AsState` | [`.animation(curve, value:)`](/docs/api/animation/animate) |
     | `MaterialTheme` | [`Theme`](/docs/api/styling/theme) |
 
     On Android, Vex UI uses Material Components views, so your app keeps the Material look of the platform. By default, a change to a `State` runs the `body` of the view that read it again, and its children rebuild with it. For recomposition-scope granularity, [`Watch`](/docs/api/state/watch) and [`Live`](/docs/api/state/live) from [`package:ui/state`](/docs/state/state-package) re-run only a block or a single native view.
@@ -79,7 +79,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `Navigator.push` | [`navigate(to:)`](/docs/api/navigation/navigator) |
     | `showModalBottomSheet` | [`.sheet`](/docs/api/navigation/sheet) |
     | `GestureDetector` | [`.onTap`](/docs/api/gestures/tap), [`.onDrag`](/docs/api/gestures/drag) |
-    | `AnimatedContainer` | [`.animation(_:value:)`](/docs/api/animation/animate) |
+    | `AnimatedContainer` | [`.animation(curve, value:)`](/docs/api/animation/animate) |
     | `pubspec.yaml`, `flutter pub get` | `package.toml`, `vex get` |
     | `flutter create`, `flutter run`, `flutter doctor` | `vex new --app`, `vex run`, `vex doctor` |
 

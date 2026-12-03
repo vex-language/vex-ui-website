@@ -3,6 +3,10 @@ title: Assets
 description: Bundles images, fonts and data files with your app and reads them at runtime.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Assets are files that ship inside your app: images, fonts, JSON seed data, sounds. They live in the `assets/` folder of your project and are copied into the iOS app bundle and the Android APK or AAB when you build. At runtime you load images by name with [`Image`](/docs/api/images/image), and read any other file with `Asset`.
 
 ## The assets folder
@@ -55,12 +59,12 @@ Images in subfolders keep the folder in their name: `Image("covers/groceries")`.
 
 ```vex
 struct Asset {
-    static fn path(_ name: string) -> string
-    static fn read(_ name: string) throws -> Bytes
+    pub static fn path(name: string) -> string
+    pub static fn read(name: string) throws -> Bytes
 }
 ```
 
-### `Asset.read(_ name: string)`
+### `Asset.read(name: string)`
 
 Returns the contents of a bundled file. The name is the path inside `assets/`. It throws if the file isn't bundled.
 
@@ -76,7 +80,7 @@ Returns the contents of a bundled file. The name is the path inside `assets/`. I
 
 **Returns** the file contents as `Bytes`.
 
-### `Asset.path(_ name: string)`
+### `Asset.path(name: string)`
 
 Returns the absolute file system path of a bundled file, for APIs that take a path rather than bytes, such as a database that opens a file. The file is read-only.
 

@@ -5,6 +5,10 @@ description: Switches a setting on or off.
 
 <Platforms ios="UISwitch" android="MaterialSwitch" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Toggle` is a labelled switch bound to a `bool`. Use it for settings that take effect immediately, such as turning on notifications or showing completed tasks. For choices that are confirmed later, such as accepting terms in a form, use a [`Checkbox`](/docs/api/controls/checkbox).
 
 The toggle reads and writes the binding you pass. When the user flips the switch, the binding's value changes and views that read it rebuild.
@@ -13,7 +17,8 @@ The toggle reads and writes the binding you pass. When the user flips the switch
 
 ```vex
 struct Toggle: View {
-    init(_ label: string, isOn: Binding<bool>)
+    pub label: string
+    pub isOn: Binding<bool>
 }
 ```
 
@@ -38,10 +43,8 @@ struct TaskListScreen: View {
             Toggle("Show completed", isOn: showDone)
         }
         Section(header: "Tasks") {
-            for task in tasks.value {
-                if showDone.value || !task.done {
-                    TaskRow(task: task)
-                }
+            ForEach(tasks.value.filter(fn(t) => showDone.value || !t.done), id: fn(t) => t.id) { task in
+                TaskRow(task: task)
             }
         }
     }
@@ -60,9 +63,9 @@ let settings = Store(Settings())
 struct SettingsScreen: View {
     fn body() -> View => Form {
         Section(header: "Reminders", footer: "Get a notification when a task is due.") {
-            Toggle("Due date reminders", isOn: settings.map(
+            Toggle("Due date reminders", isOn: settings.field(
                 get: fn(s) => s.reminders,
-                set: fn(on) => settings.value.copy(reminders: on),
+                set: fn(s, on) => s.copy(reminders: on),
             ))
         }
     }
@@ -71,7 +74,7 @@ struct SettingsScreen: View {
 
 ## Modifiers
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the switch dimmed and ignores changes.
 
@@ -80,7 +83,7 @@ Toggle("Sync over mobile data", isOn: syncCellular)
     .disabled(!syncEnabled.value)
 ```
 
-### `tint(_ color: Color)`
+### `tint(color: Color)`
 
 Sets the colour of the switch when it is on.
 

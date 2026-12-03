@@ -3,6 +3,10 @@ title: tr
 description: Looks up a translated string for the user's locale, with placeholders and plurals.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `tr` returns the text for a key in the user's language. Translations live in JSON files in the `l10n/` folder of your project, one file per language, and use ICU message syntax for placeholders, plurals and gender. The files are bundled with the app at build time; no network access is needed.
 
 `tr` reads `Environment.current.locale`, so views that call it rebuild when the user changes the system language. This page also covers `Locale` and `LayoutDirection`, which describe the user's language, region and reading direction.
@@ -10,17 +14,17 @@ description: Looks up a translated string for the user's locale, with placeholde
 ## Declaration
 
 ```vex
-fn tr(_ key: string, values: [string: string] = [:]) -> string
+pub fn tr(key: string, values: [string: string] = [:]) -> string
 
-struct Locale {
-    identifier: string
-    languageCode: string
-    regionCode: string?
+pub struct Locale {
+    pub identifier: string
+    pub languageCode: string
+    pub regionCode: string?
 
-    static current: Locale
+    pub static let current: Locale
 }
 
-enum LayoutDirection {
+pub enum LayoutDirection {
     leftToRight
     rightToLeft
 }
@@ -94,14 +98,14 @@ struct TaskListScreen: View {
         return NavigationStack(title: tr("tasks.title")) {
             List {
                 Section(footer: tr("tasks.left", values: ["count": "{open}"])) {
-                    for task in tasks.value {
+                    ForEach(tasks.value, id: fn(task) => task.id) { task in
                         TaskRow(task: task)
                     }
                 }
             }
             .toolbar(items: [
                 ToolbarItem {
-                    Button(style: .plain, action: fn() { showAdd.value = true }) { Icon("plus") }
+                    Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.buttonStyle(.plain)
                         .accessibilityLabel(tr("tasks.add"))
                 },
             ])

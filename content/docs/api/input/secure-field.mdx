@@ -5,6 +5,10 @@ description: Lets the user enter a password or other secret text that is hidden 
 
 <Platforms ios="UITextField (secureTextEntry)" android="TextInputEditText (password)" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `SecureField` is a one-line input for passwords, PINs and other secrets. Characters are hidden as the user types, the text is never offered for copying, and the keyboard does not learn from what is entered.
 
 It accepts the same modifiers as [`TextField`](/docs/api/input/text-field). Set `.contentType(.password)` or `.contentType(.newPassword)` so the system's password manager can fill in or suggest a password.
@@ -13,7 +17,9 @@ It accepts the same modifiers as [`TextField`](/docs/api/input/text-field). Set 
 
 ```vex
 struct SecureField: View {
-    init(_ placeholder: string, text: Binding<string>, onSubmit: fn()? = nil)
+    pub placeholder: string
+    pub text: Binding<string>
+    pub onSubmit: fn()? = nil
 }
 ```
 
@@ -81,13 +87,13 @@ SecureField("New password", text: newPassword)
 
 `SecureField` supports `.contentType`, `.maxLength`, `.focused` and `.disabled` as described for [TextField](/docs/api/input/text-field). Autocorrection and autocapitalisation are always off.
 
-### `revealable(_ enabled: bool = true)`
+### `revealable(enabled: bool = true)`
 
 Adds a button that shows or hides the text, so users can check what they typed.
 
 ```vex
 extension View {
-    fn revealable(_ enabled: bool = true) -> View
+    fn revealable(enabled: bool = true) -> View
 }
 ```
 

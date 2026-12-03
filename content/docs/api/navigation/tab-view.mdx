@@ -5,6 +5,11 @@ description: Switches between top-level sections of an app with a tab bar.
 
 <Platforms ios="UITabBarController" android="BottomNavigationView" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `TabView` shows a bar of tabs at the bottom of the screen and the content of the selected tab above it. Use it for the top-level sections of an app, typically three to five. Each tab keeps its own state and its own navigation history while the user switches between them.
 
 Each tab's content is built the first time the tab is selected, then kept alive. If a tab needs drill-down navigation, put a [`NavigationStack`](/docs/api/navigation/navigation-stack) inside it, not around the `TabView`.
@@ -12,12 +17,16 @@ Each tab's content is built the first time the tab is selected, then kept alive.
 ## Declaration
 
 ```vex
-struct TabView: View {
-    init(selection: Binding<int>? = nil, tabs: [Tab])
+pub struct TabView: View {
+    pub selection: Binding<int>? = nil
+    pub tabs: [Tab]
 }
 
-struct Tab {
-    init(_ title: string, icon: string, badge: string? = nil, content: fn() -> View)
+pub struct Tab {
+    pub title: string
+    pub icon: string
+    pub badge: string? = nil
+    pub content: fn() -> View
 }
 ```
 
@@ -109,7 +118,7 @@ struct RootView: View {
         Tab("Tasks", icon: "checkmark") { NavigationStack(title: "Tasks") { TaskListScreen() } },
         Tab("Settings", icon: "gear") { NavigationStack(title: "Settings") { SettingsScreen() } },
     ])
-    .onOpenURL { url in
+    .onOpenUrl { url in
         if url == "todo://settings" {
             selectedTab.value = 1
         }

@@ -3,6 +3,10 @@ title: Lists
 description: Show long, scrolling collections with List, group rows into sections, and add swipe actions, reordering, selection, pull to refresh and pagination.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 [`List`](/docs/api/lists/list) shows a scrolling column of rows backed by the platform's recycling list: a `UICollectionView` with a list layout on iOS and a `RecyclerView` on Android. Only the rows on screen exist as native cells, so a list of ten thousand tasks scrolls as smoothly as a list of ten.
 
 This page builds the main screen of the Todo app: a list of tasks in sections, with swipe actions, reordering, multiple selection and syncing with a server.
@@ -37,7 +41,7 @@ The `id` closure gives each row a stable identity, so the list can animate inser
 
 ## Sections
 
-[`Section`](/docs/api/lists/section) groups rows under a header and an optional footer. To mix sections with rows from data, use the second form of `List`, which takes children, and build the rows with `for`:
+[`Section`](/docs/api/lists/section) groups rows under a header and an optional footer. To mix sections with rows from data, use the second form of `List`, which takes children, and build the rows with `ForEach`:
 
 ```vex
 struct TaskListScreen: View {
@@ -47,14 +51,14 @@ struct TaskListScreen: View {
 
         return List(style: .inset) {
             Section(header: "To do") {
-                for task in open {
-                    TaskRow(task: task).id(task.id)
+                ForEach(open, id: fn(task) => task.id) { task in
+                    TaskRow(task: task)
                 }
             }
             if !done.isEmpty {
                 Section(header: "Completed", footer: "{done.len} completed") {
-                    for task in done {
-                        TaskRow(task: task).id(task.id)
+                    ForEach(done, id: fn(task) => task.id) { task in
+                        TaskRow(task: task)
                     }
                 }
             }
@@ -64,7 +68,7 @@ struct TaskListScreen: View {
 }
 ```
 
-Give each row an `.id` when you build rows in a loop, so the list can match them across renders as it does with the `id` closure. Completing a task now moves its row from one section to the other.
+`ForEach` keys each row with its `id` closure, so the list can match rows across renders as it does in the first form. Completing a task now moves its row from one section to the other.
 
 The style sets the list's look:
 
@@ -125,21 +129,21 @@ struct TaskListScreen: View {
     .editMode(editing)
     .toolbar {
         ToolbarItem {
-            Button(if editing.value { "Done" } else { "Select" }, style: .plain) {
+            Button(if editing.value { "Done" } else { "Select" }) {
                 editing.value = !editing.value
                 selected.value = Set<string>()
-            }
+            }.buttonStyle(.plain)
         }
         if editing.value {
             ToolbarItem(placement: .bottom) {
-                Button("Delete {selected.value.len}", style: .plain, role: .destructive) { deleteSelected() }
+                Button("Delete {selected.value.len}", role: .destructive) { deleteSelected() }.buttonStyle(.plain)
                     .disabled(selected.value.isEmpty)
             }
         }
     }
 
     fn deleteSelected() {
-        tasks.update { list in list.filter { !selected.value.contains(it.id) } }
+        tasks.value = tasks.value.filter { !selected.value.contains(it.id) }
         editing.value = false
         selected.value = Set<string>()
     }

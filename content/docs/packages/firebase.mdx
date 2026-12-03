@@ -5,6 +5,10 @@ description: Use Firebase Authentication, Cloud Firestore, Cloud Messaging, Clou
 
 <Platforms ios="Firebase Apple SDK" android="Firebase Android SDK" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 The Firebase package gives a Vex UI app the Firebase services most apps use, behind one Vex API on both platforms: sign-in with Authentication, data with Cloud Firestore, push with Cloud Messaging, files with Cloud Storage, feature flags with Remote Config and crash reports with Crashlytics. It wraps the official Firebase SDKs, so data, rules and the Firebase console work exactly as they do for any other app.
 
 This page sets the package up for the Todo app, which signs users in, keeps their tasks in Firestore and stores attachments in Cloud Storage.
@@ -69,10 +73,10 @@ import "package:ui"
 import "package:firebase"
 
 struct SignInScreen: View {
-    let email = State("")
-    let password = State("")
-    let error = State<string?>(nil)
-    let busy = State(false)
+    email = State("")
+    password = State("")
+    error = State<string?>(nil)
+    busy = State(false)
 
     async fn signIn() {
         busy.value = true
@@ -98,8 +102,8 @@ struct SignInScreen: View {
             Text(message).color(.error)
         }
         Button("Sign in") { signIn() }.disabled(busy.value)
-        Button("Continue with Apple", style: .outlined) { signInWithApple() }
-        Button("Continue with Google", style: .outlined) { signInWithGoogle() }
+        Button("Continue with Apple") { signInWithApple() }.buttonStyle(.outlined)
+        Button("Continue with Google") { signInWithGoogle() }.buttonStyle(.outlined)
     }
     .navigationTitle("Sign in")
 }
@@ -200,8 +204,8 @@ import "package:firebase"
 
 struct TaskListScreen: View {
     ownerId: string
-    let tasks = State<[Task]>([])
-    let listener = State<Listener?>(nil)
+    tasks = State<[Task]>([])
+    listener = State<Listener?>(nil)
 
     fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
@@ -244,14 +248,14 @@ When `messaging` is in `services`, the package declares the push capability and 
 `Storage` uploads and downloads files, such as photos attached to tasks:
 
 ```vex
-async fn attach(_ photo: Bytes, to task: Task) throws -> string {
+async fn attach(photo: Bytes, task: Task) throws -> string {
     let ref = Storage.ref("attachments/{task.ownerId}/{task.id}.jpg")
     try await ref.put(photo, contentType: "image/jpeg")
-    return try await ref.downloadURL()
+    return try await ref.downloadUrl()
 }
 ```
 
-Show the uploaded image with [`Image(url:)`](/docs/api/images/image), which caches it. Uploads continue while the app is in the foreground; an upload interrupted by the app going to the background fails with `FirebaseError.cancelled`, and you can retry it. Restrict access with Storage security rules, as with Firestore.
+Show the uploaded image with [`Image.url`](/docs/api/images/image), which caches it. Uploads continue while the app is in the foreground; an upload interrupted by the app going to the background fails with `FirebaseError.cancelled`, and you can retry it. Restrict access with Storage security rules, as with Firestore.
 
 ## Remote Config
 
@@ -274,7 +278,7 @@ fn main() {
 
 ```vex
 if RemoteConfig.getBool("show_shared_lists") {
-    NavigationLink("Shared lists") { SharedListsScreen() }
+    NavigationLink(destination: fn() => SharedListsScreen()) { Text("Shared lists") }
 }
 ```
 
@@ -305,7 +309,7 @@ For events and screen views as well as crashes, through Firebase or another back
 
 ```vex
 struct Auth {
-    static currentUser: AuthUser?
+    static let currentUser: AuthUser?
     static async fn signIn(email: string, password: string) throws(AuthError) -> AuthUser
     static async fn createAccount(email: string, password: string) throws(AuthError) -> AuthUser
     static async fn signInWithApple() throws(AuthError) -> AuthUser
@@ -313,14 +317,14 @@ struct Auth {
     static async fn signInAnonymously() throws(AuthError) -> AuthUser
     static async fn sendPasswordReset(email: string) throws(AuthError)
     static fn signOut()
-    static fn onChange(_ handler: fn(AuthUser?))
+    static fn onChange(handler: fn(AuthUser?))
 }
 
 struct AuthUser {
     uid: string
     email: string?
     displayName: string?
-    photoURL: string?
+    photoUrl: string?
     isAnonymous: bool
     async fn idToken(forceRefresh: bool = false) throws(AuthError) -> string
     async fn delete() throws(AuthError)
@@ -343,31 +347,31 @@ enum AuthError {
 
 ```vex
 struct Firestore {
-    static fn collection(_ path: string) -> CollectionRef
-    static fn document(_ path: string) -> DocumentRef
+    static fn collection(path: string) -> CollectionRef
+    static fn document(path: string) -> DocumentRef
 }
 
 struct CollectionRef: Query {
-    fn document(_ id: string) -> DocumentRef
+    fn document(id: string) -> DocumentRef
     fn newDocument() -> DocumentRef
 }
 
 interface Query {
-    fn filter(_ field: string, _ op: FilterOp, _ value: FieldValue) -> Query
-    fn orderBy(_ field: string, descending: bool = false) -> Query
-    fn limit(_ count: int) -> Query
+    fn filter(field: string, op: FilterOp, value: FieldValue) -> Query
+    fn orderBy(field: string, descending: bool = false) -> Query
+    fn limit(count: int) -> Query
     async fn get<T: Codable>() throws(FirebaseError) -> [T]
-    fn listen<T: Codable>(_ handler: fn([T])) -> Listener
+    fn listen<T: Codable>(handler: fn([T])) -> Listener
 }
 
 struct DocumentRef {
     id: string
     path: string
     async fn get<T: Codable>() throws(FirebaseError) -> T?
-    async fn set<T: Codable>(_ value: T, merge: bool = false) throws(FirebaseError)
-    async fn update(_ fields: [string: FieldValue]) throws(FirebaseError)
+    async fn set<T: Codable>(value: T, merge: bool = false) throws(FirebaseError)
+    async fn update(fields: [string: FieldValue]) throws(FirebaseError)
     async fn delete() throws(FirebaseError)
-    fn listen<T: Codable>(_ handler: fn(T?)) -> Listener
+    fn listen<T: Codable>(handler: fn(T?)) -> Listener
 }
 
 struct Listener {
@@ -377,15 +381,15 @@ struct Listener {
 enum FilterOp { equals, notEquals, lessThan, lessThanOrEquals, greaterThan, greaterThanOrEquals, arrayContains, isIn }
 
 enum FieldValue {
-    text(string)
-    integer(int)
-    number(float)
-    flag(bool)
-    date(DateTime)
-    list([FieldValue])
+    text(value: string)
+    integer(value: int)
+    number(value: float)
+    flag(value: bool)
+    date(value: DateTime)
+    list(values: [FieldValue])
     null
     serverTimestamp
-    increment(int)
+    increment(by: int)
     delete
 }
 ```
@@ -395,10 +399,10 @@ enum FieldValue {
 ```vex
 struct Messaging {
     static async fn token() throws(FirebaseError) -> string
-    static fn onTokenRefresh(_ handler: fn(string))
-    static fn onMessage(_ handler: fn(RemoteMessage))
-    static fn onOpen(_ handler: fn(RemoteMessage))
-    static fn setBadge(_ count: int)
+    static fn onTokenRefresh(handler: fn(string))
+    static fn onMessage(handler: fn(RemoteMessage))
+    static fn onOpen(handler: fn(RemoteMessage))
+    static fn setBadge(count: int)
     static async fn subscribe(topic: string) throws(FirebaseError)
     static async fn unsubscribe(topic: string) throws(FirebaseError)
 }
@@ -410,32 +414,32 @@ struct RemoteMessage {
 }
 
 struct Storage {
-    static fn ref(_ path: string) -> StorageRef
+    static fn ref(path: string) -> StorageRef
 }
 
 struct StorageRef {
     path: string
-    async fn put(_ data: Bytes, contentType: string? = nil) throws(FirebaseError)
+    async fn put(data: Bytes, contentType: string? = nil) throws(FirebaseError)
     async fn get(maxSize: int = 10_000_000) throws(FirebaseError) -> Bytes
-    async fn downloadURL() throws(FirebaseError) -> string
+    async fn downloadUrl() throws(FirebaseError) -> string
     async fn delete() throws(FirebaseError)
 }
 
 struct RemoteConfig {
-    static fn setDefaults(_ values: [string: string])
+    static fn setDefaults(values: [string: string])
     static async fn fetchAndActivate() throws(FirebaseError) -> bool
-    static fn getString(_ key: string) -> string
-    static fn getBool(_ key: string) -> bool
-    static fn getInt(_ key: string) -> int
-    static fn getFloat(_ key: string) -> float
+    static fn getString(key: string) -> string
+    static fn getBool(key: string) -> bool
+    static fn getInt(key: string) -> int
+    static fn getFloat(key: string) -> float
 }
 
 struct Crashlytics {
-    static fn log(_ message: string)
-    static fn setUserId(_ id: string?)
-    static fn setKey(_ key: string, _ value: string)
-    static fn record(_ error: Error)
-    static fn setCollectionEnabled(_ enabled: bool)
+    static fn log(message: string)
+    static fn setUserId(id: string?)
+    static fn setKey(key: string, value: string)
+    static fn record(error: Error)
+    static fn setCollectionEnabled(enabled: bool)
 }
 
 enum FirebaseError {

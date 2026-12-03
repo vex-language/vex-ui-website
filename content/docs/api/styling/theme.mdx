@@ -3,6 +3,10 @@ title: Theme
 description: A set of colour, font, corner radius and spacing tokens that styles every view below it.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 A `Theme` collects the design decisions of your app in one value: the accent colour, the semantic colour palette, the text styles, the default corner radius and the base spacing unit. Built-in views read their styling from the current theme, so changing the theme restyles buttons, lists, text fields and your own views together.
 
 You set the app-wide theme in [`AppConfig`](/docs/api/app/app-config), override it for part of the tree with the `.theme` modifier, and read it in your own views through `Theme.current`.
@@ -11,38 +15,38 @@ You set the app-wide theme in [`AppConfig`](/docs/api/app/app-config), override 
 
 ```vex
 struct Theme {
-    static standard: Theme
-    static current: Theme
+    pub static let standard: Theme
+    pub static let current: Theme
 
-    accent: Color = Color.blue
-    colors: ColorTokens = Theme.standard.colors
-    fonts: FontTokens = Theme.standard.fonts
-    cornerRadius: float = 12
-    spacing: float = 8
+    pub accent: Color = Color.blue
+    pub colors: ColorTokens = Theme.standard.colors
+    pub fonts: FontTokens = Theme.standard.fonts
+    pub cornerRadius: float = 12
+    pub spacing: float = 8
 }
 
 struct ColorTokens {
-    primary: Color
-    secondary: Color
-    background: Color
-    surface: Color
-    separator: Color
-    accent: Color
-    error: Color
-    success: Color
-    warning: Color
+    pub primary: Color
+    pub secondary: Color
+    pub background: Color
+    pub surface: Color
+    pub separator: Color
+    pub accent: Color
+    pub error: Color
+    pub success: Color
+    pub warning: Color
 }
 
 struct FontTokens {
-    largeTitle: Font
-    title: Font
-    headline: Font
-    body: Font
-    caption: Font
+    pub largeTitle: Font
+    pub title: Font
+    pub headline: Font
+    pub body: Font
+    pub caption: Font
 }
 
 extension View {
-    fn theme(_ theme: Theme) -> View
+    fn theme(theme: Theme) -> View
 }
 ```
 
@@ -86,14 +90,14 @@ The Todo app uses an orange accent, a warmer surface colour and a custom font fo
 import "package:ui"
 
 let todoTheme = Theme(
-    accent: Color(hex: 0xEA580C),
+    accent: Color.hex(0xEA580C),
     colors: ColorTokens(
         primary: Theme.standard.colors.primary,
         secondary: Theme.standard.colors.secondary,
-        background: Color.dynamic(light: Color(hex: 0xFFFBF7), dark: Color(hex: 0x12100E)),
-        surface: Color.dynamic(light: .white, dark: Color(hex: 0x1F1B18)),
+        background: Color.dynamic(light: Color.hex(0xFFFBF7), dark: Color.hex(0x12100E)),
+        surface: Color.dynamic(light: .white, dark: Color.hex(0x1F1B18)),
         separator: Theme.standard.colors.separator,
-        accent: Color(hex: 0xEA580C),
+        accent: Color.hex(0xEA580C),
         error: Theme.standard.colors.error,
         success: Theme.standard.colors.success,
         warning: Theme.standard.colors.warning,
@@ -121,12 +125,12 @@ Don't assign to the fields of `Theme.standard`: structs are shared, so the chang
 
 ```vex
 let compact = Theme(cornerRadius: 8, spacing: 4)
-let brand = Theme(accent: Color(hex: 0xEA580C))
+let brand = Theme(accent: Color.hex(0xEA580C))
 ```
 
 ## Modifiers
 
-### `theme(_:)`
+### `theme(theme:)`
 
 Applies a theme to a view and everything inside it. Use it to style one screen or component differently from the rest of the app:
 
@@ -139,7 +143,7 @@ struct OnboardingScreen: View {
     }
     .padding(32)
     .theme(Theme(accent: .white))
-    .background(Color(hex: 0xEA580C))
+    .background(Color.hex(0xEA580C))
 }
 ```
 

@@ -3,16 +3,20 @@ title: Tap and long press
 description: Responds to taps, double taps and long presses on any view.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `onTap` and `onLongPress` make any view respond to touch. Use them on views that are not already controls, such as rows, cards, images and icons. For an action the user should recognise as a button, use [`Button`](/docs/api/controls/button) instead: it gives you the platform's pressed state, focus handling and accessibility role for free.
 
-The framework attaches a `UITapGestureRecognizer` or `UILongPressGestureRecognizer` on iOS, and a click or long-click listener backed by `GestureDetector` on Android. The touch area is the view's frame after padding.
+The framework attaches a `UITapGestureRecognizer` or `UILongPressGestureRecognizer` on iOS, and a `GestureDetector` in the container's touch handling on Android. A view with a tap handler gets a native container of its own if it doesn't already have one. The touch area is the view's frame after padding.
 
 ## Declaration
 
 ```vex
 extension View {
-    fn onTap(count: int = 1, action: fn()) -> View
-    fn onLongPress(minimumDuration: int = 500, action: fn()) -> View
+    fn onTap(count: int = 1, action: async fn()) -> View
+    fn onLongPress(minimumDuration: datetime.Duration = 500.millis, action: fn()) -> View
 }
 ```
 
@@ -26,13 +30,13 @@ extension View {
       default: '1',
     },
     minimumDuration: {
-      description: 'How long, in milliseconds, the finger must stay down before the long press fires.',
-      type: 'int',
-      default: '500',
+      description: 'How long the finger must stay down before the long press fires.',
+      type: 'datetime.Duration',
+      default: '500.millis',
     },
     action: {
-      description: 'Called on the main isolate when the gesture is recognised.',
-      type: 'fn()',
+      description: 'Called on the main thread when the gesture is recognised. For onTap it may be async: it then runs as a task tied to the view, cancelled if the view goes away.',
+      type: 'fn() or async fn()',
       required: true,
     },
   }}
@@ -47,7 +51,7 @@ import "package:ui"
 
 struct TaskRow: View {
     let task: Task
-    let showActions = State(false)
+    showActions = State(false)
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark" } else { "circle" })
@@ -56,7 +60,7 @@ struct TaskRow: View {
         Spacer()
         Icon("chevron.right", size: 14).color(.tertiary)
     }
-    .padding(horizontal: 16, vertical: 12)
+    .paddingAxes(horizontal: 16, vertical: 12)
     .onTap(count: 2) {
         Haptics.selection()
         toggle(task)
@@ -83,18 +87,18 @@ struct TaskRow: View {
 Calls `action` when the view is tapped `count` times in quick succession.
 
 ```vex
-Image(url: photo.url).onTap { selected.value = photo }
+Image.url(photo.url).onTap { selected.value = photo }
 ```
 
 When a view has both a single-tap and a double-tap handler, attach the double tap first, as in the example above. The single tap then waits briefly to make sure no second tap follows. Without a double-tap handler, single taps fire immediately.
 
 ### `onLongPress(minimumDuration:action:)`
 
-Calls `action` once the finger has stayed down for `minimumDuration` milliseconds without moving far. The action fires while the finger is still down, which is the moment to give haptic feedback.
+Calls `action` once the finger has stayed down for `minimumDuration` without moving far. The action fires while the finger is still down, which is the moment to give haptic feedback.
 
 ```vex
 Icon("trash")
-    .onLongPress(minimumDuration: 1000) {
+    .onLongPress(minimumDuration: 1.seconds) {
         Haptics.notify(.warning)
         clearDone()
     }
@@ -116,7 +120,7 @@ Transparent parts of a view inside its frame receive taps. A view with `.hidden(
 
 ## Gestures and controls
 
-A tap on a control inside a view with `onTap` goes to the control, not the outer handler. This lets you put a `Checkbox` or `Button` inside a tappable row and have both behave as expected.
+A tap on a control inside a view with `onTap` goes to the control, not the outer handler: the innermost view wins. This lets you put a `Checkbox` or `Button` inside a tappable row and have both behave as expected.
 
 ## Accessibility
 

@@ -3,6 +3,10 @@ title: Controls
 description: Use buttons, toggles, checkboxes, sliders, steppers, pickers, date pickers, menus and progress views, and connect them to state with bindings.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Controls are the views people tap, drag and switch: buttons, toggles, sliders, pickers and the rest. Each one is a real native control, so it looks, sounds and responds the way people expect on their platform, and it supports the system's accessibility features without extra work.
 
 This page builds the settings and task details screens of the Todo app, one control at a time. It covers how controls read and change your state, how to pick the right control for a value, and where the two platforms differ.
@@ -45,7 +49,7 @@ Four styles set how much weight a button carries. Use `.filled`, the default, fo
 
 ```vex
 Row(spacing: 8) {
-    Button("Cancel", style: .outlined) { back() }
+    Button("Cancel") { back() }.buttonStyle(.outlined)
     Button("Save") { save() }
 }
 ```
@@ -53,18 +57,18 @@ Row(spacing: 8) {
 A role tells the platform what the button does. `.destructive` shows it in the error colour, and `.cancel` lets dialogs and sheets place it where people expect:
 
 ```vex
-Button("Delete task", style: .plain, role: .destructive) {
+Button("Delete task", role: .destructive) {
     removeTask(task)
     back()
-}
+}.buttonStyle(.plain)
 ```
 
-For an icon with the title, use the label form. The action comes first, because the label is the trailing block:
+For an icon with the title, use `Button.content`. The action comes first, because the label is the trailing block:
 
 ```vex
-Button(style: .tonal, action: fn() => addTask(draft.value.trim())) {
+Button.content(action: fn() => addTask(draft.value.trim())) {
     Label("New task", icon: "plus")
-}
+}.buttonStyle(.tonal)
 ```
 
 `.disabled` greys a button out and ignores taps. Tie it to the state that makes the action valid:
@@ -146,7 +150,7 @@ struct FilterBar: View {
     fn body() -> View => Picker("Show", selection: filter, options: TaskFilter.allCases, style: .segmented) {
         it.label()
     }
-    .padding(horizontal: 16)
+    .paddingAxes(horizontal: 16)
 }
 ```
 
@@ -205,7 +209,7 @@ struct TaskActions: View {
 }
 ```
 
-Because the items are a builder block, you can use `if` and `for` to build them from your data. `.labelStyle(.iconOnly)` shows only the icon and keeps the title for screen readers.
+Because the items are a builder block, you can use `if` and `ForEach` to build them from your data. `.labelStyle(.iconOnly)` shows only the icon and keeps the title for screen readers.
 
 ## Progress
 
@@ -235,7 +239,7 @@ struct SyncStatus: View {
 Link("Privacy policy", url: "https://example.com/privacy")
 ```
 
-To open a URL from your own code, use [`openURL`](/docs/api/platform/open-url).
+To open a URL from your own code, use [`openUrl`](/docs/api/platform/open-url).
 
 ## Putting it together
 

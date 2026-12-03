@@ -5,6 +5,10 @@ description: Take payments for physical goods and services with Apple Pay on iOS
 
 <Platforms ios="PassKit: PKPaymentAuthorizationController and PKPaymentButton" android="Google Pay API: PaymentsClient and PayButton" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 The payments package shows the system payment sheet, Apple Pay on iOS and Google Pay on Android, and gives your app an encrypted payment token to charge through your payment processor. Users pay with the cards already in their wallet, confirmed with Face ID, Touch ID or the device lock, without typing card details into your app.
 
 Use it to sell physical goods and services: a shop's orders, a delivery, a booking or a donation. Digital content and features used inside the app must be sold with [in-app purchases](/docs/packages/purchases) instead; both stores require it.
@@ -95,8 +99,8 @@ import "package:payments"
 
 struct CheckoutScreen: View {
     cart: Cart
-    let canPay = State(false)
-    let status = State<string?>(nil)
+    canPay = State(false)
+    status = State<string?>(nil)
 
     fn body() -> View => Column(spacing: 16) {
         CartSummary(cart: cart)
@@ -105,9 +109,10 @@ struct CheckoutScreen: View {
             PaymentButton(type: .buy) { pay() }
                 .frame(height: 48)
         }
-        Button("Pay by card", style: if canPay.value { .outlined } else { .filled }) {
+        Button("Pay by card") {
             navigate(to: CardPaymentScreen(cart: cart))
         }
+            .buttonStyle(if canPay.value { .outlined } else { .filled })
         if let message = status.value {
             Text(message).font(.footnote).color(.secondary)
         }
@@ -166,7 +171,7 @@ Your server must check the total against the order before charging. The token sa
 ```vex
 struct Payments {
     static async fn canPay(networks: [CardNetwork]) -> bool
-    static async fn pay(_ request: PaymentRequest) throws(PaymentError) -> PaymentResult
+    static async fn pay(request: PaymentRequest) throws(PaymentError) -> PaymentResult
 }
 
 struct PaymentRequest {
@@ -179,7 +184,9 @@ struct PaymentRequest {
 }
 
 struct PaymentItem {
-    init(_ label: string, amount: int, pending: bool = false)
+    pub label: string
+    pub amount: int
+    pub pending: bool = false
 }
 
 enum CardNetwork { visa, mastercard, amex, discover, jcb, maestro, interac }
@@ -197,7 +204,7 @@ struct PaymentResult {
     email: string?
     phone: string?
     shippingAddress: PostalAddress?
-    fn complete(_ success: bool)
+    fn complete(success: bool)
 }
 
 struct PostalAddress: Codable {
@@ -217,7 +224,8 @@ enum PaymentError {
 }
 
 struct PaymentButton: View {
-    init(type: PaymentButtonType = .buy, action: fn())
+    pub type: PaymentButtonType = .buy
+    pub action: fn()
 }
 
 enum PaymentButtonType { buy, checkout, book, donate, order, plain }

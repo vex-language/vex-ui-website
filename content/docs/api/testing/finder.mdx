@@ -10,12 +10,12 @@ Finders are snapshots. After the screen changes, call `find` again to see the ne
 ## Declaration
 
 ```vex
-struct Finder {
-    exists: bool
-    count: int
-    text: string?
+pub struct Finder {
+    pub exists: bool
+    pub count: int
+    pub text: string?
 
-    fn at(_ index: int) -> Finder
+    pub fn at(index: int) -> Finder
 }
 ```
 
@@ -31,7 +31,7 @@ struct Finder {
 
 ## Methods
 
-### `at(_ index:)`
+### `at(index)`
 
 Returns a finder for the match at `index` alone, counting from zero. Use it when several views share a text, such as the "Delete" button in each row.
 
@@ -43,7 +43,7 @@ An index past the end gives a finder whose `exists` is `false`.
 
 ## Test IDs
 
-Text and accessibility labels change with copy edits and translations. For views a test needs to reach reliably, add a test ID with the `.id` modifier and find it with `find(id:)`:
+Text and accessibility labels change with copy edits and translations. For views a test needs to reach reliably, add a test id with the `.testId` modifier and find it with `find(testId:)`:
 
 ```vex
 import "package:ui"
@@ -63,12 +63,12 @@ struct TaskEditor: View {
     }
 
     fn body() -> View => Form {
-        TextField("Title", text: title).id("task-title")
-        DatePicker("Due", selection: due).id("task-due")
+        TextField("Title", text: title).testId("task-title")
+        DatePicker("Due", selection: due).testId("task-due")
         if let message = error.value {
             Text(message).color(.error)
         }
-        Button("Save") { save() }.id("task-save")
+        Button("Save") { save() }.testId("task-save")
     }
 }
 ```
@@ -76,12 +76,12 @@ struct TaskEditor: View {
 ```vex
 test "save asks for a title" {
     let tester = ViewTester(TaskEditor())
-    tester.tap(tester.find(id: "task-save"))
+    tester.tap(tester.find(testId: "task-save"))
     expect(tester.find(text: "Title is required").exists)
 }
 ```
 
-The same `.id` names the scroll target for [`.scrollPosition`](/docs/api/layout/scroll-view). IDs have no visible effect and are not read by screen readers.
+Test ids have no visible effect, are not read by screen readers and, unlike `.id`, don't change the view's identity.
 
 ## Example
 
@@ -94,7 +94,7 @@ test "lists every task" {
     ]
     let tester = ViewTester(TaskListScreen(tasks: tasks))
 
-    let rows = tester.find(id: "task-row")
+    let rows = tester.find(testId: "task-row")
     expect(rows.count == 3)
     expect(rows.at(0).text == "Buy milk")
     expect(rows.at(2).text == "Book flights")
@@ -104,7 +104,7 @@ test "lists every task" {
 test "counter shows the new value" {
     let tester = ViewTester(TaskCounter())
     tester.tap(tester.find(label: "Add"))
-    expect(tester.find(id: "count").text == "1 task")
+    expect(tester.find(testId: "count").text == "1 task")
 }
 ```
 

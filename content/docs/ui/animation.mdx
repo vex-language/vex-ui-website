@@ -3,6 +3,10 @@ title: Animation
 description: Animate state changes with animate and springs, animate views in and out with transitions, and respect the user's reduced motion setting.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 In Vex UI you don't animate views directly. You change state inside [`animate`](/docs/api/animation/animate), and every view property that changes as a result moves smoothly from its old value to its new one. The animations run on Core Animation on iOS and on Android's property animators, off the main thread, so they stay smooth while your code keeps working.
 
 This page adds motion to the Todo app: ticking off a task with a spring, a progress bar that fills as tasks are done, a quick add panel that slides in and out, and an undo banner.
@@ -33,11 +37,11 @@ struct TaskRow: View {
 
 When the task is done, the icon pops slightly larger with a little bounce, and the row fades to 60 per cent. The view code describes only the two end states; `animate` fills in the frames between them.
 
-`animate` takes a curve and a duration in milliseconds, 250 by default:
+`animate` takes a curve and a `datetime.Duration`, 250 milliseconds by default:
 
 ```vex
 animate { expanded.value = !expanded.value }
-animate(.easeOut, duration: 300) { showAdd.value = true }
+animate(.easeOut, duration: 300.millis) { showAdd.value = true }
 ```
 
 ## Curves and springs
@@ -46,13 +50,13 @@ A [`Curve`](/docs/api/animation/curve) shapes how the value moves over time. Pic
 
 | Motion | Curve |
 |---|---|
-| Responding to a touch, such as a tap or the end of a drag | `.spring()` |
+| Responding to a touch, such as a tap or the end of a drag | `.spring(response: 0.4, damping: 0.8)` |
 | Something appearing | `.easeOut`, 200 to 300 ms |
 | Something leaving | `.easeIn`, 150 to 250 ms |
 | Something moving across the screen | `.easeInOut`, 250 to 400 ms |
 | A continuous sweep, such as a spinner | `.linear` |
 
-A spring has no fixed duration. It settles according to its `response`, roughly the time in seconds it takes, and its `damping`, from bouncy near 0.5 to smooth at 1.0. `animate(.spring(), duration: 1000)` ignores the duration; raise `response` for a slower spring. Springs also carry their speed into the next animation, so tapping quickly several times feels continuous rather than jerky.
+A spring has no fixed duration. It settles according to its `response`, roughly the time in seconds it takes, and its `damping`, from bouncy near 0.5 to smooth at 1.0. `animate(.spring(response: 0.4, damping: 0.8), duration: 1000)` ignores the duration; raise `response` for a slower spring. Springs also carry their speed into the next animation, so tapping quickly several times feels continuous rather than jerky.
 
 ## Animating one value
 
@@ -62,10 +66,10 @@ A spring has no fixed duration. It settles according to its `response`, roughly 
 struct ProgressBar: View {
     fraction: float
 
-    fn body() -> View => GeometryReader { size in
-        Stack(alignment: .leading) {
-            Capsule().fill(.separator)
-            Capsule().fill(.success).frame(width: size.width * fraction)
+    fn body() -> View => SizeReader { size in
+        return Stack(alignment: .leading) {
+            Capsule().filled(.separator)
+            Capsule().filled(.success).frame(width: size.width * fraction)
         }
     }
     .frame(height: 8)
@@ -122,7 +126,7 @@ struct TaskListScreen: View {
             QuickAddPanel(isOpen: showAdd)
                 .transition(.move(.bottom))
         } else {
-            Button(action: open) {
+            Button.content(action: open) {
                 Label("Add task", icon: "plus")
             }
             .padding(24)
@@ -131,7 +135,7 @@ struct TaskListScreen: View {
     }
 
     fn open() {
-        animate(.easeOut, duration: 300) { showAdd.value = true }
+        animate(.easeOut, duration: 300.millis) { showAdd.value = true }
     }
 }
 
@@ -141,7 +145,7 @@ struct QuickAddPanel: View {
 
     fn body() -> View => Row(spacing: 8) {
         TextField("New task", text: title, onSubmit: add).flex()
-        Button("Close", style: .plain) { close() }
+        Button("Close") { close() }.buttonStyle(.plain)
     }
     .padding(16)
     .background(.surface)
@@ -155,7 +159,7 @@ struct QuickAddPanel: View {
     }
 
     fn close() {
-        animate(.easeIn, duration: 200) { isOpen.value = false }
+        animate(.easeIn, duration: 200.millis) { isOpen.value = false }
     }
 }
 ```
@@ -187,7 +191,7 @@ struct TaskListWithUndo: View {
             Row(spacing: 12) {
                 Text("Deleted “{task.title}”").lineLimit(1)
                 Spacer()
-                Button("Undo", style: .plain) { undo(task) }
+                Button("Undo") { undo(task) }.buttonStyle(.plain)
             }
             .padding(16)
             .background(.surface)
@@ -210,8 +214,8 @@ struct TaskListWithUndo: View {
     }
 
     fn undo(task: Task) {
-        animate(.spring()) {
-            tasks.update { list in [...list, task] }
+        animate(.spring(response: 0.4, damping: 0.8)) {
+            tasks.update { it.push(task) }
             deleted.value = nil
         }
     }

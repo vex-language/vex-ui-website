@@ -3,28 +3,28 @@ title: ViewTester
 description: Renders a view headlessly so tests can find, tap and type into it without a simulator.
 ---
 
-`ViewTester` runs a view in the headless backend: the same view tree, diffing and layout as on a device, but drawn into memory instead of into UIKit or Android views. Tests can find views by their text, accessibility label or test ID, tap them, type into fields, and check what is on screen. No simulator or emulator is needed, so view tests run in milliseconds with `vex test`, on any machine, including CI servers without Xcode.
+`ViewTester` runs a view in the headless backend: the same view tree, diffing and layout as on a device, but drawn into memory instead of into UIKit or Android views. Tests can find views by their text, accessibility label or test id, tap them, type into fields, and check what is on screen. No simulator or emulator is needed, so view tests run in milliseconds with `vex test`, on any machine, including CI servers without Xcode.
 
 Put view tests in files ending in `_test.vx`, next to the code they test, such as the `main_test.vx` that `vex new --app` creates.
 
 ## Declaration
 
 ```vex
-struct ViewTester {
-    init(_ view: View, size: Size = Size(width: 390, height: 844), colorScheme: ColorScheme = .light)
+pub struct ViewTester {
+    pub view: View
+    pub size: Size = Size(width: 390, height: 844)
+    pub colorScheme: ColorScheme = .light
 
-    fn find(text: string) -> Finder
-    fn find(label: string) -> Finder
-    fn find(id: string) -> Finder
-    fn tap(_ finder: Finder)
-    fn enter(_ text: string, into: Finder)
-    fn scroll(_ finder: Finder, to: Finder)
-    fn pump()
-    async fn settle()
-    fn render() -> string
+    pub fn find(text: string? = nil, label: string? = nil, testId: string? = nil) -> Finder
+    pub fn tap(finder: Finder)
+    pub fn enterText(text: string, into: Finder)
+    pub fn scroll(finder: Finder, to: Finder)
+    pub fn pump()
+    pub async fn settle()
+    pub fn render() -> string
 }
 
-fn expectSnapshot(_ tester: ViewTester, _ name: string)
+pub fn expectSnapshot(tester: ViewTester, name: string)
 ```
 
 ## Parameters
@@ -39,25 +39,25 @@ fn expectSnapshot(_ tester: ViewTester, _ name: string)
 
 ## Methods
 
-### `find(text:)`, `find(label:)`, `find(id:)`
+### `find(text:)`, `find(label:)`, `find(testId:)`
 
-Return a [`Finder`](/docs/api/testing/finder) for the views on screen whose text, accessibility label or test ID matches exactly. `find(id:)` matches the `.id("...")` modifier. Finding never fails; check `exists` or `count` on the result.
+Return a [`Finder`](/docs/api/testing/finder) for the views on screen whose text, accessibility label or test id matches exactly. Pass one of the three. `find(testId:)` matches the `.testId("...")` modifier. Finding never fails; check `exists` or `count` on the result.
 
 ```vex
 let save = tester.find(text: "Save")
 let close = tester.find(label: "Close")
-let field = tester.find(id: "task-title")
+let field = tester.find(testId: "task-title")
 ```
 
-### `tap(_ finder:)`
+### `tap(finder)`
 
 Taps the first matching view, runs its handler and re-renders. Fails the test when nothing matches, or when the view is disabled or hidden.
 
-### `enter(_ text:, into:)`
+### `enterText(text, into:)`
 
 Focuses the matching text field, replaces its text with `text`, and updates its binding, as typing would.
 
-### `scroll(_ finder:, to:)`
+### `scroll(finder, to:)`
 
 Scrolls the matching scroll view or list until the target is on screen. Lists create rows lazily, so scroll before finding rows far down.
 
@@ -80,6 +80,7 @@ Test the add-task flow of the Todo app:
 ```vex
 // test/add_task_test.vx
 import "package:ui"
+import "package:ui/testing"
 
 test "adds a task" {
     let tester = ViewTester(TaskListScreen())
@@ -87,7 +88,7 @@ test "adds a task" {
     expect(tester.find(text: "No tasks yet").exists)
 
     tester.tap(tester.find(label: "Add task"))
-    tester.enter("Buy milk", into: tester.find(id: "task-title"))
+    tester.enterText("Buy milk", into: tester.find(testId: "task-title"))
     tester.tap(tester.find(text: "Save"))
 
     expect(tester.find(text: "Buy milk").exists)
@@ -143,7 +144,7 @@ test "task row in dark mode" {
     let tester = ViewTester(
         TaskRow(task: Task(title: "Call Sam", done: true)),
         size: Size(width: 390, height: 64),
-        colorScheme: .dark
+        colorScheme: .dark,
     )
     expectSnapshot(tester, "task-row-dark")
 }

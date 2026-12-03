@@ -5,16 +5,25 @@ description: Displays a scrolling column of rows backed by recycled native cells
 
 <Platforms ios="UICollectionView" android="RecyclerView" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `List` shows a vertical, scrolling collection of rows. It is built on the platform's own list view: a `UICollectionView` with a list layout on iOS and a `RecyclerView` on Android. Only the rows on screen exist as native views; as you scroll, cells that leave the screen are reused for rows coming in. A list of ten thousand tasks scrolls as smoothly as a list of ten.
 
-There are two forms. The data form takes a list of items, an `id` closure and a `row` closure, and is what you use for almost every list. The static form takes rows written out in a builder block, which suits settings screens and other fixed content.
+There are two forms. The common form, `List(items, id:) { row }`, takes a list of items, an `id` closure and a `row` closure, and is what you use for almost every list. `List.content { ... }` takes rows written out in a builder block, which suits settings screens and other fixed content.
 
 ## Declaration
 
 ```vex
-struct List<T>: View {
-    init(_ items: [T], id: fn(T) -> Hashable, style: ListStyle = .plain, row: fn(T) -> View)
-    init(style: ListStyle = .plain, children: [View])
+pub struct List<T, K: Hashable>: View {
+    pub items: [T]
+    pub id: fn(T) -> K
+    pub selection: Binding<Set<K>>? = nil
+    pub style: ListStyle = .plain
+    pub row: fn(T) -> View
+
+    pub static fn content(style: ListStyle = .plain, selection: Binding<Set<K>>? = nil, children: [View]) -> List<T, K>
 }
 
 enum ListStyle { plain, inset, grouped }
@@ -25,14 +34,19 @@ enum ListStyle { plain, inset, grouped }
 <TypeTable
   type={{
     items: {
-      description: 'The data to show, one row per item. Used by the data form.',
+      description: 'The data to show, one row per item. Positional.',
       type: '[T]',
       required: true,
     },
     id: {
       description: 'Returns a stable, unique identity for an item. Used to match rows between renders.',
-      type: 'fn(T) -> Hashable',
+      type: 'fn(T) -> K',
       required: true,
+    },
+    selection: {
+      description: 'The ids of the selected rows. See Selection.',
+      type: 'Binding<Set<K>>?',
+      default: 'nil',
     },
     style: {
       description: 'The visual style of the list.',
@@ -45,7 +59,7 @@ enum ListStyle { plain, inset, grouped }
       required: true,
     },
     children: {
-      description: 'The rows, written as a builder block. Used by the static form.',
+      description: 'For List.content: the rows, written as a builder block.',
       type: '[View]',
       required: true,
     },
@@ -72,14 +86,14 @@ struct TasksScreen: View {
 
 ## A static list
 
-Settings screens have a fixed set of rows. Write them as children and group them with [`Section`](/docs/api/lists/section):
+Settings screens have a fixed set of rows. Write them in `List.content` and group them with [`Section`](/docs/api/lists/section):
 
 ```vex
 struct SettingsScreen: View {
     showCompleted: State<bool> = State(true)
     sortByDue: State<bool> = State(false)
 
-    fn body() -> View => List(style: .grouped) {
+    fn body() -> View => List.content(style: .grouped) {
         Section(header: "Display") {
             Toggle("Show completed tasks", isOn: showCompleted)
             Toggle("Sort by due date", isOn: sortByDue)

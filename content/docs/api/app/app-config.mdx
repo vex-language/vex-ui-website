@@ -3,22 +3,27 @@ title: AppConfig
 description: Holds the app-wide settings passed to app when the program starts.
 ---
 
-`AppConfig` groups the settings that apply to the whole app: the display name, the theme, the colour scheme, the orientations the app supports and the update policy. You create one in `main` and pass it to [`app`](/docs/api/app/app).
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+`AppConfig` groups the settings that apply to the whole app: the display name, the theme, the colour scheme, the orientations the app supports, the update policy and the error handler. You create one in `main` and pass it to [`app`](/docs/api/app/app).
 
 Every field has a default, so you only name the ones you want to change. The default configuration uses the standard theme, follows the system's light or dark setting and allows portrait and landscape.
 
 ## Declaration
 
 ```vex
-struct AppConfig {
-    name: string? = nil
-    theme: Theme = Theme.standard
-    colorScheme: ColorScheme = .system
-    orientations: [Orientation] = [.portrait, .landscape]
-    update: UpdatePolicy? = nil
+pub struct AppConfig {
+    pub name: string? = nil
+    pub theme: Theme = Theme.standard
+    pub colorScheme: ColorScheme = .system
+    pub orientations: [Orientation] = [.portrait, .landscape]
+    pub update: UpdatePolicy? = nil
+    pub onError: fn(Error, ErrorSource)? = nil
 }
 
-enum Orientation {
+pub enum Orientation {
     portrait
     landscape
     portraitUpsideDown
@@ -33,6 +38,7 @@ enum Orientation {
   colorScheme: { description: "Forces light or dark appearance, or follows the system setting.", type: "ColorScheme", default: ".system" },
   orientations: { description: "The interface orientations the app may rotate to.", type: "[Orientation]", default: "[.portrait, .landscape]" },
   update: { description: "Checks a remote config file for a minimum and latest version and prompts the user to update. When nil, no checks run.", type: "UpdatePolicy?", default: "nil" },
+  onError: { description: "Called with every error an action or effect throws and doesn't catch, and the source that says which view and which action or effect raised it. The app goes on. Send errors to crash reporting here.", type: "fn(Error, ErrorSource)?", default: "nil" },
 }} />
 
 ## Example
@@ -45,7 +51,7 @@ import "package:ui"
 fn main() {
     let config = AppConfig(
         name: "Todo",
-        theme: Theme.standard.copy(accent: Color(hex: 0xEA580C)),
+        theme: Theme.standard.copy(accent: Color.hex(0xEA580C)),
         orientations: [.portrait],
         update: UpdatePolicy(
             configUrl: "https://example.com/todo/version.json",
@@ -64,6 +70,21 @@ A reading app that always uses a dark appearance:
 ```vex
 fn main() {
     app(Reader(), config: AppConfig(colorScheme: .dark))
+}
+```
+
+## Handling errors
+
+An error that an action or effect throws and doesn't catch reaches `onError`. In debug builds it is also printed with its trace. The framework never shows an error screen of its own for it in release builds: what the user sees is up to the app, through state.
+
+```vex
+fn main() {
+    app(TodoApp(), config: AppConfig(
+        name: "Todo",
+        onError: fn(error, source) {
+            crashReporter.record(error, context: "{source}")
+        },
+    ))
 }
 ```
 

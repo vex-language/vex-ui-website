@@ -21,8 +21,8 @@ The **Views** tab shows the tree of views on screen, from the root view down to 
 
 ```text
 NavigationStack title="Tasks"
-  Row spacing=8  .padding(horizontal: 16)
-    TextField "New task"  .id("new-task")
+  Row spacing=8  .paddingAxes(horizontal: 16)
+    TextField "New task"  .testId("new-task")
     Button "Add" style=filled  .disabled(true)
   List items=3
     Row spacing=12  .onTap
@@ -40,7 +40,7 @@ Select a node to see:
 Turn on **Select on device** and tap a view in the simulator or on the phone to jump to it in the tree.
 
 <Callout type="info" title="Your views, not native views">
-  The tree in DevTools is the Vex UI view tree, the same one [`ViewTester.render()`](/docs/api/testing/view-tester) prints in tests. Containers such as `Column` and `Row` don't create native views of their own, so the native view hierarchy in Xcode or the Layout Inspector is flatter than what you see here.
+  The tree in DevTools is the Vex UI view tree, the same one [`ViewTester.render()`](/docs/api/testing/view-tester) prints in tests. Layout containers such as `Column`, `Row` and `Stack`, and modifiers such as `.padding` and `.frame`, don't create native views of their own; a plain container view appears only for a background, border, clip, tap handler or accessibility group. So the native view hierarchy in Xcode or the Layout Inspector is flatter than what you see here.
 </Callout>
 
 ## Layout

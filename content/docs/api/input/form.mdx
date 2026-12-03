@@ -5,6 +5,10 @@ description: Arranges input controls in grouped, scrolling sections styled like 
 
 <Platforms ios="UICollectionView (inset grouped list)" android="RecyclerView with Material form rows" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Form` is a scrolling container for controls that collect input. Its children are usually [`Section`](/docs/api/lists/section) views, each with an optional header and footer. Rows get the platform's standard spacing, separators and backgrounds, so a form looks at home on both iOS and Android without extra styling.
 
 Use a form for settings screens, editors and sign-up flows. For read-only collections of data, use a [`List`](/docs/api/lists/list).
@@ -13,7 +17,7 @@ Use a form for settings screens, editors and sign-up flows. For read-only collec
 
 ```vex
 struct Form: View {
-    init(children: [View])
+    pub children: [View]
 }
 ```
 
@@ -52,7 +56,7 @@ struct EditTaskForm: View {
         Section {
             Button("Save") { save() }
                 .disabled(title.value.trim().isEmpty)
-            Button("Delete task", style: .plain, role: .destructive) { delete() }
+            Button("Delete task", role: .destructive) { delete() }.buttonStyle(.plain)
         }
     }
     .navigationTitle("Edit task")
@@ -71,7 +75,7 @@ struct EditTaskForm: View {
             done: done.value,
             due: if hasDue.value { due.value } else { nil },
         )
-        tasks.update { list in list.map { t in if t.id == task.id { updated } else { t } } }
+        tasks.value = tasks.value.map { t in if t.id == task.id { updated } else { t } }
         back()
     }
 
@@ -128,13 +132,13 @@ struct SignUpForm: View {
 
 ## Modifiers
 
-### `formStyle(_ style: FormStyle)`
+### `formStyle(style: FormStyle)`
 
 Chooses how sections are drawn. The default is `.grouped`, which matches the system settings app on each platform.
 
 ```vex
 extension View {
-    fn formStyle(_ style: FormStyle) -> View
+    fn formStyle(style: FormStyle) -> View
 }
 
 enum FormStyle { grouped, plain }
@@ -152,7 +156,7 @@ Form {
 | `grouped` | Sections sit on separate rounded backgrounds with headers above. The default. |
 | `plain` | Rows run edge to edge with separators and no section backgrounds. |
 
-### `scrollDismissesKeyboard(_ enabled: bool = true)`
+### `scrollDismissesKeyboard(enabled: bool = true)`
 
 Hides the keyboard when the user scrolls the form. On by default for forms; pass `false` to keep the keyboard up.
 
