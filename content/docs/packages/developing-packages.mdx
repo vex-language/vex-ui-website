@@ -7,7 +7,7 @@ Move code into a package when a second app needs it, when a part of your app des
 
 ## What a package contains
 
-Every package has a `package.toml` with a `[package]` table and a `lib/` folder with its Vex code. A package has no `[app]` table. No project has `ios/` or `android/` folders: the app that depends on the package generates its host projects into `build/` when it builds.
+Every package has a `package.toml` with a `[package]` table and its Vex code: in the top folder while the package is small, and in a `lib/` folder once it grows (see [Growing into lib/](#growing-into-lib)). A package has no `[app]` table. No project has `ios/` or `android/` folders: the app that depends on the package generates its host projects into `build/` when it builds.
 
 | Kind | Template | Adds |
 |---|---|---|
@@ -29,18 +29,15 @@ vex new --lib todo_widgets
 
 <Files>
   <Folder name="todo_widgets" defaultOpen>
-    <Folder name="lib" defaultOpen>
-      <File name="todo_widgets.vx" />
-    </Folder>
-    <Folder name="test" defaultOpen>
-      <File name="todo_widgets_test.vx" />
-    </Folder>
     <File name="package.toml" />
+    <File name="todo_widgets.vx" />
+    <File name="todo_widgets_test.vx" />
     <File name="README.md" />
-    <File name="CHANGELOG.md" />
-    <File name="LICENSE" />
+    <File name=".gitignore" />
   </Folder>
 </Files>
+
+The top folder is the root module, `package:todo_widgets`. `todo_widgets.vx` starts with a `pub` function and `todo_widgets_test.vx` with its test. Add a `CHANGELOG.md` and a `LICENSE` before you publish; see [Documenting a package](#documenting-a-package).
 
 ```toml title="package.toml"
 [package]
@@ -60,9 +57,9 @@ ui = { sdk = "ui", version = "0.3" }
 
 ### Write the public API
 
-Put the code in `lib/`. Only declarations marked `pub` are visible to apps, so everything else stays free to change between releases. Fields are private by default too: mark the ones apps pass in with `pub`. Document each public declaration with a `///` comment; editors show it on hover.
+Put the code in the top folder, beside `todo_widgets.vx`. Only declarations marked `pub` are visible to apps, so everything else stays free to change between releases. Fields are private by default too: mark the ones apps pass in with `pub`. Document each public declaration with a `///` comment; editors show it on hover.
 
-```vex title="lib/due_label.vx"
+```vex title="due_label.vx"
 import "package:ui"
 import "vex:datetime"
 
@@ -84,12 +81,11 @@ pub struct DueLabel: View {
 
 ### Test it
 
-Test the package with view tests, exactly as in an app, and run them with `vex test` in the package folder:
+Test the package with view tests, exactly as in an app, and run them with `vex test` in the package folder. A `_test.vx` file beside the code belongs to the same module, so it uses `DueLabel` without importing the package:
 
-```vex title="test/due_label_test.vx"
+```vex title="due_label_test.vx"
 import "package:ui"
 import "package:ui/testing"
-import "package:todo_widgets"
 import "vex:datetime"
 
 test "shows the due date relative to today" {
@@ -125,6 +121,63 @@ A package's public API is a promise: once released, changing it needs a new majo
 - **Read the theme.** Use semantic colours such as `.accent` and `.secondary` and the fonts from [`Theme.current`](/docs/api/styling/theme), so the package's views match the app around them in light and dark mode.
 - **Keep the surface small.** Make a declaration `pub` only when apps need it. Helpers can stay private and change freely.
 - **Throw typed errors.** An `async` function that can fail should declare `throws(E)` with an enum of the failures callers can act on, such as `cancelled` or `notAvailable`.
+
+### Growing into lib/
+
+When a package outgrows one folder, move its code into `lib/`. Once the top folder holds no `.vx` files other than tests, the files in `lib/` are the root module, `package:todo_widgets`, and each folder in `lib/` is a public module of its own: `lib/previews/` is `package:todo_widgets/previews`.
+
+<Files>
+  <Folder name="todo_widgets" defaultOpen>
+    <File name="package.toml" />
+    <Folder name="lib" defaultOpen>
+      <File name="todo_widgets.vx" />
+      <Folder name="previews">
+        <File name="previews.vx" />
+      </Folder>
+      <Folder name="src" defaultOpen>
+        <Folder name="rows" defaultOpen>
+          <File name="task_row.vx" />
+        </Folder>
+        <Folder name="labels" defaultOpen>
+          <File name="due_label.vx" />
+        </Folder>
+      </Folder>
+    </Folder>
+    <Folder name="test" defaultOpen>
+      <File name="todo_widgets_test.vx" />
+      <Folder name="src" defaultOpen>
+        <Folder name="rows" defaultOpen>
+          <File name="task_row_test.vx" />
+        </Folder>
+      </Folder>
+      <Folder name="support">
+        <File name="fakes.vx" />
+      </Folder>
+    </Folder>
+  </Folder>
+</Files>
+
+Modules under `lib/src/`, at any depth, are private to the package. Its other modules can import them, but an app that imports `package:todo_widgets/src/rows` gets an error. The root module makes their names part of the package's API with `export`:
+
+```vex title="lib/todo_widgets.vx"
+export "src/rows"
+export "src/labels" show DueLabel
+```
+
+An exported name is the same declaration, not a copy. `show` keeps only the names listed and `hide` leaves them out. Apps import `package:todo_widgets` and use `TaskRow` and `DueLabel`; the rest of `src/labels` stays inside the package.
+
+Two more keywords control what leaves the package:
+
+- **`internal`** in place of `pub` makes a declaration visible to every module of the package and to no other: `internal fn layoutRow()`. `pub internal(set) count: int` can be read anywhere and set only by the package's own code. `export` never passes internal names on.
+- **`sealed interface`** is sealed to the package: apps can use it and `match` over it, but only the package's own types can implement it.
+
+### Organising tests
+
+Tests can go in `_test.vx` files beside the code, or in a `test/` folder beside `package.toml` that mirrors `lib/`. `test/todo_widgets_test.vx` tests the root module and `test/src/rows/task_row_test.vx` tests `lib/src/rows`. Each test file belongs to the module it mirrors, so it sees that module's private names without importing anything.
+
+Helpers that several tests share go in a module under `test/`, such as `test/support`. Any test imports it as `import "test/support"`, whatever folder the test is in. Only tests can import it, and the package's users never compile it.
+
+`vex test` runs the tests of every module in the package. `vex test lib/src/rows` runs one module's. `vex test ./...` runs the tests of every project under the current folder, such as the package and its example app.
 
 ### Checks for development
 
