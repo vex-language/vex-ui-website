@@ -135,19 +135,15 @@ struct ReminderBanner: View {
 
 ## Usage strings
 
-iOS refuses to show a prompt, and stops the app, unless the manifest says why the app needs the permission. Android shows its own text but needs the permission declared. Add a usage string for every permission you request:
+iOS refuses to show a prompt, and stops the app, unless the manifest says why the app needs the permission. Android shows its own text but needs the permission declared. Add an entry to `[app.usage]` for every permission you request. One table serves both platforms:
 
 ```toml
-[app.ios]
-usage.camera = "Todo uses the camera to scan documents into tasks."
-usage.location = "Todo uses your location for place-based reminders."
-
-[app.android]
-usage.camera = true
-usage.location = true
+[app.usage]
+camera = "Todo uses the camera to scan documents into tasks."
+location = "Todo uses your location for place-based reminders."
 ```
 
-`vex build` turns these into `Info.plist` keys and `uses-permission` entries. See the [manifest reference](/docs/reference/manifest).
+Every build turns these into `Info.plist` keys and `uses-permission` entries. See the [manifest reference](/docs/reference/manifest#appusage).
 
 ## Behaviour on each platform
 

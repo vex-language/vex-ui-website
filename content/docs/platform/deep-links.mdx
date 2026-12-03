@@ -20,7 +20,7 @@ Use web links for anything a person might share, and a custom scheme for links t
 
 ## Registering links in the manifest
 
-Declare your scheme and domains in the `[app.links]` table:
+Declare your scheme and domains in the `[app.links]` table. It is planned, and its fields may change:
 
 ```toml title="package.toml"
 [app.links]
@@ -54,7 +54,7 @@ paths = ["/tasks/*", "/lists/*", "/settings"]
 </array>
 ```
 
-```xml title="Runner.entitlements (generated)"
+```xml title="build/ios/host entitlements (generated)"
 <key>com.apple.developer.associated-domains</key>
 <array>
   <string>applinks:todo.example.com</string>
@@ -262,7 +262,7 @@ Your website should serve a page at the same path, at least with a short descrip
 
 ## Flavors
 
-A staging build installed next to the production app shouldn't claim the same links. Give each flavor its own scheme and domain:
+Flavors are planned. Once they are available, a staging build installed next to the production app shouldn't claim the same links. Give each flavor its own scheme and domain:
 
 ```toml title="package.toml"
 [flavors.staging.links]

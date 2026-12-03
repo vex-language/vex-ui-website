@@ -5,7 +5,7 @@ description: Renders a view headlessly so tests can find, tap and type into it w
 
 `ViewTester` runs a view in the headless backend: the same view tree, diffing and layout as on a device, but drawn into memory instead of into UIKit or Android views. Tests can find views by their text, accessibility label or test ID, tap them, type into fields, and check what is on screen. No simulator or emulator is needed, so view tests run in milliseconds with `vex test`, on any machine, including CI servers without Xcode.
 
-Put view tests in files ending in `_test.vx` under `test/`, next to your other tests.
+Put view tests in files ending in `_test.vx`, next to the code they test, such as the `main_test.vx` that `vex new --app` creates.
 
 ## Declaration
 
@@ -136,7 +136,7 @@ NavigationStack title="Tasks"
 
 ## Snapshots
 
-`expectSnapshot` compares `render()` with a stored copy in `test/snapshots/<name>.txt`. The first run writes the file. Later runs fail when the output differs, and show the changed lines. When a change is intended, accept the new output with `vex test --update-snapshots` and commit the updated files.
+`expectSnapshot` compares `render()` with a stored copy in `<name>.snap`, next to the test. The first run writes the file. Later runs fail when the output differs, and show the changed lines. When a change is intended, accept the new output with `vex test --update-snapshots` and commit the updated files.
 
 ```vex
 test "task row in dark mode" {

@@ -10,8 +10,8 @@ A Vex UI app is compiled to machine code and draws with the platform's own widge
 Always measure a release build on a physical device. Debug builds include hot reload, DevTools support and run-time checks, and simulators run on your computer's processor, so neither tells you what users will see.
 
 ```sh
-vex run ios --release --device "Ann's iPhone"
-vex run android --release --device R5CT1234ABC
+vex run --release --device "Ann's iPhone"
+vex run --release --device R5CT1234ABC
 ```
 
 Use a debug build with [DevTools](/docs/testing/devtools) to find out *what* is slow: the **Frames** tab shows slow frames and which views rebuilt in them, and the **Rebuilds** tab counts how often each view's `body` runs. Then confirm the improvement in a release build.

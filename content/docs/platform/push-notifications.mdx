@@ -73,23 +73,23 @@ firebase = "github.com/vex-language/ui-firebase@1.2"
 ios = "firebase/GoogleService-Info.plist"
 android = "firebase/google-services.json"
 
-[app.android]
-usage.notifications = true
+[app.usage]
+notifications = "Todo reminds you when a task is due."
 ```
 
-The `[firebase]` table tells the package where its configuration files are. `usage.notifications` declares the notification permission that Android 13 and later require. iOS needs no usage string for notifications.
+The `[firebase]` table tells the package where its configuration files are. `notifications` in `[app.usage]` declares the notification permission that Android 13 and later require. iOS asks with its own text and doesn't show yours.
 
 </Step>
 </Steps>
 
-The package declares the native parts push needs, and `vex build` merges them into the host projects as described in [Developing packages](/docs/packages/developing-packages#platform-capabilities):
+The package declares the native parts push needs, and `vex build` merges them into the host projects it generates in `build/`, as described in [Developing packages](/docs/packages/developing-packages#platform-capabilities):
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
     The Push Notifications capability adds the `aps-environment` entitlement, set to `development` for debug builds and `production` for release builds, and `remote-notification` is added to `UIBackgroundModes` in `Info.plist`. The capability must also be enabled for your app ID; automatic signing does this on the first build.
   </Tab>
   <Tab value="Android">
-    The package adds the Firebase messaging service and its `meta-data` to the Android manifest, along with the `POST_NOTIFICATIONS` permission from `usage.notifications`. Firebase reads `google-services.json` at build time, so no Gradle changes are needed in the host project.
+    The package adds the Firebase messaging service and its `meta-data` to the Android manifest, along with the `POST_NOTIFICATIONS` permission from `[app.usage]`. Firebase reads `google-services.json` at build time, so no Gradle changes are needed in the host project.
   </Tab>
 </Tabs>
 

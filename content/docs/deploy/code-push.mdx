@@ -5,6 +5,10 @@ description: Ship fixes to the Vex code of an installed app as signed patches fr
 
 A store release takes days: you build, upload, wait for review and wait again while users update. When the fix is a wrong label, a broken screen or a bug in your own logic, that is a long time to leave it in people's hands.
 
+<Callout type="info" title="Planned">
+Code push is planned. It isn't part of the current `vex` commands: `vex release` and `vex patch` on this page describe the intended design, and their names and options may change.
+</Callout>
+
 Code push sends changes to your Vex code straight to apps that are already installed. You record each store build as a release, and later compile your fixed code into a small signed patch for it. You upload the patch to any HTTPS static host, and installed apps download, verify and apply it on their next launch. There is no service to sign up for and no server code to run.
 
 ## How it works
@@ -80,7 +84,7 @@ public_key = "keys/updates.pub"
 
 ### Build the store release
 
-Use `vex release` instead of `vex build --release` for every build you send to the stores:
+Use `vex release` instead of `vex build` for every build you send to the stores:
 
 ```sh
 vex release ios
@@ -93,11 +97,11 @@ Archiving with Xcode 26.1...
 Signing with Apple Distribution: Acme Ltd (ABCDE12345)
 Exporting for App Store...
 
-Built build/ios/ipa/Todo.ipa (14.6 MB)
+Built build/ios/Todo.ipa (14.6 MB)
 Recorded release 1.3.0+15 for ios in build/releases/1.3.0+15/
 ```
 
-The store build is exactly what `vex build ios --release` or `vex build android --release` produces, so upload and submit it as usual. See [Build for iOS](/docs/deploy/build-for-ios) and [Build for Android](/docs/deploy/build-for-android).
+The store build is exactly what `vex build --target ios` or `vex build --target android` produces, so upload and submit it as usual. See [Build for iOS](/docs/deploy/build-for-ios) and [Build for Android](/docs/deploy/build-for-android).
 
 `vex release` also records the release baseline in `build/releases/1.3.0+15/`. Keep this folder for as long as the release is in use: without it, you can't make patches for that release. The `build` folder is usually ignored by version control, so either commit `build/releases/` with an exception in `.gitignore`, or keep it as a CI artefact and restore it before patching.
 
@@ -185,7 +189,7 @@ When a change falls in the right-hand column, `vex patch` refuses and names it:
 
 ```text
 error: these changes need a store release:
-  package.toml: [app.ios] usage.camera added
+  package.toml: [app.usage] camera added
   packages/scanner: contains native code (ios/Scanner.m)
 ```
 
@@ -266,7 +270,7 @@ Patch what you can. When a fix needs a store release and old versions can't keep
 
 Patches are never applied in debug builds, because debug builds run your code with hot reload instead. To test a patch:
 
-1. Set `channel = "staging"` in `[updates]`, then build a release and install it on a device: `vex run ios --release`.
+1. Set `channel = "staging"` in `[updates]`, then build a release and install it on a device: `vex run --target ios --release`.
 2. Publish the patch with `--channel staging` and upload it.
 3. Restart the app twice: once to download the patch, once to run it. [`CodePush.currentPatch`](/docs/api/platform/code-push#currentpatch) shows the installed patch number, which is useful on a debug screen in internal builds.
 
@@ -332,11 +336,11 @@ jobs:
         run: ./scripts/upload-patches.sh build/patches
 ```
 
-The release workflow runs `vex release` in place of `vex build --release` and saves `build/releases/` with `actions/upload-artifact`, under a name such as `release-1.3.0+15`. Set the retention of that artefact to cover the life of the release, or commit the baseline instead. Replace the upload step with your host's own command, such as `gsutil rsync`, `aws s3 sync` or `firebase deploy`.
+The release workflow runs `vex release` in place of `vex build` and saves `build/releases/` with `actions/upload-artifact`, under a name such as `release-1.3.0+15`. Set the retention of that artefact to cover the life of the release, or commit the baseline instead. Replace the upload step with your host's own command, such as `gsutil rsync`, `aws s3 sync` or `firebase deploy`.
 
 ## Command reference
 
-Every command and option used on this page is listed under [`vex release`](/docs/reference/cli#vex-release) and [`vex patch`](/docs/reference/cli#vex-patch) in the command line reference, and the `[updates]` table under [`[updates]`](/docs/reference/manifest#updates) in the manifest reference.
+`vex release` and `vex patch` are planned, so the [command line reference](/docs/reference/cli) doesn't list them yet. The `[updates]` table is described under [`[updates]`](/docs/reference/manifest#updates) in the manifest reference.
 
 ## See also
 

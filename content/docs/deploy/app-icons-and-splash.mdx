@@ -3,7 +3,7 @@ title: App icons and splash
 description: Generate every app icon size and the launch screen for iOS and Android from one image and a colour in package.toml.
 ---
 
-iOS and Android each need the app icon in many sizes, and Android needs it split into layers for adaptive icons. Both platforms also show a launch screen while the app starts. You describe both once in `package.toml`, and `vex icons` generates every file and writes it into the host projects.
+iOS and Android each need the app icon in many sizes, and Android needs it split into layers for adaptive icons. Both platforms also show a launch screen while the app starts. You describe both once in `package.toml`, and every build generates the files from it. There is no command to run and no generated file to commit.
 
 ## The app icon
 
@@ -20,21 +20,9 @@ background = "#EA580C"
 | `image` | A square PNG, at least 1024 by 1024 pixels. |
 | `background` | A hex colour for the background layer of Android adaptive icons. |
 
-Then generate the icons:
+`vex new --app` starts you with a placeholder `assets/icon.png`; replace it with your own. Every `vex run` and `vex build` writes the icons into the host projects it generates in `build/`: an app icon on iOS, and an adaptive icon (foreground, background and monochrome layers) plus legacy icons for older launchers on Android. The result is cached by the source image's hash, so an unchanged image costs nothing, and a changed one is picked up by the next build.
 
-```sh
-vex icons
-```
-
-```text
-Reading assets/icon.png (1024×1024)
-iOS: wrote AppIcon (1 image, 1024×1024) to ios/Runner/Assets.xcassets
-Android: wrote adaptive icon (foreground, background, monochrome) to android/app/src/main/res
-Android: wrote legacy icons for 5 densities
-Splash: wrote launch screens for iOS and Android
-```
-
-Run `vex icons` again whenever you change the image or colour, and commit the generated files in `ios/` and `android/` with it.
+`vex doctor` in the app folder checks the source image: square, at least 1024 pixels, and opaque.
 
 ### Designing the source image
 
@@ -57,16 +45,16 @@ Both platforms show a launch screen from the moment the user taps the icon until
 
 ```toml title="package.toml"
 [app.splash]
-image = "assets/splash.png"
 background = "#EA580C"
+image = "assets/splash.png"
 ```
 
 | Field | Meaning |
 |---|---|
-| `image` | A PNG centred on the screen, usually your logo. |
-| `background` | A hex colour filling the rest of the screen. |
+| `background` | A hex colour filling the screen. |
+| `image` | Optional. A PNG centred on the screen, usually your logo. |
 
-`vex icons` writes the launch screen too: a launch storyboard on iOS, and a splash screen theme on Android 12 and later, with a matching window background on older versions.
+Every build writes the launch screen too: a launch storyboard on iOS, and a splash screen theme on Android 12 and later, with a matching window background on older versions.
 
 <Callout type="info" title="Keep it simple">
   The launch screen is drawn by the platform before any of your code runs, so it can't show progress, text that changes or animations. Both platforms expect a logo on a plain background. If your app needs time to load data, show the first screen at once with a loading state, rather than holding the launch screen. See [Performance](/docs/testing/performance#start-up-time).
@@ -82,7 +70,11 @@ The launch screen uses the same `background` colour in light and dark mode. Pick
 
 ## Icons per flavor
 
-A [flavor](/docs/reference/manifest#flavors) can have its own icon, so testers can tell a staging build from the production app on the home screen:
+<Callout type="info" title="Planned">
+Flavors are planned. This section shows how they are expected to work.
+</Callout>
+
+A [flavor](/docs/reference/manifest#flavors) will be able to have its own icon, so testers can tell a staging build from the production app on the home screen:
 
 ```toml title="package.toml"
 [flavors.staging]
@@ -94,7 +86,7 @@ image = "assets/icon-staging.png"
 background = "#64748B"
 ```
 
-`vex icons` generates the icons for every flavor, and `vex build ... --flavor staging` uses them.
+A build of that flavor will use its icon instead of the one in `[app.icon]`.
 
 ## Checklist
 
@@ -102,11 +94,11 @@ background = "#64748B"
 - The logo sits inside the centre two thirds of the image.
 - The icon reads clearly at small sizes, such as in notifications and settings.
 - The splash image has `@2x` and `@3x` variants.
-- `vex icons` has been run after the last change, and the generated files are committed.
+- `vex doctor` reports no problem with the icon.
 
 ## See also
 
 - [Manifest: `[app.icon]` and `[app.splash]`](/docs/reference/manifest#appicon)
-- [`vex icons`](/docs/reference/cli#vex-icons)
+- [`vex build`](/docs/reference/cli#vex-build)
 - [Assets](/docs/api/images/assets)
 - [Release checklist](/docs/deploy/release-checklist)

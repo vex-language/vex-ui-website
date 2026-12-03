@@ -7,12 +7,12 @@ Move code into a package when a second app needs it, when a part of your app des
 
 ## What a package contains
 
-Every package has a `package.toml` with a `[package]` table and a `lib/` folder with its Vex code. A package has no `[app]` table and no `ios/` or `android/` host projects; the app that depends on it provides those.
+Every package has a `package.toml` with a `[package]` table and a `lib/` folder with its Vex code. A package has no `[app]` table. No project has `ios/` or `android/` folders: the app that depends on the package generates its host projects into `build/` when it builds.
 
 | Kind | Template | Adds |
 |---|---|---|
-| Vex package | `vex new <name> --template package` | Views and code in Vex only. |
-| Native package | `vex new <name> --template plugin` | A `native/` folder with iOS and Android sources, `[c]` and `[plugin]` tables in the manifest, and an example app. |
+| Vex package | `vex new --lib <name>` | Views and code in Vex only. |
+| Native package | Planned | A `native/` folder with iOS and Android sources, `[c]` and `[plugin]` tables in the manifest, and an example app. |
 
 Choose the Vex template whenever you can. A package without native code builds on every platform Vex UI supports, hot reloads completely, and runs in view tests with no extra work.
 
@@ -24,7 +24,7 @@ Choose the Vex template whenever you can. A package without native code builds o
 ### Create the package
 
 ```sh
-vex new todo_widgets --template package --org com.example
+vex new --lib todo_widgets
 ```
 
 <Files>
@@ -46,10 +46,14 @@ vex new todo_widgets --template package --org com.example
 [package]
 name = "todo_widgets"
 version = "0.1.0"
+vex = "0.9"
 description = "Task rows, due-date labels and priority pickers for Vex UI."
+
+[dependencies]
+ui = { sdk = "ui", version = "0.3" }
 ```
 
-`package:ui` comes with the SDK, so a package uses it without listing it under `[dependencies]`.
+`package:ui` comes from the framework inside the SDK, so `{ sdk = "ui" }` downloads nothing. `version` is the oldest framework the package accepts.
 
 </Step>
 <Step>
@@ -134,9 +138,7 @@ Most packages combine them: bindings for the platform APIs, and a little hand-wr
 
 ### Creating a native package
 
-```sh
-vex new haptic_patterns --template plugin --org com.example
-```
+A template for native packages is planned. Until then, start from `vex new --lib haptic_patterns` and add the folders below by hand:
 
 <Files>
   <Folder name="haptic_patterns" defaultOpen>
@@ -398,7 +400,7 @@ State the supported platforms and their minimum versions at the top of the READM
 ## Testing a package
 
 - **View tests** run on the headless backend, on your computer, where no native code runs; a test that reaches an `extern fn` fails with a message naming it. Keep native calls behind a small interface that the package's own code uses, and give tests a fake implementation, so you can test the Vex logic around them with `vex test`.
-- **Integration tests** in the example app's `integration_test/` folder run on a simulator, emulator or device with `vex test --device <id>`, and exercise the real native code. Run them on both platforms and on the oldest OS versions you support. See [Integration tests](/docs/api/testing/integration-tests).
+- **Integration tests** in the example app's `integration/` folder run on a simulator, emulator or device with `vex test --device <id>`, and exercise the real native code. Run them on both platforms and on the oldest OS versions you support. See [Integration tests](/docs/api/testing/integration-tests).
 
 ```vex title="lib/haptics_backend.vx"
 /// The native calls the package makes, so tests can replace them.
