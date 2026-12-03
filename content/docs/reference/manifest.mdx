@@ -61,11 +61,11 @@ The version feeds `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS, and 
 The `[app]` table is planned and not merged yet. Its fields may change before it lands.
 </Callout>
 
-Optional overrides of the minimum platform versions. Without it, an app installs on the oldest versions the framework supports: iOS 18.0 and Android API level 29. Apps can raise these minimums, never lower them.
+Optional overrides of the platform versions. Without it, an app uses the framework's defaults: iOS 18.0, and Android API level 29 as the minimum with 36 as the target and compile level. Apps can raise the minimums, never lower them below the framework's.
 
 ```toml
 [app]
-ios = "17.0"
+ios = "26.0"
 android-min = 30
 ```
 
@@ -73,8 +73,16 @@ android-min = 30
 |---|---|---|---|
 | `ios` | string | `"18.0"` | The oldest iOS version the app installs on. |
 | `android-min` | int | `29` | The oldest Android API level the app installs on (`minSdk`). |
+| `android-target` | int | `36` | The API level the app targets (`targetSdk`). |
+| `android-compile` | int | `36` | The API level the app compiles against (`compileSdk`). |
 
-The target and compile API levels (36 today) are set by the framework for every app, so every app targets what the framework is tested against.
+The minimum versions an app builds for are resolved in this order:
+
+1. A value you write in the native project itself: a literal `IPHONEOS_DEPLOYMENT_TARGET` in Xcode, or a literal `minSdk` in `android/app/build.gradle.kts`.
+2. The fields of `[app]` in `package.toml`.
+3. The framework's defaults: the highest minimum that `package:ui` and the app's other dependencies need.
+
+By default the native projects refer to the resolved value instead of a number of their own, so `[app]` is the usual place to change it.
 
 ## Where app settings live
 
@@ -87,7 +95,7 @@ The target and compile API levels (36 today) are set by the framework for every 
 | Icon | `ios/Runner/Assets.xcassets/AppIcon.appiconset` | `android/app/src/main/res/` |
 | Launch screen | `ios/Runner/Base.lproj/LaunchScreen.storyboard` | The theme in `res/values/themes.xml` |
 | Permissions and usage descriptions | Usage description keys in `Info.plist`, such as `NSCameraUsageDescription` | `uses-permission` entries in `android/app/src/main/AndroidManifest.xml` |
-| Signing and team | Signing & Capabilities in Xcode | `signing.toml`, or environment variables on CI; see [signing](/docs/deploy/signing) |
+| Signing and team | Signing & Capabilities in Xcode | `android/keystore.properties` (git-ignored), read by `app/build.gradle.kts`; see [signing](/docs/deploy/signing) |
 | Capabilities and entitlements | Signing & Capabilities in Xcode | `AndroidManifest.xml` |
 
 The tools never rewrite these files. Values that depend on your machine or the build go into the git-ignored `ios/Vex/Generated.xcconfig` and `android/vex.properties`, which every `vex run` and `vex build` writes again. See [project structure](/docs/get-started/project-structure).

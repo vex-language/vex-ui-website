@@ -146,7 +146,7 @@ The [release checklist](/docs/deploy/release-checklist) lists what to check befo
 
 <Accordions>
   <Accordion title="No upload key configured">
-    The release build couldn't find `signing.toml`, the keystore it names, or the `VEX_ANDROID_KEYSTORE` variables on CI. See [Signing](/docs/deploy/signing#android).
+    The release build couldn't find `android/keystore.properties`, the keystore it names, or the `VEX_ANDROID_KEYSTORE` variables on CI. See [Signing](/docs/deploy/signing#android).
   </Accordion>
   <Accordion title="Version code 14 has already been used">
     The build number was already uploaded. Raise it and build again.

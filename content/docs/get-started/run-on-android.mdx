@@ -104,7 +104,7 @@ Debug and release builds both compile your Vex code to native machine code for t
 
 `android/` is your app's own Gradle project, committed with the rest of the code. Open it in Android Studio for its tools, such as Logcat filters, the Layout Inspector or the profilers, and to change the app's native settings: its name in `res/values/strings.xml`, the application id and `minSdk` in `app/build.gradle.kts`, permissions in `AndroidManifest.xml`, and the icon and theme under `res/`. Tools never rewrite it, so your changes stay.
 
-`vex run` and `vex build` write `android/vex.properties`, a git-ignored file with the SDK path, the package folders and the version, and then run the project's pinned Gradle wrapper. A Gradle plugin from `package:ui` builds the Vex code for each ABI and sets `compileSdk` and `targetSdk`. Once `vex.properties` exists, `./gradlew assembleDebug` in `android/` builds the same way. [Project structure](/docs/get-started/project-structure#native-projects) lists what lives where.
+`vex run` and `vex build` write `android/vex.properties`, a git-ignored file with the SDK path, the package folders and the version, and then run the project's pinned Gradle wrapper. A Gradle plugin from `package:ui` builds the Vex code for each ABI and sets `compileSdk` and `targetSdk`. Once `vex.properties` exists, `./gradlew assembleDebug` in `android/` builds the same way. The wrapper scripts, `gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar`, will be committed with the Android template; until then, `gradle wrapper` in `android/` writes them. [Project structure](/docs/get-started/project-structure#native-projects) lists what lives where.
 
 ## Troubleshooting
 

@@ -110,25 +110,19 @@ keytool -genkeypair -v \
 
 ### Point the build at it
 
-Create `signing.toml` in the project folder, next to `package.toml`, naming the keystore and its passwords:
+Name the keystore, the key's alias and their passwords in `android/keystore.properties`. `android/app/build.gradle.kts` reads that file and signs release bundles and APKs with the key it names. Without it, and without the CI variables below, a release build stops with an error rather than producing an unsigned app.
 
-```toml title="signing.toml"
-[android]
-keystore = "~/keys/todo-upload.jks"
-keystore_password = "correct-horse-battery"
-key_alias = "upload"
-key_password = "correct-horse-battery"
-```
-
-`vex build --target android` reads this file and signs the bundle or APK with the key it names. Without it, and without the CI variables below, a release build stops with an error rather than producing an unsigned app. The keys of `signing.toml` shown here aren't final.
+<Callout type="info" title="Planned">
+  The Android template is still being written, so the names of the entries in `keystore.properties` aren't settled yet.
+</Callout>
 
 <Callout type="error" title="Never commit keys or passwords">
-  Keep `signing.toml` out of git by listing it in `.gitignore`, and keep the keystore outside the project. Store the keystore and passwords in a password manager, and give them to CI as secrets.
+  A new app's `android/.gitignore` already leaves out `keystore.properties` and `*.keystore` files. Keep the keystore itself outside the project. Store the keystore and passwords in a password manager, and give them to CI as secrets.
 </Callout>
 
 ### On CI
 
-On CI, `vex build` reads the upload key from environment variables instead of `signing.toml`:
+On CI, the upload key comes from environment variables instead of `android/keystore.properties`. How CI passes the key is still being designed, so these names may change:
 
 | Variable | Value |
 |---|---|
@@ -162,7 +156,7 @@ vex build --target android
     Each team can have a limited number of distribution certificates. Export the existing one from the Mac that created it instead of creating another, or revoke an unused one in your developer account.
   </Accordion>
   <Accordion title="Keystore was tampered with, or password was incorrect">
-    `keystore_password` in `signing.toml`, or `VEX_ANDROID_KEYSTORE_PASSWORD` on CI, doesn't match the keystore. Check the password, and on CI check that the secret has no trailing newline.
+    The keystore password in `android/keystore.properties`, or `VEX_ANDROID_KEYSTORE_PASSWORD` on CI, doesn't match the keystore. Check the password, and on CI check that the secret has no trailing newline.
   </Accordion>
   <Accordion title="The Android App Bundle was signed with the wrong key">
     The upload doesn't match the upload key registered in the Play Console. Use the original keystore, or request an upload key reset in **Test and release → App integrity**.

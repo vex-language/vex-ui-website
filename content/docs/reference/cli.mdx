@@ -5,7 +5,7 @@ description: Every vex command for creating, running, testing and building Vex U
 
 The `vex` command comes with the Vex UI SDK. Every command is a `vex` command: the framework has no tool of its own. It is installed into the SDK as the extension `ui`, and adds to `vex` what apps need. Run `vex help` for a summary, or `vex help <command>` for the options of one command.
 
-`vex new`, `vex run`, `vex build`, `vex test` and `vex clean` are the language's own commands. In an app project, `vex` hands `run`, `build`, `test` and `clean` to the framework, so `vex run` in an app folder runs the app on a phone and in a program folder runs the program. `vex help run` prints the language's help followed by "In an app project:" and the app options. The framework adds only two commands of its own: `vex devices` and `vex logs`.
+`vex new`, `vex run`, `vex build`, `vex test` and `vex clean` are the language's own commands. An app project is one with an `ios/` or `android/` folder at its root. In an app project, `vex` hands `run`, `build`, `test` and `clean` to the framework, so `vex run` in an app folder runs the app on a phone and in a program folder runs the program. `vex help run` prints the language's help followed by "In an app project:" and the app options. The framework adds only two commands of its own: `vex devices` and `vex logs`.
 
 `check`, `fmt`, `doc` and `get` work on app projects unchanged: an app is ordinary Vex. Commands that work on a project look for `package.toml` in the current folder and its parents, so you can run them from any folder inside the project.
 
@@ -183,7 +183,7 @@ Symbols: build/ios/Todo.app.dSYM
 
 An iOS build writes `ios/Vex/Generated.xcconfig` and runs `xcodebuild` on the app's committed `ios/Runner.xcodeproj`, with derived data in `build/ios`. An Android build writes `android/vex.properties` and runs the project's pinned Gradle wrapper on `android/`, with the Gradle plugin from `package:ui`. Both generated files hold values for this machine and build, such as the SDK path and the version, and are git-ignored. The build never rewrites a committed file in `ios/` or `android/`; the icon, launch screen, permissions and other settings are yours to change there. See [project structure](/docs/get-started/project-structure).
 
-iOS builds sign with the team and signing settings of the app's Xcode project. Android builds sign with the upload key named by `signing.toml`, which is git-ignored, or on CI by the `VEX_ANDROID_KEYSTORE`, `VEX_ANDROID_KEYSTORE_PASSWORD`, `VEX_ANDROID_KEY_ALIAS` and `VEX_ANDROID_KEY_PASSWORD` [environment variables](#environment-variables). A release build without an upload key stops with an error rather than producing an unsigned app. See [build for iOS](/docs/deploy/build-for-ios), [build for Android](/docs/deploy/build-for-android) and [signing](/docs/deploy/signing).
+iOS builds sign with the team and signing settings of the app's Xcode project. Android builds sign with the upload key named in `android/keystore.properties`, which is git-ignored and read by `android/app/build.gradle.kts`, or on CI by the `VEX_ANDROID_KEYSTORE`, `VEX_ANDROID_KEYSTORE_PASSWORD`, `VEX_ANDROID_KEY_ALIAS` and `VEX_ANDROID_KEY_PASSWORD` [environment variables](#environment-variables). A release build without an upload key stops with an error rather than producing an unsigned app. See [build for iOS](/docs/deploy/build-for-ios), [build for Android](/docs/deploy/build-for-android) and [signing](/docs/deploy/signing).
 
 `--flavor` is reserved for flavors, which are planned.
 
@@ -365,7 +365,7 @@ ui 0.3.0
 |---|---|
 | `ANDROID_HOME` | The Android SDK, when it is not in the default location. |
 | `DEVELOPER_DIR` | The Xcode to use, when several are installed. |
-| `VEX_ANDROID_KEYSTORE` | The path to the upload keystore, for signing Android builds on CI instead of `signing.toml`. See [signing on CI](/docs/deploy/signing#on-ci). |
+| `VEX_ANDROID_KEYSTORE` | The path to the upload keystore, for signing Android builds on CI instead of `android/keystore.properties`. See [signing on CI](/docs/deploy/signing#on-ci). |
 | `VEX_ANDROID_KEYSTORE_PASSWORD` | The password of that keystore. |
 | `VEX_ANDROID_KEY_ALIAS` | The alias of the upload key in the keystore, such as `upload`. |
 | `VEX_ANDROID_KEY_PASSWORD` | The password of the upload key. |
