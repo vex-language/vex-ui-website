@@ -144,7 +144,7 @@ After updating a package with native code, run the app on both platforms. A new 
 
 ## Removing a package
 
-Delete its line from `[dependencies]`, remove its configuration table if it has one, and run `vex get`. The package leaves `package.lock`, and its native code, frameworks and capabilities leave the host projects on the next build. `vex analyze` lists any imports of it that remain.
+Delete its line from `[dependencies]`, remove its configuration table if it has one, and run `vex get`. The package leaves `package.lock`, and its native code, frameworks and capabilities leave the host projects on the next build. `vex check` lists any imports of it that remain.
 
 ## Resolving conflicts
 

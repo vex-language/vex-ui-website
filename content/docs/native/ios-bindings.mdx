@@ -3,7 +3,11 @@ title: iOS bindings
 description: Call Objective-C classes and Swift APIs marked @objc from Vex, with generated bindings or hand-written Objective-C.
 ---
 
-Every iOS framework, from UIKit and AVFoundation to a vendor's SDK, is available to Vex code. `vex bindgen objc` reads a framework's headers and generates a Vex struct for each class, so you call iOS APIs with Vex syntax, Vex types and Vex errors. For the rare API that bindings can't express, you write a few lines of Objective-C and call them with `extern fn`.
+Every iOS framework, from UIKit and AVFoundation to a vendor's SDK, is available to Vex code. `vex bind ios` reads a framework's headers, and Swift APIs through generated `@objc` shims, and generates a Vex struct for each class, so you call iOS APIs with Vex syntax, Vex types and Vex errors. For the rare API that bindings can't express, you write a few lines of Objective-C and call them with `extern fn`.
+
+<Callout type="warn" title="Planned">
+  `vex bind ios` isn't built yet. This page describes how its generated APIs are designed to map; its options and manifest entries aren't designed yet. Hand-written Objective-C called with `extern fn` works today.
+</Callout>
 
 This page covers both. It shows how Objective-C names and types map to Vex, then works through an example that reads the battery state and Low Power Mode, and ends with hand-written code and prebuilt frameworks.
 
@@ -11,7 +15,7 @@ This page covers both. It shows how Objective-C names and types map to Vex, then
 
 Vex calls C functions directly. Objective-C methods aren't C functions, so each one is reached through a shim: a short C function, written in Objective-C, that sends the message and converts the arguments and result.
 
-`vex bindgen objc` generates two things from a framework:
+`vex bind ios` generates two things from a framework:
 
 - **Shims**, compiled into the iOS build automatically. You never see them in your project.
 - **A Vex file** in `lib/bindings/`, with a struct per class, an `extern enum` per `NS_ENUM`, an `extern const` per constant, and a handlers struct per protocol. Each struct method calls its shim.
@@ -20,23 +24,7 @@ The generated file is plain Vex. It is committed with your code, reviewed like y
 
 ## Generating bindings for a framework
 
-Name the framework, or a header inside your project, and the declarations you want:
-
-```sh
-vex bindgen objc UIKit --include UIDevice --out lib/bindings/device_ios.vx
-```
-
-For bindings you keep, put the same settings in `package.toml`, so `vex bindgen` with no arguments regenerates them after an SDK update:
-
-```toml title="package.toml"
-[[bindgen]]
-lang = "objc"
-headers = ["UIKit", "Foundation"]
-include = ["UIDevice", "UIDeviceBatteryState", "NSProcessInfo", "NSNotificationCenter", "UIDevice*DidChangeNotification", "NSProcessInfoPowerStateDidChangeNotification"]
-out = "lib/bindings/power_ios.vx"
-```
-
-`include` takes names and `*` patterns, such as `"AVSpeech*"`. Types used by an included declaration are generated too, so including `UIDevice` brings in the enums its properties return. Frameworks named in `headers` are linked into the iOS app automatically. See [vex bindgen](/docs/native/bindgen) for every option.
+You name the framework, or a header inside your project, and the declarations you want. Dependencies can come from Swift Package Manager or CocoaPods. Like [`vex bind c`](/docs/native/bind), the settings are designed to live in a `bind` entry in `package.toml`, so the build writes the file again after an SDK update, and the frameworks you bind are linked into the iOS app automatically.
 
 ## Names
 
@@ -79,7 +67,7 @@ The first part of a selector is the method name and its argument is positional. 
 | A block | A closure, `fn(...)` | |
 | `NSError **` as the last parameter | `throws` | See [Errors](#errors). |
 
-Methods whose types can't be mapped, such as variadic methods or C arrays of objects, are left out, and `vex bindgen` lists each one it skipped with the reason.
+Methods whose types can't be mapped, such as variadic methods or C arrays of objects, are left out, and `vex bind ios` lists each one it skipped with the reason.
 
 ### Inheritance
 
@@ -181,16 +169,7 @@ The Todo app syncs attachments in the background. On a low battery, or when the 
 
 ### Generate the bindings
 
-With the `[[bindgen]]` entry from [Generating bindings](#generating-bindings-for-a-framework) in the manifest:
-
-```sh
-vex bindgen
-```
-
-```text
-objc  UIKit, Foundation -> lib/bindings/power_ios.vx
-      3 classes, 1 enum, 4 constants (iOS SDK 18.2)
-```
+Bind `UIDevice`, `UIDeviceBatteryState`, `NSProcessInfo`, `NSNotificationCenter` and the battery and power-state notification names from UIKit and Foundation into `lib/bindings/power_ios.vx`.
 
 </Step>
 <Step>
@@ -312,16 +291,11 @@ Hand-written code and bindings mix freely. A common pattern is bindings for the 
 
 ## Prebuilt frameworks
 
-A vendor SDK delivered as an `.xcframework` goes in your project and in `[c.ios]`. Point bindgen at its headers:
+A vendor SDK delivered as an `.xcframework` goes in your project and in `[c.ios]`, and `vex bind ios` reads its headers like any framework's:
 
 ```toml title="package.toml"
 [c.ios]
 sources = ["native/ios/AcmeScanner.xcframework"]
-
-[[bindgen]]
-lang = "objc"
-headers = ["native/ios/AcmeScanner.xcframework"]
-out = "lib/bindings/acme_scanner.vx"
 ```
 
 The build picks the slice for the device or the simulator and embeds dynamic frameworks in the app bundle. Read the vendor's integration notes for `Info.plist` keys and permissions, and add them to [`[app.ios]`](/docs/reference/manifest#appios).
@@ -329,7 +303,7 @@ The build picks the slice for the device or the simulator and embeds dynamic fra
 ## See also
 
 - [Calling platform APIs](/docs/native/calling-platform-apis)
-- [vex bindgen](/docs/native/bindgen)
+- [vex bind](/docs/native/bind)
 - [Android bindings](/docs/native/android-bindings)
 - [Native views](/docs/platform/native-views)
 - [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

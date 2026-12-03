@@ -3,7 +3,11 @@ title: Android bindings
 description: Call Java and Kotlin classes from the Android SDK, AndroidX and other libraries from Vex, with generated JNI glue.
 ---
 
-Every Android API, from the SDK's system services to AndroidX and vendor libraries, is available to Vex code. `vex bindgen java` reads compiled Java and Kotlin classes and generates a Vex struct for each, together with the JNI glue that calls them. You call Android APIs with Vex syntax and Vex types, and never write `FindClass`, method signatures or reference management by hand.
+Every Android API, from the SDK's system services to AndroidX and vendor libraries, is available to Vex code. `vex bind android` reads compiled Java and Kotlin classes in `.jar` and `.aar` libraries and generates a Vex struct for each, together with the JNI glue that calls them. You call Android APIs with Vex syntax and Vex types, and never write `FindClass`, method signatures or reference management by hand.
+
+<Callout type="warn" title="Planned">
+  `vex bind android` isn't built yet. This page describes how its generated APIs are designed to map; its options and manifest entries aren't designed yet. Hand-written JNI called with `extern fn` works today.
+</Callout>
 
 This page shows how Java names and types map to Vex, then completes the battery and power saver example from [iOS bindings](/docs/native/ios-bindings) on Android, and ends with libraries, Kotlin and hand-written JNI.
 
@@ -11,7 +15,7 @@ This page shows how Java names and types map to Vex, then completes the battery 
 
 Android apps run Java and Kotlin code in the Android runtime. Native code, including compiled Vex, reaches it through JNI, the Java Native Interface: C functions that look up classes and methods and call them through a `JNIEnv`.
 
-`vex bindgen java` generates two things from a list of classes:
+`vex bind android` generates two things from a list of classes:
 
 - **JNI glue** in C, compiled into the Android build automatically. It caches class and method lookups, converts arguments and results, manages references and checks for exceptions after every call.
 - **A Vex file** in `lib/bindings/`, with a struct per class whose methods call the glue.
@@ -20,36 +24,9 @@ Nothing runs through reflection or a message channel at run time. A bound method
 
 ## Generating bindings for classes
 
-Name the classes by their full name. Use `$` for a nested class:
+You name the classes by their full name, with `$` for a nested class, and the members you want. Dependencies can come from Gradle or Maven. Like [`vex bind c`](/docs/native/bind), the settings are designed to live in a `bind` entry in `package.toml`, so the build writes the file again when the classes change.
 
-```sh
-vex bindgen java android.os.BatteryManager android.os.PowerManager --out lib/bindings/power_android.vx
-```
-
-For bindings you keep, put the settings in `package.toml`, so `vex bindgen` with no arguments regenerates them:
-
-```toml title="package.toml"
-[[bindgen]]
-lang = "java"
-classes = [
-    "android.os.BatteryManager",
-    "android.os.PowerManager",
-    "android.content.BroadcastReceiver",
-    "android.content.IntentFilter",
-]
-include = [
-    "Context.getSystemService(java.lang.String)",
-    "Context.registerReceiver",
-    "Context.unregisterReceiver",
-    "Context.*_SERVICE",
-    "Intent.ACTION_BATTERY_CHANGED",
-]
-out = "lib/bindings/power_android.vx"
-```
-
-Every public member of the listed classes is bound. Classes they refer to, such as `Context` and `Intent` here, are bound as types without members, unless `include` names some. A member pattern is `Class.member`, `*` matches any part of a name, and an overload is picked by its Java parameter types in parentheses. `exclude` removes members with the same patterns. See [vex bindgen](/docs/native/bindgen) for every option.
-
-Classes are read from `android.jar` for the manifest's [`targetSdk`](/docs/reference/manifest#appandroid), so you can bind any API the SDK has. Calling an API newer than `minSdk` needs a check of `Build.VERSION.SDK_INT`, as in a Java app.
+Every public member of the listed classes is bound. Classes they refer to, such as `Context` and `Intent`, are bound as types without members unless you name some of their members too.
 
 ## Names
 
@@ -93,7 +70,7 @@ Deprecated members are left out, so a deprecated overload never takes a name fro
 | A reference with no nullability annotation | `T?` for results, `T` for parameters | Java allows `null` anywhere; the SDK annotates most APIs. |
 | A single-method interface, such as `OnInitListener` | A closure, `fn(...)` | |
 
-Methods whose types can't be mapped, such as generic methods with bounded type variables, are left out, and `vex bindgen` lists each with the reason.
+Methods whose types can't be mapped, such as generic methods with bounded type variables, are left out, and `vex bind android` lists each with the reason.
 
 ### Inheritance
 
@@ -115,7 +92,7 @@ let receiver = BroadcastReceiver(handlers: BroadcastReceiverHandlers(
 ))
 ```
 
-`vex bindgen` generates a small Java class for each one, compiled into the app, that calls the closures. An interface with a single method also accepts a plain closure wherever it is a parameter, as `TextToSpeech(Context.current()) { status in ... }` does in [Calling platform APIs](/docs/native/calling-platform-apis).
+`vex bind android` generates a small Java class for each one, compiled into the app, that calls the closures. An interface with a single method also accepts a plain closure wherever it is a parameter, as `TextToSpeech(Context.current()) { status in ... }` does in [Calling platform APIs](/docs/native/calling-platform-apis).
 
 ## Exceptions
 
@@ -164,16 +141,7 @@ This completes the `power` store from [iOS bindings](/docs/native/ios-bindings#e
 
 ### Generate the bindings
 
-With the `[[bindgen]]` entry from [Generating bindings](#generating-bindings-for-classes) in the manifest:
-
-```sh
-vex bindgen
-```
-
-```text
-java  android.os, android.content -> lib/bindings/power_android.vx
-      5 classes, 1 handlers struct, 31 constants (android-35)
-```
+Bind `BatteryManager`, `PowerManager`, `BroadcastReceiver` and `IntentFilter`, with `Context.getSystemService`, `registerReceiver`, `unregisterReceiver`, the `Context.*_SERVICE` names and `Intent.ACTION_BATTERY_CHANGED`, into `lib/bindings/power_android.vx`.
 
 </Step>
 <Step>
@@ -247,17 +215,11 @@ Both broadcasts are system broadcasts, so the receiver needs no export flag on A
 
 The AndroidX libraries Vex UI itself uses, including `androidx.core`, `androidx.appcompat`, `androidx.fragment` and Material Components, are always in the app and can be bound like SDK classes.
 
-For any other library, add its `.aar` or `.jar` file to your project and list it in `[c.android]`. The build adds it to the app's classpath, and `vex bindgen` reads its classes:
+For any other library, add its `.aar` or `.jar` file to your project and list it in `[c.android]`. The build adds it to the app's classpath, and `vex bind android` reads its classes, here `CustomTabsIntent` and `CustomTabsIntent$Builder`:
 
 ```toml title="package.toml"
 [c.android]
 sources = ["native/android/browser-1.8.0.aar"]
-
-[[bindgen]]
-lang = "java"
-classes = ["androidx.browser.customtabs.CustomTabsIntent", "androidx.browser.customtabs.CustomTabsIntent$Builder"]
-include = ["Uri.parse"]
-out = "lib/bindings/custom_tabs.vx"
 ```
 
 ```vex
@@ -271,7 +233,7 @@ A library's own dependencies must be listed too. Its documentation, or the `.pom
 
 ## Kotlin
 
-Kotlin compiles to the same class files as Java, so `vex bindgen java` binds Kotlin libraries too, as Java code sees them:
+Kotlin compiles to the same class files as Java, so `vex bind android` binds Kotlin libraries through their JVM API, as Java code sees them:
 
 - Top-level functions live in a class named after the file, such as `StringsKt`. Bind that class.
 - Properties appear as `getX` and `setX` methods; `isX` for booleans keeps its name.
@@ -329,7 +291,7 @@ Give the iOS and Android implementations the same C function name, as this funct
 ## See also
 
 - [Calling platform APIs](/docs/native/calling-platform-apis)
-- [vex bindgen](/docs/native/bindgen)
+- [vex bind](/docs/native/bind)
 - [iOS bindings](/docs/native/ios-bindings)
 - [Native views](/docs/platform/native-views)
-- [Manifest reference](/docs/reference/manifest#bindgen)
+- [Manifest reference](/docs/reference/manifest#c)

@@ -4,6 +4,9 @@
     "public": "out",
     "cleanUrls": true,
     "trailingSlash": false,
+    "redirects": [
+      { "source": "/docs/native/bindgen", "destination": "/docs/native/bind", "type": 301 }
+    ],
     "headers": [
       {
         "source": "**",

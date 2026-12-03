@@ -84,7 +84,7 @@ struct TaskListScreen: View {
 }
 ```
 
-When a key is missing from every file, `tr` returns the key itself, so a mistake shows up as `tasks.titel` on screen instead of a blank. `vex analyze` warns about keys used in code that no file defines, and keys defined in `en.json` but never used.
+When a key is missing from every file, `tr` returns the key itself, so a mistake shows up as `tasks.titel` on screen instead of a blank. `vex check` warns about keys used in code that no file defines, and keys defined in `en.json` but never used.
 
 ## Placeholders
 
