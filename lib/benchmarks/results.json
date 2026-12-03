@@ -1,0 +1,116 @@
+{
+  "ios": {
+    "device": "iPhone 15 · iOS 18",
+    "rows": [
+      {
+        "name": "Vex UI",
+        "vex": true,
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "SwiftUI",
+        "native": true,
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "UIKit",
+        "native": true,
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "Flutter",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "React Native",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "Compose Multiplatform",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": ".NET MAUI",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      }
+    ]
+  },
+  "android": {
+    "device": "Pixel 8 · Android 15",
+    "rows": [
+      {
+        "name": "Vex UI",
+        "vex": true,
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "Jetpack Compose",
+        "native": true,
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "Views",
+        "native": true,
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "Flutter",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "React Native",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": "Compose Multiplatform",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      },
+      {
+        "name": ".NET MAUI",
+        "startup": null,
+        "frames": null,
+        "memory": null,
+        "size": null
+      }
+    ]
+  }
+}

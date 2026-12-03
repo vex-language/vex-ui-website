@@ -22,3 +22,7 @@ npx next build && npm run check:links
 fn padding(amount: float = 16) -> View
 ```
 ````
+
+## Benchmark results
+
+The Benchmarks page reads its figures from `lib/benchmarks/results.json`. A `null` value shows as "Not measured yet". To see the page with the dummy figures in `lib/benchmarks/preview.json`, run `NEXT_PUBLIC_BENCH_PREVIEW=1 npx next dev`. Production builds always use `results.json`.
