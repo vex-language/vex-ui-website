@@ -33,7 +33,7 @@ pub enum Orientation {
 ## Parameters
 
 <TypeTable type={{
-  name: { description: "The name used in the app switcher and accessibility announcements at runtime. When nil, the name from the manifest's app section is used.", type: "string?", default: "nil" },
+  name: { description: "The name used in the app switcher and accessibility announcements at runtime. When nil, the display name from the native projects is used: `CFBundleDisplayName` in `ios/Runner/Info.plist` and the app label in `android/app/src/main/res/values/strings.xml`.", type: "string?", default: "nil" },
   theme: { description: "The theme every view reads its colours, fonts, corner radius and spacing from.", type: "Theme", default: "Theme.standard" },
   colorScheme: { description: "Forces light or dark appearance, or follows the system setting.", type: "ColorScheme", default: ".system" },
   orientations: { description: "The interface orientations the app may rotate to.", type: "[Orientation]", default: "[.portrait, .landscape]" },
@@ -108,7 +108,7 @@ AppConfig(orientations: [.portrait, .landscape, .portraitUpsideDown])
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-`orientations` is written into the generated `Info.plist` at build time and also enforced at runtime. iPad apps that support multitasking must allow every orientation; `vex build --target ios` warns when they don't.
+`orientations` is enforced at runtime, within the orientations listed under `UISupportedInterfaceOrientations` in `ios/Runner/Info.plist`. You edit that list in Xcode, on the Runner target's General tab; keep it in step with `orientations`. iPad apps that support multitasking must allow every orientation.
 </Tab>
 <Tab value="Android">
 `orientations` sets the activity's requested orientation at launch. On large screens and foldables, Android may ignore the restriction; design layouts that still work in landscape.

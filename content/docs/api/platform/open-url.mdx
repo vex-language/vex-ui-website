@@ -68,14 +68,30 @@ A button's action is a plain closure, so it calls the async `emailSupport` witho
 
 ## Declaring schemes you query
 
-Both platforms only answer `canOpenUrl` for schemes your app declares. Web links, `mailto:` and `tel:` always work. List any other scheme in `package.toml`. This field is planned, and its name may change:
+Both platforms only answer `canOpenUrl` for schemes your app declares. Web links, `mailto:` and `tel:` always work. Declare any other scheme in the app's native projects: under `LSApplicationQueriesSchemes` in `ios/Runner/Info.plist`, and in a `<queries>` element in `android/app/src/main/AndroidManifest.xml`.
 
-```toml
-[app]
-queriesSchemes = ["whatsapp", "comgooglemaps"]
+```xml title="ios/Runner/Info.plist"
+<key>LSApplicationQueriesSchemes</key>
+<array>
+  <string>whatsapp</string>
+  <string>comgooglemaps</string>
+</array>
 ```
 
-`vex build` writes them into `LSApplicationQueriesSchemes` on iOS and the `queries` element of the Android manifest. See the [manifest reference](/docs/reference/manifest).
+```xml title="android/app/src/main/AndroidManifest.xml"
+<queries>
+  <intent>
+    <action android:name="android.intent.action.VIEW" />
+    <data android:scheme="whatsapp" />
+  </intent>
+  <intent>
+    <action android:name="android.intent.action.VIEW" />
+    <data android:scheme="comgooglemaps" />
+  </intent>
+</queries>
+```
+
+See [Device features](/docs/platform/device-features) for more on both lists.
 
 ## Behaviour on each platform
 

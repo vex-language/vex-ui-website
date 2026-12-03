@@ -24,7 +24,7 @@ The generated file is plain Vex. It is committed with your code, reviewed like y
 
 ## Generating bindings for a framework
 
-You name the framework, or a header inside your project, and the declarations you want. Dependencies can come from Swift Package Manager or CocoaPods. Like [`vex bind c`](/docs/native/bind), the settings are designed to live in a `bind` entry in `package.toml`, so the build writes the file again after an SDK update, and the frameworks you bind are linked into the iOS app automatically.
+You name the framework, or a header inside your project, and the declarations you want. Dependencies come from Swift Package Manager; there is no CocoaPods support. Like [`vex bind c`](/docs/native/bind), the settings are designed to live in a `bind` entry in `package.toml`, so the build writes the file again after an SDK update, and the frameworks you bind are linked into the iOS app automatically.
 
 ## Names
 
@@ -298,7 +298,7 @@ A vendor SDK delivered as an `.xcframework` goes in your project and in `[c.ios]
 sources = ["native/ios/AcmeScanner.xcframework"]
 ```
 
-The build picks the slice for the device or the simulator and embeds dynamic frameworks in the app bundle. Read the vendor's integration notes for `Info.plist` keys and permissions, and add them to [`[app.ios]`](/docs/reference/manifest#appios).
+The build picks the slice for the device or the simulator and embeds dynamic frameworks in the app bundle. Read the vendor's integration notes for `Info.plist` keys, usage descriptions and capabilities, and add them to the app's Xcode project in `ios/`, as [Permissions](/docs/platform/permissions) shows.
 
 ## See also
 

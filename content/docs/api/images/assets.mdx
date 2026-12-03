@@ -125,7 +125,7 @@ The build registers the fonts with the platform: in the iOS `Info.plist`, and as
 
 ## App icon and splash screen
 
-The app icon and launch screen are also images in `assets/`, but they are set in the `[app.icon]` and `[app.splash]` tables, and every build generates the icons and launch screen from them. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+The app icon and launch screen aren't read from `assets/`. Creating an app writes them into the native projects, `Assets.xcassets` and `LaunchScreen.storyboard` in `ios/` and `res/` in `android/`, and from then on they are your files. See [App icons and splash](/docs/deploy/app-icons-and-splash).
 
 ## Size
 

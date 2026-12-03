@@ -140,15 +140,22 @@ struct ReminderBanner: View {
 
 ## Usage strings
 
-iOS refuses to show a prompt, and stops the app, unless the manifest says why the app needs the permission. Android shows its own text but needs the permission declared. Add an entry to `[app.usage]` for every permission you request. One table serves both platforms:
+iOS refuses to show a prompt, and stops the app, unless `Info.plist` says why the app needs the permission. Android shows its own text but needs the permission declared in `AndroidManifest.xml`. Add both for every permission you request, in the app's own native projects:
 
-```toml
-[app.usage]
-camera = "Todo uses the camera to scan documents into tasks."
-location = "Todo uses your location for place-based reminders."
+```xml title="ios/Runner/Info.plist"
+<key>NSCameraUsageDescription</key>
+<string>Todo uses the camera to scan documents into tasks.</string>
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Todo uses your location for place-based reminders.</string>
 ```
 
-Every build turns these into `Info.plist` keys and `uses-permission` entries. See the [manifest reference](/docs/reference/manifest#appusage).
+```xml title="android/app/src/main/AndroidManifest.xml"
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+```
+
+You edit and commit these files yourself; builds never rewrite them. The [permissions guide](/docs/platform/permissions#what-each-permission-needs) lists the keys and permissions for each case.
 
 ## Behaviour on each platform
 

@@ -137,19 +137,39 @@ For a plain link with no logic, [`Link`](/docs/api/controls/link) is simpler.
 
 ### Checking for other apps
 
-`canOpenUrl` tells you whether an app that handles a URL is installed, so you can hide a button that would do nothing. Both platforms only answer for schemes the app declares, in a field that is planned and may change:
-
-```toml title="package.toml"
-[app]
-queriesSchemes = ["comgooglemaps", "whatsapp"]
-```
+`canOpenUrl` tells you whether an app that handles a URL is installed, so you can hide a button that would do nothing. Both platforms only answer for schemes the app declares in its native project:
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    `vex build` writes the list into `LSApplicationQueriesSchemes` in `Info.plist`. `canOpenUrl` returns `false` for any custom scheme not on the list, even when the app is installed. iOS allows up to 50 entries.
+
+List the schemes under `LSApplicationQueriesSchemes` in `ios/Runner/Info.plist`. `canOpenUrl` returns `false` for any custom scheme not on the list, even when the app is installed. iOS allows up to 50 entries.
+
+```xml title="ios/Runner/Info.plist"
+<key>LSApplicationQueriesSchemes</key>
+<array>
+  <string>comgooglemaps</string>
+  <string>whatsapp</string>
+</array>
+```
+
   </Tab>
   <Tab value="Android">
-    `vex build` adds an `intent` with `ACTION_VIEW` and each scheme to the `queries` element of the Android manifest, as package visibility rules on Android 11 and later require.
+
+Add an `intent` for each scheme to a `<queries>` element in `android/app/src/main/AndroidManifest.xml`, inside `<manifest>`, as package visibility rules on Android 11 and later require.
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<queries>
+  <intent>
+    <action android:name="android.intent.action.VIEW" />
+    <data android:scheme="comgooglemaps" />
+  </intent>
+  <intent>
+    <action android:name="android.intent.action.VIEW" />
+    <data android:scheme="whatsapp" />
+  </intent>
+</queries>
+```
+
   </Tab>
 </Tabs>
 
@@ -182,7 +202,7 @@ Text("Rate Todo on {store}")
 
 Supported orientations are set once, in [`AppConfig`](/docs/api/app/app-config). A phone app that only makes sense upright can lock to portrait:
 
-```vex title="main.vx"
+```vex title="lib/main.vx"
 import "package:ui"
 
 fn main() {
@@ -193,7 +213,7 @@ fn main() {
 }
 ```
 
-`vex build` writes the list into `UISupportedInterfaceOrientations` on iOS and `android:screenOrientation` on Android. iPad apps should support every orientation, because iPadOS multitasking ignores the lock and App Review expects it. Layouts that read their size, as described in [Adaptive layouts](/docs/ui/adaptive-layouts), adapt to rotation on their own.
+Vex UI applies the list at runtime on both platforms. On iOS, the orientations the system may use are also listed under `UISupportedInterfaceOrientations` in `ios/Runner/Info.plist`, which you edit in Xcode; keep the two in step. iPad apps should support every orientation, because iPadOS multitasking ignores the lock and App Review expects it. Layouts that read their size, as described in [Adaptive layouts](/docs/ui/adaptive-layouts), adapt to rotation on their own.
 
 ## Foreground and background
 

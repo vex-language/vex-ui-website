@@ -421,17 +421,17 @@ When a vendor gives you compiled libraries instead of source, list them per plat
 
 ```toml title="package.toml"
 [c.ios]
-sources = ["native/prebuilt/ios/AcmeCodec.xcframework"]
+sources = ["native/ios/AcmeCodec.xcframework"]
 
 [c.android]
-sources = ["native/prebuilt/android/{abi}/libacmecodec.so"]
+sources = ["native/android/{abi}/libacmecodec.so"]
 ```
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
 Use an `.xcframework`, which holds a slice for devices and one for the simulator, so one entry works for `vex run` and for release builds. A plain `.a` file holds one platform only, usually devices, and fails to link for the simulator.
 
-A static library or framework is linked into the app. A dynamic framework is embedded in the app bundle and signed with your certificate during `vex build ios`.
+A static library or framework is linked into the app. A dynamic framework is embedded in the app bundle and signed with the signing settings of the app's Xcode project during `vex build --target ios`.
   </Tab>
   <Tab value="Android">
 Android devices use different CPU architectures, called ABIs. `{abi}` in a path is replaced by each ABI the build includes, so the entry above expects one file per folder:
@@ -444,7 +444,7 @@ Android devices use different CPU architectures, called ABIs. `{abi}` in a path 
 
 Release builds include all three; `vex run` builds only the ABI of the device you run on. A missing file stops the build with the ABI and the path it expected. Each `.so` is packaged in the app and loaded before your Vex code starts.
 
-Since Android 15, devices may use 16 KB memory pages, and Google Play requires apps that target Android 15 to support them. Ask the vendor for libraries linked with 16 KB alignment; `vex build android` warns about any `.so` that isn't.
+Since Android 15, devices may use 16 KB memory pages, and Google Play requires apps that target Android 15 to support them. Ask the vendor for libraries linked with 16 KB alignment; `vex build --target android` warns about any `.so` that isn't.
   </Tab>
 </Tabs>
 

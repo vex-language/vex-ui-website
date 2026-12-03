@@ -143,7 +143,7 @@ There is no separate step to run. A build writes an entry's file again whenever 
   `vex bind ios` and `vex bind android` are planned, not built yet. This section describes what they are designed to do. Their options and manifest entries aren't designed yet.
 </Callout>
 
-- **`vex bind ios`** binds Objective-C framework headers, and Swift APIs through generated `@objc` shims, with dependencies from Swift Package Manager or CocoaPods.
+- **`vex bind ios`** binds Objective-C framework headers, and Swift APIs through generated `@objc` shims, with dependencies from Swift Package Manager.
 - **`vex bind android`** binds `.jar` and `.aar` libraries through generated JNI glue, with dependencies from Gradle or Maven. Kotlin libraries are bound through the API they present to Java.
 
 Expect them to follow the C pattern: a `bind` list in their own platform section of `package.toml`, regenerated on build. [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings) describe how the generated APIs are designed to map.

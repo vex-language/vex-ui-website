@@ -7,18 +7,18 @@ description: Declare, check and request access to the camera, location, photos, 
   This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
 </Callout>
 
-Both platforms keep sensitive features behind a permission the user grants: the camera, the microphone, the photo library, location, contacts, calendars, Bluetooth and notifications. An app has to say in its manifest why it needs each one, and ask the user at run time before using it.
+Both platforms keep sensitive features behind a permission the user grants: the camera, the microphone, the photo library, location, contacts, calendars, Bluetooth and notifications. An app has to declare each one in its native project, and on iOS say why it needs it, then ask the user at run time before using it.
 
-Vex UI gives you one API for both platforms, [`Permission`](/docs/api/platform/permissions), and one place to declare permissions, `package.toml`. This guide walks through the whole flow in the Todo app: scanning a document into a task with the camera, and place-based reminders with location.
+Vex UI gives you one API for both platforms, [`Permission`](/docs/api/platform/permissions), while the declarations go where each platform expects them: `Info.plist` in the Xcode project and `AndroidManifest.xml` in the Gradle project. This guide walks through the whole flow in the Todo app: scanning a document into a task with the camera, and place-based reminders with location.
 
 ## The flow
 
 <Steps>
 <Step>
 
-### Declare the permission in the manifest
+### Declare the permission in the native projects
 
-Add an entry for each permission to `[app.usage]` in `package.toml`. Without it, iOS refuses to ask and Android never grants access.
+Add a usage description to `ios/Runner/Info.plist` and a `<uses-permission>` entry to `android/app/src/main/AndroidManifest.xml`. Without them, iOS refuses to ask and Android never grants access.
 
 </Step>
 <Step>
@@ -48,41 +48,32 @@ The sections below cover each step.
 
 ## Declaring permissions
 
-Every permission you request needs an entry in the `[app.usage]` table. One table serves both platforms, so a permission can't be declared on one and forgotten on the other. Each key is a `Permission` case and its value is the sentence iOS shows in its prompt. Android writes its own prompt text, and declares the matching permissions:
+Every permission you request must be declared on both platforms, in the app's own `ios/` and `android/` projects. You edit these files yourself, in Xcode and Android Studio or in a text editor, and commit them with the app. Builds never rewrite them.
 
-```toml title="package.toml"
-[app.usage]
-camera = "Todo uses the camera to scan documents into tasks."
-location = "Todo uses your location to remind you of tasks when you arrive somewhere."
-```
+On iOS, add a usage description to `ios/Runner/Info.plist` for each permission. Its value is the sentence iOS shows in its prompt. In Xcode, select the Runner target and add the keys on the Info tab:
 
-Write the iOS sentence for the user, not for the reviewer: say what they get, in plain words. App Review rejects vague text such as "This app needs the camera".
-
-Every build turns each entry into the native declarations in the host projects it generates in `build/`, so there is nothing to edit by hand:
-
-<Tabs items={['iOS', 'Android']}>
-  <Tab value="iOS">
-
-```xml title="build/ios/host/Info.plist (generated)"
+```xml title="ios/Runner/Info.plist"
 <key>NSCameraUsageDescription</key>
 <string>Todo uses the camera to scan documents into tasks.</string>
 <key>NSLocationWhenInUseUsageDescription</key>
 <string>Todo uses your location to remind you of tasks when you arrive somewhere.</string>
 ```
 
-  </Tab>
-  <Tab value="Android">
+Write the sentence for the user, not for the reviewer: say what they get, in plain words. App Review rejects vague text such as "This app needs the camera".
 
-```xml title="build/android/host/AndroidManifest.xml (generated)"
-<uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+On Android, add a `<uses-permission>` entry to `android/app/src/main/AndroidManifest.xml`, inside `<manifest>` and before `<application>`. Android writes its own prompt text:
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <application ...>
 ```
 
-  </Tab>
-</Tabs>
-
-### What each permission generates
+### What each permission needs
 
 | `Permission` | iOS `Info.plist` key | Android permissions |
 |---|---|---|
@@ -97,7 +88,7 @@ Every build turns each entry into the native declarations in the host projects i
 | `bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT`, and `BLUETOOTH` up to Android 11 |
 
 <Callout type="error" title="A missing usage string stops the app">
-  On iOS, requesting a permission without its text ends the app immediately. `vex build` warns when code calls `request()` on a permission that has no entry in `[app.usage]`, so check the build output.
+  On iOS, requesting a permission without its usage description in `Info.plist` ends the app immediately. Add the key before the first build that calls `request()`, and test each prompt on a simulator.
 </Callout>
 
 Only declare what you use. Google Play and App Review both ask about declared permissions, and a permission you never request is a reason for a rejection.
@@ -226,11 +217,27 @@ Two permissions can be granted partly:
 
 Reminders that fire when the user arrives somewhere need location while the app is closed. Both platforms require a two-step request: first `location`, then `locationAlways`, ideally after the user has used the feature once:
 
-```toml title="package.toml"
-[app.usage]
-location = "Todo uses your location to remind you of tasks when you arrive somewhere."
-locationAlways = "Todo checks your location in the background so place reminders work when the app is closed."
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+```xml title="ios/Runner/Info.plist"
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Todo uses your location to remind you of tasks when you arrive somewhere.</string>
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>Todo checks your location in the background so place reminders work when the app is closed.</string>
 ```
+
+  </Tab>
+  <Tab value="Android">
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+```
+
+  </Tab>
+</Tabs>
 
 ```vex
 async fn enableBackgroundReminders() -> bool {
@@ -255,7 +262,7 @@ async fn enableBackgroundReminders() -> bool {
 
 Notifications follow the same flow, with two differences:
 
-- iOS shows its own prompt text, but Android 13 and later needs the permission declared, so add `notifications` to `[app.usage]` like the others. iOS doesn't show its text.
+- iOS needs no usage description and shows its own prompt text, but Android 13 and later needs the permission declared: add `<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />` to `AndroidManifest.xml`.
 - Before Android 13, notifications are allowed by default and `status()` reports `granted`.
 
 Ask for notifications when the user sets their first due date, not on launch. The [push notifications guide](/docs/platform/push-notifications) covers the rest.
@@ -287,7 +294,6 @@ test "explains how to turn the camera on" {
 ## See also
 
 - [`Permission`](/docs/api/platform/permissions) API reference
-- [Manifest reference](/docs/reference/manifest#appusage) for `[app.usage]` keys
 - [Push notifications](/docs/platform/push-notifications)
 - [Device features](/docs/platform/device-features)
 - [Alert](/docs/api/navigation/alert)

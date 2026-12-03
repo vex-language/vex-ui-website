@@ -24,7 +24,8 @@ Translations live in the `l10n/` folder at the root of the project, one JSON fil
       <File name="pt-BR.json" />
     </Folder>
     <Folder name="lib" />
-    <File name="main.vx" />
+    <Folder name="ios" />
+    <Folder name="android" />
     <File name="package.toml" />
   </Folder>
 </Files>
@@ -205,19 +206,19 @@ On a device, change the language for your app only: on iOS in **Settings → Tod
 
 ## Platform details
 
-`vex build` reads the file names in `l10n/` and declares those languages to each platform, so the stores list them and the system offers them in per-app language settings.
+Translations in `l10n/` are bundled with the app and loaded at launch. The stores and the system's per-app language settings read the languages an app supports from its native projects, so list the same languages there. You edit these projects yourself, and builds never rewrite them.
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    Each language is added to `CFBundleLocalizations` in `Info.plist`. Translations are bundled as compiled resources and loaded at launch. Formatting uses `NumberFormatter`, `DateFormatter` and `RelativeDateTimeFormatter` for the current locale.
+    Add each language in Xcode, under the Runner project's **Info** tab, in **Localizations**. Formatting uses `NumberFormatter`, `DateFormatter` and `RelativeDateTimeFormatter` for the current locale.
   </Tab>
   <Tab value="Android">
-    The build writes a `locale_config.xml` listing every language and points `android:localeConfig` in the Android manifest at it, which turns on the per-app language picker in Android 13 and later. Formatting uses ICU's `NumberFormat`, `DateFormat` and `RelativeDateTimeFormatter`.
+    List the languages in a locale config file in `android/app/src/main/res/xml/` and point `android:localeConfig` in `AndroidManifest.xml` at it, which turns on the per-app language picker in Android 13 and later. Formatting uses ICU's `NumberFormat`, `DateFormat` and `RelativeDateTimeFormatter`.
   </Tab>
 </Tabs>
 
 <Callout type="info" title="Permission prompts">
-  The usage strings you write in `package.toml` for [permissions](/docs/platform/permissions) are shown by the system in its own prompt. Add a translated copy of each under a `usage` key in the matching `l10n/` file, such as `"usage.camera"`, and the build writes it into the localised `InfoPlist.strings` on iOS.
+  The usage descriptions for [permissions](/docs/platform/permissions) live in `ios/Runner/Info.plist`, and the system shows them in its own prompt. Translate them in the Xcode project, with a localised `InfoPlist.strings` file for each language.
 </Callout>
 
 ## Working with translators

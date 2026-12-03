@@ -55,7 +55,7 @@ The app needs the user's permission to show notifications. Without it, the token
 
 ### Create the Firebase apps
 
-In the [Firebase console](https://console.firebase.google.com), create a project and add an iOS app and an Android app with the `id` from `[app]` in your `package.toml`, such as `com.example.todo`. Download the two configuration files Firebase gives you, `GoogleService-Info.plist` and `google-services.json`, and put them in a `firebase/` folder in the project.
+In the [Firebase console](https://console.firebase.google.com), create a project and add an iOS app and an Android app with your app's identifier, such as `com.example.todo`: the bundle identifier of the Runner target in Xcode and the `applicationId` in `android/app/build.gradle.kts`. Download the two configuration files Firebase gives you, `GoogleService-Info.plist` and `google-services.json`, and put them in a `firebase/` folder in the project.
 
 </Step>
 <Step>
@@ -76,26 +76,47 @@ firebase = "github.com/vex-language/ui-firebase@1.2"
 [firebase]
 ios = "firebase/GoogleService-Info.plist"
 android = "firebase/google-services.json"
-
-[app.usage]
-notifications = "Todo reminds you when a task is due."
 ```
 
-The `[firebase]` table tells the package where its configuration files are. `notifications` in `[app.usage]` declares the notification permission that Android 13 and later require. iOS asks with its own text and doesn't show yours.
+The `[firebase]` table tells the package where its configuration files are.
+
+</Step>
+<Step>
+
+### Set up the native projects
+
+Push needs a capability on iOS and a permission on Android. Both go in the app's own native projects, which you edit and commit:
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+
+Open `ios/Runner.xcodeproj` in Xcode, select the Runner target and open **Signing & Capabilities**. Add the **Push Notifications** capability, and add **Background Modes** with **Remote notifications** checked. Xcode writes the `aps-environment` entitlement into the target's entitlements file and `remote-notification` into `UIBackgroundModes` in `Info.plist`:
+
+```xml title="ios/Runner/Info.plist"
+<key>UIBackgroundModes</key>
+<array>
+  <string>remote-notification</string>
+</array>
+```
+
+The capability must also be enabled for your app ID; with automatic signing, Xcode does this when you add it. See [Signing](/docs/deploy/signing). iOS asks for notification permission with its own text, so there is no usage description to add.
+
+  </Tab>
+  <Tab value="Android">
+
+Android 13 and later require the notification permission to be declared. Add it to `android/app/src/main/AndroidManifest.xml`:
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+```
+
+  </Tab>
+</Tabs>
 
 </Step>
 </Steps>
 
-The package declares the native parts push needs, and `vex build` merges them into the host projects it generates in `build/`, as described in [Developing packages](/docs/packages/developing-packages#platform-capabilities):
-
-<Tabs items={['iOS', 'Android']}>
-  <Tab value="iOS">
-    The Push Notifications capability adds the `aps-environment` entitlement, set to `development` for debug builds and `production` for release builds, and `remote-notification` is added to `UIBackgroundModes` in `Info.plist`. The capability must also be enabled for your app ID; automatic signing does this on the first build.
-  </Tab>
-  <Tab value="Android">
-    The package adds the Firebase messaging service and its `meta-data` to the Android manifest, along with the `POST_NOTIFICATIONS` permission from `[app.usage]`. Firebase reads `google-services.json` at build time, so no Gradle changes are needed in the host project.
-  </Tab>
-</Tabs>
+The package brings its own native dependencies: the Firebase SDK is added to the Xcode project as a Swift Package reference, and on Android as a Gradle dependency whose manifest, with the Firebase messaging service, Gradle merges into the app's. See [Developing packages](/docs/packages/developing-packages).
 
 ## Asking for permission
 
@@ -273,7 +294,7 @@ xcrun simctl push booted com.example.todo task_assigned.apns
 
 ## Using APNs without Firebase
 
-If you already send pushes through APNs directly or another provider, you can skip Firebase on iOS. Write a small [native package](/docs/packages/developing-packages#packages-with-native-code) that registers with `UIApplication` and reports the APNs token to Vex through a callback, and declare the push capability in its manifest. The deep link handling in this guide stays the same.
+If you already send pushes through APNs directly or another provider, you can skip Firebase on iOS. Write a small [native package](/docs/packages/developing-packages#packages-with-native-code) that registers with `UIApplication` and reports the APNs token to Vex through a callback, and add the Push Notifications capability in Xcode as above. The deep link handling in this guide stays the same.
 
 ## See also
 
