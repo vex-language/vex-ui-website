@@ -1,4 +1,10 @@
 {
   "title": "Testing and debugging",
-  "pages": ["testing", "devtools", "debugging", "performance"]
+  "pages": [
+    "testing",
+    "devtools",
+    "debugging",
+    "performance",
+    "benchmarks"
+  ]
 }
