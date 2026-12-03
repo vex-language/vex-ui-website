@@ -7,7 +7,7 @@ A Vex UI app is compiled to machine code and draws with the platform's own widge
 
 ## Measure first
 
-Always measure a release build on a physical device. Debug builds include hot reload, DevTools support and run-time checks, and simulators run on your computer's processor, so neither tells you what users will see.
+Always measure a release build on a physical device. Debug builds include hot reload, DevTools support and run-time checks, all compiled out of release builds, and simulators run on your computer's processor, so neither tells you what users will see.
 
 ```sh
 vex run --release --device "Ann's iPhone"

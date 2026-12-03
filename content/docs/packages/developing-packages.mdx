@@ -126,6 +126,25 @@ A package's public API is a promise: once released, changing it needs a new majo
 - **Keep the surface small.** Make a declaration `pub` only when apps need it. Helpers can stay private and change freely.
 - **Throw typed errors.** An `async` function that can fail should declare `throws(E)` with an enum of the failures callers can act on, such as `cancelled` or `notAvailable`.
 
+### Checks for development
+
+Extra checks and logging that help developers using your package belong in `if os.isDebug { ... }`, from `vex:os`. `os.isDebug` is a constant: `true` in `vex run`, `vex test` and `vex build --debug`, and `false` in release builds, which leave the branch out entirely. The branch is still type-checked in every build.
+
+```vex
+import "vex:os"
+
+pub fn track(name: string) {
+    if os.isDebug {
+        if !isValidName(name) {
+            println("analytics: '{name}' isn't a valid event name and will be dropped")
+        }
+    }
+    queue.push(name)
+}
+```
+
+This is how Vex UI's own misuse checks, such as duplicate keys and state written during `body`, cost nothing in release builds.
+
 ## Packages with native code
 
 A native package reaches platform APIs that Vex UI doesn't wrap. Apps that depend on it compile its native code with their own, so there is nothing for them to install. You have two ways to write the native side:

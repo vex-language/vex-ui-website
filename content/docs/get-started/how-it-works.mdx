@@ -72,7 +72,7 @@ Vex owns your views, state and the framework's record of the tree. The platform 
 ## Errors
 
 - **Thrown errors** come from actions and effects, since `body` can't throw. One that isn't caught goes to the `onError` handler in your [app configuration](/docs/api/app/app-config), and the app goes on.
-- **Mistakes the compiler can't catch**, such as two sibling views with the same key or a state write during `body`, stop debug builds with the view's type and source line.
+- **Mistakes the compiler can't catch**, such as two sibling views with the same key or a state write during `body`, stop debug builds with the view's type and source line. These checks are compiled out of release builds.
 - **Runtime errors**, such as an index out of range, stop the program, as they do in any Vex code. See [Debugging](/docs/testing/debugging).
 
 ## What the app commands do
