@@ -11,7 +11,7 @@ Android builds and view tests run on Linux runners. iOS builds need a macOS runn
 
 | Job | Runner | Runs on | Commands |
 |---|---|---|---|
-| Check | Linux | Every push and pull request | `vex format --check`, `vex analyze`, `vex test` |
+| Check | Linux | Every push and pull request | `vex fmt --check`, `vex check`, `vex test` |
 | Android | Linux | Tags starting with `v` | `vex build android --release`, upload to Google Play |
 | iOS | macOS | Tags starting with `v` | `vex build ios --release --export app-store`, upload to TestFlight |
 
@@ -62,8 +62,8 @@ jobs:
           echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
 
       - run: vex get
-      - run: vex format --check
-      - run: vex analyze
+      - run: vex fmt --check
+      - run: vex check
       - run: vex test
 
   android:
@@ -255,7 +255,7 @@ Screenshots taken with `screenshot` in the tests are kept as an artefact, so you
 The steps translate directly to GitLab CI, Bitrise, CircleCI, Codemagic or a machine of your own:
 
 1. Download the SDK archive for the runner's system and add `bin` to the `PATH`.
-2. Run `vex get`, `vex format --check`, `vex analyze` and `vex test`. Each exits with 1 on failure.
+2. Run `vex get`, `vex fmt --check`, `vex check` and `vex test`. Each exits with 1 on failure.
 3. Restore the signing files from the service's secret storage.
 4. Run `vex build android --release` on Linux or macOS, and `vex build ios --release --export app-store` on macOS.
 5. Upload `build/android/app-release.aab` with the Google Play Developer API, and `build/ios/ipa/Todo.ipa` with `xcrun altool`.

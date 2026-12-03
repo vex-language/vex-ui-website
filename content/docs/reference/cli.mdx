@@ -26,8 +26,8 @@ Commands that work on a project look for `package.toml` in the current folder an
 | [`vex bindgen`](#vex-bindgen) | Generates Vex bindings for C headers, Objective-C frameworks and Java classes. |
 | [`vex clean`](#vex-clean) | Deletes build output and caches. |
 | [`vex icons`](#vex-icons) | Generates app icons and splash screens from the manifest. |
-| [`vex format`](#vex-format) | Formats Vex source files. |
-| [`vex analyze`](#vex-analyze) | Type-checks the project and reports problems. |
+| [`vex fmt`](#vex-fmt) | Formats Vex source files. |
+| [`vex check`](#vex-check) | Type-checks the project and reports problems. |
 
 ## vex new
 
@@ -373,22 +373,22 @@ vex icons
 
 Run it again after changing the source images or colours. See [app icons and splash](/docs/deploy/app-icons-and-splash).
 
-## vex format
+## vex fmt
 
 Rewrites `.vx` files in the standard style: four-space indentation, one blank line between declarations, and builder blocks laid out one view per line.
 
 ```sh
-vex format            # every file in the project
-vex format lib/       # one folder
-vex format --check    # lists unformatted files and exits with 1, for CI
+vex fmt            # every file in the project
+vex fmt lib/       # one folder
+vex fmt --check    # lists unformatted files and exits with 1, for CI
 ```
 
-## vex analyze
+## vex check
 
 Type-checks the whole project without building it and prints errors and warnings, such as unused state or a modifier that has no effect. It also checks [translations](/docs/platform/internationalization): it warns about keys passed to `tr` that no file in `l10n/` defines, and about keys defined in `en.json` that the code never uses.
 
 ```sh
-vex analyze
+vex check
 ```
 
 ```text
