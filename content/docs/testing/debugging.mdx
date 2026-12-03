@@ -26,7 +26,7 @@ struct TaskDetail: View {
 
 The same lines go to the platform logs, so you also see them in the Xcode console, in the macOS Console app and in Logcat under the tag `vex`. For an app started from the home screen or by `vex test`, `vex logs --device <id>` streams them to the terminal without building or reinstalling the app. DevTools has a **Logs** tab with filters.
 
-Vex UI adds its own warnings to the log in debug builds, such as a list row without a stable `id`, two views with the same test ID, or a `State` whose type changed during a hot reload. Each warning names the view and its source location.
+Vex UI adds its own warnings to the log in debug builds, such as a list row without a stable `id`, two views with the same test ID, or a `State` whose type changed during a hot reload. Each warning names the view and its source location. These checks are compiled out of release builds, so they cost nothing in the app you ship.
 
 <Callout type="info" title="Logs in release builds">
   `println` still writes to the platform logs in release builds, where anyone with the device and a cable can read them. Don't log personal data, tokens or passwords, and remove noisy logging before you ship.
@@ -34,7 +34,7 @@ Vex UI adds its own warnings to the log in debug builds, such as a list row with
 
 ## The error screen
 
-When your code fails at run time in a debug build, for example by indexing past the end of a list or unwrapping `nil`, the program stops. For a moment before the app exits, Vex UI shows the error on screen in place of the app, with the view whose `body` or action was running:
+When your code fails at run time in a debug build, for example by indexing past the end of a list or unwrapping `nil`, the program stops. For a moment before the app exits, Vex UI shows the error on screen in place of the app, with the view whose `body` or action was running. Release builds don't include this screen:
 
 ```text
 index out of range: index 3, length 3
