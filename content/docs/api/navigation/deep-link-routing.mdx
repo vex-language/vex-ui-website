@@ -140,14 +140,15 @@ struct TaskDetailLoader: View {
 In an app with a [`TabView`](/docs/api/navigation/tab-view), select the right tab before opening the route, so the screen is pushed onto that tab's stack:
 
 ```vex
-.onOpenUrl { url in
-    if url.contains("/settings") {
-        selectedTab.value = 2
-    } else {
-        selectedTab.value = 0
-        router.open(url)
+MainTabs(selection: selectedTab)
+    .onOpenUrl { url in
+        if url.contains("/settings") {
+            selectedTab.value = 2
+        } else {
+            selectedTab.value = 0
+            router.open(url)
+        }
     }
-}
 ```
 
 ## Testing routes

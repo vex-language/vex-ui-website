@@ -143,7 +143,9 @@ struct FilterBinding: Binding<TaskFilter> {
     get value -> TaskFilter => todo.filter
     set value(f: TaskFilter) { todo.show(f) }
 }
+```
 
+```vex
 Picker("Show", selection: FilterBinding(), options: [.all, .open, .done], style: .segmented) { f in
     "{f}"
 }
