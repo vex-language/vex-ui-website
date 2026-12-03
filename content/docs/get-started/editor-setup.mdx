@@ -3,25 +3,40 @@ title: Editor setup
 description: Set up VS Code, Android Studio, IntelliJ IDEA or any editor with a language server for completion, errors, formatting, hot reload and debugging.
 ---
 
-Editor support for Vex comes from the `vex` command itself. `vex lsp` is a language server that gives any editor errors as you type, completion, hover documentation, go to definition, rename and formatting, and the editor plugins add run buttons, hot reload on save and a debugger on top. The Vex UI SDK includes the same server, so it knows about `package:ui` and your app's modules with no extra setup.
+Editor support for Vex comes from the `vex` command itself. `vex lsp` is a language server that gives any editor errors as you type, completion, hover documentation, go to definition, rename and formatting. The Vex extension for VS Code and the Vex plugin for JetBrains IDEs add running, testing and debugging on top. A separate Vex UI extension, for picking a device and running the app on it, is planned.
 
 ## Choose your editor
 
 <Tabs items={['VS Code', 'Android Studio and IntelliJ', 'Other editors']}>
   <Tab value="VS Code">
-    1. Open your project folder, the one that contains `package.toml`.
-    2. Install the **Vex** and **Vex UI** extensions. The project's `.vscode/extensions.json` recommends both, so VS Code offers them when you open the folder; you can also find them in the Extensions view, the VS Code Marketplace or Open VSX.
-    3. If `vex` isn't on the `PATH` that VS Code sees, set **Vex: Sdk Path** in the settings to the `vex-ui-sdk` folder.
+    ### The Vex extension
 
-    The extension starts `vex lsp` for you and adds:
+    The **Vex** extension (`vex-language.vex`) gives VS Code the language server, formatting on save, a Testing view with **Run Test** and **Debug Test** links, and debugging with breakpoints. It isn't on the VS Code Marketplace or Open VSX yet; installing it from there is planned. Until then, build it from the [vex-lang repository](https://github.com/vex-language/vex-lang/tree/main/editors/vscode) and install the package:
+
+    ```sh
+    cd vex-lang/editors/vscode
+    npm install
+    npm run package
+    code --install-extension vex-0.2.0.vsix
+    ```
+
+    Then open your project folder, the one that contains `package.toml`. If `vex` isn't on the `PATH` that VS Code sees, set **Vex: Path** (`vex.path`) in the settings.
+
+    In an app project, the Vex extension leaves running and debugging the app to the Vex UI extension, and keeps tests, formatting and everything else.
+
+    ### The Vex UI extension
+
+    <Callout type="warn" title="Planned">
+      The Vex UI extension isn't built yet. Its details may change before it lands.
+    </Callout>
+
+    The **Vex UI** extension (`vex-language.vex-ui`) will add, for app projects:
 
     - a device picker in the status bar, listing the same devices as `vex devices`
     - **Run** and **Debug** for the app, with hot reload on save and **Hot Restart** in the debug toolbar
-    - a test explorer for `vex test`, with links to failed `expect` lines
-    - formatting on save with `vex fmt`
     - a command to open [DevTools](/docs/testing/devtools) for the running app
 
-    A new app comes with `.vscode/launch.json`, so **F5** runs it on the device picked in the status bar. It has three configurations, all starting from `lib/main.vx`:
+    A new app's `.vscode/extensions.json` recommends both extensions, so VS Code offers them when you open the folder. The app also comes with `.vscode/launch.json`, which the Vex UI extension uses to run it with **F5**. It has three configurations, all starting from `lib/main.vx`:
 
     | Configuration | Build |
     |---|---|
@@ -43,11 +58,14 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
     The project's `.gitignore` keeps `launch.json` and `extensions.json` in version control and leaves the rest of `.vscode/` out.
   </Tab>
   <Tab value="Android Studio and IntelliJ">
-    1. Open **Settings → Plugins → Marketplace** and install the **Vex** plugin. It works in Android Studio, IntelliJ IDEA and the other JetBrains IDEs.
-    2. Restart the IDE and open your project folder.
-    3. If the plugin can't find the SDK, set its path under **Settings → Languages & Frameworks → Vex**.
+    The **Vex** plugin works in Android Studio, IntelliJ IDEA and the other JetBrains IDEs from version 2025.2. It gives them the language server, run configurations for `vex run` and `vex test`, and debugging. It isn't on the JetBrains Marketplace yet, so install it from disk:
 
-    The plugin adds run configurations for iOS and Android, a device selector in the toolbar, hot reload on save, a debugger, a test runner and formatting. Android Studio is a good choice if you already use it for its emulator and Logcat, since everything stays in one window.
+    1. Build `vex-jetbrains-<version>.zip` from the [vex-lang repository](https://github.com/vex-language/vex-lang/tree/main/editors/jetbrains). Don't unzip it.
+    2. In **Settings → Plugins**, search the **Marketplace** tab for **LSP4IJ** and install it. The Vex plugin uses it to run the language server and the debugger.
+    3. Click the gear icon, choose **Install Plugin from Disk...** and pick the zip. Restart the IDE.
+    4. If the plugin can't find `vex`, set its path under **Settings → Languages & Frameworks → Vex**.
+
+    Running the app on iOS and Android devices from the IDE is planned. Android Studio is still a good choice if you already use it for its emulator and Logcat.
   </Tab>
   <Tab value="Other editors">
     Any editor that speaks the Language Server Protocol can use `vex lsp`. Configure it to start the command `vex lsp` for files ending in `.vx`, with the folder that contains `package.toml` as the root.
@@ -62,7 +80,7 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
     vim.lsp.enable("vex")
     ```
 
-    Zed, Helix, Sublime Text and Emacs work the same way. Run the app with `vex run` in a terminal next to the editor: saving a file in any editor triggers a hot reload.
+    Zed, Helix, Sublime Text and Emacs work the same way.
   </Tab>
 </Tabs>
 
