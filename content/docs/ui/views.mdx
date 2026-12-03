@@ -170,7 +170,7 @@ Typing into the field changes `draft`, which only `NewTaskBar` reads, so the lis
 Your view structs are lightweight descriptions; creating one is as cheap as creating any small struct. Vex UI turns them into native widgets in three steps:
 
 1. **Build.** It calls `body` recursively until it reaches built-in views, producing a tree of descriptions.
-2. **Diff.** It compares the tree with the one from the previous render, matching views by their position and type, and by their key in `ForEach` and lists.
+2. **Diff.** It matches the new views to the elements from the previous render, by type, key and position, and compares each view with the one it replaces.
 3. **Patch.** It lays out the result, measuring text and native controls from their description, then creates, updates or removes only the native widgets that differ, in one commit per frame.
 
 A built-in view that appears in the same place in two renders keeps the same native widget. That is why a text field keeps its cursor and a scroll view keeps its position while the screen around them updates. The page for each built-in view shows the widget it uses on each platform:
@@ -178,6 +178,21 @@ A built-in view that appears in the same place in two renders keeps the same nat
 <Platforms ios="UILabel" android="TextView" />
 
 That is the `Text` view. Layout containers such as `Column`, `Row` and `Stack`, and modifiers such as `.padding` and `.frame`, create no native view of their own: their layout is computed in Vex and their children are placed directly in the nearest native view. A plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group.
+
+## Views, elements and keys
+
+A view lasts only until its parent's next `body` run. What lasts is its *element*: the framework's record of one place in the tree, which holds that place's state, its children and its native view. When `body` runs again, each new child view is matched to an existing element when it has the same type, the same key if it has one, and otherwise the same position among its siblings. A match keeps the element and its state; no match removes the old element and creates a new one.
+
+Keys come from your data, never from an index:
+
+- `ForEach(items, id: fn(task) => task.id) { task in ... }` gives each row the key of its item, so when tasks are inserted, removed or reordered, each row's state moves with its task.
+- `.id(value)` gives a single view a key. A new value replaces the element, which is how you reset a view's state on purpose:
+
+```vex
+ProfileCard(user: user).id(user.id)
+```
+
+Keys must be unique among siblings. A duplicate stops debug builds with a message naming both views.
 
 ## Grouping without layout
 
