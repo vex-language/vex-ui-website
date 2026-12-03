@@ -229,7 +229,7 @@ fn openInCustomTab(url: string) {
 }
 ```
 
-A library's own dependencies must be listed too. Its documentation, or the `.pom` file next to it in the Maven repository, names them. Libraries that need `AndroidManifest.xml` entries, such as services or `meta-data`, come with a manifest that the build merges; for permissions, add `usage` keys to [`[app.android]`](/docs/reference/manifest#appandroid).
+A library's own dependencies must be listed too. Its documentation, or the `.pom` file next to it in the Maven repository, names them. Libraries that need `AndroidManifest.xml` entries, such as services or `meta-data`, come with a manifest that Gradle merges into the app's; add any permissions they need as `<uses-permission>` entries in `android/app/src/main/AndroidManifest.xml`, as [Permissions](/docs/platform/permissions) shows.
 
 ## Kotlin
 

@@ -9,7 +9,7 @@ description: Open a specific screen of your app from a web link, a custom URL sc
 
 A deep link opens your app at a particular screen instead of its start screen. A teammate shares `https://todo.example.com/tasks/42` and the task opens in the app; a reminder notification carries `todo://tasks/42` and tapping it shows the task; a web page offers "Open in app".
 
-Deep links have two halves. The platform half registers which links belong to your app, so the system hands them to you: that is configuration in `package.toml` and, for web links, two small files on your website. The app half decides which screen to show for a URL: that is a [`Router`](/docs/api/navigation/deep-link-routing) with a list of routes. This guide sets up both for the Todo app.
+Deep links have two halves. The platform half registers which links belong to your app, so the system hands them to you: that is configuration in the app's Xcode and Gradle projects, `ios/` and `android/`, and, for web links, two small files on your website. The app half decides which screen to show for a URL: that is a [`Router`](/docs/api/navigation/deep-link-routing) with a list of routes. This guide sets up both for the Todo app.
 
 ## Two kinds of links
 
@@ -22,29 +22,16 @@ Deep links have two halves. The platform half registers which links belong to yo
 
 Use web links for anything a person might share, and a custom scheme for links that only your own code produces. Most apps register both, and one set of routes handles both.
 
-## Registering links in the manifest
+## Registering links in the native projects
 
-Declare your scheme and domains in the `[app.links]` table. It is planned, and its fields may change:
-
-```toml title="package.toml"
-[app.links]
-schemes = ["todo"]
-domains = ["todo.example.com"]
-paths = ["/tasks/*", "/lists/*", "/settings"]
-```
-
-| Field | Meaning |
-|---|---|
-| `schemes` | Custom URL schemes the app opens, without `://`. |
-| `domains` | Web domains whose links open the app. Each needs the verification files described below. |
-| `paths` | Optional. The paths on those domains that open the app; others stay in the browser. `*` matches the rest of a path. Without it, every path opens the app. |
-
-`vex build` writes the native declarations for you:
+Each platform registers links in its own project, which you edit and commit with the app. Builds never rewrite these files. The examples register the scheme `todo` and the domain `todo.example.com`, and open the app only for paths under `/tasks/` and `/lists/` and for `/settings`.
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
 
-```xml title="Info.plist (generated)"
+Add the scheme to `ios/Runner/Info.plist` under `CFBundleURLTypes`. In Xcode, it is the URL Types section of the Runner target's Info tab:
+
+```xml title="ios/Runner/Info.plist"
 <key>CFBundleURLTypes</key>
 <array>
   <dict>
@@ -58,19 +45,23 @@ paths = ["/tasks/*", "/lists/*", "/settings"]
 </array>
 ```
 
-```xml title="build/ios/host entitlements (generated)"
+For web links, select the Runner target in Xcode, open **Signing & Capabilities**, add the **Associated Domains** capability and add an entry `applinks:` followed by your domain. Xcode writes it into the target's entitlements file:
+
+```xml title="ios/Runner/Runner.entitlements"
 <key>com.apple.developer.associated-domains</key>
 <array>
   <string>applinks:todo.example.com</string>
 </array>
 ```
 
-The Associated Domains capability must be enabled for your app ID in the Apple Developer account. With automatic signing, Xcode enables it the first time you build; see [Signing](/docs/deploy/signing).
+The capability must also be enabled for your app ID in the Apple Developer account. With automatic signing, Xcode does this when you add it; see [Signing](/docs/deploy/signing). Which paths open the app is set by the association file on your website, below.
 
   </Tab>
   <Tab value="Android">
 
-```xml title="AndroidManifest.xml (generated)"
+Add intent filters to the `MainActivity` entry in `android/app/src/main/AndroidManifest.xml`, next to the launcher filter it already has:
+
+```xml title="android/app/src/main/AndroidManifest.xml"
 <intent-filter>
   <action android:name="android.intent.action.VIEW" />
   <category android:name="android.intent.category.DEFAULT" />
@@ -120,7 +111,7 @@ Serve `https://todo.example.com/.well-known/apple-app-site-association`, with no
 }
 ```
 
-The app ID is your team ID from `[app.ios]` followed by a dot and the `id` from `[app]`. Apple's CDN caches the file, so a change can take a day or more to reach devices.
+The app ID is your team ID followed by a dot and the bundle identifier, both shown on the Runner target's **Signing & Capabilities** tab in Xcode. Apple's CDN caches the file, so a change can take a day or more to reach devices.
 
   </Tab>
   <Tab value="Android">
@@ -268,13 +259,7 @@ Your website should serve a page at the same path, at least with a short descrip
 
 ## Flavors
 
-Flavors are planned. Once they are available, a staging build installed next to the production app shouldn't claim the same links. Give each flavor its own scheme and domain:
-
-```toml title="package.toml"
-[flavors.staging.links]
-schemes = ["todo-staging"]
-domains = ["staging.todo.example.com"]
-```
+Flavors are planned. Once they are available, a staging build installed next to the production app shouldn't claim the same links. Give each flavor its own scheme and domain, such as `todo-staging` and `staging.todo.example.com`.
 
 ## Testing links
 
@@ -320,4 +305,4 @@ test "task links open the task" {
 - [Navigation](/docs/ui/navigation)
 - [Push notifications](/docs/platform/push-notifications), which open links when tapped
 - [openUrl](/docs/api/platform/open-url) for opening other apps' links
-- [Manifest reference](/docs/reference/manifest)
+- [Signing](/docs/deploy/signing)

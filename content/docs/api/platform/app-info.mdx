@@ -29,8 +29,8 @@ pub struct AppInfo {
 
 <TypeTable
   type={{
-    version: { description: 'The user-facing version, from version in the [app] table, such as "1.2.0".', type: 'string' },
-    build: { description: 'The build number, from build in the [app] table. Each store upload needs a higher one.', type: 'int' },
+    version: { description: 'The user-facing version, such as "1.2.0": MARKETING_VERSION on iOS and versionName on Android.', type: 'string' },
+    build: { description: 'The build number: CURRENT_PROJECT_VERSION on iOS and versionCode on Android. Each store upload needs a higher one.', type: 'int' },
     bundleId: { description: 'The bundle identifier on iOS or the application ID on Android, such as "com.example.todo".', type: 'string' },
     name: { description: 'The display name shown under the app icon.', type: 'string' },
   }}
@@ -77,18 +77,19 @@ fn apiBase() -> string {
 
 ## Where the values come from
 
-```toml
+The bundle identifier and display name come from the app's Xcode and Gradle projects, where you set them; see [Project structure](/docs/get-started/project-structure#native-projects). The version and build number come from `package.toml`:
+
+```toml title="package.toml"
 [package]
 name = "todo"
-version = "1.2.0"
-
-[app]
-id = "com.example.todo"
-name = "Todo"
-build = 14
+version = "1.2.0+14"
 ```
 
-`AppInfo.version` comes from `version` in `[package]`, the one version of the app, and the build number from `build` in `[app]`. `vex build --build-number` overrides the build number. When [flavors](/docs/reference/manifest#flavors), which are planned, are available, a flavor's `id` and `name` will replace these. See the [manifest reference](/docs/reference/manifest).
+<Callout type="info" title="Planned">
+  One version in `package.toml` is planned: `version = "1.2.0+14"` gives version 1.2.0 and build 14, and the build writes them into `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS and `versionName` and `versionCode` on Android. `vex build --build-name` and `--build-number` will override them on CI.
+</Callout>
+
+With that version, `AppInfo.version` is `"1.2.0"` and `AppInfo.build` is `14`.
 
 ## See also
 

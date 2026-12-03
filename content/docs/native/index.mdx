@@ -52,7 +52,7 @@ Because these are ordinary function calls, they are synchronous and cheap. A cal
 
 ## Where native code lives
 
-Native sources, generated bindings and their manifest entries live in your project next to your Vex code:
+Native code that Vex calls, its generated bindings and their manifest entries live in your project next to your Vex code. The app's own Xcode and Gradle projects sit beside them:
 
 <Files>
   <Folder name="todo" defaultOpen>
@@ -62,6 +62,7 @@ Native sources, generated bindings and their manifest entries live in your proje
         <File name="speech_android.vx" />
         <File name="sqlite.vx" />
       </Folder>
+      <File name="main.vx" />
       <File name="speech.vx" />
       <File name="database.vx" />
     </Folder>
@@ -70,7 +71,8 @@ Native sources, generated bindings and their manifest entries live in your proje
       <File name="sqlite3.h" />
       <File name="db_glue.c" />
     </Folder>
-    <File name="main.vx" />
+    <Folder name="ios" />
+    <Folder name="android" />
     <File name="package.toml" />
   </Folder>
 </Files>
@@ -79,7 +81,9 @@ Native sources, generated bindings and their manifest entries live in your proje
 - `lib/bindings/` holds the Vex files `vex bind` generates, configured by `bind` entries in the [`[c]`](/docs/reference/manifest#c) section. Commit them with your code.
 - The rest of `lib/` wraps the bindings in an API that suits Vex, such as `speech.vx` and `database.vx`. The rest of the app imports those and never sees an `extern`.
 
-The generated `ios/` and `android/` host projects stay untouched. `vex build` compiles native sources and shims into the app and links the frameworks and libraries you list.
+`vex build` compiles the native sources and shims into the app's Vex library and links the frameworks and libraries you list, with no change to `ios/` or `android/`.
+
+`ios/` and `android/` are the app's Xcode and Gradle projects. You own them and commit them with the app, and builds never rewrite them. Native work that belongs to the app shell rather than to code Vex calls goes there: `Info.plist` keys and usage descriptions, Android permissions, capabilities and entitlements, signing, and extra targets such as widgets and extensions. Open them in Xcode or Android Studio and change them like any native project. See [Permissions](/docs/platform/permissions) and [Deep links](/docs/platform/deep-links) for examples.
 
 ## Code for one platform
 

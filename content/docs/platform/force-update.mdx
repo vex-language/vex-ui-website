@@ -51,7 +51,7 @@ Serve the file with a short cache lifetime, such as `Cache-Control: max-age=300`
 
 ### Find your store links
 
-You need the App Store and Google Play pages of your app. The App Store link uses the numeric app ID from App Store Connect; the Google Play link uses your application ID from `[app]` in `package.toml`:
+You need the App Store and Google Play pages of your app. The App Store link uses the numeric app ID from App Store Connect; the Google Play link uses your application ID, the `applicationId` in `android/app/build.gradle.kts`:
 
 ```text
 https://apps.apple.com/app/id1234567890
@@ -65,7 +65,7 @@ https://play.google.com/store/apps/details?id=com.example.todo
 
 Pass an `UpdatePolicy` in [`AppConfig`](/docs/api/app/app-config):
 
-```vex title="main.vx"
+```vex title="lib/main.vx"
 import "package:ui"
 
 fn main() {
