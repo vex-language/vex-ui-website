@@ -1,7 +1,12 @@
 ---
 title: Computed
 description: A value derived from other state, cached and recalculated only when its inputs change.
+badge: Planned
 ---
+
+<Callout type="warn" title="Planned">
+  `package:ui/state` isn't built yet. It is planned for Phase 7 of Vex UI, and its API may change before it lands.
+</Callout>
 
 A `Computed<T>` holds a value calculated from other state: the number of open tasks, the tasks due today, whether a form is valid. You give it a closure, and it records every [`State`](/docs/api/state/state), [`Store`](/docs/api/state/store), [`Observable`](/docs/api/state/observable) or other `Computed` the closure reads. Those are its dependencies. There is no list to keep up to date by hand.
 

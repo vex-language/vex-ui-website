@@ -1,7 +1,12 @@
 ---
 title: KeyedStore
 description: A family of stores, one per key, created on first read and freed when no view reads them.
+badge: Planned
 ---
+
+<Callout type="warn" title="Planned">
+  `package:ui/state` isn't built yet. It is planned for Phase 7 of Vex UI, and its API may change before it lands.
+</Callout>
 
 A `KeyedStore<K, T>` holds one store for each key: the details of each task by its id, the comments of each project, the draft text of each chat. You don't create the entries yourself. Reading `taskDetail[42]` creates the entry for 42 the first time, using the closure you gave, and every later read of the same key returns the same entry.
 
