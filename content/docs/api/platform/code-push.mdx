@@ -16,7 +16,7 @@ Use `CodePush` when you set `check = "manual"` in the `[updates]` table of `pack
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct CodePush {
     pub static fn currentPatch() -> int?
     pub static fn channel() -> string
@@ -109,7 +109,7 @@ struct VersionRow: View {
 
 ### currentPatch
 
-```vex
+```vex declaration
 pub struct CodePush {
     pub static fn currentPatch() -> int?
 }
@@ -119,7 +119,7 @@ Returns the number of the patch the app is running, or `nil` when it runs the st
 
 ### channel
 
-```vex
+```vex declaration
 pub struct CodePush {
     pub static fn channel() -> string
 }
@@ -129,7 +129,7 @@ Returns the channel the app reads: the one set with `setChannel`, or `channel` f
 
 ### setChannel
 
-```vex
+```vex declaration
 pub struct CodePush {
     pub static fn setChannel(name: string)
 }
@@ -152,7 +152,7 @@ A patch installed from another channel keeps running until the new channel offer
 
 ### check
 
-```vex
+```vex declaration
 pub struct CodePush {
     pub static async fn check() throws -> PatchInfo?
 }
@@ -162,7 +162,7 @@ Fetches the channel file and returns the patch the app should install, or `nil` 
 
 ### download
 
-```vex
+```vex declaration
 pub struct CodePush {
     pub static async fn download(patch: PatchInfo) throws
 }
@@ -172,7 +172,7 @@ Downloads the patch, checks its signature against the public key in the app and 
 
 ### restart
 
-```vex
+```vex declaration
 pub struct CodePush {
     pub static fn restart()
 }

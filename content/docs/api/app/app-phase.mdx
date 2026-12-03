@@ -70,7 +70,7 @@ struct TaskListScreen: View {
 
 Runs a closure each time the app phase changes. The closure receives the new phase. Attach it to any view that is on screen; it stops being called when that view leaves the tree.
 
-```vex
+```vex declaration
 extension View {
     pub fn onPhaseChange(action: fn(AppPhase)) -> View
 }

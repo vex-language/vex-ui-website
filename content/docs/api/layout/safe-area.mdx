@@ -9,7 +9,7 @@ On iOS the insets come from the window's safe area. On Android they come from th
 
 ## Declaration
 
-```vex
+```vex declaration
 extension View {
     fn ignoresSafeArea(edges: Set<Edge> = [.top, .leading, .bottom, .trailing]) -> View
     fn ignoresKeyboard() -> View

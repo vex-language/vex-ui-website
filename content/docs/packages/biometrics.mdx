@@ -137,7 +137,7 @@ For secrets that don't need a biometric check, use the core [`SecureStorage`](/d
 
 ## API summary
 
-```vex
+```vex declaration
 struct Biometrics {
     static fn availability() -> BiometricAvailability
     static async fn authenticate(reason: string, allowDeviceCredential: bool = true, cancelTitle: string? = nil) throws(BiometricError)

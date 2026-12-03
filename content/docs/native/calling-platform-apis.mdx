@@ -75,7 +75,7 @@ Open the generated files in your editor, or hover a type to see its documentatio
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
 
-```vex title="lib/bindings/speech_ios.vx (excerpt)"
+```vex declaration title="lib/bindings/speech_ios.vx (excerpt)"
 pub struct AVSpeechSynthesizer {
     static fn create() -> AVSpeechSynthesizer
     isSpeaking: bool                    // read-only property
@@ -108,7 +108,7 @@ pub extern const AVSpeechUtteranceDefaultSpeechRate: float32
   </Tab>
   <Tab value="Android">
 
-```vex title="lib/bindings/speech_android.vx (excerpt)"
+```vex declaration title="lib/bindings/speech_android.vx (excerpt)"
 pub struct TextToSpeech {
     static fn create(context: Context, listener: fn(int)) -> TextToSpeech
     static const SUCCESS = 0

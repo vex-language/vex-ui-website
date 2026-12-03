@@ -21,7 +21,7 @@ Both are for small values. For lists of tasks or any structured data, use a file
 
 ### Declaration
 
-```vex
+```vex declaration
 pub struct SecureStorage {
     pub static fn set(key: string, value: string) throws
     pub static fn get(key: string) -> string?
@@ -73,7 +73,7 @@ struct RootView: View {
 
 ### Declaration
 
-```vex
+```vex declaration
 pub struct Preferences {
     pub static fn getString(key: string) -> string?
     pub static fn getInt(key: string) -> int?

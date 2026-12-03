@@ -11,7 +11,7 @@ Choose an event store when you want to know how the state got where it is: flows
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct EventStore<S, E> {
     pub initial: S
     pub reduce: fn(S, E) -> S

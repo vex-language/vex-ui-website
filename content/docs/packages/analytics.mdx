@@ -187,7 +187,7 @@ struct ServerAnalyticsProvider: AnalyticsProvider {
 
 ## API summary
 
-```vex
+```vex declaration
 struct Analytics {
     static fn configure(providers: [AnalyticsProvider], enabled: bool = true)
     static fn log(name: string, params: [string: AnalyticsValue] = [:])

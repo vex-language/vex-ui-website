@@ -110,7 +110,7 @@ bind = [
 
 The next build writes `lib/bindings/sqlite.vx`, and writes it again whenever `sqlite3.h` or the entry changes. `prefix` binds every `sqlite3_` function and only the constants the app uses. `release` names the functions that free a database and a statement, so Vex frees them for you. An excerpt of the result:
 
-```vex title="lib/bindings/sqlite.vx (excerpt)"
+```vex declaration title="lib/bindings/sqlite.vx (excerpt)"
 pub extern const SQLITE_OK: int
 pub extern const SQLITE_ROW: int
 pub extern const SQLITE_DONE: int

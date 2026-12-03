@@ -168,7 +168,7 @@ Your server must check the total against the order before charging. The token sa
 
 ## API summary
 
-```vex
+```vex declaration
 struct Payments {
     static async fn canPay(networks: [CardNetwork]) -> bool
     static async fn pay(request: PaymentRequest) throws(PaymentError) -> PaymentResult

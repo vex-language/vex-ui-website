@@ -13,7 +13,7 @@ description: Pushes and pops screens in the nearest navigation stack, from code 
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct Navigator {
     pub static let current: Navigator
 
@@ -107,7 +107,7 @@ Button("Done") { Navigator.current.popToRoot() }
 
 `NavigationLink` is a tappable view that pushes a destination screen. In a [`List`](/docs/api/lists/list) it shows the platform's disclosure indicator and highlights when pressed.
 
-```vex
+```vex declaration
 pub struct NavigationLink: View {
     pub title: string
     pub label: [View] = []
