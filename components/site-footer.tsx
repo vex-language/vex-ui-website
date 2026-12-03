@@ -75,7 +75,7 @@ export function SiteFooter() {
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-4 sm:gap-[72px]">
             {columns.map((c) => (
               <div key={c.title}>
-                <h4 className="mb-3 text-sm font-semibold">{c.title}</h4>
+                <h2 className="mb-3 text-sm font-semibold">{c.title}</h2>
                 <ul className="grid gap-3">
                   {c.links.map(([label, href]) => (
                     <li key={label}>
