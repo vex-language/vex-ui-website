@@ -202,7 +202,7 @@ Each build writes the version and build number into the git-ignored `ios/Vex/Gen
 
 ### Signing
 
-The Android job writes the keystore from a secret to a temporary file outside the project, and names it and its passwords with the `VEX_ANDROID_KEYSTORE`, `VEX_ANDROID_KEYSTORE_PASSWORD`, `VEX_ANDROID_KEY_ALIAS` and `VEX_ANDROID_KEY_PASSWORD` variables, which `vex build` reads instead of `signing.toml`.
+The Android job writes the keystore from a secret to a temporary file outside the project, and names it and its passwords with the `VEX_ANDROID_KEYSTORE`, `VEX_ANDROID_KEYSTORE_PASSWORD`, `VEX_ANDROID_KEY_ALIAS` and `VEX_ANDROID_KEY_PASSWORD` variables, which take the place of `android/keystore.properties`. How CI passes the key is still being designed, so these names may change.
 
 The iOS job writes the App Store Connect API key to the place `xcrun altool` looks for it, and points `vex build` at it with the `VEX_IOS_API_KEY_PATH`, `VEX_IOS_API_KEY_ID` and `VEX_IOS_API_ISSUER_ID` variables, so Xcode can fetch the distribution certificate and profile itself. The team comes from the committed Xcode project. Signing iOS builds on CI is planned, and those variable names may change. See [Signing](/docs/deploy/signing#on-ci).
 
