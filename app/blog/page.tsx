@@ -15,7 +15,7 @@ export default function BlogIndex() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[880px] px-4 py-20 md:px-0 md:py-24">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto max-w-[880px] px-4 py-20 md:px-0 md:py-24">
         <h1 className="font-display text-5xl font-light tracking-tight">Blog</h1>
         <p className="mt-4 text-lg text-muted">Release announcements, engineering deep dives and roadmap updates from the Vex UI team.</p>
         <ul className="mt-14 divide-y divide-line border-y border-line">

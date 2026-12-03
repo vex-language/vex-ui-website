@@ -19,7 +19,7 @@ export default async function Post(props: PageProps<'/blog/[slug]'>) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[720px] px-4 py-16 md:px-0 md:py-20">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto max-w-[720px] px-4 py-16 md:px-0 md:py-20">
         <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-text">
           <ArrowLeft className="size-4" /> All posts
         </Link>
