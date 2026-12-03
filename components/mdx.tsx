@@ -5,6 +5,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 import type { MDXComponents } from 'mdx/types';
+import { BenchmarkResults } from './benchmarks';
 
 /// The native widget each platform draws for an API.
 function Platforms({ ios, android }: { ios: string; android: string }) {
@@ -38,6 +39,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Tabs,
     TypeTable,
     Platforms,
+    BenchmarkResults,
     ...components,
   } satisfies MDXComponents;
 }
