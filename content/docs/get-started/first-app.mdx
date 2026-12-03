@@ -1,7 +1,12 @@
 ---
 title: Your first app
 description: Create a project with vex new --app, run it on a simulator, and grow it into a small Todo app with hot reload.
+badge: Planned
 ---
+
+<Callout type="warn" title="Planned">
+  `vex new --app`, `vex run` and hot reload aren't built yet: today `tools/create-app.sh` in the vex-ui repository creates the project, and the iOS app runs from Xcode, as [Run on iOS](/docs/get-started/run-on-ios#run-from-xcode) shows. Its details may change before it lands.
+</Callout>
 
 This page walks you through creating a Vex UI app and turning it into the **Todo** app that the rest of the guides build on. By the end you will have a screen with a text field, a list of tasks you can tick off, and a button that clears finished tasks, running on a simulator or emulator.
 
@@ -26,37 +31,52 @@ vex new --app todo
 cd todo
 ```
 
-`vex new --app` creates a folder called `todo` with a starter app, a view test, a whole-app test and a placeholder icon. There are no Xcode or Android Studio projects to look after: `vex` generates them into `build/` on every build. The app's identifier is `com.example.todo` unless you pass `--id`, such as `--id com.acme.todo`. You can change it later in `package.toml`.
+`vex new --app` creates a folder called `todo` with a starter app in `lib/`, a view test, a whole-app test, a placeholder icon, and the app's Xcode and Gradle projects in `ios/` and `android/`. The app's identifier is `com.example.todo` unless you pass `--id`, such as `--id com.acme.todo`. You can change it later in the native projects. [Project structure](/docs/get-started/project-structure) explains every file.
 
 </Step>
 <Step>
 
 ### Look at the starter app
 
-Open `main.vx`:
+The app's code is in three files under `lib/`:
 
-```vex title="main.vx"
+```vex title="lib/main.vx"
 import "package:ui"
 
-struct Counter: View {
+fn main() {
+    app(App())
+}
+```
+
+```vex title="lib/app.vx"
+import "package:ui"
+import "screens"
+
+pub struct App: View {
+    fn body() -> View => Home()
+}
+```
+
+```vex title="lib/screens/home.vx"
+import "package:ui"
+
+pub struct Home: View {
     count = State(0)
 
-    fn body() -> View => Column(spacing: 12) {
-        Text("Count: {count.value}").font(.title)
+    fn body() -> View => Column(spacing: 8) {
+        Text("Count: {count.value}")
         Button("Add") { count.value += 1 }
     }
-}
-
-fn main() {
-    app(Counter())
 }
 ```
 
 Three ideas are already here:
 
-- `Counter` is a **view**: a struct that conforms to `View` and describes its content in `body`.
+- `Home` is a **view**: a struct that conforms to `View` and describes its content in `body`. `App` is a view too, whose content is `Home`.
 - `count` is **state**. Reading `count.value` in `body` shows it, and assigning to it from the button's trailing block makes Vex UI run `body` again and update the screen.
-- `app` starts the app with `Counter` as its root view. `main` calls it once.
+- `app` starts the app with `App` as its root view. `main` calls it once.
+
+`lib/screens/` is a folder, so it is a module of its own; `lib/app.vx` imports it, and can use `Home` because it is marked `pub`.
 
 </Step>
 <Step>
@@ -78,7 +98,7 @@ Connect a phone, or pick a simulator or emulator from `vex devices`, then run:
   </Tab>
 </Tabs>
 
-The first build compiles the runtime and the host project, so it takes a minute. Later builds only compile what changed. When the app opens, tap **Add** and watch the count go up.
+The first build compiles the runtime and the framework, so it takes a minute. Later builds only compile what changed. When the app opens, tap **Add** and watch the count go up.
 
 ```text
 Building todo for iPhone 17 (simulator)...    done (38.2s)
@@ -102,9 +122,9 @@ Now replace the counter with a list of tasks, one step at a time. Save the file 
 
 ### Describe a task
 
-Add a `Task` struct above `main`. Each task has an identifier, a title, whether it is done, and an optional due date.
+The rest of this page works in `lib/screens/home.vx`. Add a `Task` struct at the top. Each task has an identifier, a title, whether it is done, and an optional due date.
 
-```vex title="main.vx"
+```vex title="lib/screens/home.vx"
 import "package:ui"
 import "vex:crypto"
 import "vex:datetime"
@@ -124,10 +144,10 @@ struct Task {
 
 ### Show a list
 
-Replace `Counter` with a `TodoScreen` that keeps the tasks in state and shows them in a [`List`](/docs/api/lists/list):
+Replace `Home` with a `TodoScreen` that keeps the tasks in state and shows them in a [`List`](/docs/api/lists/list):
 
-```vex title="main.vx"
-struct TodoScreen: View {
+```vex title="lib/screens/home.vx"
+pub struct TodoScreen: View {
     tasks = State([
         Task(title: "Buy milk"),
         Task(title: "Book flights"),
@@ -140,15 +160,19 @@ struct TodoScreen: View {
         }
     }
 }
+```
 
-fn main() {
-    app(TodoScreen())
+Then show it from the root view:
+
+```vex title="lib/app.vx"
+pub struct App: View {
+    fn body() -> View => TodoScreen()
 }
 ```
 
 `List` takes the items, a way to identify each one, and a trailing block that builds a row. The `id:` closure lets Vex UI tell rows apart when the list changes, so it can animate insertions and keep each native cell matched to the right task. [`NavigationStack`](/docs/api/navigation/navigation-stack) gives the screen a native navigation bar with a title.
 
-Because you changed `main`, press `R` in the terminal for a hot restart this time.
+Because the root view changed, press `R` in the terminal for a hot restart this time.
 
 </Step>
 <Step>
@@ -157,7 +181,7 @@ Because you changed `main`, press `R` in the terminal for a hot restart this tim
 
 Make each row a [`Checkbox`](/docs/api/controls/checkbox) bound to the task's `done` field. Add a small binding that reads and writes `done` for one task, and a method that makes one:
 
-```vex title="main.vx"
+```vex title="lib/screens/home.vx"
 struct DoneBinding: Binding<bool> {
     tasks: State<[Task]>
     id: string
@@ -168,7 +192,7 @@ struct DoneBinding: Binding<bool> {
     }
 }
 
-struct TodoScreen: View {
+pub struct TodoScreen: View {
     tasks = State([
         Task(title: "Buy milk"),
         Task(title: "Book flights"),
@@ -194,8 +218,8 @@ A [`Binding`](/docs/api/state/binding) is a value a control can read and write: 
 
 Put a [`TextField`](/docs/api/input/text-field) above the list. Its text lives in its own state, and submitting it adds a task:
 
-```vex title="main.vx"
-struct TodoScreen: View {
+```vex title="lib/screens/home.vx"
+pub struct TodoScreen: View {
     tasks = State([Task(title: "Buy milk")])
     draft = State("")
 
@@ -235,7 +259,7 @@ struct TodoScreen: View {
 
 Add a toolbar button that removes every task that is done, and show how many are left:
 
-```vex title="main.vx"
+```vex title="lib/screens/home.vx"
 fn body() -> View {
     let remaining = tasks.value.filter { !it.done }.len
 

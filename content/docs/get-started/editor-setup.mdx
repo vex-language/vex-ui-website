@@ -9,8 +9,8 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
 
 <Tabs items={['VS Code', 'Android Studio and IntelliJ', 'Other editors']}>
   <Tab value="VS Code">
-    1. Install the **Vex** extension from the Extensions view (search for "Vex"), or from the VS Code Marketplace or Open VSX.
-    2. Open your project folder, the one that contains `package.toml`.
+    1. Open your project folder, the one that contains `package.toml`.
+    2. Install the **Vex** and **Vex UI** extensions. The project's `.vscode/extensions.json` recommends both, so VS Code offers them when you open the folder; you can also find them in the Extensions view, the VS Code Marketplace or Open VSX.
     3. If `vex` isn't on the `PATH` that VS Code sees, set **Vex: Sdk Path** in the settings to the `vex-ui-sdk` folder.
 
     The extension starts `vex lsp` for you and adds:
@@ -21,17 +21,26 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
     - formatting on save with `vex fmt`
     - a command to open [DevTools](/docs/testing/devtools) for the running app
 
-    To start the app with **F5**, add a launch configuration:
+    A new app comes with `.vscode/launch.json`, so **F5** runs it on the device picked in the status bar. It has three configurations, all starting from `lib/main.vx`:
+
+    | Configuration | Build |
+    |---|---|
+    | **Debug** | A debug build, with hot reload and the debugger |
+    | **Profile** | An optimised build for measuring performance |
+    | **Release** | The optimised build you ship |
 
     ```json title=".vscode/launch.json"
     {
       "version": "0.2.0",
       "configurations": [
-        { "name": "Todo (iOS)", "type": "vex", "request": "launch", "platform": "ios" },
-        { "name": "Todo (Android)", "type": "vex", "request": "launch", "platform": "android" }
+        { "name": "Debug", "type": "vex-ui", "request": "launch", "program": "lib/main.vx", "mode": "debug" },
+        { "name": "Profile", "type": "vex-ui", "request": "launch", "program": "lib/main.vx", "mode": "profile" },
+        { "name": "Release", "type": "vex-ui", "request": "launch", "program": "lib/main.vx", "mode": "release" }
       ]
     }
     ```
+
+    The project's `.gitignore` keeps `launch.json` and `extensions.json` in version control and leaves the rest of `.vscode/` out.
   </Tab>
   <Tab value="Android Studio and IntelliJ">
     1. Open **Settings → Plugins → Marketplace** and install the **Vex** plugin. It works in Android Studio, IntelliJ IDEA and the other JetBrains IDEs.
@@ -86,7 +95,7 @@ lib/todo/task_row.vx:8:9: warning: 'formatter' is never used
 
 ## Native editors
 
-You don't need Xcode or Android Studio open to work on a Vex UI app. Open them for platform tools: Instruments and the memory graph in Xcode, or Logcat and the profilers in Android Studio. [Run on iOS](/docs/get-started/run-on-ios#open-the-xcode-project) and [Run on Android](/docs/get-started/run-on-android#open-the-gradle-project) explain how to open the host projects.
+You don't need Xcode or Android Studio open to work on a Vex UI app's Vex code. Open the app's own native projects in them, `ios/Runner.xcodeproj` in Xcode and `android/` in Android Studio, for platform tools such as Instruments, the memory graph, Logcat and the profilers, and to change native settings such as signing, capabilities, permissions and icons. [Run on iOS](/docs/get-started/run-on-ios#open-the-xcode-project) and [Run on Android](/docs/get-started/run-on-android#open-the-gradle-project) say more.
 
 ## Next steps
 

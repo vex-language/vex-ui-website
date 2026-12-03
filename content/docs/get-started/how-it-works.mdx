@@ -77,7 +77,7 @@ Vex owns your views, state and the framework's record of the tree. The platform 
 
 ## What the app commands do
 
-An app project holds only Vex code, assets and `package.toml`. `vex build` and `vex run` compile your code, the framework and the Vex runtime into a native library, generate the Xcode or Gradle host project in `build/`, and build the app with the platform's own tools. Nothing in `build/` is committed or edited by hand. `vex test` runs view tests on your computer with the in-memory backend, and `vex test --device` runs the same files on a simulator, emulator or phone. See the [CLI reference](/docs/reference/cli).
+An app project holds Vex code, assets, `package.toml`, and its own Xcode and Gradle projects in `ios/` and `android/`, which you commit and may change. `vex build` and `vex run` write two git-ignored files with the values that depend on your machine, `ios/Vex/Generated.xcconfig` and `android/vex.properties`, and then build the native project with the platform's own tools, `xcodebuild` or the Gradle wrapper. A step in each project compiles your code, the framework and the Vex runtime into a native library that the app links, so pressing Run in Xcode builds the same way. The commands never rewrite a committed file. Build output goes to `build/`. `vex test` runs view tests on your computer with the in-memory backend, and `vex test --device` runs the same files on a simulator, emulator or phone. See the [CLI reference](/docs/reference/cli).
 
 ## See also
 

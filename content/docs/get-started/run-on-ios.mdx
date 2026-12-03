@@ -1,9 +1,39 @@
 ---
 title: Run on iOS
 description: Run your app on the iOS Simulator or an iPhone, choose a device, and set up signing for physical devices.
+badge: Planned
 ---
 
+<Callout type="warn" title="Planned">
+  `vex run` and `vex devices` aren't built yet; until they are, run the app from Xcode, as [Run from Xcode](#run-from-xcode) describes. Its details may change before it lands.
+</Callout>
+
 `vex run --target ios` builds your app for iOS, installs it on a simulator or a connected iPhone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). iOS builds need a Mac with Xcode; see [Install](/docs/get-started/install).
+
+## Run from Xcode
+
+The app's Xcode project is `ios/Runner.xcodeproj`, and it builds the Vex code itself, so you can run the app from Xcode today:
+
+<Steps>
+<Step>
+
+### Open the project
+
+```sh
+open ios/Runner.xcodeproj
+```
+
+</Step>
+<Step>
+
+### Pick a simulator and press Run
+
+Choose a simulator in the toolbar and press **Run**. The Runner target's "Build Vex" phase compiles your Vex code for the simulator, and Xcode links it, installs the app and starts it.
+
+</Step>
+</Steps>
+
+The build phase finds the SDK through `ios/Vex/Generated.xcconfig`, a git-ignored file written for your machine when the app is created and again by `vex build` and `vex run`. If it is missing, the build stops with "run vex build ios once, or set VEX_ROOT". Behind the phase, `vex build --xcode` reads the architectures, configuration and deployment target from Xcode's environment and builds for exactly those.
 
 ## Run on the Simulator
 
@@ -62,7 +92,7 @@ With `--device`, the platform comes from the device, so `--target` can be left o
 
 ## Run on an iPhone
 
-Running on a physical iPhone needs iOS 17 or later and code signing, because iOS only starts apps signed by a known developer. A free Apple ID is enough for development; publishing to the App Store needs the Apple Developer Program.
+Running on a physical iPhone needs the app's minimum iOS version, iOS 18 by default, and code signing, because iOS only starts apps signed by a known developer. A free Apple ID is enough for development; publishing to the App Store needs the Apple Developer Program.
 
 <Steps>
 <Step>
@@ -74,15 +104,9 @@ Open **Xcode → Settings → Accounts**, add your Apple ID, and note the **Team
 </Step>
 <Step>
 
-### Add the team to the manifest
+### Set the team in Xcode
 
-```toml title="package.toml"
-[app.ios]
-minimum = "16.0"
-team = "ABCDE12345"
-```
-
-Vex UI writes the team into the Xcode project it generates and lets Xcode manage the development certificate and provisioning profile for you.
+Open `ios/Runner.xcodeproj`, select the **Runner** target, and choose your team under **Signing & Capabilities**. Leave **Automatically manage signing** on, so Xcode creates the development certificate and provisioning profile for you. The team is saved in the project, so commit the change.
 
 </Step>
 <Step>
@@ -119,16 +143,19 @@ Use release builds to check real performance and start-up time. Debug builds of 
 
 ## Open the Xcode project
 
-There is no `ios/` folder in the project: every build generates a small Xcode project in `build/ios/host/`. Open it in Xcode when you need Xcode's own tools, such as Instruments, the view debugger or the memory graph. Build once with `vex run --target ios` or `vex build --target ios` first, so the project and the compiled Vex code are in place. Edits there are lost at the next build; change the app through `package.toml`, and put native additions in `native/ios/`.
+`ios/Runner.xcodeproj` is your app's own Xcode project, committed with the rest of the code. Open it for Xcode's tools, such as Instruments, the view debugger or the memory graph, and to change the app's native settings: its display name, bundle identifier, icon, launch screen, usage descriptions, signing, capabilities and entitlements. Tools never rewrite it, so your changes stay. [Project structure](/docs/get-started/project-structure#native-projects) lists what lives where.
 
 ## Troubleshooting
 
 <Accordions>
+  <Accordion title="run vex build ios once, or set VEX_ROOT">
+    `ios/Vex/Generated.xcconfig` is missing, so the "Build Vex" phase can't find the SDK. Any `vex` build of the app writes it again.
+  </Accordion>
   <Accordion title="No iOS devices found">
     Start a simulator with `vex devices --boot`, or connect and unlock an iPhone, then check `vex devices`. If no simulators are listed at all, install an iOS runtime in **Xcode → Settings → Components**.
   </Accordion>
   <Accordion title="Signing requires a development team">
-    Add `team` under `[app.ios]` in `package.toml`, using the Team ID from **Xcode → Settings → Accounts**. `vex doctor` in the app folder checks that a signing identity exists for it.
+    Choose a team for the **Runner** target under **Signing & Capabilities** in `ios/Runner.xcodeproj`, after adding your Apple ID in **Xcode → Settings → Accounts**.
   </Accordion>
   <Accordion title="The app installs but closes straight away on the phone">
     Turn on Developer Mode on the phone, and trust your developer certificate under **Settings → General → VPN & Device Management**.
