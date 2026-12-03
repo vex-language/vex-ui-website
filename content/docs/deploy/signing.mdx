@@ -3,9 +3,13 @@ title: Signing
 description: Set up the certificates and keys that prove a build comes from you, on your Mac and on CI, for iOS and Android.
 ---
 
-Both stores only accept apps signed by their developer. On iOS, signing uses a certificate from Apple and a provisioning profile that ties it to your app ID. On Android, it uses an upload key that you create and keep. Builds made with `vex build --target ios` and `vex build --target android` are release builds, signed automatically once this is set up.
+Both stores only accept apps signed by their developer. On iOS, signing uses a certificate from Apple and a provisioning profile that ties it to your app ID, set up in your app's Xcode project. On Android, it uses an upload key that you create and keep outside the project. Builds made with `vex build --target ios` and `vex build --target android` are release builds, signed automatically once this is set up.
 
-Debug builds from `vex run` need no setup on Android, and only a team ID for iPhones on iOS; see [Run on iOS](/docs/get-started/run-on-ios#run-on-an-iphone).
+<Callout type="info" title="Planned">
+  `vex build --target ios` and `vex build --target android` aren't built yet, and Android builds come with Vex UI's Android layer. On iOS, the signing set up in Xcode below already applies when you archive from Xcode.
+</Callout>
+
+Debug builds need no setup on Android, and only a team on iOS for iPhones; see [Run on iOS](/docs/get-started/run-on-ios#run-on-an-iphone).
 
 ## iOS
 
@@ -17,9 +21,9 @@ Every iOS build is signed with a certificate and a provisioning profile:
 |---|---|
 | Certificate | Proves who built the app. **Apple Development** certificates sign builds for your own devices, **Apple Distribution** certificates sign builds for TestFlight and the App Store. |
 | Provisioning profile | Lists which app ID, certificates and, for development and ad hoc builds, which devices may run the build. |
-| Team ID | The ten-character identifier of your Apple Developer account, set as `team` under `[app.ios]`. |
+| Team | Your Apple Developer account, chosen in the Xcode project. Its ten-character team ID is stored there as `DEVELOPMENT_TEAM`. |
 
-Vex UI turns on Xcode's automatic signing in the Xcode project it generates in `build/ios/host/`, so Xcode creates and renews certificates and profiles for you. You only provide the team.
+Signing is part of your app's Xcode project, `ios/Runner.xcodeproj`, like in any other iOS app. The project starts with Xcode's automatic signing turned on, so Xcode creates and renews certificates and profiles for you. You only choose the team. Every build signs with what the project says, whether you build from Xcode or with `vex`, and the tools never change these settings.
 
 ### On your Mac
 
@@ -40,12 +44,11 @@ Open **Xcode → Settings → Accounts**, add the Apple ID that belongs to the t
 </Step>
 <Step>
 
-### Set the team in the manifest
+### Choose the team in the Xcode project
 
-```toml title="package.toml"
-[app.ios]
-team = "ABCDE12345"
-```
+Open `ios/Runner.xcodeproj`, select the **Runner** target, open **Signing & Capabilities** and choose your team. Leave **Automatically manage signing** on. Commit the change to `ios/Runner.xcodeproj`, so everyone who builds the app, and CI, uses the same team.
+
+Capabilities such as push notifications, iCloud or Sign in with Apple are added in the same tab. Xcode writes their entitlements into the project and updates the app ID's profile.
 
 </Step>
 <Step>
@@ -56,7 +59,7 @@ team = "ABCDE12345"
 vex build --target ios
 ```
 
-The first release build asks Xcode to create an Apple Distribution certificate and an App Store profile for your app ID, if they don't exist yet. Later builds reuse them.
+Or use **Product → Archive** in Xcode. The first release build asks Xcode to create an Apple Distribution certificate and an App Store profile for your app ID, if they don't exist yet. Later builds reuse them.
 
 </Step>
 </Steps>
@@ -117,10 +120,10 @@ key_alias = "upload"
 key_password = "correct-horse-battery"
 ```
 
-`vex build --target android` reads this file and signs the bundle or APK with the key it names. Without it, and without the CI variables below, a release build stops with an error rather than producing an unsigned app.
+`vex build --target android` reads this file and signs the bundle or APK with the key it names. Without it, and without the CI variables below, a release build stops with an error rather than producing an unsigned app. The keys of `signing.toml` shown here aren't final.
 
 <Callout type="error" title="Never commit keys or passwords">
-  The `.gitignore` that `vex new --app` writes leaves out `signing.toml`. Keep it that way, and keep the keystore outside the project. Store the keystore and passwords in a password manager, and give them to CI as secrets.
+  Keep `signing.toml` out of git by listing it in `.gitignore`, and keep the keystore outside the project. Store the keystore and passwords in a password manager, and give them to CI as secrets.
 </Callout>
 
 ### On CI
@@ -147,13 +150,13 @@ vex build --target android
 
 ## Flavors
 
-[Flavors](/docs/reference/manifest#flavors) are planned. Each flavor with its own `id` will be a separate app to both stores. On iOS, Xcode creates a profile for each ID automatically. On Android, one upload key can sign every flavor, and each flavor is a separate app in the Play Console.
+[Flavors](/docs/reference/manifest#flavors) are planned. Each flavor with its own app ID will be a separate app to both stores. On iOS, Xcode creates a profile for each ID automatically. On Android, one upload key can sign every flavor, and each flavor is a separate app in the Play Console.
 
 ## Troubleshooting
 
 <Accordions>
   <Accordion title="No profiles for 'com.acme.todo' were found">
-    Xcode couldn't create a profile for the app ID. Check that the team in `[app.ios]` matches the account signed in to Xcode, or the API key on CI, and that the account's role allows creating profiles.
+    Xcode couldn't create a profile for the app ID. Check that the team chosen in the Xcode project matches the account signed in to Xcode, or the API key on CI, and that the account's role allows creating profiles.
   </Accordion>
   <Accordion title="Your account already has the maximum number of distribution certificates">
     Each team can have a limited number of distribution certificates. Export the existing one from the Mac that created it instead of creating another, or revoke an unused one in your developer account.
@@ -171,4 +174,4 @@ vex build --target android
 - [Build for iOS](/docs/deploy/build-for-ios)
 - [Build for Android](/docs/deploy/build-for-android)
 - [Continuous delivery](/docs/deploy/continuous-delivery)
-- [Manifest: `[app.ios]`](/docs/reference/manifest#appios)
+- [Project structure](/docs/get-started/project-structure)

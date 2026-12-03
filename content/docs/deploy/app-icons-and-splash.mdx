@@ -1,104 +1,77 @@
 ---
 title: App icons and splash
-description: Generate every app icon size and the launch screen for iOS and Android from one image and a colour in package.toml.
+description: Replace the placeholder app icon and launch screen in your app's iOS and Android projects.
 ---
 
-iOS and Android each need the app icon in many sizes, and Android needs it split into layers for adaptive icons. Both platforms also show a launch screen while the app starts. You describe both once in `package.toml`, and every build generates the files from it. There is no command to run and no generated file to commit.
+iOS and Android each show your app's icon on the home screen and a launch screen while the app starts. Both live in the app's own native projects, `ios/` and `android/`, as ordinary Xcode and Android resources. Creating an app writes a placeholder icon and a plain launch screen into both, from the placeholder image `assets/icon.png`. From then on they are your files: replace them, commit them, and edit them in Xcode and Android Studio. No build ever rewrites them.
+
+| | iOS | Android |
+|---|---|---|
+| App icon | `ios/Runner/Assets.xcassets/AppIcon.appiconset` | `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, its foreground in `res/drawable/` and its background colour in `res/values/colors.xml` |
+| Launch screen | `ios/Runner/Base.lproj/LaunchScreen.storyboard` | The app theme in `res/values/themes.xml` and `res/values-night/themes.xml` |
+
+<Callout type="info" title="Planned">
+  A command to write the icons and launch screens into both projects again from one source image, on request, is planned. Until then, replace the files by hand as below.
+</Callout>
 
 ## The app icon
 
-Add an `[app.icon]` table with a source image and a background colour:
-
-```toml title="package.toml"
-[app.icon]
-image = "assets/icon.png"
-background = "#EA580C"
-```
-
-| Field | Meaning |
-|---|---|
-| `image` | A square PNG, at least 1024 by 1024 pixels. |
-| `background` | A hex colour for the background layer of Android adaptive icons. |
-
-`vex new --app` starts you with a placeholder `assets/icon.png`; replace it with your own. Every `vex run` and `vex build` writes the icons into the host projects it generates in `build/`: an app icon on iOS, and an adaptive icon (foreground, background and monochrome layers) plus legacy icons for older launchers on Android. The result is cached by the source image's hash, so an unchanged image costs nothing, and a changed one is picked up by the next build.
-
-`vex doctor` in the app folder checks the source image: square, at least 1024 pixels, and opaque.
-
-### Designing the source image
-
-The same image is used on both platforms, but each one crops it differently:
-
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
+    The icon set holds one 1024 by 1024 pixel image, `AppIcon.png`, and Xcode makes every smaller size from it when it builds the app. Open `ios/Runner.xcodeproj`, select `Assets.xcassets` and then **AppIcon**, and drag your image onto the well, or replace `AppIcon.png` in the folder with a file of the same name.
+
     iOS shows the whole square and rounds the corners itself. The image must be fully opaque: App Store Connect rejects icons with transparency. Don't draw rounded corners or a shadow into the image.
   </Tab>
   <Tab value="Android">
-    Android uses the image as the foreground layer of an adaptive icon, over a layer filled with `background`. Launchers mask the icon into a circle, a squircle or a rounded square, and may move it slightly for effects. Only the centre 66% of the image is always visible, so keep the logo inside it. A monochrome layer for themed icons is generated from the image's shape.
+    The icon is an adaptive icon: a foreground layer over a background layer, plus a monochrome layer for themed icons. The placeholder's foreground is a vector drawable, and its background is the colour `ic_launcher_background`. Replace them with your own, or use **File → New → Image Asset** in Android Studio, which writes the layers and the legacy icons for older launchers from one image.
+
+    Launchers mask the icon into a circle, a squircle or a rounded square, and may move it slightly for effects. Only the centre 66% of the foreground is always visible, so keep the logo inside it.
   </Tab>
 </Tabs>
 
-A layout that works on both: a logo filling the centre two thirds of the image, on a solid background of the same colour as `background`. iOS shows the full square, and Android shows the logo on a background layer that matches.
+A layout that works on both: a logo filling the centre two thirds of the image, on a solid background. Use that background colour for the Android background layer, so both platforms look the same.
 
 ## The launch screen
 
-Both platforms show a launch screen from the moment the user taps the icon until your first view appears. Describe it with `[app.splash]`:
+Both platforms show a launch screen from the moment the user taps the icon until your first view appears.
 
-```toml title="package.toml"
-[app.splash]
-background = "#EA580C"
-image = "assets/splash.png"
-```
-
-| Field | Meaning |
-|---|---|
-| `background` | A hex colour filling the screen. |
-| `image` | Optional. A PNG centred on the screen, usually your logo. |
-
-Every build writes the launch screen too: a launch storyboard on iOS, and a splash screen theme on Android 12 and later, with a matching window background on older versions.
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    `LaunchScreen.storyboard` is a single view filled with the system background colour, so it is white in light mode and black in dark mode. Open it in Xcode to change the colour or add an image view with your logo; add the logo to `Assets.xcassets` as an image set with `@2x` and `@3x` variants, and each device picks the scale it needs.
+  </Tab>
+  <Tab value="Android">
+    Android draws the launch screen from the activity's theme, `Theme.App`, which follows the system's light and dark mode through `values-night/themes.xml`. On Android 12 and later, the system shows the app icon in the middle of the window's background; set the theme's splash screen attributes to change the colour or the image. The system draws the image inside a circle about two thirds the size of an icon, so keep the logo inside the centre 66%.
+  </Tab>
+</Tabs>
 
 <Callout type="info" title="Keep it simple">
   The launch screen is drawn by the platform before any of your code runs, so it can't show progress, text that changes or animations. Both platforms expect a logo on a plain background. If your app needs time to load data, show the first screen at once with a loading state, rather than holding the launch screen. See [Performance](/docs/testing/performance#start-up-time).
 </Callout>
 
-### Size of the splash image
-
-On Android 12 and later, the system draws the splash image inside a circle about two thirds the size of an icon. Make the image square, with the logo inside the centre 66%, and at least 288 by 288 pixels at its largest density. On iOS, the image is shown centred at its natural size in points: provide `splash@2x.png` and `splash@3x.png` next to `splash.png`, and each device picks the scale it needs.
-
 ## Dark mode
 
-The launch screen uses the same `background` colour in light and dark mode. Pick one that looks right in both, such as your brand colour, rather than pure white, which flashes brightly when the phone is in dark mode. Your first screen then appears in the user's colour scheme as usual.
+The placeholder launch screens follow the system's light and dark mode on both platforms. If you change the background to a brand colour, give it a dark variant too: a colour set with a dark appearance in `Assets.xcassets` on iOS, and the same colour name in `values-night/` on Android. Otherwise a light launch screen flashes brightly when the phone is in dark mode. Your first screen then appears in the user's colour scheme as usual.
 
 ## Icons per flavor
 
 <Callout type="info" title="Planned">
-Flavors are planned. This section shows how they are expected to work.
+Flavors are planned. How a flavor gets its own icon isn't designed yet.
 </Callout>
 
-A [flavor](/docs/reference/manifest#flavors) will be able to have its own icon, so testers can tell a staging build from the production app on the home screen:
-
-```toml title="package.toml"
-[flavors.staging]
-id = "com.acme.todo.staging"
-name = "Todo Staging"
-
-[flavors.staging.icon]
-image = "assets/icon-staging.png"
-background = "#64748B"
-```
-
-A build of that flavor will use its icon instead of the one in `[app.icon]`.
+A [flavor](/docs/reference/manifest#flavors) will be able to have its own icon, so testers can tell a staging build from the production app on the home screen.
 
 ## Checklist
 
-- The source icon is at least 1024 by 1024 pixels, square and opaque.
+- The iOS icon is 1024 by 1024 pixels, square and opaque.
 - The logo sits inside the centre two thirds of the image.
 - The icon reads clearly at small sizes, such as in notifications and settings.
-- The splash image has `@2x` and `@3x` variants.
-- `vex doctor` reports no problem with the icon.
+- A launch screen image has `@2x` and `@3x` variants.
+- The launch screen looks right in light and dark mode.
 
 ## See also
 
-- [Manifest: `[app.icon]` and `[app.splash]`](/docs/reference/manifest#appicon)
-- [`vex build`](/docs/reference/cli#vex-build)
+- [Project structure](/docs/get-started/project-structure)
+- [Build for iOS](/docs/deploy/build-for-ios)
+- [Build for Android](/docs/deploy/build-for-android)
 - [Assets](/docs/api/images/assets)
 - [Release checklist](/docs/deploy/release-checklist)

@@ -10,35 +10,37 @@ Store reviews catch some problems, but not the ones your users will notice first
 - [ ] `vex check` reports no errors or warnings.
 - [ ] `vex fmt --check` passes.
 - [ ] `vex test` passes, and changes to `.snap` files were reviewed and are intended.
-- [ ] Integration tests pass on at least one iOS simulator and one Android emulator: `vex test --device <id>`.
+- [ ] Integration tests pass on at least one iOS simulator and one Android emulator: `vex test --device <id>`, once [device tests](/docs/api/testing/integration-tests) are available.
 - [ ] Debug-only code is gone: test accounts, verbose `println` calls, and logging of personal data or tokens.
 - [ ] The app talks to production servers.
 
 ## Version
 
 - [ ] `version` under `[package]` is raised for a release users will see.
-- [ ] `build` under `[app]` is higher than any build uploaded before.
+- [ ] The build number is higher than any build uploaded before.
 - [ ] If you use [`UpdatePolicy`](/docs/api/platform/update-policy), the remote config's `latestVersion` and `minimumVersion` are ready to change once the release is live. See [Force update](/docs/platform/force-update).
 
 ```toml title="package.toml"
 [package]
-version = "1.3.0"
-
-[app]
-build = 15
+version = "1.3.0+15"
 ```
 
-## Manifest and permissions
+<Callout type="info" title="Planned">
+  The `+15` build number in `version` is planned. Today `version` sets the store version on both platforms and the build number is 1.
+</Callout>
 
-- [ ] Every permission the app requests has a key with its text under `[app.usage]`. See [Permissions](/docs/platform/permissions).
+## Native projects and permissions
+
+- [ ] Every permission the app requests has its usage description in `ios/Runner/Info.plist` and its `<uses-permission>` entry in `android/app/src/main/AndroidManifest.xml`. See [Permissions](/docs/platform/permissions).
 - [ ] Usage strings explain why the app needs the permission in words users understand. App Review rejects vague ones.
 - [ ] No permission is declared that the app no longer uses.
-- [ ] `target` under `[app.android]` meets Google Play's current requirement.
-- [ ] `vex doctor` reports no problem with the icon in `[app.icon]`. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+- [ ] `targetSdk` meets Google Play's current requirement.
+- [ ] The placeholder icon and launch screen in `ios/` and `android/` are replaced with your own. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+- [ ] Changes to `ios/` and `android/` are committed, and builds show no warning that `VEX_TEMPLATE_VERSION` is behind the framework.
 
 ## Test the release build on devices
 
-Build in release mode and install it on real phones. Debug builds behave differently enough that this step catches problems nothing else does.
+Build in release mode and install it on real phones. Debug builds behave differently enough that this step catches problems nothing else does. `vex run` on devices is planned; until then, open `ios/Runner.xcodeproj`, set the Runner scheme's **Run** action to the Release configuration, and run it on an iPhone.
 
 ```sh
 vex run --release --device "Ann's iPhone"
@@ -65,7 +67,7 @@ vex run --release --device R5CT1234ABC
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    - [ ] `vex build --target ios` succeeded.
+    - [ ] `vex build --target ios`, or **Product → Archive** in Xcode, succeeded.
     - [ ] The build is uploaded and processed in App Store Connect, and tested through TestFlight.
     - [ ] The dSYM is part of the upload, so crash reports are symbolicated.
     - [ ] Screenshots, description, keywords and "What's New" text are up to date.

@@ -1,13 +1,14 @@
 ---
 title: Code push
 description: Ship fixes to the Vex code of an installed app as signed patches from your own static host, without a store release.
+badge: Planned
 ---
 
-A store release takes days: you build, upload, wait for review and wait again while users update. When the fix is a wrong label, a broken screen or a bug in your own logic, that is a long time to leave it in people's hands.
-
-<Callout type="info" title="Planned">
-Code push is planned. It isn't part of the current `vex` commands: `vex release` and `vex patch` on this page describe the intended design, and their names and options may change.
+<Callout type="warn" title="Planned">
+  Code push isn't built yet: `vex release` and `vex patch` on this page describe the intended design, and aren't part of the current `vex` commands. Its details may change before it lands.
 </Callout>
+
+A store release takes days: you build, upload, wait for review and wait again while users update. When the fix is a wrong label, a broken screen or a bug in your own logic, that is a long time to leave it in people's hands.
 
 Code push sends changes to your Vex code straight to apps that are already installed. You record each store build as a release, and later compile your fixed code into a small signed patch for it. You upload the patch to any HTTPS static host, and installed apps download, verify and apply it on their next launch. There is no service to sign up for and no server code to run.
 
@@ -40,7 +41,7 @@ Next to the patch, `vex patch` writes a channel file, `channel.json`, that tells
   </Folder>
 </Files>
 
-An app built as version `1.3.0`, build `15`, reads only the channel file for its own platform, release and channel. When the channel names a patch newer than the one installed, the app downloads it, checks its signature and checksum, and installs it. By default the patch takes effect the next time the app starts.
+An app built as version `1.3.0+15` (version `1.3.0`, build `15`) reads only the channel file for its own platform, release and channel. When the channel names a patch newer than the one installed, the app downloads it, checks its signature and checksum, and installs it. By default the patch takes effect the next time the app starts.
 
 The next store release compiles everything natively again. Patches made for older releases never apply to it, so each release starts from patch 1.
 
@@ -125,7 +126,7 @@ Patch 1 for 1.3.0+15 (ios): build/patches/ios/1.3.0+15/1/patch.vxp (18 KB)
 Channel production: build/patches/ios/1.3.0+15/production/channel.json
 ```
 
-`vex patch` uses the `version` and `build` in your manifest to find the release, so run it on the code of that release with your fix applied, usually on a branch made from the release tag. To patch a different release, name it with `--release 1.3.0+15`.
+`vex patch` uses the `version` in your manifest, such as `1.3.0+15`, to find the release, so run it on the code of that release with your fix applied, usually on a branch made from the release tag. To patch a different release, name it with `--release 1.3.0+15`.
 
 If your change touches anything a patch can't carry, `vex patch` stops and lists each change that needs a store release instead. See [What a patch can change](#what-a-patch-can-change).
 
@@ -180,16 +181,15 @@ A patch carries your Vex code and the data it uses. Anything compiled to native 
 |---|---|
 | Vex code in your app: functions, structs, views and stores | Native code: C, Objective-C, Kotlin and the native side of a [`PlatformView`](/docs/api/platform/platform-view) |
 | Pure-Vex packages, including adding and updating them | Packages that contain native code |
-| Strings and translations in `l10n/` | Permissions and usage strings |
-| Bundled assets, up to 10 MB per patch in total | Other manifest, `Info.plist` and `AndroidManifest.xml` entries |
-| | App icons and the splash screen |
-| | The app's `version` and `build` |
+| Strings and translations in `l10n/` | Anything in `ios/` or `android/`: `Info.plist`, `AndroidManifest.xml`, entitlements, Gradle settings, permissions and usage strings |
+| Bundled assets, up to 10 MB per patch in total | App icons and the launch screen |
+| | The app's `version`, build number included |
 
 When a change falls in the right-hand column, `vex patch` refuses and names it:
 
 ```text
 error: these changes need a store release:
-  package.toml: [app.usage] camera added
+  ios/Runner/Info.plist: changed since the release
   packages/scanner: contains native code (ios/Scanner.m)
 ```
 
