@@ -21,7 +21,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40">
       <a
         href="#main"
-        className="sr-only rounded-[10px] border border-line bg-bg px-3 py-2 text-sm font-medium text-text focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+        className="fixed top-2 left-2 z-50 rounded-[10px] border border-line bg-bg px-3 py-2 text-sm font-medium text-text not-focus:sr-only"
       >
         Skip to content
       </a>
