@@ -27,7 +27,7 @@ export function Section({
 
 /// The small uppercase label above a section title.
 export function Eyebrow({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <p className={`text-xs font-semibold tracking-[0.12em] text-ember uppercase dark:text-apricot ${className}`}>{children}</p>;
+  return <p className={`text-xs font-semibold tracking-[0.12em] text-ember-deep uppercase dark:text-apricot ${className}`}>{children}</p>;
 }
 
 /// A section heading: eyebrow, title and subtitle, centred unless [left].
@@ -44,7 +44,7 @@ export function Heading({ eyebrow, title, sub, left }: { eyebrow?: string; title
 /// A primary or secondary button that links somewhere.
 export function ButtonLink({ href, primary, children }: { href: string; primary?: boolean; children: React.ReactNode }) {
   const cls = primary
-    ? 'bg-ember text-white hover:bg-ember/90 active:bg-rust'
+    ? 'bg-ember-deep text-white hover:bg-ember-deep/90 active:bg-rust'
     : 'border border-line bg-card text-text hover:bg-chip';
   return (
     <Link
@@ -60,7 +60,7 @@ export function ButtonLink({ href, primary, children }: { href: string; primary?
 /// An inline text link with an arrow.
 export function ArrowLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="group inline-flex items-center gap-2 text-[15px] font-semibold text-ember dark:text-apricot">
+    <Link href={href} className="group inline-flex items-center gap-2 text-[15px] font-semibold text-ember-deep dark:text-apricot">
       {children}
       <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
     </Link>

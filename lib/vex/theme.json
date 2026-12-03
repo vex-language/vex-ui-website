@@ -6,7 +6,7 @@
     "editor.foreground": "#E2E8F0"
   },
   "tokenColors": [
-    { "scope": ["comment"], "settings": { "foreground": "#64748B", "fontStyle": "italic" } },
+    { "scope": ["comment"], "settings": { "foreground": "#8291A7", "fontStyle": "italic" } },
     { "scope": ["string", "string.quoted"], "settings": { "foreground": "#FBBF24" } },
     { "scope": ["punctuation.section.interpolation", "constant.character.escape"], "settings": { "foreground": "#F59E0B" } },
     { "scope": ["meta.interpolation"], "settings": { "foreground": "#E2E8F0" } },
