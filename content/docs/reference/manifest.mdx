@@ -41,11 +41,7 @@ An app has one version. It is never imported, so a second version field would on
 
 ### Build number
 
-<Callout type="info" title="Planned">
-The build number in `version` is planned and not merged yet. Its details may change before it lands.
-</Callout>
-
-An app's `version` can end in `+N`, the build number both stores compare. Each upload to a store needs a higher number than the last. Without `+N` the build number is 1.
+An app's `version` can end in `+N`, the build number both stores compare: a whole number from 1 to 2100000000. Each upload to a store needs a higher number than the last. Without `+N` the build number is 1. Package versions are compared without it, so `1.2.0+7` still meets a dependency's `version = "1.2"`.
 
 ```toml
 [package]
@@ -56,10 +52,6 @@ version = "1.0.0+1"
 The version feeds `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS, and `versionName` and `versionCode` on Android. CI that counts builds itself overrides both with `vex build --build-name <version> --build-number <n>`; see [vex build](/docs/reference/cli#vex-build).
 
 ## [app]
-
-<Callout type="info" title="Planned">
-The `[app]` table is planned and not merged yet. Its fields may change before it lands.
-</Callout>
 
 Optional overrides of the platform versions. Without it, an app uses the framework's defaults: iOS 18.0, and Android API level 29 as the minimum with 36 as the target and compile level. Apps can raise the minimums, never lower them below the framework's.
 
@@ -83,6 +75,26 @@ The minimum versions an app builds for are resolved in this order:
 3. The framework's defaults: the highest minimum that `package:ui` and the app's other dependencies need.
 
 By default the native projects refer to the resolved value instead of a number of their own, so `[app]` is the usual place to change it.
+
+### [platforms] in packages
+
+A package declares the oldest systems it supports in `[platforms]`, with the same four keys. An app gets the highest value any of its packages asks for, directly or through other packages, unless its own `[app]` sets the key. `vex check` prints a note when packages disagree, such as `note: ios: using 18.0 from pay over 17.0 by maps`. Other keys in `[platforms]` are errors.
+
+```toml
+[platforms]
+ios = "18.0"
+android-min = 29
+```
+
+`vex build --print-app-info --json` prints the version and platform levels an app resolves to, without building:
+
+```sh
+vex build --print-app-info --json
+```
+
+```json
+{"versionName":"1.2.0","buildNumber":7,"ios":"18.0","androidMin":29,"androidTarget":36,"androidCompile":36}
+```
 
 ## Where app settings live
 

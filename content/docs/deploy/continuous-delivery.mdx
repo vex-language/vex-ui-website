@@ -194,10 +194,6 @@ GitHub's Ubuntu runners come with the Android SDK and NDK, and set `ANDROID_HOME
 
 Each upload needs a higher build number than the last. The workflow passes its run number to `vex build --build-number`, which overrides the build number in `version`, so you never need to raise it by hand. Keep `version` in the manifest under version control, and raise it yourself for each release.
 
-<Callout type="info" title="Planned">
-  The build number in `version`, such as `1.3.0+15`, and `vex build --build-name` and `--build-number` are planned.
-</Callout>
-
 Each build writes the version and build number into the git-ignored `ios/Vex/Generated.xcconfig` and `android/vex.properties` on the runner, never into a committed file, so a CI build leaves the checkout unchanged.
 
 ### Signing
