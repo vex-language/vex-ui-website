@@ -176,7 +176,9 @@ struct ListPicker: View {
     }
     .navigationTitle("Move to")
 }
+```
 
+```vex
 Button("Move to list") {
     navigate(to: ListPicker(lists: lists.value, onPick: fn(list) { move(task, to: list) }))
 }.buttonStyle(.plain)
