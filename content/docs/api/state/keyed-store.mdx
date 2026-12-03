@@ -55,7 +55,7 @@ import "package:ui"
 import "package:ui/state"
 
 /// The unsaved title of each task, by task id.
-let titleDrafts = KeyedStore<int, string>() { id in
+let titleDrafts = KeyedStore<int, string> { id in
     tasks.value.find { it.id == id }?.title ?? ""
 }
 

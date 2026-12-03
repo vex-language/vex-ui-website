@@ -80,7 +80,7 @@ struct AddButton: View {
         .foregroundColor(.white)
         .rotation(degrees: if isOpen.value { 45.0 } else { 0.0 })
         .frame(width: 56, height: 56)
-        .background(if isOpen.value { Color.gray } else { Color.accent })
+        .background(if isOpen.value { .gray } else { .accent })
         .clip(Circle())
         .shadow(radius: if isOpen.value { 4.0 } else { 10.0 }, y: if isOpen.value { 1.0 } else { 4.0 })
         .offset(y: if isOpen.value { -8.0 } else { 0.0 })

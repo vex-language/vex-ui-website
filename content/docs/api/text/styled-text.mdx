@@ -62,7 +62,7 @@ struct DueLine: View {
             Span(text: "Due ")
             Span(
                 text: Format.relative(due),
-                color: if overdue { Color.error } else { Color.primary },
+                color: if overdue { .error } else { .primary },
                 weight: .semibold,
             )
             if overdue {

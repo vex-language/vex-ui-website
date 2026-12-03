@@ -21,7 +21,7 @@ struct TaskRow: View {
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
-            .foregroundColor(if task.done { Color.success } else { Color.tertiary })
+            .foregroundColor(if task.done { .success } else { .tertiary })
         Column(spacing: 2, alignment: .leading) {
             Text(task.title).color(if task.done { .secondary } else { .primary })
             if let due = task.due {

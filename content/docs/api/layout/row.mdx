@@ -53,10 +53,10 @@ struct TaskRow: View {
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
-            .foregroundColor(if task.done { Color.success } else { Color.secondary })
+            .foregroundColor(if task.done { .success } else { .secondary })
             .onTap { toggle(task) }
         Text(task.title)
-            .color(if task.done { Color.secondary } else { Color.primary })
+            .color(if task.done { .secondary } else { .primary })
             .lineLimit(1)
         Spacer()
         if let due = task.due {
