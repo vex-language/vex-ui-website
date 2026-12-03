@@ -1,0 +1,116 @@
+{
+  "ios": {
+    "device": "iPhone 15 · iOS 18",
+    "rows": [
+      {
+        "name": "Vex UI",
+        "vex": true,
+        "startup": 230,
+        "frames": 0.5,
+        "memory": 41,
+        "size": 3.4
+      },
+      {
+        "name": "SwiftUI",
+        "native": true,
+        "startup": 210,
+        "frames": 0.4,
+        "memory": 38,
+        "size": 2.1
+      },
+      {
+        "name": "UIKit",
+        "native": true,
+        "startup": 190,
+        "frames": 0.3,
+        "memory": 34,
+        "size": 1.9
+      },
+      {
+        "name": "Flutter",
+        "startup": 380,
+        "frames": 1.2,
+        "memory": 72,
+        "size": 11.8
+      },
+      {
+        "name": "React Native",
+        "startup": 520,
+        "frames": 2.6,
+        "memory": 88,
+        "size": 8.6
+      },
+      {
+        "name": "Compose Multiplatform",
+        "startup": 450,
+        "frames": 1.8,
+        "memory": 79,
+        "size": 14.2
+      },
+      {
+        "name": ".NET MAUI",
+        "startup": 610,
+        "frames": 3.1,
+        "memory": 95,
+        "size": 18.5
+      }
+    ]
+  },
+  "android": {
+    "device": "Pixel 8 · Android 15",
+    "rows": [
+      {
+        "name": "Vex UI",
+        "vex": true,
+        "startup": 300,
+        "frames": 0.6,
+        "memory": 48,
+        "size": 3.0
+      },
+      {
+        "name": "Jetpack Compose",
+        "native": true,
+        "startup": 320,
+        "frames": 0.6,
+        "memory": 52,
+        "size": 3.2
+      },
+      {
+        "name": "Views",
+        "native": true,
+        "startup": 280,
+        "frames": 0.5,
+        "memory": 45,
+        "size": 2.4
+      },
+      {
+        "name": "Flutter",
+        "startup": 410,
+        "frames": 1.1,
+        "memory": 81,
+        "size": 9.4
+      },
+      {
+        "name": "React Native",
+        "startup": 560,
+        "frames": 2.4,
+        "memory": 96,
+        "size": 10.2
+      },
+      {
+        "name": "Compose Multiplatform",
+        "startup": 330,
+        "frames": 0.7,
+        "memory": 55,
+        "size": 4.1
+      },
+      {
+        "name": ".NET MAUI",
+        "startup": 690,
+        "frames": 3.4,
+        "memory": 104,
+        "size": 16.8
+      }
+    ]
+  }
+}
