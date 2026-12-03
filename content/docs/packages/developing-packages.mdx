@@ -131,7 +131,7 @@ A native package reaches platform APIs that Vex UI doesn't wrap. Apps that depen
 
 | Approach | Best for |
 |---|---|
-| Generated bindings with [`vex bindgen`](/docs/native/bindgen) | Calling Objective-C, Swift (`@objc`) and Java or Kotlin APIs from Vex without writing glue code |
+| Generated bindings with [`vex bind`](/docs/native/bind) | C libraries today, with `vex bind c`. Objective-C, Swift, Java and Kotlin APIs once `vex bind ios` and `vex bind android` arrive (planned) |
 | Hand-written C, Objective-C or JNI | Small amounts of glue, existing C code, or work that is easier to do natively in one place |
 
 Most packages combine them: bindings for the platform APIs, and a little hand-written code where it is clearer.
@@ -321,28 +321,23 @@ The [C interop guide](https://vexlang.org/docs/projects/c-interop) on the Vex si
 
 ### Using generated bindings
 
-Instead of writing the Objective-C and JNI code above by hand, a package can generate Vex bindings for the platform classes it uses. List each set of bindings in `[[bindgen]]` entries in the package's manifest:
+A package that wraps a C library can generate its declarations with `vex bind c`, from a `bind` entry in the package's `[c]` section:
 
 ```toml title="package.toml"
-[[bindgen]]
-lang = "objc"
-headers = ["CoreHaptics"]
-include = ["CHHapticEngine", "CHHapticPattern", "CHHapticEvent", "CHHapticEventParameter"]
-out = "lib/bindings/core_haptics.vx"
-
-[[bindgen]]
-lang = "java"
-classes = ["android.os.Vibrator", "android.os.VibrationEffect"]
-out = "lib/bindings/vibrator.vx"
+[c]
+sources = ["native/haptics.c"]
+bind = [
+    { header = "native/haptics.h", prefix = "haptics_", out = "lib/bindings/haptics.vx" },
+]
 ```
 
-```sh
-vex bindgen
-```
+The build writes the file again whenever the header changes. Commit it with the package, so apps that depend on it build from the committed file. Keep the generated declarations private and wrap them in your own API, as with hand-written `extern fn`s.
 
-`vex bindgen` with no arguments regenerates every entry. The generated files go in `lib/bindings/` and are committed with the package, so apps that depend on it never run the generator. The shims that connect the bindings to Objective-C and JNI are compiled automatically. Keep the generated declarations private and wrap them in your own API, as with hand-written `extern fn`s.
+<Callout type="warn" title="Planned">
+  `vex bind ios` and `vex bind android` will generate bindings for Objective-C, Swift, Java and Kotlin APIs in the same way, without the hand-written Objective-C and JNI code above. They aren't built yet.
+</Callout>
 
-See [Generating bindings](/docs/native/bindgen), [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings) for the full guide.
+See [vex bind](/docs/native/bind), [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings).
 
 ### Native libraries and SDKs
 
@@ -434,7 +429,7 @@ A package lists its own dependencies under `[dependencies]` like an app. Ask for
 
 - [Publishing](/docs/packages/publishing)
 - [Using packages](/docs/packages/using-packages)
-- [Native code](/docs/native) and [Generating bindings](/docs/native/bindgen)
+- [Native code](/docs/native) and [vex bind](/docs/native/bind)
 - [Native views](/docs/platform/native-views) for packages that provide views built with `PlatformView`
 - [Manifest reference](/docs/reference/manifest#c) for `[c]`
 - [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

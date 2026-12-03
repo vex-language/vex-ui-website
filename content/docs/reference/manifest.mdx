@@ -276,37 +276,9 @@ libs = ["log"]
 | `frameworks` | [string] | Apple frameworks linked on iOS. |
 | `flags` | [string] | Compiler flags starting with `-D`, `-U`, `-I`, `-L`, `-O`, `-f`, `-W`, `-m` or `-std=`. |
 | `headers` | [string] | Headers to include when building, so `extern const` declarations can read their values. |
+| `bind` | [table] | Declarations that [`vex bind c`](/docs/native/bind) writes from a header, one table per file, written again on build when the header changes. Each has `header`, `out` and optional `prefix`, `release` and `async`. See [Configuring in package.toml](/docs/native/bind#configuring-in-packagetoml). |
 
 See [C libraries](/docs/native/c-libraries) and the [native views guide](/docs/platform/native-views).
-
-## [[bindgen]]
-
-Bindings that [`vex bindgen`](/docs/native/bindgen) generates. Each `[[bindgen]]` entry describes one generated Vex file; the double brackets make a list, so a project can have several. `vex bindgen` with no arguments regenerates them all.
-
-```toml
-[[bindgen]]
-lang = "c"
-headers = ["native/sqlite3.h"]
-include = ["sqlite3_*", "SQLITE_*"]
-exclude = ["sqlite3_*16*"]
-out = "lib/bindings/sqlite.vx"
-
-[[bindgen]]
-lang = "java"
-classes = ["android.os.BatteryManager", "android.os.PowerManager"]
-out = "lib/bindings/power_android.vx"
-```
-
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `lang` | string | yes | `"c"` for C headers, `"objc"` for Objective-C and `@objc` Swift APIs, `"java"` for Java and Kotlin classes. |
-| `headers` | [string] | for `c` and `objc` | Header files in the project. For `objc`, also framework names such as `"UIKit"` and `.xcframework` paths. |
-| `classes` | [string] | for `java` | Full class names, such as `"android.os.BatteryManager"`, with `$` before a nested class. |
-| `out` | string | yes | The Vex file to write, usually in `lib/bindings/`. Commit it. |
-| `include` | [string] | no | Name patterns of the declarations to bind, with `*` for any characters and `Class.member` for one member. Without it, everything is bound. |
-| `exclude` | [string] | no | Name patterns of declarations to leave out, applied after `include`. |
-
-The shims and JNI glue for `objc` and `java` entries are generated into `build/` and compiled with the iOS or Android build. See the [vex bindgen guide](/docs/native/bindgen).
 
 ## [plugin]
 

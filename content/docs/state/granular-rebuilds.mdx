@@ -26,7 +26,7 @@ struct TaskListScreen: View {
         return Column(spacing: 8) {
             Text("{open} open").font(.headline)
             TextField("Search", text: query)
-            List(shown, id: { it.id }) { task in TaskRow(task: task) }
+            List(shown, id: fn(task) => task.id) { task in TaskRow(task: task) }
         }
     }
 }
@@ -43,7 +43,7 @@ fn body() -> View => Column(spacing: 8) {
     Watch { Text("{tasks.value.filter { !it.done }.len} open").font(.headline) }
     TextField("Search", text: query)
     Watch {
-        List(tasks.value.filter { it.title.contains(query.value) }, id: { it.id }) { task in
+        List(tasks.value.filter { it.title.contains(query.value) }, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
     }

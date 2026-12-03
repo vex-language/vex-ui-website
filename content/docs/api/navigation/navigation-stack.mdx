@@ -50,8 +50,8 @@ struct TasksScreen: View {
     tasks: State<[Task]> = State([])
 
     fn body() -> View => NavigationStack(title: "Tasks") {
-        List(tasks.value, id: { it.id }) { task in
-            NavigationLink(destination: { TaskDetail(task: task) }) {
+        List(tasks.value, id: fn(task) => task.id) { task in
+            NavigationLink(destination: fn() => TaskDetail(task: task)) {
                 TaskRow(task: task)
             }
         }
@@ -105,7 +105,7 @@ Hides the bar for this screen, for example on a full-bleed photo viewer. The bac
 ```vex
 Stack(alignment: .topLeading) {
     PhotoViewer(photo: photo)
-    Button(style: .plain, action: { back() }) {
+    Button(style: .plain, action: fn() { back() }) {
         Icon("xmark")
     }
     .padding(16)

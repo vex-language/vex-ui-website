@@ -102,8 +102,8 @@ struct FocusCard: View {
         .offset(x: offset.value)
         .rotation(degrees: offset.value / 20.0)
         .onDrag(
-            onChanged: { e in offset.value = e.translation.x },
-            onEnded: { e in
+            onChanged: fn(e) { offset.value = e.translation.x },
+            onEnded: fn(e) {
                 let projected = e.translation.x + e.velocity.x * 0.2
                 if projected > 120 {
                     animate(.easeOut, duration: 200) { offset.value = 500.0 }
@@ -148,8 +148,8 @@ struct QuickAddPanel: View {
     .cornerRadius(16)
     .offset(y: math.max(pull.value, 0.0))
     .onDrag(
-        onChanged: { e in pull.value = e.translation.y },
-        onEnded: { e in
+        onChanged: fn(e) { pull.value = e.translation.y },
+        onEnded: fn(e) {
             if e.translation.y > 100 || e.velocity.y > 800 {
                 isOpen.value = false
             }

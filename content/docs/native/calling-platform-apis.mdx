@@ -5,7 +5,11 @@ description: Build one Vex API on top of an iOS framework and an Android SDK cla
 
 Most of what a phone can do is reachable through a package or Vex UI itself. When it isn't, you call the platform API yourself. On iOS that means an Objective-C or Swift framework; on Android, a Java or Kotlin class from the Android SDK, AndroidX or a vendor library.
 
-This guide adds a "Read aloud" action to the Todo app, which speaks a task's title with the system voice. It uses `AVSpeechSynthesizer` on iOS and `TextToSpeech` on Android, generates bindings for both with `vex bindgen`, and wraps them in one small Vex API that the rest of the app uses. The same steps apply to any platform API.
+This guide adds a "Read aloud" action to the Todo app, which speaks a task's title with the system voice. It uses `AVSpeechSynthesizer` on iOS and `TextToSpeech` on Android, generates bindings for both with `vex bind ios` and `vex bind android`, and wraps them in one small Vex API that the rest of the app uses. The same steps apply to any platform API.
+
+<Callout type="warn" title="Planned">
+  `vex bind ios` and `vex bind android` aren't built yet, so this guide shows the design. The generated APIs below show how bindings are meant to map; the commands' options and manifest entries aren't designed yet.
+</Callout>
 
 ## Before you start
 
@@ -33,7 +37,7 @@ Read aloud has no view and no package, so it is a job for bindings.
   </Folder>
 </Files>
 
-- `lib/bindings/` holds the files `vex bindgen` generates. You never edit them.
+- `lib/bindings/` holds the files `vex bind` generates. You never edit them.
 - `lib/speech.vx` is the only file that uses the bindings. It offers a Vex API, `Speech.speak` and `Speech.stop`, and picks the platform with `os.target`.
 - The rest of the app, such as `task_row.vx`, calls `Speech` and never sees a platform type.
 
@@ -57,43 +61,9 @@ Read the platform documentation and note the exact classes you need. Bind only t
 </Step>
 <Step>
 
-### Describe them in the manifest
+### Generate the bindings
 
-Add one `[[bindgen]]` entry per platform to `package.toml`:
-
-```toml title="package.toml"
-[[bindgen]]
-lang = "objc"
-headers = ["AVFoundation"]
-include = ["AVSpeechSynthesizer", "AVSpeechSynthesizerDelegate", "AVSpeechUtterance", "AVSpeechUtteranceDefaultSpeechRate"]
-out = "lib/bindings/speech_ios.vx"
-
-[[bindgen]]
-lang = "java"
-classes = ["android.speech.tts.TextToSpeech", "android.speech.tts.TextToSpeech$OnInitListener"]
-out = "lib/bindings/speech_android.vx"
-```
-
-`headers` names the framework to read, and `include` keeps only the declarations you list. `classes` names Java classes by their full name, with `$` before a nested class. See [`[[bindgen]]`](/docs/reference/manifest#bindgen) for every field.
-
-</Step>
-<Step>
-
-### Run vex bindgen
-
-```sh
-vex bindgen
-```
-
-```text
-objc  AVFoundation -> lib/bindings/speech_ios.vx
-      3 classes, 1 protocol, 1 constant, 2 enums (iOS SDK 18.2)
-java  android.speech.tts -> lib/bindings/speech_android.vx
-      2 classes, 1 interface, 14 constants (android-35)
-Wrote 2 files. Shims are compiled with the iOS and Android builds.
-```
-
-With no arguments, `vex bindgen` regenerates every entry in the manifest. Commit the generated files: builds and CI use them as they are and never run `vex bindgen` themselves.
+Bind the iOS classes with `vex bind ios`, from AVFoundation, and the Android classes with `vex bind android`, from the Android SDK. Like `vex bind c`, each is designed to take its settings from an entry in `package.toml` and write its file again on build, so you commit the generated files and never run a separate step.
 
 </Step>
 <Step>
@@ -261,7 +231,7 @@ import "package:ui"
 struct TaskList: View {
     tasks: Store<[Task]>
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
             .swipeActions(edge: .leading) {
                 SwipeAction("Read aloud", icon: "speaker.wave.2") {
@@ -366,12 +336,12 @@ Test the real platform code in [integration tests](/docs/api/testing/integration
 
 ## Moving it into a package
 
-Once the API works, consider moving `lib/speech.vx`, the bindings and the `[[bindgen]]` entries into a package, so every app you build can use it. Apps that depend on the package get the bindings and shims compiled in, with nothing to configure. See [Developing packages](/docs/packages/developing-packages).
+Once the API works, consider moving `lib/speech.vx`, the bindings and their manifest entries into a package, so every app you build can use it. Apps that depend on the package get the bindings and shims compiled in, with nothing to configure. See [Developing packages](/docs/packages/developing-packages).
 
 ## See also
 
 - [iOS bindings](/docs/native/ios-bindings)
 - [Android bindings](/docs/native/android-bindings)
-- [vex bindgen](/docs/native/bindgen)
+- [vex bind](/docs/native/bind)
 - [Native views](/docs/platform/native-views)
 - [Built-in packages](/docs/packages/built-in)

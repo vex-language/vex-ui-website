@@ -96,7 +96,7 @@ struct TaskListScreen: View {
 extension TaskListScreen {
     fn content() -> View => match state.value {
         loading => ProgressView(label: "Loading")
-        loaded(tasks) => List(tasks, id: { it.id }) { task in TaskRow(task: task) }
+        loaded(tasks) => List(tasks, id: fn(task) => task.id) { task in TaskRow(task: task) }
             .onRefresh { await load() }
         failed(message) => Column(spacing: 12) {
             Text(message).color(.secondary)
@@ -166,7 +166,7 @@ struct SearchScreen: View {
     fn body() -> View => Column {
         TextField("Search", text: query, keyboard: .text, submitLabel: .search)
             .padding(horizontal: 16)
-        List(results.value, id: { it.id }) { task in Text(task.title) }
+        List(results.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
     .onChange(of: query.value) { old, new in
         results.value = todo.tasks.filter { it.title.lower().contains(new.lower()) }
@@ -195,7 +195,7 @@ struct RemoteSearch: View {
 
     fn body() -> View => Column {
         TextField("Search", text: query).padding(horizontal: 16)
-        List(results.value, id: { it.id }) { task in Text(task.title) }
+        List(results.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
     .onChange(of: query.value) { old, new in
         pending.value?.cancel()

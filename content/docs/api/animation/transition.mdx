@@ -66,7 +66,7 @@ struct TaskListScreen: View {
     }
 
     fn body() -> View => Stack(alignment: .top) {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             Text(task.title)
                 .swipeActions(actions: [
                     SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) },

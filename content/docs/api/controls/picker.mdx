@@ -56,7 +56,7 @@ struct TaskListScreen: View {
         }
         .padding(horizontal: 16)
 
-        List(visible(), id: { it.id }) { task in
+        List(visible(), id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
     }

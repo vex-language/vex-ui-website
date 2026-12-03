@@ -67,7 +67,7 @@ struct TaskListScreen: View {
         }
         TextField("Search", text: query)
         Watch {
-            List(tasks.value.filter { it.title.contains(query.value) }, id: { it.id }) { task in
+            List(tasks.value.filter { it.title.contains(query.value) }, id: fn(task) => task.id) { task in
                 TaskRow(task: task)
             }
         }

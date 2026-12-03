@@ -42,7 +42,7 @@ struct TaskListScreen: View {
     fn body() -> View => Column {
         TextField("New task", text: draft)
         Button("Add") { addTask(draft.value) }
-        List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+        List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
     }
 }
 ```
@@ -65,7 +65,7 @@ struct NewTaskBar: View {
 struct TaskListScreen: View {
     fn body() -> View => Column {
         NewTaskBar()
-        List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+        List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
     }
 }
 ```
@@ -88,7 +88,7 @@ struct TaskListScreen: View {
     fn body() -> View => Column {
         Live { Text("{tasks.value.filter { !it.done }.len} open") }
         Watch {
-            List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+            List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
         }
     }
 }

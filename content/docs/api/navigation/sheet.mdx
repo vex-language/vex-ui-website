@@ -75,13 +75,13 @@ import "package:ui"
 struct TaskListScreen: View {
     showAdd: State<bool> = State(false)
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
     .navigationTitle("Tasks")
     .toolbar(items: [
         ToolbarItem {
-            Button(style: .plain, action: { showAdd.value = true }) { Icon("plus") }
+            Button(style: .plain, action: fn() { showAdd.value = true }) { Icon("plus") }
         },
     ])
     .sheet(isPresented: showAdd) {
@@ -143,7 +143,7 @@ A small confirmation panel with a fixed height:
 
 ```vex
 .fullScreenCover(isPresented: showOnboarding) {
-    OnboardingFlow(onFinish: { showOnboarding.value = false })
+    OnboardingFlow(onFinish: fn() { showOnboarding.value = false })
 }
 ```
 

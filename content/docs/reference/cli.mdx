@@ -23,7 +23,7 @@ Flags follow the language's spelling: single-dash `-filter` and `-timeout` for `
 | [`vex test`](#vex-test) | Runs tests on the headless backend, or on a device. |
 | [`vex doctor`](#vex-doctor) | Checks the SDK, Xcode, the Android SDK, devices and the project. |
 | [`vex get`](#vex-get) | Downloads the dependencies in `package.toml`. |
-| [`vex bindgen`](#vex-bindgen) | Generates Vex bindings for C headers, Objective-C frameworks and Java classes. |
+| [`vex bind`](#vex-bind) | Writes Vex declarations for C headers. iOS and Android bindings are planned. |
 | [`vex clean`](#vex-clean) | Deletes `build/` and the build caches. |
 | [`vex fmt`](#vex-fmt) | Formats Vex source files. |
 | [`vex check`](#vex-check) | Type-checks the project and reports problems. |
@@ -259,45 +259,30 @@ vex get
 
 `vex run`, `vex build` and `vex test` run `vex get` for you when the manifest changed. Commit `package.lock` so every machine builds with the same versions.
 
-## vex bindgen
+## vex bind
 
-Generates Vex code that calls native APIs: `extern` declarations for C headers, and structs with methods for Objective-C and Java classes, with the shims and JNI glue they need. See the [vex bindgen guide](/docs/native/bindgen).
+Writes Vex declarations for a C header, so a C library can be called without writing its `extern` declarations by hand. See the [vex bind guide](/docs/native/bind).
 
 ```sh
-vex bindgen c <header.h>... [--out <file>] [--include <pattern>] [--exclude <pattern>]
-vex bindgen objc <Framework or header.h>... [--out <file>] [--include <pattern>] [--exclude <pattern>]
-vex bindgen java <class>... [--out <file>] [--include <pattern>] [--exclude <pattern>]
-vex bindgen [--check]
+vex bind c <header> [--prefix p] [--release t=fn] [--async name] [-o file] [-I dir] [-D name]
 ```
 
-| Command | What it does |
+| Option | Meaning |
 |---|---|
-| `vex bindgen c` | Reads C header files and writes `extern fn`, `extern type`, `extern struct`, `extern enum`, `extern union` and constant declarations. |
-| `vex bindgen objc` | Reads an Apple framework from the iOS SDK, or Objective-C headers or an `.xcframework` in the project, and writes a struct per class. The generated shims are compiled into the iOS build automatically. Needs a Mac with Xcode. |
-| `vex bindgen java` | Reads Java and Kotlin classes from the Android SDK, AndroidX or a library listed in `[c.android]`, and writes a struct per class. The JNI glue is generated and compiled into the Android build. |
-| `vex bindgen` | Regenerates every [`[[bindgen]]`](/docs/reference/manifest#bindgen) entry in `package.toml`. |
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--out <file>` | `lib/bindings/<name>.vx` | The Vex file to write. |
-| `--include <pattern>` | everything | Binds only declarations whose names match. `*` matches any characters, and `Class.member` matches one member. Repeatable. |
-| `--exclude <pattern>` | nothing | Leaves out declarations whose names match, after `--include`. Repeatable. |
-| `--check` | | Compares freshly generated bindings with the files on disk without writing, and exits with 1 when any differ. For CI. |
-| `--verbose` | | Lists every declaration bound and every one skipped, with the reason. |
+| `--prefix p` | Binds the C names starting with `p`. Repeat it, or separate prefixes with commas. Without it, everything the header itself declares is bound. |
+| `--release t=fn` | The C function that frees the extern type `t`, such as `--release sqlite3=sqlite3_close_v2`. Repeatable. |
+| `--async name` | A callback C calls from its own threads, given as `function` or `function.param`. |
+| `-o file` | Where to write the declarations. Without it they are printed. |
+| `-I dir`, `-D name` | C compiler flags for reading the header. |
 
 ```text
-$ vex bindgen
-c     native/sqlite3.h, native/db_glue.h -> lib/bindings/sqlite.vx
-      188 functions, 4 types, 271 constants
-      skipped 14 (run with --verbose to list them)
-objc  AVFoundation -> lib/bindings/speech_ios.vx
-      3 classes, 1 protocol, 1 constant, 2 enums (iOS SDK 18.2)
-java  android.speech.tts -> lib/bindings/speech_android.vx
-      2 classes, 1 interface, 14 constants (android-35)
-Wrote 3 files. Shims are compiled with the iOS and Android builds.
+$ vex bind c sqlite3.h --prefix sqlite3_,SQLITE_OK,SQLITE_ROW,SQLITE_DONE -o lib/bindings/sqlite.vx
+wrote lib/bindings/sqlite.vx: 280 declarations, 46 C names not bound
 ```
 
-Commit the generated files. `vex build` and `vex run` compile them as they are and never run `vex bindgen` themselves.
+A `bind` entry in the [`[c]` section](/docs/reference/manifest#c) of `package.toml` takes the same options, and the build writes its file again whenever the header changes. Commit the generated files.
+
+`vex bind ios` and `vex bind android` are planned. See [iOS and Android](/docs/native/bind#ios-and-android).
 
 ## vex clean
 
@@ -366,7 +351,7 @@ Signing iOS builds on CI without a signed-in Xcode account is planned.
 ## See also
 
 - [Manifest reference](/docs/reference/manifest)
-- [vex bindgen guide](/docs/native/bindgen)
+- [vex bind guide](/docs/native/bind)
 - [Install](/docs/get-started/install)
 - [Hot reload](/docs/get-started/hot-reload)
 - [Continuous delivery](/docs/deploy/continuous-delivery)

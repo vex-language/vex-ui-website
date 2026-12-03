@@ -1,0 +1,163 @@
+---
+title: vex bind
+description: Generate Vex declarations for C headers with vex bind c, keep them up to date from package.toml, and see what is planned for iOS and Android.
+---
+
+`vex bind` reads native API definitions and writes the Vex code that calls them, so your app and package code use native APIs as ordinary Vex, without hand-written glue.
+
+| Command | Reads | Status |
+|---|---|---|
+| `vex bind c` | C header files | Available |
+| `vex bind ios` | Objective-C framework headers, and Swift APIs through generated `@objc` shims | Planned |
+| `vex bind android` | Java and Kotlin classes in `.jar` and `.aar` libraries, through generated JNI glue | Planned |
+
+## Quick start
+
+Print the declarations for a header to see what it binds:
+
+```sh
+vex bind c native/geom.h --prefix geom_
+```
+
+Write them to a file with `-o`:
+
+```sh
+vex bind c native/geom.h --prefix geom_ --release geom_shape=geom_free -o lib/bindings/geom.vx
+```
+
+To keep a file up to date, put the same options in a `bind` entry in the `[c]` section of `package.toml`. The build writes the file again whenever the header changes:
+
+```toml title="package.toml"
+[c]
+sources = ["native/geom.c"]
+bind = [
+    { header = "native/geom.h", prefix = "geom_", out = "lib/bindings/geom.vx", release = { geom_shape = "geom_free" } },
+]
+```
+
+## vex bind c
+
+```sh
+vex bind c <header> [--prefix p] [--release t=fn] [--async name] [-o file] [-I dir] [-D name]
+```
+
+| Option | Meaning |
+|---|---|
+| `--prefix p` | Binds the C names starting with `p`. Repeat it, or separate prefixes with commas. Without it, everything the header itself declares is bound, but not what the headers it includes declare. |
+| `--release t=fn` | The C function that frees the extern type `t`, such as `--release sqlite3=sqlite3_close_v2`. Repeat it for more types. See [Handles and ownership](#handles-and-ownership). |
+| `--async name` | A callback C calls from its own threads: a function, or `function.param` for one parameter. It becomes an `async fn(...)` parameter. |
+| `-o file` | Where to write the declarations. Without it they are printed. |
+| `-I dir`, `-D name` | C compiler flags for reading the header. |
+
+`vex bind c` reads the syntax tree clang prints for the header, so the C compiler must be clang: the one in `CC`, or the clang of the Vex SDK.
+
+### What C becomes
+
+Functions, constants and fields keep their C names, so the library's documentation still applies. Types are named in UpperCamelCase, with `as "c_name"` when the C name differs.
+
+| C | Vex |
+|---|---|
+| Functions | `extern fn`, with `...` for variadic ones |
+| Structs that are only declared, or only reached through pointers | `extern type` |
+| Structs and unions passed by value | `extern struct` and `extern union`, with `[N of T]` arrays and bitfields |
+| Enums | `extern enum`, with cases in lowerCamelCase without their shared prefix |
+| `#define` numbers and strings, and enum constants without a type | `extern const` |
+| `const char *` parameters | `string` |
+| Other `char *` and `void *` | `Pointer<uint8>` |
+| `T *` for a C number type | `Pointer<T>` |
+| `T **` for an extern type `T` | `Pointer<T>`, for out-parameters |
+| A function pointer followed by its `void *` context | A `fn(...)` callback |
+| A `char **` array of strings beside its count | A `[string]` parameter; the generated wrapper passes the count |
+| Any other `char **` out-parameter | The string, returned beside the C result |
+
+The language reference lists how each Vex type crosses into C: see [C interop](https://vexlang.org/docs/projects/c-interop).
+
+### What it can't bind
+
+The end of the generated file lists every C name that wasn't bound, one line each, with the reason:
+
+```vex
+// sqlite3_bind_text: parameter 'p5': a callback must be followed by its void * context parameter
+// sqlite3_str_vappendf: parameter 'p3': a va_list can't be passed from Vex
+```
+
+Read that list. It names the functions you declare by hand, or reach through a few lines of C, as [C libraries](/docs/native/c-libraries#fill-the-gaps-in-c) shows. The usual reasons are:
+
+- A function pointer without a `void *` context after it, or one that takes its context somewhere other than first.
+- A `va_list` parameter.
+- A handle with a release function passed to a callback, since only Vex may release it.
+- C++ declarations. Give a C++ library a C interface first; see [C++ libraries](/docs/native/c-libraries#c-libraries).
+
+`vex bind c` guesses from the header which `char **` parameters are arrays: one declared `char *const *`, one beside a count named like `argc` or `n`, or one named like a list, such as `argv`. When it guesses wrong, declare that function by hand.
+
+### Handles and ownership
+
+Most C libraries hand out pointers to things they own, such as a `sqlite3 *`. Each becomes an `extern type`, so a statement can't be passed where a database is expected. `--release` names the function that frees one:
+
+```vex
+pub extern type Sqlite3 as "sqlite3" release "sqlite3_close_v2"
+pub extern type Sqlite3Stmt as "sqlite3_stmt" release "sqlite3_finalize"
+```
+
+Each value C then gives Vex is owned by Vex and released exactly once: by `close()`, usually from `defer`, or by the collector once it is unreachable. A type C keeps owning gets no release function, and Vex never frees it.
+
+`--release char=fn` frees the strings that `char **` out-parameters hand over, once they are copied.
+
+## Configuring in package.toml
+
+Each entry in the `[c]` section's `bind` list writes one file. It takes the same options as the command line:
+
+```toml title="package.toml"
+[c]
+sources = ["native/geom.c", "native/net.c"]
+libs = ["sqlite3"]
+bind = [
+    { header = "native/geom.h", prefix = "geom_", out = "lib/bindings/geom.vx" },
+    { header = "sqlite3.h", prefix = "sqlite3_,SQLITE_", out = "lib/bindings/sqlite.vx", release = { sqlite3 = "sqlite3_close", char = "sqlite3_free" } },
+    { header = "native/net.h", prefix = "net_", out = "lib/bindings/net.vx", async = ["net_watch", "net_fetch.onDone"] },
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `header` | The header to read: a path inside the project, or a name the C compiler finds, such as `"sqlite3.h"`. |
+| `out` | The Vex file to write. |
+| `prefix` | A list of prefixes, or one string with commas, as on the command line. |
+| `release` | A table from C type names to the functions that free them. |
+| `async` | Callbacks C calls from its own threads, as for `--async`. |
+
+The bound header is also included for the values of the file's `extern const` declarations, so `[c]` `headers` needn't list it. The [manifest reference](/docs/reference/manifest#c) lists every `[c]` field.
+
+### Keeping the files up to date
+
+There is no separate step to run. A build writes an entry's file again whenever its options change, or its header or a project header it includes changes.
+
+- **Commit the generated files.** The second line of each file holds a hash of its options and headers, and a build runs clang only when the hash changes. Builds on other machines and in CI use the committed file as it is.
+- **Headers outside the project aren't hashed.** After upgrading a system library, such as `sqlite3.h`, change the entry or run `vex bind c` once by hand.
+- **Never edit a generated file.** The next build overwrites it. Put declarations the binder gets wrong in a file of your own: `as "c_name"` declares the same C function again under another Vex name.
+- **Bind only the constants you use.** `extern const` values are read from the header when the app is built, so each one must exist in every version of the header you build against. A narrow `prefix` list keeps out constants that only one SDK has.
+
+## iOS and Android
+
+<Callout type="warn" title="Planned">
+  `vex bind ios` and `vex bind android` are planned, not built yet. This section describes what they are designed to do. Their options and manifest entries aren't designed yet.
+</Callout>
+
+- **`vex bind ios`** binds Objective-C framework headers, and Swift APIs through generated `@objc` shims, with dependencies from Swift Package Manager or CocoaPods.
+- **`vex bind android`** binds `.jar` and `.aar` libraries through generated JNI glue, with dependencies from Gradle or Maven. Kotlin libraries are bound through the API they present to Java.
+
+Expect them to follow the C pattern: a `bind` list in their own platform section of `package.toml`, regenerated on build. [iOS bindings](/docs/native/ios-bindings) and [Android bindings](/docs/native/android-bindings) describe how the generated APIs are designed to map.
+
+## Bindings in packages
+
+A package that wraps native APIs commits its generated files like an app does. Apps that depend on the package compile its bindings with nothing to configure.
+
+Keep generated types inside the package where you can. Export a Vex API, as the [built-in packages](/docs/packages/built-in) do, so a change in the native library doesn't become a breaking change for every app. See [Developing packages](/docs/packages/developing-packages).
+
+## See also
+
+- [Native code overview](/docs/native)
+- [C libraries](/docs/native/c-libraries)
+- [Calling platform APIs](/docs/native/calling-platform-apis)
+- [Command line: vex bind](/docs/reference/cli#vex-bind)
+- [C interop](https://vexlang.org/docs/projects/c-interop) in the Vex docs

@@ -79,7 +79,7 @@ struct ProjectListScreen: View {
     fn body() -> View => NavigationStack(title: "Projects") {
         match projects.value {
             loading => ProgressView(label: "Loading projects")
-            loaded(list) => List(list, id: { it.id }) { p in
+            loaded(list) => List(list, id: fn(p) => p.id) { p in
                 Row(spacing: 12) {
                     Text(p.name)
                     Spacer()

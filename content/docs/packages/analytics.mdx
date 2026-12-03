@@ -75,7 +75,7 @@ Mark each screen with `.trackScreen`, and a screen view is recorded every time i
 
 ```vex
 struct TaskListScreen: View {
-    fn body() -> View => List(todo.tasks, id: { it.id }) { task in
+    fn body() -> View => List(todo.tasks, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
     .navigationTitle("Tasks")

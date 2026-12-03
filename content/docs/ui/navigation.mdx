@@ -23,7 +23,7 @@ struct TasksTab: View {
 
 ```vex
 struct TaskListScreen: View {
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         NavigationLink(destination: fn() => TaskDetailScreen(task: task)) {
             TaskRow(task: task)
         }
@@ -111,14 +111,14 @@ The badge shows the number of open tasks on the Tasks tab. The `selection` bindi
 struct TaskListScreen: View {
     showNewTask = State(false)
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         NavigationLink(destination: fn() => TaskDetailScreen(task: task)) {
             TaskRow(task: task)
         }
     }
     .toolbar {
         ToolbarItem {
-            Button(style: .plain, action: fn() => showNewTask.value = true) {
+            Button(style: .plain, action: fn() { showNewTask.value = true }) {
                 Icon("plus")
             }
             .accessibilityLabel("New task")

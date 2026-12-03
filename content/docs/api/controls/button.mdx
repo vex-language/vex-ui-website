@@ -64,7 +64,7 @@ struct EditTaskScreen: View {
 A button with an icon and text uses the label form. The action comes before the label because the label is the trailing block:
 
 ```vex
-Button(style: .tonal, action: { showAdd.value = true }) {
+Button(style: .tonal, action: fn() { showAdd.value = true }) {
     Label("New task", icon: "plus")
 }
 ```
