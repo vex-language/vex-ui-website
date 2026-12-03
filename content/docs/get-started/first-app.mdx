@@ -135,7 +135,7 @@ struct TodoScreen: View {
     ])
 
     fn body() -> View => NavigationStack(title: "Todo") {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             Text(task.title)
         }
     }
@@ -173,7 +173,7 @@ struct TodoScreen: View {
     )
 
     fn body() -> View => NavigationStack(title: "Todo") {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             Checkbox(task.title, checked: doneBinding(task))
         }
     }
@@ -218,7 +218,7 @@ struct TodoScreen: View {
             }
             .padding(16)
 
-            List(tasks.value, id: { it.id }) { task in
+            List(tasks.value, id: fn(task) => task.id) { task in
                 Checkbox(task.title, checked: doneBinding(task))
             }
         }
@@ -247,7 +247,7 @@ fn body() -> View {
             }
             .padding(16)
 
-            List(tasks.value, id: { it.id }) { task in
+            List(tasks.value, id: fn(task) => task.id) { task in
                 Checkbox(task.title, checked: doneBinding(task))
             }
 

@@ -44,7 +44,7 @@ struct TaskRow: View, Pure {
 }
 
 struct TaskListScreen: View {
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task, onToggle: toggle)
     }
 }
@@ -55,7 +55,7 @@ When one task is ticked, `toggle` writes a new list to `tasks` and `TaskListScre
 ## How fields are compared
 
 - Each field is compared with `==`, the same comparison a struct gets by listing `Equatable`: numbers, strings and enums by value, and structs, lists, maps and records field by field and element by element.
-- Closures and functions compare by identity. A top-level function such as `toggle`, or a method torn off a value such as `todo.toggle`, is the same function on every rebuild. A closure written inside the parent's `body`, such as `onToggle: { task in toggle(task) }`, is a new closure each time, so the view is never skipped.
+- Closures and functions compare by identity. A top-level function such as `toggle`, or a method torn off a value such as `todo.toggle`, is the same function on every rebuild. A closure written inside the parent's `body`, such as `onToggle: fn(task) { toggle(task) }`, is a new closure each time, so the view is never skipped.
 - `State`, `Store` and other reactive values passed as fields compare by identity, which is what you want: the view reads their `value` itself and rebuilds when it changes.
 
 ## Rules

@@ -72,7 +72,7 @@ struct TaskDetail: View {
 Report a failed background refresh without interrupting the user:
 
 ```vex
-List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
     .onRefresh {
         let fresh = try? await api.tasks()
         if let fresh = fresh {

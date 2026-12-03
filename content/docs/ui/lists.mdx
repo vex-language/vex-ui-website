@@ -15,7 +15,7 @@ Pass the items, an `id` closure and a row builder:
 import "package:ui"
 
 struct TaskListScreen: View {
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
     .navigationTitle("Tasks")
@@ -79,7 +79,7 @@ The style sets the list's look:
 [`.swipeActions`](/docs/api/lists/swipe-actions) adds buttons that appear when the user swipes a row. Put destructive actions on the trailing edge and quick positive ones on the leading edge:
 
 ```vex
-List(tasks.value, id: { it.id }) { task in
+List(tasks.value, id: fn(task) => task.id) { task in
     TaskRow(task: task)
         .swipeActions(edge: .leading) {
             SwipeAction(if task.done { "Undo" } else { "Done" }, icon: "checkmark") { toggle(task) }
@@ -97,7 +97,7 @@ A full swipe runs the first action on that edge, so a long swipe from the traili
 `.onMove` lets the user drag rows to a new position. The closure receives the row's old index and the index it was dropped at; update your data to match:
 
 ```vex
-List(tasks.value, id: { it.id }) { task in
+List(tasks.value, id: fn(task) => task.id) { task in
     TaskRow(task: task)
 }
 .onMove { from, to in
@@ -119,7 +119,7 @@ struct TaskListScreen: View {
     selected = State(Set<string>())
     editing = State(false)
 
-    fn body() -> View => List(tasks.value, id: { it.id }, selection: selected) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id, selection: selected) { task in
         TaskRow(task: task)
     }
     .editMode(editing)
@@ -158,7 +158,7 @@ struct SyncedTaskList: View {
     cursor = State<string?>(nil)
     hasMore = State(true)
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
     .onRefresh { await refresh() }
@@ -203,7 +203,7 @@ struct TaskListScreen: View {
             }
             .fill()
         } else {
-            List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+            List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
         }
     }
     .navigationTitle("Tasks")

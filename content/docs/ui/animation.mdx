@@ -116,7 +116,7 @@ struct TaskListScreen: View {
     showAdd = State(false)
 
     fn body() -> View => Stack(alignment: .bottom) {
-        List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+        List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
 
         if showAdd.value {
             QuickAddPanel(isOpen: showAdd)
@@ -176,7 +176,7 @@ struct TaskListWithUndo: View {
     deleted = State<Task?>(nil)
 
     fn body() -> View => Stack(alignment: .top) {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
                 .swipeActions {
                     SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) }

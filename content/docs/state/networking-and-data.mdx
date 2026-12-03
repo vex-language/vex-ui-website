@@ -196,7 +196,7 @@ struct TaskListScreen: View {
             }
             .padding(32)
         } else {
-            List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+            List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
                 .onRefresh { await load() }
         }
     }
@@ -245,7 +245,7 @@ struct ArchiveScreen: View {
         hasMore.value = !next.isEmpty
     }
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in TaskRow(task: task) }
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
         .onReachEnd(threshold: 5) { await loadNext() }
         .task { await loadNext() }
 }

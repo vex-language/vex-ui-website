@@ -79,7 +79,7 @@ struct TaskRow: View {
 Replaces what the screen reader says for the view. Every icon-only button and image that carries meaning needs one. Describe the purpose, not the appearance: "Add task", not "Plus".
 
 ```vex
-Button(style: .plain, action: { showAdd.value = true }) { Icon("plus") }
+Button(style: .plain, action: fn() { showAdd.value = true }) { Icon("plus") }
     .accessibilityLabel("Add task")
 ```
 

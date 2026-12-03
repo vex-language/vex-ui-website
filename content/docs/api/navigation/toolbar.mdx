@@ -66,7 +66,7 @@ struct TaskListScreen: View {
     showAdd: State<bool> = State(false)
     sort: State<TaskSort> = State(.due)
 
-    fn body() -> View => List(sorted(tasks.value, by: sort.value), id: { it.id }) { task in
+    fn body() -> View => List(sorted(tasks.value, by: sort.value), id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
     .navigationTitle("Tasks")
@@ -78,7 +78,7 @@ struct TaskListScreen: View {
             ])
         },
         ToolbarItem {
-            Button(style: .plain, action: { showAdd.value = true }) {
+            Button(style: .plain, action: fn() { showAdd.value = true }) {
                 Icon("plus")
             }
             .accessibilityLabel("Add task")
@@ -94,7 +94,7 @@ A selection screen with a cancel button on the leading side and actions in a bot
 struct SelectTasksScreen: View {
     selected: State<Set<string>> = State(Set<string>())
 
-    fn body() -> View => List(tasks.value, id: { it.id }, selection: selected) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id, selection: selected) { task in
         Text(task.title)
     }
     .navigationTitle("{selected.value.len} selected")

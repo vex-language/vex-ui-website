@@ -35,8 +35,8 @@ struct TaskRow: View {
     task: Task
 
     fn body() -> View => Checkbox(task.title, checked: tasks.map(
-        get: { list in list.find { it.id == task.id }?.done ?? false },
-        set: { done in tasks.value.map { t in if t.id == task.id { t.copy(done: done) } else { t } } },
+        get: fn(list) => list.find { it.id == task.id }?.done ?? false,
+        set: fn(done) => tasks.value.map { t in if t.id == task.id { t.copy(done: done) } else { t } },
     ))
     .color(if task.done { .secondary } else { .primary })
 }

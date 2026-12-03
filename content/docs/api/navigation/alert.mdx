@@ -92,7 +92,7 @@ import "package:ui"
 struct TaskListScreen: View {
     confirmClear: State<bool> = State(false)
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
     .toolbar(items: [

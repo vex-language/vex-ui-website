@@ -58,7 +58,7 @@ struct TaskListScreen: View {
     let tasks: State<[Task]> = State([])
     let failed = State(false)
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         Text(task.title)
     }
     .task {

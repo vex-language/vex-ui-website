@@ -129,7 +129,7 @@ import "package:ui"
 /// The main screen, listing every task.
 pub struct TodoScreen: View {
     fn body() -> View => NavigationStack(title: "Todo") {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
     }

@@ -61,8 +61,8 @@ struct SettingsScreen: View {
     fn body() -> View => Form {
         Section(header: "Reminders", footer: "Get a notification when a task is due.") {
             Toggle("Due date reminders", isOn: settings.map(
-                get: { s in s.reminders },
-                set: { on in settings.value.copy(reminders: on) },
+                get: fn(s) => s.reminders,
+                set: fn(on) => settings.value.copy(reminders: on),
             ))
         }
     }

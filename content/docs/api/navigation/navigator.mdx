@@ -145,7 +145,7 @@ List(style: .grouped) {
 The label form takes any content:
 
 ```vex
-NavigationLink(destination: { TaskDetail(task: task) }) {
+NavigationLink(destination: fn() => TaskDetail(task: task)) {
     Label(task.title, icon: if task.done { "checkmark" } else { "circle" })
 }
 ```
@@ -159,7 +159,7 @@ struct ListPicker: View {
     let lists: [TaskList]
     let onPick: fn(TaskList)
 
-    fn body() -> View => List(lists, id: { it.id }) { list in
+    fn body() -> View => List(lists, id: fn(list) => list.id) { list in
         Text(list.name).onTap {
             onPick(list)
             back()
@@ -169,7 +169,7 @@ struct ListPicker: View {
 }
 
 Button("Move to list", style: .plain) {
-    navigate(to: ListPicker(lists: lists.value, onPick: { list in move(task, to: list) }))
+    navigate(to: ListPicker(lists: lists.value, onPick: fn(list) { move(task, to: list) }))
 }
 ```
 
