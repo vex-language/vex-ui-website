@@ -20,7 +20,7 @@ This page sets the package up for the Todo app, which signs users in, keeps thei
 
 ### Create the Firebase apps
 
-In the [Firebase console](https://console.firebase.google.com), create a project and add an iOS app and an Android app with the `id` from `[app]` in your `package.toml`, such as `com.example.todo`. Download the two configuration files, `GoogleService-Info.plist` and `google-services.json`, and put them in a `firebase/` folder in the project.
+In the [Firebase console](https://console.firebase.google.com), create a project and add an iOS app and an Android app with your app's bundle ID and application ID, such as `com.example.todo`. They are set in the Xcode project and in `android/app/build.gradle.kts`. Download the two configuration files, `GoogleService-Info.plist` and `google-services.json`, and put them in a `firebase/` folder in the project.
 
 </Step>
 <Step>
@@ -58,7 +58,7 @@ The package initialises Firebase from the configuration files before `main` runs
 | `ios` | string | yes | Path to `GoogleService-Info.plist`. It is copied into the iOS app bundle. |
 | `android` | string | yes | Path to `google-services.json`. Its values are compiled into the Android app's resources. |
 | `services` | [string] | no | The services to link: `auth`, `firestore`, `storage`, `messaging`, `remoteConfig` and `crashlytics`. Defaults to all of them. |
-| `auth.apple` | bool | no | Adds the Sign in with Apple capability on iOS, for `Auth.signInWithApple()`. Defaults to `false`. |
+| `auth.apple` | bool | no | Turns on `Auth.signInWithApple()` on iOS. Add the Sign in with Apple capability in Xcode too. Defaults to `false`. |
 
 <Callout type="info" title="Link only what you use">
   Each Firebase SDK adds to your app's download size. List only the services you call in `services`; the others are left out of the build entirely.
@@ -142,7 +142,7 @@ if let user = Auth.currentUser {
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    Google sign-in opens the Google account sheet; the package adds the URL scheme it returns through from `GoogleService-Info.plist`. Sign in with Apple uses the system sheet and needs `auth.apple = true`, and the capability enabled for your app ID. App Review requires Sign in with Apple in an app that offers other third-party sign-in.
+    Google sign-in opens the Google account sheet and returns to the app through a URL scheme: add the `REVERSED_CLIENT_ID` value from `GoogleService-Info.plist` as a URL type in `ios/Runner/Info.plist`, or under **Info → URL Types** in Xcode. Sign in with Apple uses the system sheet and needs `auth.apple = true`, and the Sign in with Apple capability added in Xcode under **Signing & Capabilities**. App Review requires Sign in with Apple in an app that offers other third-party sign-in.
   </Tab>
   <Tab value="Android">
     Google sign-in uses Credential Manager, which shows the accounts on the device. Add your app's SHA-1 and SHA-256 signing fingerprints, for debug and release, in the Firebase console. Sign in with Apple opens a browser tab and returns to the app.
@@ -241,7 +241,7 @@ Messaging.onOpen { message in
 }
 ```
 
-When `messaging` is in `services`, the package declares the push capability and the `remote-notification` background mode on iOS, and the Firebase messaging service on Android, so you don't add them yourself.
+When `messaging` is in `services`, add the **Push Notifications** capability and **Background Modes → Remote notifications** to the app in Xcode under **Signing & Capabilities**. On Android, the package's Firebase messaging service is merged into the app's manifest when it builds, so you don't add it yourself.
 
 ## Cloud Storage
 
@@ -261,7 +261,7 @@ Show the uploaded image with [`Image.url`](/docs/api/images/image), which caches
 
 `RemoteConfig` changes app behaviour from the Firebase console without a release. Set defaults first, so the app works before the first fetch and offline:
 
-```vex title="main.vx"
+```vex title="lib/main.vx"
 import "package:ui"
 import "package:firebase"
 
@@ -457,10 +457,10 @@ enum FirebaseError {
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    The package links the Firebase Apple SDK as prebuilt frameworks, so the first build after adding it takes longer than usual; later builds reuse them. Crashlytics uploads dSYM files for release builds made with `vex build ios --release`. Push needs an APNs key uploaded to Firebase, as described in [Push notifications](/docs/platform/push-notifications).
+    The Firebase Apple SDK is added to the app's Xcode project as a Swift Package reference; there is no CocoaPods step. The first build after adding it takes longer than usual while Xcode fetches and builds the SDK; later builds reuse it. Crashlytics uploads dSYM files for release builds made with `vex build --target ios`. Push needs an APNs key uploaded to Firebase, as described in [Push notifications](/docs/platform/push-notifications).
   </Tab>
   <Tab value="Android">
-    The package compiles the values from `google-services.json` into the app's resources at build time, so the host project needs no Gradle plugin. Crashlytics uploads the native symbol files for release builds made with `vex build android --release`. Devices without Google Play services can use Auth, Firestore, Storage and Remote Config, but not Messaging.
+    The package compiles the values from `google-services.json` into the app's resources at build time, so the app's Gradle project needs no Google services plugin. Crashlytics uploads the native symbol files for release builds made with `vex build --target android`. Devices without Google Play services can use Auth, Firestore, Storage and Remote Config, but not Messaging.
   </Tab>
 </Tabs>
 

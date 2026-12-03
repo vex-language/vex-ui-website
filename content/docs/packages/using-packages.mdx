@@ -71,19 +71,21 @@ struct PlaceScreen: View {
 
 ### Complete the platform setup
 
-Some packages need entries in your manifest that only you can provide, such as an API key, a usage string for a permission, or a configuration file. Each package's documentation lists them. The maps package, for example, needs a Google Maps API key on Android:
+Some packages need settings that only you can provide. Each package's documentation lists them. Values such as an API key or a configuration file go in a table in your manifest; the maps package, for example, needs a Google Maps API key on Android:
 
 ```toml title="package.toml"
 [maps]
 android.apiKey = "AIzaSy..."
 ```
 
+Usage descriptions for permissions and iOS capabilities go in your app's native projects: `Info.plist` keys and capabilities in the Xcode project, and permissions in `android/app/src/main/AndroidManifest.xml`. See [packages with native code](#packages-with-native-code).
+
 </Step>
 <Step>
 
 ### Run the app
 
-Run the app with `vex run`. A package with native code changes the iOS and Android host projects, so the first run after adding one does a full native build rather than a hot reload. After that, hot reload works as usual, including for changes in the package's Vex code.
+Run the app with `vex run`. A package with native code adds to the app's native build, so the first run after adding one does a full native build rather than a hot reload. After that, hot reload works as usual, including for changes in the package's Vex code.
 
 </Step>
 </Steps>
@@ -140,11 +142,11 @@ vex get
 
 Read the package's changelog first. A new minor version adds features without breaking your code; a new major version may change APIs you use, and the changelog lists what to update.
 
-After updating a package with native code, run the app on both platforms. A new release may need a newer iOS or Android version, a new usage string or a new manifest entry.
+After updating a package with native code, run the app on both platforms. A new release may need a newer iOS or Android version, a new manifest entry, or a new `Info.plist` key, permission or capability in your native projects.
 
 ## Removing a package
 
-Delete its line from `[dependencies]`, remove its configuration table if it has one, and run `vex get`. The package leaves `package.lock`, and its native code, frameworks and capabilities leave the host projects on the next build. `vex check` lists any imports of it that remain.
+Delete its line from `[dependencies]`, remove its configuration table if it has one, and run `vex get`. The package leaves `package.lock`, and its native code and frameworks leave the app on the next build. Remove any `Info.plist` keys, permissions and capabilities you added to your native projects only for it. `vex check` lists any imports of it that remain.
 
 ## Resolving conflicts
 
@@ -200,16 +202,23 @@ export VEX_CACHE="$HOME/ci-cache/vex-pkg"
 
 ## Packages with native code
 
-You don't need to do anything special to use a package that contains Objective-C, C, Java bindings or prebuilt libraries. Its native sources, frameworks, libraries and platform capabilities are listed in its own manifest, and `vex build` compiles and merges them into your app.
+You don't need to do anything special to use a package that contains Objective-C, C, Java bindings or prebuilt libraries. Its native sources, frameworks and libraries are listed in its own manifest, and the build compiles them into your app. A package has no `ios/` or `android/` folders of its own; your app's native projects are the only ones.
 
-A package can't decide for you which permissions your app asks for, or what your app tells users when it asks. If it needs the camera or location, its documentation lists the `[app.usage]` entries to add to your manifest:
+Vendor SDKs a package depends on come through each platform's package manager. On iOS they are added to your app's Xcode project as Swift Package references; there is no CocoaPods step. On Android they become Gradle dependencies through the Vex UI Gradle plugin. Native SDK dependencies are planned.
 
-```toml title="package.toml"
-[app.usage]
-location = "Todo shows nearby places on the map."
+A package can't decide for you which permissions your app asks for, or what your app tells users when it asks. If it needs the camera or location, its documentation lists the usage descriptions and permissions to add to your native projects:
+
+```xml title="ios/Runner/Info.plist"
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Todo shows nearby places on the map.</string>
 ```
 
-See [Permissions](/docs/platform/permissions) for what each entry generates. A package also can't raise your app's minimum platform version without telling you: when it needs a newer iOS or Android version than `minimum` in `[app.ios]` or `[app.android]`, the build stops and names the package.
+```xml title="android/app/src/main/AndroidManifest.xml"
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+```
+
+The same goes for iOS capabilities such as push notifications or Apple Pay, which you add in Xcode under **Signing & Capabilities**. See [Permissions](/docs/platform/permissions). A package also can't raise your app's minimum platform version without telling you: when it needs a newer iOS or Android version than your app's minimum, the build stops and names the package.
 
 <Callout type="warn" title="Packages run with your app's access">
   A package's code, native code included, runs inside your app with the same access to the network, storage and granted permissions. Use packages from sources you trust, and read the native code of small packages before you add them.

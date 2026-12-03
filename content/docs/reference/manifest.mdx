@@ -3,9 +3,9 @@ title: Manifest
 description: Every field of package.toml for Vex UI apps and packages.
 ---
 
-`package.toml` sits at the root of every project. It names the package, lists its dependencies and, in an app, describes the app the stores see. `vex build` reads it and writes the matching values into the iOS and Android host projects it generates in `build/`, so you never edit `Info.plist` or `AndroidManifest.xml`.
+`package.toml` sits at the root of every project. It names the package, lists its dependencies and the native sources it compiles, and in an app holds the version the stores show.
 
-An `[app]` table is what makes a project an app: `vex run`, `vex build`, `vex test` and `vex clean` hand projects that have it to the framework.
+An app's own settings are not in `package.toml`. The display name, bundle ID and application ID, icon, launch screen, permissions, usage descriptions, signing and capabilities live in the app's committed `ios/` and `android/` projects, where you change them in Xcode, Android Studio or by hand. See [where app settings live](#where-app-settings-live).
 
 The file uses [TOML](https://toml.io). Paths are relative to the project folder.
 
@@ -14,36 +14,16 @@ The file uses [TOML](https://toml.io). Paths are relative to the project folder.
 ```toml
 [package]
 name = "todo"
-version = "1.2.0"            # also the version the stores show
+version = "1.2.0"
 vex = "0.9"
 
 [dependencies]
 ui = { sdk = "ui", version = "0.3" }
+maps = "github.com/vex-language/ui-maps@1.0"
 
-[app]
-id = "com.acme.todo"
-name = "Todo"
-build = 14
-
-[app.icon]
-image = "assets/icon.png"
-background = "#EA580C"
-
-[app.splash]
-background = "#FFFFFF"
-image = "assets/splash.png"
-
-[app.ios]
-minimum = "16.0"
-team = "ABCDE12345"
-
-[app.android]
-minimum = 26
-target = 35
-
-[app.usage]
-camera = "Todo scans documents into tasks."
-location = "Todo uses your location for place-based reminders."
+[c.ios]
+sources = ["native/web_view.m"]
+frameworks = ["WebKit"]
 ```
 
 ## [package]
@@ -57,66 +37,60 @@ Describes the Vex package. Every project has this table, apps and libraries alik
 | `vex` | string | yes | The Vex version the project is written for, such as `"0.9"`. |
 | `description` | string | no | One sentence shown by package listings. |
 
-An app has one version. It is never imported, so a second version field in `[app]` would only drift.
+An app has one version. It is never imported, so a second version field would only drift. Each build writes it into the generated `ios/Vex/Generated.xcconfig` and `android/vex.properties`, never into a committed file.
+
+### Build number
+
+<Callout type="info" title="Planned">
+The build number in `version` is planned and not merged yet. Its details may change before it lands.
+</Callout>
+
+An app's `version` can end in `+N`, the build number both stores compare. Each upload to a store needs a higher number than the last. Without `+N` the build number is 1.
+
+```toml
+[package]
+name = "todo"
+version = "1.0.0+1"
+```
+
+The version feeds `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS, and `versionName` and `versionCode` on Android. CI that counts builds itself overrides both with `vex build --build-name <version> --build-number <n>`; see [vex build](/docs/reference/cli#vex-build).
 
 ## [app]
 
-Describes the installed app. Only app projects have this table.
+<Callout type="info" title="Planned">
+The `[app]` table is planned and not merged yet. Its fields may change before it lands.
+</Callout>
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `id` | string | yes | The bundle identifier on iOS and the application ID on Android, such as `com.acme.todo`. `vex new --app` sets it from `--id`, or `com.example.<name>`. It can't change after the first store release. |
-| `name` | string | yes | The display name under the app icon. `vex new --app` sets it from the package name in title case. Keep it short; the home screen truncates long names. |
-| `build` | int | yes | The build number both stores compare. Each upload to a store needs a higher number than the last. `vex build --build-number` overrides it. |
-| `queriesSchemes` | [string] | no | URL schemes of other apps that [`canOpenUrl`](/docs/api/platform/open-url) may check. Planned. |
-
-## [app.icon]
-
-The source for every app icon size. Every build writes the icons from it; see [app icons and splash](/docs/deploy/app-icons-and-splash).
-
-| Field | Type | Meaning |
-|---|---|---|
-| `image` | string | A square PNG, at least 1024 by 1024 pixels, without transparency. `vex doctor` checks it. |
-| `background` | string | A hex colour for the background layer of Android adaptive icons. |
-
-## [app.splash]
-
-The launch screen shown while the app starts. Every build writes it from this table.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `background` | string | A hex colour filling the screen. |
-| `image` | string | Optional. A PNG centred on the screen, usually your logo. |
-
-## [app.ios]
-
-iOS settings. Ignored when building for Android.
-
-| Field | Type | Default | Meaning |
-|---|---|---|---|
-| `minimum` | string | `"16.0"` | The oldest iOS version the app installs on. 16.0 is the lowest supported. |
-| `team` | string | none | Your Apple Developer team ID. Needed for phone and store builds, which it signs. |
-
-## [app.android]
-
-Android settings. Ignored when building for iOS.
-
-| Field | Type | Default | Meaning |
-|---|---|---|---|
-| `minimum` | int | `26` | The oldest Android API level the app installs on. 26 (Android 8.0) is the lowest supported. |
-| `target` | int | `35` | The API level the app is tested against. Google Play requires a recent one. |
-
-## [app.usage]
-
-The permissions the app asks for, each with the text that explains why. One table serves both platforms, so a permission can't be declared on one and forgotten on the other. List only the permissions the app requests.
+Optional overrides of the minimum platform versions. Without it, an app installs on the oldest versions the framework supports: iOS 18.0 and Android API level 29. Apps can raise these minimums, never lower them.
 
 ```toml
-[app.usage]
-camera = "Todo scans documents into tasks."
-location = "Todo uses your location for place-based reminders."
+[app]
+ios = "17.0"
+android-min = 30
 ```
 
-The keys are the [`Permission`](/docs/api/platform/permissions) cases: `camera`, `microphone`, `photos`, `location`, `locationAlways`, `contacts`, `calendar`, `bluetooth` and `notifications`. iOS asks for `notifications` with its own text, so that one only declares the Android permission. On iOS each becomes the matching `Info.plist` key, such as `NSCameraUsageDescription`, and its text appears in the prompt. On Android each adds the matching `uses-permission` entries, such as `android.permission.CAMERA` for `camera` or both location permissions for `location`.
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `ios` | string | `"18.0"` | The oldest iOS version the app installs on. |
+| `android-min` | int | `29` | The oldest Android API level the app installs on (`minSdk`). |
+
+The target and compile API levels (36 today) are set by the framework for every app, so every app targets what the framework is tested against.
+
+## Where app settings live
+
+`package.toml` has no `[app.icon]`, `[app.splash]`, `[app.ios]`, `[app.android]` or `[app.usage]` tables, and no app ID, name or build fields. Each of those settings has one place, in the native projects:
+
+| Setting | iOS | Android |
+|---|---|---|
+| Display name | `CFBundleDisplayName` in `ios/Runner/Info.plist` | `app_name` in `android/app/src/main/res/values/strings.xml` |
+| Bundle ID, application ID | Runner's Bundle Identifier in Xcode | `applicationId` in `android/app/build.gradle.kts` |
+| Icon | `ios/Runner/Assets.xcassets/AppIcon.appiconset` | `android/app/src/main/res/` |
+| Launch screen | `ios/Runner/Base.lproj/LaunchScreen.storyboard` | The theme in `res/values/themes.xml` |
+| Permissions and usage descriptions | Usage description keys in `Info.plist`, such as `NSCameraUsageDescription` | `uses-permission` entries in `android/app/src/main/AndroidManifest.xml` |
+| Signing and team | Signing & Capabilities in Xcode | `signing.toml`, or environment variables on CI; see [signing](/docs/deploy/signing) |
+| Capabilities and entitlements | Signing & Capabilities in Xcode | `AndroidManifest.xml` |
+
+The tools never rewrite these files. Values that depend on your machine or the build go into the git-ignored `ios/Vex/Generated.xcconfig` and `android/vex.properties`, which every `vex run` and `vex build` writes again. See [project structure](/docs/get-started/project-structure).
 
 ## [app.links]
 
@@ -139,7 +113,7 @@ paths = ["/tasks/*", "/lists/*", "/settings"]
 | `domains` | [string] | `[]` | Web domains whose links open the app. Each domain must serve the verification files described in [proving you own the domain](/docs/platform/deep-links#proving-you-own-the-domain). |
 | `paths` | [string] | every path | The paths on those domains that open the app; other paths stay in the browser. `*` matches the rest of a path. |
 
-`vex build` writes `CFBundleURLTypes` into `Info.plist` and the `applinks:` entries of the Associated Domains entitlement on iOS, and an intent filter for the schemes plus an auto-verified intent filter for the domains and paths on Android.
+How the table reaches the committed native projects isn't settled yet. Until it lands, add links in the native projects yourself: URL schemes under `CFBundleURLTypes` in `Info.plist` and the `applinks:` domains under Associated Domains in Xcode on iOS, and intent filters in `AndroidManifest.xml` on Android.
 
 Once flavors are available, a flavor installed next to the production app shouldn't claim the same links. Give it its own in a `[flavors.<name>.links]` table. It takes the same fields, and each field it sets overrides the one in `[app.links]` for that flavor:
 
@@ -151,7 +125,7 @@ domains = ["staging.todo.example.com"]
 
 ## [firebase]
 
-A planned package table (see [package tables](#package-tables)). The Firebase configuration, read by the [Firebase package](/docs/packages/firebase) when the project depends on it. Download both files from the Firebase console for the app `id` in `[app]`.
+A planned package table (see [package tables](#package-tables)). The Firebase configuration, read by the [Firebase package](/docs/packages/firebase) when the project depends on it. Download both files from the Firebase console for your app's bundle ID and application ID, which are set in the Xcode project and `android/app/build.gradle.kts`.
 
 ```toml
 [firebase]
@@ -216,17 +190,7 @@ See [Using packages](/docs/packages/using-packages).
 Flavors are planned, and the table's fields may change. The `--flavor` flag is reserved for them and doesn't work yet.
 </Callout>
 
-Flavors build variants of the same app, such as staging and production, side by side on one device. Each `[flavors.<name>]` table overrides fields of `[app]`, and may contain `ios` and `android` tables that override `[app.ios]` and `[app.android]`.
-
-```toml
-[flavors.staging]
-id = "com.example.todo.staging"
-name = "Todo Staging"
-
-[flavors.staging.icon]
-image = "assets/icon-staging.png"
-background = "#64748B"
-```
+Flavors build variants of the same app, such as staging and production, each with its own app ID, name and icon, side by side on one device. How a flavor maps onto the Xcode project's schemes and the Gradle project's product flavors isn't settled yet.
 
 ## [updates]
 
@@ -257,7 +221,7 @@ These values are built into the app, so a change takes effect with the next stor
 
 ## [c]
 
-Native sources compiled into the app, for [`PlatformView`](/docs/api/platform/platform-view) and other C interop. `[c]` applies to both platforms; `[c.ios]` and `[c.android]` add sources for one platform.
+Native sources compiled into the app, from the app or from a package it depends on, for [`PlatformView`](/docs/api/platform/platform-view) and other C interop. `[c]` applies to both platforms; `[c.ios]` and `[c.android]` add sources for one platform.
 
 ```toml
 [c.ios]
@@ -282,19 +246,17 @@ See [C libraries](/docs/native/c-libraries) and the [native views guide](/docs/p
 
 ## [plugin]
 
-Platform capabilities a native package adds to every app that depends on it. Only packages have this table. It is planned; native additions are designed together with the `native/ios/` and `native/android/` folders. It is written as `[plugin.ios]` and `[plugin.android]`.
+Native additions a package makes to every app that depends on it. Only packages have this table. It is planned, and its fields may change.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `ios.capabilities` | [string] | Entitlements to add, such as `"push"` for `aps-environment`. |
-| `ios.backgroundModes` | [string] | Values added to `UIBackgroundModes`, such as `"remote-notification"`. |
-| `android.manifest` | string | An `AndroidManifest.xml` fragment merged into the app's manifest. |
+| `android.manifest` | string | An `AndroidManifest.xml` fragment with services, receivers, permissions or `meta-data` entries. It is merged into the app's manifest at build time; the app's committed manifest isn't changed. |
 
-See [Developing packages](/docs/packages/developing-packages#platform-capabilities).
+iOS capabilities, entitlements, background modes and `Info.plist` keys belong to the app's Xcode project, which the tools never rewrite, so a package lists the ones apps must add in its README. See [Developing packages](/docs/packages/developing-packages#platform-capabilities).
 
 ## Package tables
 
-Some packages read a table named after them, such as `[firebase]` or `[maps]`. Package tables are planned: today `vex` rejects sections of `package.toml` it doesn't know. The keys are documented on each package's page: [firebase](/docs/packages/firebase#manifest-keys), [payments](/docs/packages/payments#manifest-keys), [purchases](/docs/packages/purchases#manifest-keys), [maps](/docs/packages/maps#manifest-keys), [notifications](/docs/packages/notifications#manifest-keys) and [biometrics](/docs/packages/biometrics#manifest-keys).
+Some packages read a table named after them, such as `[firebase]` or `[maps]`. Package tables are planned: today `vex` rejects sections of `package.toml` it doesn't know. The keys are documented on each package's page: [firebase](/docs/packages/firebase#manifest-keys), [payments](/docs/packages/payments#manifest-keys), [purchases](/docs/packages/purchases#manifest-keys), [maps](/docs/packages/maps#manifest-keys) and [notifications](/docs/packages/notifications#manifest-keys).
 
 ## See also
 

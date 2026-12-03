@@ -16,13 +16,23 @@ The camera package puts the camera inside your app's own screens. `CameraPreview
 ```toml title="package.toml"
 [dependencies]
 camera = "github.com/vex-language/ui-camera@1.0"
-
-[app.usage]
-camera = "Todo uses the camera to photograph receipts and scan list codes."
-microphone = "Todo records sound with video attachments."
 ```
 
-You need `microphone` only if you record video with sound. On Android, barcode scanning downloads the ML Kit model through Google Play services the first time it is used; the package declares this in the manifest so the download starts when the app is installed.
+Then add the usage descriptions and permissions to your app's native projects:
+
+```xml title="ios/Runner/Info.plist"
+<key>NSCameraUsageDescription</key>
+<string>Todo uses the camera to photograph receipts and scan list codes.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>Todo records sound with video attachments.</string>
+```
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+```
+
+You need the microphone entries only if you record video with sound. On Android, barcode scanning downloads the ML Kit model through Google Play services the first time it is used; the package declares this in the manifest so the download starts when the app is installed.
 
 ## Asking for permission
 

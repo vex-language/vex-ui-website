@@ -13,7 +13,7 @@ Check these once, before anyone depends on the package:
 - **The repository.** One package per repository, with `package.toml` at its root. The repository's address, such as `github.com/example/todo-widgets`, is what apps write in `[dependencies]`.
 - **The licence.** Add a `LICENSE` file. Without one, others have no right to use the code, and companies can't ship it.
 - **The public API.** Read every `pub` declaration as a user would. Anything public is part of the release's promise.
-- **Platform support.** State the supported platforms and minimum iOS and Android versions at the top of the README, along with every manifest entry and usage string apps must add.
+- **Platform support.** State the supported platforms and minimum iOS and Android versions at the top of the README, along with every manifest entry, `Info.plist` key, Android permission and Xcode capability apps must add.
 
 ## Choosing a version
 
@@ -23,7 +23,7 @@ Versions follow [semantic versioning](https://semver.org): `major.minor.patch`.
 |---|---|
 | A fix that changes no public API | Patch: `0.3.1` to `0.3.2` |
 | A new view, parameter with a default, or function | Minor: `0.3.2` to `0.4.0` |
-| A removed or renamed declaration, a new required parameter, a changed behaviour apps rely on, a higher minimum iOS or Android version, or a new usage string apps must add | Major: `1.4.0` to `2.0.0` |
+| A removed or renamed declaration, a new required parameter, a changed behaviour apps rely on, a higher minimum iOS or Android version, or a new usage description, permission or capability apps must add | Major: `1.4.0` to `2.0.0` |
 
 Before `1.0.0`, a minor version may break the API, so `0.3` to `0.4` can be a breaking change. Release `1.0.0` once the API is stable and apps use it in production.
 

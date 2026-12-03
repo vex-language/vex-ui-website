@@ -98,6 +98,10 @@ A block, `Live { ... }`, that returns a single leaf view such as a `Text`. When 
 
 A method on a view that returns a new view with a change applied, such as `.padding(16)` or `.font(.title)`. Modifiers chain, and their order matters: padding then background differs from background then padding. See [visual modifiers](/docs/api/styling/visual-modifiers).
 
+## Native projects
+
+The app's own Xcode project in `ios/` and Gradle project in `android/`. Creating an app writes them, and from then on you commit them and change them in Xcode, Android Studio or by hand: the display name, app ID, icon, launch screen, permissions, signing and capabilities live there. Values that depend on your machine go into the git-ignored `ios/Vex/Generated.xcconfig` and `android/vex.properties`, which every build writes again. Packages have no native projects of their own. See [project structure](/docs/get-started/project-structure).
+
 ## Native view
 
 A widget of the platform's own toolkit: a `UIView` on iOS or an Android `View`. Vex UI creates one native view for each control, such as a `Text` or a `Button`. Layout containers such as `Column`, `Row` and `Stack` create none; a plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group. You can embed your own with [`PlatformView`](/docs/api/platform/platform-view).

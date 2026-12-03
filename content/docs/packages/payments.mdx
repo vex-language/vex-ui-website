@@ -76,7 +76,7 @@ android.environment = "test"
 </Step>
 </Steps>
 
-The package adds the Apple Pay capability with your merchant ID to the iOS app's entitlements, and the Google Pay `meta-data` entry to the Android manifest. Automatic signing enables the capability for your app ID on the first build.
+On iOS, open `ios/Runner.xcodeproj` in Xcode, add the Apple Pay capability under **Signing & Capabilities** and select your merchant ID. On Android, the package's Google Pay `meta-data` entry is merged into the app's manifest when it builds.
 
 ### Manifest keys
 

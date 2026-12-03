@@ -18,18 +18,16 @@ Use it to unlock the app after it has been in the background, to confirm a sensi
 ```toml title="package.toml"
 [dependencies]
 biometrics = "github.com/vex-language/ui-biometrics@1.0"
-
-[biometrics]
-ios.faceIdUsage = "Todo uses Face ID to unlock your private lists."
 ```
 
-`ios.faceIdUsage` becomes `NSFaceIDUsageDescription` in `Info.plist`; iOS shows it the first time the app uses Face ID, and an app that uses Face ID without it is stopped by the system. On Android, the package adds the `USE_BIOMETRIC` permission, which needs no prompt.
+Add a Face ID usage description to your app's `Info.plist`:
 
-### Manifest keys
+```xml title="ios/Runner/Info.plist"
+<key>NSFaceIDUsageDescription</key>
+<string>Todo uses Face ID to unlock your private lists.</string>
+```
 
-| Key | Type | Required | Meaning |
-|---|---|---|---|
-| `ios.faceIdUsage` | string | yes, on iOS | Why the app uses Face ID. |
+iOS shows it the first time the app uses Face ID, and an app that uses Face ID without it is stopped by the system. On Android, the package adds the `USE_BIOMETRIC` permission, which needs no prompt.
 
 ## Checking availability
 
@@ -169,7 +167,7 @@ enum BiometricError {
 
 <TypeTable
   type={{
-    reason: { description: 'Why you are asking, shown in the prompt: "Unlock your lists". On iOS with Face ID, the usage string from the manifest is shown the first time instead.', type: 'string', required: true },
+    reason: { description: 'Why you are asking, shown in the prompt: "Unlock your lists". On iOS with Face ID, the usage description from `Info.plist` is shown the first time instead.', type: 'string', required: true },
     allowDeviceCredential: { description: 'Whether the user can enter the device passcode, PIN or pattern instead.', type: 'bool', default: 'true' },
     cancelTitle: { description: 'The title of the cancel button. Defaults to the system text.', type: 'string?', default: 'nil' },
   }}

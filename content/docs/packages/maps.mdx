@@ -20,7 +20,7 @@ The Todo app uses it to show where a task should be done, such as the garage for
 
 ### Get a Google Maps API key
 
-In the [Google Cloud console](https://console.cloud.google.com/google/maps-apis), enable **Maps SDK for Android** for your project and create an API key. Restrict the key to Android apps with your app's `id` and the SHA-1 fingerprints of your debug and release signing keys, so it can't be used elsewhere. iOS needs no key: MapKit is part of the system.
+In the [Google Cloud console](https://console.cloud.google.com/google/maps-apis), enable **Maps SDK for Android** for your project and create an API key. Restrict the key to Android apps with your app's application ID, `applicationId` in `android/app/build.gradle.kts`, and the SHA-1 fingerprints of your debug and release signing keys, so it can't be used elsewhere. iOS needs no key: MapKit is part of the system.
 
 </Step>
 <Step>
@@ -42,11 +42,16 @@ The key is written into the Android manifest's `com.google.android.geo.API_KEY` 
 
 ### Ask for location, if you show it
 
-Showing the user's own location needs the location permission. Add a `location` entry to `[app.usage]`, and request [`Permission.location`](/docs/api/platform/permissions) before turning on `.showsUserLocation()`:
+Showing the user's own location needs the location permission. Add the usage description and permissions to your app's native projects, and request [`Permission.location`](/docs/api/platform/permissions) before turning on `.showsUserLocation()`:
 
-```toml title="package.toml"
-[app.usage]
-location = "Todo shows where you are next to your tasks' places."
+```xml title="ios/Runner/Info.plist"
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Todo shows where you are next to your tasks' places.</string>
+```
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 ```
 
 A map without the user's location needs no permission.
