@@ -88,7 +88,7 @@ iOS bindings exist only in iOS builds, and Android bindings only in Android buil
 ```vex
 import "vex:os"
 
-fn speak(_ text: string) {
+fn speak(text: string) {
     if os.target == .ios {
         IosSpeech.shared.speak(text)
     } else if os.target == .android {

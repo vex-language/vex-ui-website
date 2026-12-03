@@ -36,10 +36,10 @@ Bindings keep the Java names, so the Android documentation applies as written:
 |---|---|
 | Class `android.os.BatteryManager` | `struct BatteryManager` |
 | Nested class `TextToSpeech$Engine` | `struct TextToSpeechEngine` |
-| Constructor `IntentFilter(String action)` | `init(_ action: string)`, called as `IntentFilter(action)` |
-| Instance method `getIntProperty(int id)` | `fn getIntProperty(_ id: int) -> int` |
-| Method with several parameters, `speak(CharSequence text, int queueMode, Bundle params, String utteranceId)` | `fn speak(_ text: string, queueMode: int, params: Bundle?, utteranceId: string?) -> int` |
-| Static method `Uri.parse(String)` | `static fn parse(_ uriString: string) -> Uri` |
+| Constructor `IntentFilter(String action)` | `static fn create(action: string) -> IntentFilter`, called as `IntentFilter.create(action)`; overloaded constructors get names from their parameter types |
+| Instance method `getIntProperty(int id)` | `fn getIntProperty(id: int) -> int` |
+| Method with several parameters, `speak(CharSequence text, int queueMode, Bundle params, String utteranceId)` | `fn speak(text: string, queueMode: int, params: Bundle?, utteranceId: string?) -> int` |
+| Static method `Uri.parse(String)` | `static fn parse(uriString: string) -> Uri` |
 | `static final` constant `BATTERY_PROPERTY_CAPACITY` | `static const BATTERY_PROPERTY_CAPACITY = 4` |
 | Public field | A property |
 | Interface or abstract class `BroadcastReceiver` | `struct BroadcastReceiver`, plus `struct BroadcastReceiverHandlers` to implement it |
@@ -107,7 +107,7 @@ enum JavaException {
 Call these methods with `try`, or with `try?` when a failure only means falling back to a default:
 
 ```vex
-fn decodeQuery(_ text: string) throws -> string {
+fn decodeQuery(text: string) throws -> string {
     return try URLDecoder.decode(text, enc: "UTF-8")
 }
 
@@ -158,7 +158,7 @@ struct AndroidPower {
 
     fn start() {
         refresh()
-        let filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        let filter = IntentFilter.create(Intent.ACTION_BATTERY_CHANGED)
         filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
         let r = BroadcastReceiver(handlers: BroadcastReceiverHandlers(
             onReceive: fn(c: Context, i: Intent) { refresh() }
@@ -223,7 +223,7 @@ sources = ["native/android/browser-1.8.0.aar"]
 ```
 
 ```vex
-fn openInCustomTab(_ url: string) {
+fn openInCustomTab(url: string) {
     let intent = CustomTabsIntentBuilder().setShowTitle(true).build()
     intent.launchUrl(Context.current(), url: Uri.parse(url))
 }

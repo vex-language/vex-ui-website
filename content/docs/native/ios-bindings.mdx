@@ -34,10 +34,10 @@ Bindings keep the Objective-C names, so the Apple documentation applies as writt
 |---|---|
 | Class `UIDevice` | `struct UIDevice` |
 | `[[UIDevice alloc] init]` | `UIDevice()` |
-| `initWithString:` | `init(string:)`, called as `AVSpeechUtterance(string: text)` |
+| `initWithString:` | `static fn withString(string: string) -> AVSpeechUtterance`, called as `AVSpeechUtterance.withString(text)`, since Vex has no overloaded constructors |
 | Class method `+currentDevice` or class property `currentDevice` | `static fn currentDevice() -> UIDevice` |
-| Instance method `speakUtterance:` | `fn speakUtterance(_ utterance: AVSpeechUtterance)` |
-| `addObserverForName:object:queue:usingBlock:` | `fn addObserverForName(_ name: string, object: NSObject?, queue: NSOperationQueue?, usingBlock: fn(NSNotification)) -> NSObject` |
+| Instance method `speakUtterance:` | `fn speakUtterance(utterance: AVSpeechUtterance)` |
+| `addObserverForName:object:queue:usingBlock:` | `fn addObserverForName(name: string, object: NSObject?, queue: NSOperationQueue?, usingBlock: fn(NSNotification)) -> NSObject` |
 | Property `batteryLevel` | Property `batteryLevel`, read and assigned like a field |
 | `readonly` property | A read-only property |
 | `NS_ENUM(NSInteger, UIDeviceBatteryState)` with `UIDeviceBatteryStateCharging` | `extern enum UIDeviceBatteryState` with case `.charging` |
@@ -83,7 +83,7 @@ A method whose last parameter is a completion block becomes an `async` method, a
 ```
 
 ```vex
-async fn requestAuthorizationWithOptions(_ options: [UNAuthorizationOptions]) throws -> bool
+async fn requestAuthorizationWithOptions(options: [UNAuthorizationOptions]) throws -> bool
 ```
 
 When the block has an `NSError *` argument, the method throws when it is not `nil`. When the block has several other arguments, the result is a record, such as `(string, int)`. The task resumes on the main thread, whichever queue the framework calls the block on.

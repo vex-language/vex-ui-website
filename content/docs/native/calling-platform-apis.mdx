@@ -77,16 +77,16 @@ Open the generated files in your editor, or hover a type to see its documentatio
 
 ```vex title="lib/bindings/speech_ios.vx (excerpt)"
 pub struct AVSpeechSynthesizer {
-    init()
+    static fn create() -> AVSpeechSynthesizer
     isSpeaking: bool                    // read-only property
     delegate: AVSpeechSynthesizerDelegateHandlers?
-    fn speakUtterance(_ utterance: AVSpeechUtterance)
-    fn stopSpeakingAtBoundary(_ boundary: AVSpeechBoundary) -> bool
+    fn speakUtterance(utterance: AVSpeechUtterance)
+    fn stopSpeakingAtBoundary(boundary: AVSpeechBoundary) -> bool
     fn close()
 }
 
 pub struct AVSpeechUtterance {
-    init(string: string)
+    static fn withString(string: string) -> AVSpeechUtterance
     rate: float
     pitchMultiplier: float
     fn close()
@@ -110,15 +110,15 @@ pub extern const AVSpeechUtteranceDefaultSpeechRate: float32
 
 ```vex title="lib/bindings/speech_android.vx (excerpt)"
 pub struct TextToSpeech {
-    init(_ context: Context, listener: fn(int))
+    static fn create(context: Context, listener: fn(int)) -> TextToSpeech
     static const SUCCESS = 0
     static const ERROR = -1
     static const QUEUE_FLUSH = 0
     static const QUEUE_ADD = 1
-    fn speak(_ text: string, queueMode: int, params: Bundle?, utteranceId: string?) -> int
+    fn speak(text: string, queueMode: int, params: Bundle?, utteranceId: string?) -> int
     fn stop() -> int
     fn isSpeaking() -> bool
-    fn setSpeechRate(_ speechRate: float) -> int
+    fn setSpeechRate(speechRate: float) -> int
     fn shutdown()
     fn close()
 }
@@ -147,7 +147,7 @@ import "vex:os"
 /// Speaks text aloud with the system voice.
 pub struct Speech {
     /// Speaks [text], interrupting anything already being spoken.
-    pub static fn speak(_ text: string) {
+    pub static fn speak(text: string) {
         if os.target == .ios {
             IosSpeech.shared.speak(text)
         } else if os.target == .android {
@@ -167,11 +167,11 @@ pub struct Speech {
 
 struct IosSpeech {
     static let shared = IosSpeech()
-    let synth = AVSpeechSynthesizer()
+    let synth = AVSpeechSynthesizer.create()
 
-    fn speak(_ text: string) {
+    fn speak(text: string) {
         synth.stopSpeakingAtBoundary(.immediate)
-        let utterance = AVSpeechUtterance(string: text)
+        let utterance = AVSpeechUtterance.withString(text)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         synth.speakUtterance(utterance)
     }
@@ -187,7 +187,7 @@ struct AndroidSpeech {
     ready: bool = false
     pending: string? = nil
 
-    fn speak(_ text: string) {
+    fn speak(text: string) {
         if ready {
             tts?.speak(text, queueMode: TextToSpeech.QUEUE_FLUSH, params: nil, utteranceId: "todo")
             return
@@ -195,7 +195,7 @@ struct AndroidSpeech {
         // The engine starts asynchronously. Keep the latest text until it is ready.
         pending = text
         if tts == nil {
-            tts = TextToSpeech(Context.current()) { status in
+            tts = TextToSpeech.create(Context.current()) { status in
                 ready = status == TextToSpeech.SUCCESS
                 if ready {
                     if let text = pending {
@@ -252,9 +252,9 @@ pub let isSpeaking = Store(false)
 
 struct IosSpeech {
     static let shared = IosSpeech()
-    let synth = AVSpeechSynthesizer()
+    let synth = AVSpeechSynthesizer.create()
 
-    fn speak(_ text: string) {
+    fn speak(text: string) {
         if synth.delegate == nil {
             synth.delegate = AVSpeechSynthesizerDelegateHandlers(
                 speechSynthesizerDidFinishSpeechUtterance: fn(s: AVSpeechSynthesizer, u: AVSpeechUtterance) {
@@ -266,7 +266,7 @@ struct IosSpeech {
             )
         }
         synth.stopSpeakingAtBoundary(.immediate)
-        synth.speakUtterance(AVSpeechUtterance(string: text))
+        synth.speakUtterance(AVSpeechUtterance.withString(text))
         isSpeaking.value = true
     }
 }
@@ -302,12 +302,12 @@ View tests run on the [headless backend](/docs/testing/testing), which has no UI
 
 ```vex title="lib/speech.vx"
 pub interface Speaker {
-    fn speak(_ text: string)
+    fn speak(text: string)
     fn stop()
 }
 
 struct SystemSpeaker: Speaker {
-    fn speak(_ text: string) => Speech.speak(text)
+    fn speak(text: string) => Speech.speak(text)
     fn stop() => Speech.stop()
 }
 
@@ -319,7 +319,7 @@ import "package:ui"
 
 struct RecordingSpeaker: Speaker {
     spoken: [string] = []
-    fn speak(_ text: string) { spoken.push(text) }
+    fn speak(text: string) { spoken.push(text) }
     fn stop() {}
 }
 
