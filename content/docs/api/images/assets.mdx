@@ -57,7 +57,7 @@ Images in subfolders keep the folder in their name: `Image("covers/groceries")`.
 
 `Asset` reads bundled files that aren't images, such as JSON data or a licence text.
 
-```vex
+```vex declaration
 struct Asset {
     pub static fn path(name: string) -> string
     pub static fn read(name: string) throws -> Bytes

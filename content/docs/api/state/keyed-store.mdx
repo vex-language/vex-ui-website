@@ -11,7 +11,7 @@ Entries live only as long as something reads them. When no scope has read an ent
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct KeyedStore<K: Hashable, T> {
     pub keepAlive: bool = false
     pub initial: fn(K) -> T

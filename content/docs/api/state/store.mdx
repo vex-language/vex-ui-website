@@ -13,7 +13,7 @@ Use a store for data several screens share: the Todo list itself, the signed-in 
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct Store<T>: Binding<T> {
     pub initial: T
     pub persist: string? = nil

@@ -13,7 +13,7 @@ A view that reads `Environment.current` rebuilds when a value it read changes. W
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct Environment {
     pub colorScheme: ColorScheme
     pub locale: Locale
@@ -77,7 +77,7 @@ struct TaskRow: View {
 
 Overrides environment values for a view and everything inside it. The closure receives a copy of the current environment; change the fields you want. Use it for previews, tests and screens that must always look a certain way.
 
-```vex
+```vex declaration
 extension View {
     pub fn environment(change: fn(Environment)) -> View
 }

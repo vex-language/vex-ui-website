@@ -11,7 +11,7 @@ Loading starts the first time a scope reads the store, and every screen that rea
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct AsyncStore<T> {
     pub keepAlive: bool = false
     pub load: async fn() throws -> T

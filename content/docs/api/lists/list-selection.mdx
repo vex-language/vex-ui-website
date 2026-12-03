@@ -13,7 +13,7 @@ The ids in the set are the values your `id` closure returns, so the selection st
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct List<T, K: Hashable>: View {
     pub items: [T]
     pub id: fn(T) -> K

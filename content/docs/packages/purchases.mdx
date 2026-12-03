@@ -172,7 +172,7 @@ Entitlements on the device are signed by the store and safe to use for unlocking
 
 ## API summary
 
-```vex
+```vex declaration
 struct Purchases {
     static async fn products(ids: [string]) throws(PurchaseError) -> [Product]
     static async fn purchase(product: Product, offer: SubscriptionOffer? = nil) throws(PurchaseError) -> PurchaseResult

@@ -307,7 +307,7 @@ For events and screen views as well as crashes, through Firebase or another back
 
 ### Auth
 
-```vex
+```vex declaration
 struct Auth {
     static let currentUser: AuthUser?
     static async fn signIn(email: string, password: string) throws(AuthError) -> AuthUser
@@ -345,7 +345,7 @@ enum AuthError {
 
 ### Firestore
 
-```vex
+```vex declaration
 struct Firestore {
     static fn collection(path: string) -> CollectionRef
     static fn document(path: string) -> DocumentRef
@@ -396,7 +396,7 @@ enum FieldValue {
 
 ### Messaging, Storage, Remote Config and Crashlytics
 
-```vex
+```vex declaration
 struct Messaging {
     static async fn token() throws(FirebaseError) -> string
     static fn onTokenRefresh(handler: fn(string))
