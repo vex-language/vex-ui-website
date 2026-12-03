@@ -10,7 +10,7 @@ You make a custom view by conforming a struct to `View` and implementing `body`.
 ## Declaration
 
 ```vex
-pub interface View {
+pub interface View: Fields<AnyState> {
     fn body() -> View
 }
 ```
@@ -20,6 +20,8 @@ pub interface View {
 <TypeTable type={{
   body: { description: "Returns the content of this view. Vex UI calls it when the view first appears and again whenever state it read changes.", type: "fn() -> View", required: true },
 }} />
+
+`Fields<AnyState>` lists the view's `State` fields in the order they are declared. The compiler writes it for every view, so you never do. When a parent creates the view anew, the framework uses it to hand each new `State` field the value of the old one.
 
 ## Example
 
