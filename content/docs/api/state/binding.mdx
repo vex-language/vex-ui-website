@@ -9,7 +9,7 @@ description: A read-write reference to a value owned somewhere else, used by con
 
 A `Binding<T>` lets a view read and write a value without owning it. Controls such as `TextField`, `Toggle` and `Slider` take a binding so that they can show the current value and write back what the user enters. The value itself lives in a [`State`](/docs/api/state/state), a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) or anything else that conforms to `Binding<T>`.
 
-Every `State<T>` and `Store<T>` is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `field`, `map` and `constant` when the value you have does not match what the control expects.
+Every `State<T>` and `Store<T>` is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `field` and `constant` when the value you have does not match what the control expects.
 
 ## Declaration
 
@@ -23,7 +23,6 @@ pub fn constant<T>(value: T) -> Binding<T>
 
 extension Binding {
     pub fn field<U>(get: fn(T) -> U, set: fn(T, U) -> T) -> Binding<U>
-    pub fn map<U>(get: fn(T) -> U, set: fn(U) -> T) -> Binding<U>
 }
 ```
 
@@ -72,23 +71,6 @@ Returns a `Binding<T>` that always reads `value`.
 
 Returns a `Binding<U>` to one field of the value. Writing it assigns the copy that `set` returns to the original binding.
 
-### `map`
-
-<TypeTable
-  type={{
-    get: {
-      description: 'Converts the source value into the value the new binding exposes.',
-      type: 'fn(T) -> U',
-      required: true,
-    },
-    set: {
-      description: 'Converts a value written to the new binding back into a source value.',
-      type: 'fn(U) -> T',
-      required: true,
-    },
-  }}
-/>
-
 Returns a `Binding<U>` that reads and writes through the original binding.
 
 ## Example
@@ -122,9 +104,9 @@ struct TodayView: View {
 }
 ```
 
-### Deriving bindings with `field` and `map`
+### Deriving bindings with `field`
 
-`field` gives a control one field of a struct, and `map` adapts a binding to a different type. Here a task's `title` field is exposed to a `TextField`, and its optional `due` date is shown as a `Toggle` that works in `bool`:
+`field` gives a control one part of a value: `get` reads the part, and `set` returns the whole value with the part changed. Here a task's `title` is exposed to a `TextField`, and whether it has a `due` date is shown as a `Toggle`:
 
 ```vex
 import "vex:datetime"
@@ -134,9 +116,9 @@ struct TaskEditor: View {
 
     fn body() -> View {
         let title = task.field(get: fn(t) => t.title, set: fn(t, v) => t.copy(title: v))
-        let hasDue = task.map(
+        let hasDue = task.field(
             get: fn(t) => t.due != nil,
-            set: fn(on) => task.value.copy(due: if on { task.value.due ?? datetime.now() + 1.days } else { nil }),
+            set: fn(t, on) => t.copy(due: if on { t.due ?? datetime.now() + 1.days } else { nil }),
         )
         return Form {
             TextField("Title", text: title)

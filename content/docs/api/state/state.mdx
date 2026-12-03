@@ -12,8 +12,8 @@ For most screens this is all you need. When a view is large and only a small par
 ## Declaration
 
 ```vex declaration
-pub struct State<T>: Binding<T> {
-    pub initial: T
+pub struct State<T>: Binding<T>, AnyState {
+    pub let initial: T
     pub get value -> T
     pub set value(v: T)
     pub fn update(change: fn(T))

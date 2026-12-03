@@ -13,6 +13,10 @@ Layout is a conversation between a parent and its children, in three steps:
 2. Each child picks its own size within that offer. A `Text` takes what its text needs, a `Spacer` takes everything it is offered, and a view with `.frame(width: 120)` takes 120.
 3. The parent places the children according to its alignment and spacing.
 
+Layout runs in Vex once per frame, after the views are rebuilt, and only on the parts of the tree that changed. It gives the same result on iOS, Android and in tests.
+
+An offer can ask three things on each axis: no limit asks for the child's ideal size, such as a text on one line; zero asks for its minimum, such as a text wrapped one word per line; a length asks what the child wants given that much space. A parent may ask more than once, and the answers are cached, so asking again is free.
+
 Every view is as small as its content unless you tell it to grow. That one rule explains most layouts: a button is as wide as its title, a column is as wide as its widest child, and you add [`.fill()`](/docs/api/layout/frame-and-flex), [`.flex()`](/docs/api/layout/frame-and-flex) or a [`Spacer`](/docs/api/layout/spacer) when you want something to stretch.
 
 Sizes are plain numbers: points on iOS and density-independent pixels (dp) on Android, which are the same physical size on typical screens.
