@@ -12,8 +12,8 @@ Use `Live` for values that change often and only alter properties of one view: e
 ## Declaration
 
 ```vex
-struct Live: View {
-    init(_ content: fn() -> View)
+pub struct Live: View {
+    pub content: fn() -> View
 }
 ```
 
@@ -69,7 +69,7 @@ Returning anything else is a mistake that the framework catches at run time:
 - In a debug build, the app stops with an error that names the `Live` block and the view it returned.
 - In a release build, the block behaves like a [`Watch`](/docs/api/state/watch) block: it still updates correctly, without the shortcut.
 
-Modifiers are fine. Changing `.color(...)`, `.opacity(...)` or `.font(...)` from one run to the next calls the matching native setter. A modifier that wraps the leaf in other views, such as `.background { ... }` with content, makes it a container and needs `Watch`.
+Modifiers are fine. Changing `.color(...)`, `.opacity(...)` or `.font(...)` from one run to the next calls the matching native setter. A modifier that wraps the leaf in other views, such as `.backgroundContent { ... }`, makes it a container and needs `Watch`.
 
 ## Rules
 

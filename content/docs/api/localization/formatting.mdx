@@ -3,6 +3,10 @@ title: Formatting
 description: Formats numbers, prices and dates for the user's locale with the platform's formatters.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Format` turns values into text the way the user's region expects. Decimal separators, digit grouping, currency placement, date order and month names all differ between locales, even within one language, so never build these strings by hand. Every function reads `Environment.current.locale` and calls the platform's own formatter, so the result matches what the user sees in system apps.
 
 Use the results directly in views or pass them into translated messages as placeholder values with [`tr`](/docs/api/localization/tr).
@@ -10,14 +14,14 @@ Use the results directly in views or pass them into translated messages as place
 ## Declaration
 
 ```vex
-struct Format {
-    static fn number(_ n: float, decimals: int? = nil) -> string
-    static fn currency(_ amount: float, code: string) -> string
-    static fn date(_ d: DateTime, style: DateStyle = .medium) -> string
-    static fn relative(_ d: DateTime) -> string
+pub struct Format {
+    pub static fn number(n: float, decimals: int? = nil) -> string
+    pub static fn currency(amount: float, code: string) -> string
+    pub static fn date(d: DateTime, style: DateStyle = .medium) -> string
+    pub static fn relative(d: DateTime) -> string
 }
 
-enum DateStyle {
+pub enum DateStyle {
     short
     medium
     long
@@ -131,7 +135,7 @@ Text(tr("stats.completed", values: ["percent": Format.number(ratio, decimals: 0)
 
 ## Relative dates
 
-`Format.relative` describes a date relative to now: "in 5 minutes", "yesterday", "in 3 days", "last week". The text doesn't update on its own as time passes. For a list that stays open for a long time, refresh it when the app becomes active with [`.onAppPhase`](/docs/api/app/app-phase), or on a timer in a `.task`.
+`Format.relative` describes a date relative to now: "in 5 minutes", "yesterday", "in 3 days", "last week". The text doesn't update on its own as time passes. For a list that stays open for a long time, refresh it when the app becomes active with [`.onPhaseChange`](/docs/api/app/app-phase), or on a timer in a `.task`.
 
 ## Behaviour on each platform
 

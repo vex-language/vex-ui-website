@@ -14,16 +14,19 @@ Use a store for data several screens share: the Todo list itself, the signed-in 
 ## Declaration
 
 ```vex
-struct Store<T>: Binding<T> {
-    init(_ initial: T, persist: string? = nil)
-    value: T
-    fn update(_ change: fn(T) -> T)
-    fn select<U>(_ slice: fn(T) -> U) -> U
-    fn override(_ value: T, _ body: fn())
+pub struct Store<T>: Binding<T> {
+    pub initial: T
+    pub persist: string? = nil
+
+    pub get value -> T
+    pub set value(v: T)
+    pub fn update(change: fn(T))
+    pub fn select<U>(slice: fn(T) -> U) -> U
+    pub fn override(value: T, body: fn())
 }
 
 extension View {
-    fn override<T>(_ store: Store<T>, with value: T) -> View
+    pub fn override<T>(store: Store<T>, with: T) -> View
 }
 ```
 
@@ -53,8 +56,8 @@ extension View {
 <TypeTable
   type={{
     change: {
-      description: 'Receives the current value and returns the new one. The result is assigned to value in one step.',
-      type: 'fn(T) -> T',
+      description: 'Runs on the current value and may change it in place. The store then notifies its readers, whatever the closure changed.',
+      type: 'fn(T)',
       required: true,
     },
   }}
@@ -91,7 +94,7 @@ Returns the current result of `slice`.
   }}
 />
 
-The `.override(_:with:)` view modifier takes the same store and value, and applies the override to a view and everything inside it.
+The `.override(store, with:)` view modifier takes the same store and value, and applies the override to a view and everything inside it.
 
 ## Example
 
@@ -103,22 +106,20 @@ import "package:ui/state"
 /// Every task, shared by all screens.
 let tasks = Store<[Task]>([])
 
-fn addTask(_ title: string) {
-    tasks.update { list in [...list, Task(title: title)] }
+fn addTask(title: string) {
+    tasks.update { it.push(Task(title: title)) }
 }
 
-fn toggle(_ task: Task) {
-    tasks.update { list in
-        list.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
-    }
+fn toggle(task: Task) {
+    tasks.value = tasks.value.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
 }
 
-fn removeTask(_ task: Task) {
-    tasks.update { list in list.filter { it.id != task.id } }
+fn removeTask(task: Task) {
+    tasks.value = tasks.value.filter { it.id != task.id }
 }
 
 fn clearDone() {
-    tasks.update { list in list.filter { !it.done } }
+    tasks.value = tasks.value.filter { !it.done }
 }
 ```
 
@@ -161,14 +162,14 @@ struct RootView: View {
 
 ## `update` versus assigning `value`
 
-Both notify subscribers. `update` reads and writes in one step, which keeps the change in one place and reads well for transformations:
+Both notify subscribers. Assign `value` when you build a new value; use `update` to change the current one in place:
 
 ```vex
-tasks.update { list in list.filter { !it.done } }
-tasks.value = tasks.value.filter { !it.done }   // same result
+tasks.value = tasks.value.filter { !it.done }   // assign a new value
+tasks.update { it.push(task) }                  // change it in place, then notify
 ```
 
-As with `State`, changing the value in place (`tasks.value.push(t)`) does not notify anyone. Return or assign a new value.
+As with `State`, changing the value in place outside `update` (`tasks.value.push(t)`) does not notify anyone.
 
 ## Selecting part of a store
 
@@ -202,7 +203,7 @@ struct ProfileForm: View {
 }
 ```
 
-To bind a control to one field of a store, derive a binding with [`map`](/docs/api/state/binding).
+To bind a control to one field of a store, derive a binding with [`field`](/docs/api/state/binding).
 
 ## Saving between launches
 
@@ -230,7 +231,7 @@ let taskSettings = Store(TaskSettings(), persist: "task-settings")
 
 An override replaces a store's value for one part of the app without touching the real store. Reads inside see the override; writes inside go to the override and are dropped with it.
 
-Use the `.override(_:with:)` modifier to show a screen with sample data, for example in a snapshot test or a design gallery screen:
+Use the `.override(store, with:)` modifier to show a screen with sample data, for example in a snapshot test or a design gallery screen:
 
 ```vex
 TaskListScreen()

@@ -5,6 +5,11 @@ description: Checks and requests access to the camera, location, photos and othe
 
 <Platforms ios="AVCaptureDevice, CLLocationManager, PHPhotoLibrary and related authorisation APIs" android="ActivityResultContracts.RequestPermission" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 Both platforms protect features such as the camera, the microphone and the user's location behind a permission the user grants. `Permission` gives you one API for both: check the current status, ask for access at the right moment, and send the user to Settings when they have said no.
 
 Ask only when the user does something that needs the feature, such as tapping "Scan document". A request on launch, without context, is likely to be denied, and both platforms limit how often you can ask.
@@ -12,7 +17,7 @@ Ask only when the user does something that needs the feature, such as tapping "S
 ## Declaration
 
 ```vex
-enum Permission {
+pub enum Permission {
     camera
     microphone
     photos
@@ -23,13 +28,13 @@ enum Permission {
     calendar
     bluetooth
 
-    async fn request() -> PermissionStatus
-    fn status() -> PermissionStatus
+    pub async fn request() -> PermissionStatus
+    pub fn status() -> PermissionStatus
 }
 
-enum PermissionStatus { granted, denied, restricted, limited, notDetermined }
+pub enum PermissionStatus { granted, denied, restricted, limited, notDetermined }
 
-fn openSettings()
+pub fn openSettings()
 ```
 
 ## Permission

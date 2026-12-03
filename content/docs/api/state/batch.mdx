@@ -12,7 +12,7 @@ Code that the framework doesn't call for you has no such boundary: a callback fr
 ## Declaration
 
 ```vex
-fn batch(_ writes: fn())
+pub fn batch(writes: fn())
 ```
 
 ## Parameters
@@ -36,7 +36,7 @@ import "package:ui/state"
 import "vex:datetime"
 
 let tasks = Store<[Task]>([])
-let lastSync = Store<DateTime?>(nil)
+let lastSync = Store<datetime.DateTime?>(nil)
 let openCount = Computed { tasks.value.filter { !it.done }.len }
 
 async fn listenForTasks() {

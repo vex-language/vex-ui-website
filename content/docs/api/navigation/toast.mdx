@@ -5,6 +5,11 @@ description: Shows a short message that disappears on its own.
 
 <Platforms ios="small native banner" android="Toast" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `showToast` displays a brief message over the app without blocking it. Use it to confirm something that just happened, such as "Link copied" or "Task archived", or to report a minor failure the user doesn't need to act on. For anything the user must read or decide, use an [alert](/docs/api/navigation/alert) instead.
 
 `showToast` is a function, not a view: call it from any event handler or async code. Toasts shown in quick succession are queued and appear one after another.
@@ -12,9 +17,9 @@ description: Shows a short message that disappears on its own.
 ## Declaration
 
 ```vex
-fn showToast(_ message: string, duration: ToastDuration = .short)
+pub fn showToast(message: string, duration: ToastDuration = .short)
 
-enum ToastDuration {
+pub enum ToastDuration {
     short
     long
 }

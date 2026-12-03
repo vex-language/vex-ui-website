@@ -5,6 +5,11 @@ description: Embeds an existing UIKit or Android view in a Vex UI layout.
 
 <Platforms ios="Any UIView" android="Any android.view.View" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `PlatformView` places a native view you create yourself inside the Vex UI tree. Use it for widgets the framework doesn't provide, such as a vendor's chart view, a camera preview or a video player, or to reuse a view your team already wrote.
 
 You create the view in C, Objective-C or JNI code and return it as a `NativeView` handle. Vex UI sizes it with the same layout as every other view, adds it to the native hierarchy and removes it when it leaves the tree.
@@ -12,8 +17,9 @@ You create the view in C, Objective-C or JNI code and return it as a `NativeView
 ## Declaration
 
 ```vex
-struct PlatformView: View {
-    init(ios: fn() -> NativeView, android: fn() -> NativeView)
+pub struct PlatformView: View {
+    pub ios: fn() -> NativeView
+    pub android: fn() -> NativeView
 }
 
 extern type NativeView
@@ -44,7 +50,7 @@ struct HelpPage: View {
 
     fn body() -> View => PlatformView(
         ios: fn() -> NativeView => web_view_new(url),
-        android: fn() -> NativeView => web_view_new(url)
+        android: fn() -> NativeView => web_view_new(url),
     )
     .fill()
     .navigationTitle("Help")
@@ -132,7 +138,7 @@ struct ArticleView: View {
     fn body() -> View => Column {
         PlatformView(
             ios: fn() -> NativeView => make(),
-            android: fn() -> NativeView => make()
+            android: fn() -> NativeView => make(),
         )
         .flex()
         Button("Reload", style: .plain) {

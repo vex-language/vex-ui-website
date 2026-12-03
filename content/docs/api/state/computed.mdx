@@ -12,10 +12,11 @@ The result is cached. It is calculated the first time something reads it and aga
 ## Declaration
 
 ```vex
-struct Computed<T> {
-    init(_ compute: fn() -> T)
-    get value -> T
-    fn select<U>(_ slice: fn(T) -> U) -> U
+pub struct Computed<T> {
+    pub compute: fn() -> T
+
+    pub get value -> T
+    pub fn select<U>(slice: fn(T) -> U) -> U
 }
 ```
 

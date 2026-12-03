@@ -14,11 +14,11 @@ Choose `Observable` when a model has several related fields and operations that 
 ## Declaration
 
 ```vex
-interface Observable { }
+pub interface Observable { }
 
 extension Observable {
-    fn notify()
-    fn select<U>(_ slice: fn(Self) -> U) -> U
+    pub fn notify()
+    pub fn select<U>(slice: fn(Self) -> U) -> U
 }
 ```
 
@@ -69,25 +69,25 @@ struct TodoModel: Observable {
 
     get openCount -> int => tasks.filter { !it.done }.len
 
-    fn add(_ title: string, due: datetime.DateTime? = nil) {
+    fn add(title: string, due: datetime.DateTime? = nil) {
         tasks.push(Task(title: title, due: due))
         notify()
     }
 
-    fn toggle(_ id: string) {
+    fn toggle(id: string) {
         if let task = tasks.find(fn(t) => t.id == id) {
             task.done = !task.done
             notify()
         }
     }
 
-    fn remove(at index: int) {
-        tasks.remove(at: index)
+    fn remove(at: int) {
+        tasks.remove(at: at)
         notify()
     }
 
-    fn show(_ f: TaskFilter) {
-        filter = f
+    fn show(filter: TaskFilter) {
+        self.filter = filter
         notify()
     }
 }
@@ -114,7 +114,7 @@ struct TaskListScreen: View {
                 }
             }
             .onChange(of: todo.filter) { _, f in todo.show(f) }
-            .padding(horizontal: 16)
+            .paddingAxes(horizontal: 16)
 
             List(todo.visible, id: fn(task) => task.id) { task in
                 Checkbox(task.title, checked: constant(task.done))

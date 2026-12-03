@@ -10,19 +10,17 @@ Keep most tests as fast view tests, and use integration tests for the few journe
 ## Declaration
 
 ```vex
-struct AppTester {
-    init(_ root: View)
+pub struct AppTester {
+    pub root: View
 
-    fn find(text: string) -> Finder
-    fn find(label: string) -> Finder
-    fn find(id: string) -> Finder
-    fn tap(_ finder: Finder)
-    fn enter(_ text: string, into: Finder)
-    fn scroll(_ finder: Finder, to: Finder)
-    fn pump()
-    async fn settle()
-    fn render() -> string
-    fn screenshot(_ name: string)
+    pub fn find(text: string? = nil, label: string? = nil, testId: string? = nil) -> Finder
+    pub fn tap(finder: Finder)
+    pub fn enterText(text: string, into: Finder)
+    pub fn scroll(finder: Finder, to: Finder)
+    pub fn pump()
+    pub async fn settle()
+    pub fn render() -> string
+    pub fn screenshot(name: string)
 }
 ```
 
@@ -38,19 +36,19 @@ struct AppTester {
 
 `AppTester` has every method of [`ViewTester`](/docs/api/testing/view-tester), acting on the real native views. Taps and text entry go through the platform's accessibility layer, so they behave like a user's touch.
 
-### `screenshot(_ name:)`
+### `screenshot(name)`
 
 Captures the device screen as a PNG at `build/screenshots/<device>/<name>.png`. Use screenshots to review layouts across devices, or as store screenshots.
 
 ## Project layout
 
-Integration tests live in `integration_test/`, in files ending in `_test.vx`:
+Integration tests live in `integration/`, in files ending in `_test.vx`:
 
 <Files>
   <Folder name="todo" defaultOpen>
     <Folder name="lib" />
     <Folder name="test" />
-    <Folder name="integration_test" defaultOpen>
+    <Folder name="integration" defaultOpen>
       <File name="sign_in_test.vx" />
       <File name="create_task_test.vx" />
     </Folder>
@@ -62,15 +60,16 @@ Integration tests live in `integration_test/`, in files ending in `_test.vx`:
 ## Example
 
 ```vex
-// integration_test/create_task_test.vx
+// integration/create_task_test.vx
 import "package:ui"
+import "package:ui/testing"
 
 test "creates the first task" {
     let tester = AppTester(TodoApp())
     run(tester.settle())
 
     tester.tap(tester.find(label: "Add task"))
-    tester.enter("Renew passport", into: tester.find(id: "task-title"))
+    tester.enterText("Renew passport", into: tester.find(testId: "task-title"))
     tester.tap(tester.find(text: "Save"))
     run(tester.settle())
 

@@ -3,6 +3,10 @@ title: Platform
 description: Tells your code which operating system and device it is running on.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Platform` answers questions about the device at run time: whether the app runs on iOS or Android, which system version it has, and which device model it is. Use it when one platform needs a different value, such as a different help link, or when you log diagnostics.
 
 Most of the time you don't need it. Views already use the native look of each platform, and layout is identical on both. Reach for `Platform` only when behaviour really has to differ.
@@ -10,11 +14,11 @@ Most of the time you don't need it. Views already use the native look of each pl
 ## Declaration
 
 ```vex
-struct Platform {
-    static isIOS: bool
-    static isAndroid: bool
-    static osVersion: string
-    static deviceModel: string
+pub struct Platform {
+    pub static let isIOS: bool
+    pub static let isAndroid: bool
+    pub static let osVersion: string
+    pub static let deviceModel: string
 }
 ```
 

@@ -3,28 +3,34 @@ title: Routes and deep links
 description: Maps URL patterns to screens and opens the right screen when the app receives a link.
 ---
 
-A `Router` maps URL paths to screens. Each `Route` pairs a pattern such as `/tasks/:id` with a closure that builds the screen, reading the parts of the URL it needs from `RouteParams`. When the app is opened from a link, a notification or another app, `.onOpenURL` hands you the URL and the router pushes the matching screen.
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+A `Router` maps URL paths to screens. Each `Route` pairs a pattern such as `/tasks/:id` with a closure that builds the screen, reading the parts of the URL it needs from `RouteParams`. When the app is opened from a link, a notification or another app, `.onOpenUrl` hands you the URL and the router pushes the matching screen.
 
 Routing works with custom schemes such as `todo://tasks/42` and with universal links and App Links such as `https://todo.example.com/tasks/42`. For web links, only the path and query take part in matching; for a custom scheme, everything after `://` counts as the path. One set of routes serves both. Registering the scheme and the associated domains is covered in the [deep links guide](/docs/platform/deep-links).
 
 ## Declaration
 
 ```vex
-struct Router {
-    init(routes: [Route])
-    fn open(_ url: string) -> bool
+pub struct Router {
+    pub routes: [Route]
+
+    pub fn open(url: string) -> bool
 }
 
-struct Route {
-    init(_ pattern: string, build: fn(RouteParams) -> View)
+pub struct Route {
+    pub pattern: string
+    pub build: fn(RouteParams) -> View
 }
 
-struct RouteParams {
-    fn get(_ name: string) -> string?
+pub struct RouteParams {
+    pub fn get(name: string) -> string?
 }
 
 extension View {
-    fn onOpenURL(action: fn(string)) -> View
+    pub fn onOpenUrl(action: fn(string)) -> View
 }
 ```
 
@@ -47,7 +53,7 @@ extension View {
       type: 'fn(RouteParams) -> View',
       required: true,
     },
-    'onOpenURL action': {
+    'onOpenUrl action': {
       description: 'Called with the full URL each time the app is opened from a link, including the link that launched it.',
       type: 'fn(string)',
       required: true,
@@ -57,11 +63,11 @@ extension View {
 
 ## Methods
 
-### `open(_ url: string) -> bool`
+### `open(url: string) -> bool`
 
 Finds the first route that matches the URL, builds its screen and pushes it onto the current [navigation stack](/docs/api/navigation/navigation-stack). Returns `false` when no route matches, so you can fall back to something else.
 
-### `RouteParams.get(_ name: string) -> string?`
+### `RouteParams.get(name: string) -> string?`
 
 Returns a captured path segment or a query parameter by name, or `nil` if the URL doesn't have it. Path segments take precedence over query parameters with the same name. Values are already percent-decoded.
 
@@ -86,7 +92,7 @@ struct RootView: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
         TaskListScreen()
     }
-    .onOpenURL { url in
+    .onOpenUrl { url in
         if !router.open(url) {
             showToast("That link isn't supported")
         }
@@ -134,7 +140,7 @@ struct TaskDetailLoader: View {
 In an app with a [`TabView`](/docs/api/navigation/tab-view), select the right tab before opening the route, so the screen is pushed onto that tab's stack:
 
 ```vex
-.onOpenURL { url in
+.onOpenUrl { url in
     if url.contains("/settings") {
         selectedTab.value = 2
     } else {
@@ -161,6 +167,6 @@ test "task links open the task" {
 
 - [Navigator](/docs/api/navigation/navigator)
 - [NavigationStack](/docs/api/navigation/navigation-stack)
-- [openURL](/docs/api/platform/open-url)
+- [openUrl](/docs/api/platform/open-url)
 - [Deep links guide](/docs/platform/deep-links)
 - [Push notifications guide](/docs/platform/push-notifications)

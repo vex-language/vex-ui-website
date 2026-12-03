@@ -5,20 +5,25 @@ description: Copies text to the system clipboard and reads it back.
 
 <Platforms ios="UIPasteboard" android="ClipboardManager" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `Clipboard` reads and writes plain text on the system clipboard, so users can move text between your app and others. Use it for "Copy link" and "Copy code" buttons, or to offer pasting a one-time code.
 
 ## Declaration
 
 ```vex
-struct Clipboard {
-    static fn copy(_ text: string)
-    static fn read() -> string?
+pub struct Clipboard {
+    pub static fn copy(text: string)
+    pub static fn read() -> string?
 }
 ```
 
 ## Methods
 
-### `copy(_ text:)`
+### `copy(text)`
 
 Replaces the clipboard contents with `text`.
 

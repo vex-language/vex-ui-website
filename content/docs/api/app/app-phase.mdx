@@ -3,12 +3,16 @@ title: AppPhase
 description: Describes whether the app is in the foreground, inactive or in the background.
 ---
 
-`AppPhase` tells you where the app is in its lifecycle. The phase changes when the user switches apps, locks the device, pulls down a system panel or returns to your app. React to these changes with the `.onAppPhase` modifier: save drafts when the app leaves the foreground, refresh data when it comes back, pause timers and media while it is hidden.
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+`AppPhase` tells you where the app is in its lifecycle. The phase changes when the user switches apps, locks the device, pulls down a system panel or returns to your app. React to these changes with the `.onPhaseChange` modifier: save drafts when the app leaves the foreground, refresh data when it comes back, pause timers and media while it is hidden.
 
 ## Declaration
 
 ```vex
-enum AppPhase {
+pub enum AppPhase {
     active
     inactive
     background
@@ -35,7 +39,7 @@ struct TaskListScreen: View {
     fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
-    .onAppPhase { phase in
+    .onPhaseChange { phase in
         match phase {
             active => reload()
             background => save()
@@ -62,19 +66,19 @@ struct TaskListScreen: View {
 
 ## Modifiers
 
-### `onAppPhase(action:)`
+### `onPhaseChange(action:)`
 
 Runs a closure each time the app phase changes. The closure receives the new phase. Attach it to any view that is on screen; it stops being called when that view leaves the tree.
 
 ```vex
 extension View {
-    fn onAppPhase(action: fn(AppPhase)) -> View
+    pub fn onPhaseChange(action: fn(AppPhase)) -> View
 }
 ```
 
 ```vex
 Text("Timer: {seconds.value}s")
-    .onAppPhase { phase in
+    .onPhaseChange { phase in
         if phase == .active { timer.resume() } else { timer.pause() }
     }
 ```

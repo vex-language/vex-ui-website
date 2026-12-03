@@ -5,6 +5,11 @@ description: Stores secrets in the platform keychain and small settings in user 
 
 <Platforms ios="Keychain (SecureStorage), UserDefaults (Preferences)" android="EncryptedSharedPreferences (SecureStorage), SharedPreferences (Preferences)" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 Vex UI gives you two small key-value stores that live on the device and survive app restarts.
 
 - `SecureStorage` keeps secrets such as access tokens and refresh tokens. Values are encrypted by the system and protected by the device passcode.
@@ -17,10 +22,10 @@ Both are for small values. For lists of tasks or any structured data, use a file
 ### Declaration
 
 ```vex
-struct SecureStorage {
-    static fn set(_ key: string, _ value: string) throws
-    static fn get(_ key: string) -> string?
-    static fn remove(_ key: string)
+pub struct SecureStorage {
+    pub static fn set(key: string, value: string) throws
+    pub static fn get(key: string) -> string?
+    pub static fn remove(key: string)
 }
 ```
 
@@ -69,14 +74,14 @@ struct RootView: View {
 ### Declaration
 
 ```vex
-struct Preferences {
-    static fn getString(_ key: string) -> string?
-    static fn getInt(_ key: string) -> int?
-    static fn getBool(_ key: string) -> bool?
-    static fn setString(_ key: string, _ value: string)
-    static fn setInt(_ key: string, _ value: int)
-    static fn setBool(_ key: string, _ value: bool)
-    static fn remove(_ key: string)
+pub struct Preferences {
+    pub static fn getString(key: string) -> string?
+    pub static fn getInt(key: string) -> int?
+    pub static fn getBool(key: string) -> bool?
+    pub static fn setString(key: string, value: string)
+    pub static fn setInt(key: string, value: int)
+    pub static fn setBool(key: string, value: bool)
+    pub static fn remove(key: string)
 }
 ```
 

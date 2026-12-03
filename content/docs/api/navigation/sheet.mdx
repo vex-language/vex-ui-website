@@ -5,6 +5,11 @@ description: Presents a view in a sheet that slides up over the current screen.
 
 <Platforms ios="UISheetPresentationController" android="BottomSheetDialog" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `.sheet` presents content modally over the current screen while a `bool` binding is `true`. Use it for short, self-contained tasks such as adding a task, picking a filter or composing a message. The user dismisses it by swiping it down, or your code sets the binding back to `false`.
 
 Detents set the heights the sheet can rest at. A sheet with more than one detent shows a grabber and the user can drag between them. For a task that needs the whole screen, such as a camera or an onboarding flow, use `.fullScreenCover`.
@@ -13,20 +18,20 @@ Detents set the heights the sheet can rest at. A sheet with more than one detent
 
 ```vex
 extension View {
-    fn sheet(
+    pub fn sheet(
         isPresented: Binding<bool>,
         detents: [Detent] = [.large],
         onDismiss: fn()? = nil,
-        content: fn() -> View
+        content: fn() -> View,
     ) -> View
 
-    fn fullScreenCover(isPresented: Binding<bool>, content: fn() -> View) -> View
+    pub fn fullScreenCover(isPresented: Binding<bool>, content: fn() -> View) -> View
 }
 
-enum Detent {
+pub enum Detent {
     medium
     large
-    height(float)
+    height(points: float)
 }
 ```
 
@@ -63,7 +68,7 @@ enum Detent {
 | --- | --- |
 | `medium` | About half the screen height. |
 | `large` | Nearly the full screen height, leaving the presenting screen visible at the top. |
-| `height(float)` | A fixed height in points or dp, such as `.height(240)`. |
+| `height(points:)` | A fixed height in points or dp, such as `.height(240)`. |
 
 ## Example
 
@@ -81,7 +86,7 @@ struct TaskListScreen: View {
     .navigationTitle("Tasks")
     .toolbar(items: [
         ToolbarItem {
-            Button(style: .plain, action: fn() { showAdd.value = true }) { Icon("plus") }
+            Button.content(style: .plain, action: fn() { showAdd.value = true }) { Icon("plus") }
         },
     ])
     .sheet(isPresented: showAdd) {

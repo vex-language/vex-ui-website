@@ -12,12 +12,12 @@ By default, a value read in `body` rebuilds the whole view that read it. `Watch 
 ## Declaration
 
 ```vex
-struct Watch: View {
-    init(_ content: fn() -> View)
+pub struct Watch: View {
+    pub content: fn() -> View
 }
 
 extension State {
-    fn select<U>(_ slice: fn(T) -> U) -> U
+    pub fn select<U>(slice: fn(T) -> U) -> U
 }
 ```
 

@@ -5,6 +5,11 @@ description: Shows a native alert or confirmation dialog with a title, message a
 
 <Platforms ios="UIAlertController" android="MaterialAlertDialog" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `.alert` shows a modal dialog while a `bool` binding is `true`. Use it for information the user must acknowledge, or to confirm an action that is hard to undo. Any action closes the alert and sets the binding back to `false`.
 
 `.confirmationDialog` takes the same parameters and presents a list of choices that slides up from the bottom: an action sheet on iOS and a bottom sheet on Android. Use it when the user picks one of several actions, such as the options for a task.
@@ -13,23 +18,25 @@ description: Shows a native alert or confirmation dialog with a title, message a
 
 ```vex
 extension View {
-    fn alert(
-        _ title: string,
+    pub fn alert(
+        title: string,
         isPresented: Binding<bool>,
         message: string? = nil,
-        actions: [AlertAction]
+        actions: [AlertAction],
     ) -> View
 
-    fn confirmationDialog(
-        _ title: string,
+    pub fn confirmationDialog(
+        title: string,
         isPresented: Binding<bool>,
         message: string? = nil,
-        actions: [AlertAction]
+        actions: [AlertAction],
     ) -> View
 }
 
-struct AlertAction {
-    init(_ title: string, role: ButtonRole = .normal, action: fn() = fn() {})
+pub struct AlertAction {
+    pub title: string
+    pub role: ButtonRole = .normal
+    pub action: fn() = fn() {}
 }
 ```
 

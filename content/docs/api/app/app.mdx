@@ -3,26 +3,30 @@ title: app
 description: Starts a Vex UI app with a root view and an optional configuration.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `app` is the entry point of every Vex UI program. You call it once from `main` with the view that fills the first screen. It creates the native window on iOS or the activity content on Android, builds the view tree, and keeps the app running until the system ends it.
 
-`app` never returns. Any code you put after it does not run, so do setup work such as opening a database or reading preferences before the call, or inside a `.task` on the root view.
+`app` records the root view and returns, and the platform's run loop then runs the app. Call it from a plain `main`, not an `async` one, and do setup work such as opening a database or reading preferences before the call, or inside a `.task` on the root view.
 
 ## Declaration
 
 ```vex
-fn app(_ root: View, config: AppConfig = AppConfig())
+pub fn app(root: View, config: AppConfig = AppConfig())
 ```
 
 ## Parameters
 
 <TypeTable type={{
   root: { description: "The view shown when the app launches. It is usually a NavigationStack or TabView.", type: "View", required: true },
-  config: { description: "App-wide settings such as the name, theme, colour scheme, supported orientations and update policy.", type: "AppConfig", default: "AppConfig()" },
+  config: { description: "App-wide settings such as the name, theme, colour scheme, supported orientations, update policy and error handler.", type: "AppConfig", default: "AppConfig()" },
 }} />
 
 ## Returns
 
-Nothing. `app` hands control to the platform's run loop and does not return.
+Nothing. Once `main` returns, the platform's run loop drives the app.
 
 ## Example
 

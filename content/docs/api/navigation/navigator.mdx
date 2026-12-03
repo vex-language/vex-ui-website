@@ -3,6 +3,10 @@ title: Navigator
 description: Pushes and pops screens in the nearest navigation stack, from code or with a link.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Navigator` controls the [`NavigationStack`](/docs/api/navigation/navigation-stack) that contains the current view. Use it when navigation follows an action: after saving a form, after signing in, or when a tap handler decides where to go. For a row or button whose only job is to open another screen, use a [`NavigationLink`](#navigationlink) instead.
 
 `Navigator.current` always refers to the stack that contains the view running the code, so a screen inside the second tab of a [`TabView`](/docs/api/navigation/tab-view) pushes onto that tab's stack. The free functions `navigate(to:)` and `back()` are shorthands for the two most common calls.
@@ -10,24 +14,24 @@ description: Pushes and pops screens in the nearest navigation stack, from code 
 ## Declaration
 
 ```vex
-struct Navigator {
-    static current: Navigator
+pub struct Navigator {
+    pub static let current: Navigator
 
-    fn push(_ view: View)
-    fn pop()
-    fn popToRoot()
-    fn replace(_ view: View)
+    pub fn push(view: View)
+    pub fn pop()
+    pub fn popToRoot()
+    pub fn replace(view: View)
 }
 
-fn navigate(to: View)
-fn back()
+pub fn navigate(to: View)
+pub fn back()
 ```
 
 ## Methods
 
 <TypeTable
   type={{
-    'push(_ view: View)': {
+    'push(view: View)': {
       description: 'Pushes a screen on top of the stack with the platform transition.',
       type: 'fn(View)',
     },
@@ -39,7 +43,7 @@ fn back()
       description: 'Removes every screen above the root in one transition.',
       type: 'fn()',
     },
-    'replace(_ view: View)': {
+    'replace(view: View)': {
       description: 'Replaces the top screen without adding a back step. On the root screen, replaces the root.',
       type: 'fn(View)',
     },
@@ -104,31 +108,36 @@ Button("Done") { Navigator.current.popToRoot() }
 `NavigationLink` is a tappable view that pushes a destination screen. In a [`List`](/docs/api/lists/list) it shows the platform's disclosure indicator and highlights when pressed.
 
 ```vex
-struct NavigationLink: View {
-    init(_ title: string, destination: fn() -> View)
-    init(destination: fn() -> View, label: [View])
+pub struct NavigationLink: View {
+    pub title: string
+    pub label: [View] = []
+    pub destination: fn() -> View
+
+    pub static fn content(destination: fn() -> View, label: [View]) -> NavigationLink
 }
 ```
 
 <TypeTable
   type={{
     title: {
-      description: 'The text of the link, for the first form.',
+      description: 'The text of the link. Positional.',
       type: 'string',
       required: true,
     },
     destination: {
-      description: 'Builds the screen to push. Called only when the link is tapped, so destinations are not built up front.',
+      description: 'Builds the screen to push. Called only when the link is tapped, so destinations are not built up front. Usually a trailing block.',
       type: 'fn() -> View',
       required: true,
     },
     label: {
-      description: 'The content of the link, written as a builder block, for the second form.',
+      description: 'The content of the link, written as a builder block. Set by NavigationLink.content.',
       type: '[View]',
-      required: true,
+      default: '[]',
     },
   }}
 />
+
+`NavigationLink("Account") { AccountScreen() }` is the common form: a title and a destination. `NavigationLink.content(destination:) { ... }` takes any views as its label.
 
 The text form suits settings screens:
 
@@ -145,7 +154,7 @@ List(style: .grouped) {
 The label form takes any content:
 
 ```vex
-NavigationLink(destination: fn() => TaskDetail(task: task)) {
+NavigationLink.content(destination: fn() => TaskDetail(task: task)) {
     Label(task.title, icon: if task.done { "checkmark" } else { "circle" })
 }
 ```

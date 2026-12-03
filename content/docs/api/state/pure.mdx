@@ -12,13 +12,15 @@ A `Pure` view still rebuilds on its own when a value it read in `body` changes. 
 ## Declaration
 
 ```vex
-interface Pure { }
+pub interface Pure { }
 ```
 
 `Pure` has no requirements. Listing it after `View` is all a view needs:
 
 ```vex
-struct TaskRow: View, Pure { ... }
+struct TaskRow: View, Pure {
+    let task: Task
+}
 ```
 
 ## Example

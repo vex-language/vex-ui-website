@@ -5,6 +5,11 @@ description: Plays short vibrations that confirm taps, selections and results.
 
 <Platforms ios="UIImpactFeedbackGenerator, UINotificationFeedbackGenerator, UISelectionFeedbackGenerator" android="View.performHapticFeedback with HapticFeedbackConstants" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
+
 `Haptics` triggers the system's haptic feedback. A light tap when a toggle flips, a firm thump when a task is deleted, a success pattern when a payment goes through: small touches like these make an app feel responsive.
 
 Use haptics sparingly and only to confirm something the user did. The system respects the user's settings, so when haptics are turned off on the device, calls do nothing.
@@ -12,20 +17,20 @@ Use haptics sparingly and only to confirm something the user did. The system res
 ## Declaration
 
 ```vex
-struct Haptics {
-    static fn impact(_ style: ImpactStyle = .medium)
-    static fn notify(_ type: NotificationFeedback)
-    static fn selection()
+pub struct Haptics {
+    pub static fn impact(style: ImpactStyle = .medium)
+    pub static fn notify(type: NotificationFeedback)
+    pub static fn selection()
 }
 
-enum ImpactStyle { light, medium, heavy, soft, rigid }
+pub enum ImpactStyle { light, medium, heavy, soft, rigid }
 
-enum NotificationFeedback { success, warning, error }
+pub enum NotificationFeedback { success, warning, error }
 ```
 
 ## Methods
 
-### `impact(_ style:)`
+### `impact(style)`
 
 Plays a physical impact, as if two objects collided. Use it when something snaps into place or a drag reaches a limit.
 
@@ -34,7 +39,7 @@ Haptics.impact()          // medium
 Haptics.impact(.light)
 ```
 
-### `notify(_ type:)`
+### `notify(type)`
 
 Plays the pattern the system uses to report the outcome of a task.
 

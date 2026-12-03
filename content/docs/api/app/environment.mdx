@@ -3,6 +3,10 @@ title: Environment
 description: Holds system values such as colour scheme, locale, text scale and safe area that every view can read.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Environment` collects the values the system gives your app: whether the device is in light or dark mode, the user's locale and reading direction, the preferred text size, the safe area insets, the platform and the reduce motion setting. Read the values for the current position in the tree with `Environment.current`.
 
 A view that reads `Environment.current` rebuilds when a value it read changes. When the user turns on dark mode or changes the text size, only the views that depend on it update.
@@ -10,16 +14,16 @@ A view that reads `Environment.current` rebuilds when a value it read changes. W
 ## Declaration
 
 ```vex
-struct Environment {
-    colorScheme: ColorScheme
-    locale: Locale
-    layoutDirection: LayoutDirection
-    textScale: float
-    safeArea: EdgeInsets
-    platform: Platform
-    reduceMotion: bool
+pub struct Environment {
+    pub colorScheme: ColorScheme
+    pub locale: Locale
+    pub layoutDirection: LayoutDirection
+    pub textScale: float
+    pub safeArea: EdgeInsets
+    pub platform: Platform
+    pub reduceMotion: bool
 
-    static current: Environment
+    pub static let current: Environment
 }
 ```
 
@@ -75,7 +79,7 @@ Overrides environment values for a view and everything inside it. The closure re
 
 ```vex
 extension View {
-    fn environment(change: fn(Environment)) -> View
+    pub fn environment(change: fn(Environment)) -> View
 }
 ```
 
