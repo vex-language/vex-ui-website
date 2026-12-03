@@ -1,69 +1,79 @@
 ---
 title: Benchmarks
-description: How Vex UI compares with other cross-platform frameworks and with native apps on iOS and Android.
+description: How Vex UI will be measured against other cross-platform frameworks and native apps on iOS and Android.
 ---
 
-<Callout type="warn" title="Placeholder figures">
-  Vex UI isn't released yet, and no benchmarks have been run. Every number on this page is a placeholder that shows the layout of the results. Real measurements will replace them, with the code and devices used to get them.
+<Callout type="info" title="Not measured yet">
+  Vex UI isn't released yet, and no benchmarks have been run. This page describes how the measurements will be made. Results will appear here, with the code and scripts behind them, once the benchmark harness exists.
 </Callout>
 
-These benchmarks compare the same app built with Vex UI, with other cross-platform frameworks and natively. Each framework builds the Todo app from the guides, with the same screens, data and behaviour, and each is measured as a release build on a physical device.
+The benchmarks will compare the same app built with Vex UI, with other cross-platform frameworks and natively on each platform. Each version is a release build, measured on a physical device.
 
 ## What is measured
 
 | Measure | What it means |
 | --- | --- |
-| Cold start | Time from tapping the icon to the first frame of the task list, with the app not in memory. |
-| App size | Download size from the store, for one device. |
-| Memory | Memory in use after scrolling a list of 1,000 tasks. |
-| Scrolling | Share of frames that miss their deadline while scrolling the list of 1,000 tasks at 120 Hz. |
-| Update | Time from toggling a task to the frame that shows it done. |
+| Startup | Time from tapping the icon to the first frame of the task list, with the app not in memory. |
+| Frame times | Time to produce each frame while scrolling a list of 1,000 tasks, and the share of frames that miss the display's deadline. |
+| Memory | Memory in use after scrolling the list of 1,000 tasks. |
+| Binary size | Download size from the store for one device, and the installed size. |
 
-Lower is better for every measure.
+## The test apps
+
+Every framework builds the Todo app from the guides, with the same screens, data and behaviour:
+
+- a list of 1,000 tasks, each row with a checkbox, a title and a due date
+- a detail screen with a text field, a toggle and a date picker
+- adding, completing and deleting tasks
+
+The native versions use each platform's own toolkit: SwiftUI and UIKit on iOS, Jetpack Compose and Views on Android. Each app follows its framework's documented guidance for lists and release builds, with no tuning beyond it.
+
+## Devices
+
+| Platform | Device | System |
+| --- | --- | --- |
+| iOS | iPhone 15 | iOS 18 |
+| Android | Pixel 8 | Android 15 |
+
+Devices are charged, in airplane mode and restarted before each framework's runs.
 
 ## Results
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
 
-Measured on an iPhone 15 running iOS 18. Placeholder figures.
-
-| Framework | Cold start | App size | Memory | Missed frames | Update |
-| --- | --- | --- | --- | --- | --- |
-| Native (SwiftUI) | 210 ms | 2.1 MB | 38 MB | 0.4% | 6 ms |
-| Native (UIKit) | 190 ms | 1.9 MB | 34 MB | 0.3% | 5 ms |
-| **Vex UI** | 230 ms | 3.4 MB | 41 MB | 0.5% | 6 ms |
-| Flutter | 380 ms | 11.8 MB | 72 MB | 1.2% | 9 ms |
-| React Native | 520 ms | 8.6 MB | 88 MB | 2.6% | 14 ms |
-| Compose Multiplatform | 450 ms | 14.2 MB | 79 MB | 1.8% | 11 ms |
-| .NET MAUI | 610 ms | 18.5 MB | 95 MB | 3.1% | 15 ms |
+| Framework | Startup | Frame times | Memory | Binary size |
+| --- | --- | --- | --- | --- |
+| Native (SwiftUI) | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Native (UIKit) | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| **Vex UI** | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Flutter | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| React Native | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Compose Multiplatform | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| .NET MAUI | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 
 </Tab>
 <Tab value="Android">
 
-Measured on a Pixel 8 running Android 15. Placeholder figures.
-
-| Framework | Cold start | App size | Memory | Missed frames | Update |
-| --- | --- | --- | --- | --- | --- |
-| Native (Jetpack Compose) | 320 ms | 3.2 MB | 52 MB | 0.6% | 7 ms |
-| Native (Views) | 280 ms | 2.4 MB | 45 MB | 0.5% | 6 ms |
-| **Vex UI** | 300 ms | 3.0 MB | 48 MB | 0.6% | 7 ms |
-| Flutter | 410 ms | 9.4 MB | 81 MB | 1.1% | 9 ms |
-| React Native | 560 ms | 10.2 MB | 96 MB | 2.4% | 13 ms |
-| Compose Multiplatform | 330 ms | 4.1 MB | 55 MB | 0.7% | 8 ms |
-| .NET MAUI | 690 ms | 16.8 MB | 104 MB | 3.4% | 16 ms |
+| Framework | Startup | Frame times | Memory | Binary size |
+| --- | --- | --- | --- | --- |
+| Native (Jetpack Compose) | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Native (Views) | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| **Vex UI** | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Flutter | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| React Native | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| Compose Multiplatform | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
+| .NET MAUI | Not measured yet | Not measured yet | Not measured yet | Not measured yet |
 
 </Tab>
 </Tabs>
 
-## How the benchmarks are run
+## How to reproduce
 
-- Every app is a release build, installed from the build each framework's own tools produce, with default settings.
-- Each measure is the median of 20 runs, after one run to warm up the device.
-- Cold start and update times come from the platform's own tools: Instruments on iOS and Macrobenchmark on Android.
-- The devices are charged, in airplane mode, and restarted before each framework's runs.
-
-The source of every app and the scripts that run the benchmarks will be published with the first real results, so anyone can repeat them.
+- Build each app as a release build with its framework's own tools and default settings, and install it on the device.
+- Measure startup and frame times with the platform's tools: Instruments on iOS and Macrobenchmark on Android.
+- Run each measure 20 times after one warm-up run, and report the median.
+- The source of every app and the scripts that run the measurements will be published with the first results, so anyone can repeat them.
 
 ## See also
 
