@@ -3,7 +3,7 @@ title: Run on Android
 description: Run your app on an Android emulator or phone from macOS, Windows or Linux, and choose which device to use.
 ---
 
-`vex run android` builds your app for Android, installs it on an emulator or a connected phone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). Android builds work on macOS, Windows and Linux, with Android Studio's SDK and NDK installed; see [Install](/docs/get-started/install).
+`vex run --target android` builds your app for Android, installs it on an emulator or a connected phone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). Android builds work on macOS, Windows and Linux, with Android Studio's SDK and NDK installed; see [Install](/docs/get-started/install).
 
 ## Run on an emulator
 
@@ -22,9 +22,11 @@ In Android Studio, open **Device Manager**, choose **Create Virtual Device**, pi
 Start the emulator from Device Manager, or from the terminal:
 
 ```sh
-vex emulators
-vex emulators --launch Pixel_9_API_36
+vex devices
+vex devices --boot Pixel_9_API_36
 ```
+
+You can also skip this step: `vex run --device Pixel_9_API_36` boots an emulator that is off.
 
 </Step>
 <Step>
@@ -32,10 +34,10 @@ vex emulators --launch Pixel_9_API_36
 ### Run the app
 
 ```sh
-vex run android
+vex run --target android
 ```
 
-When exactly one Android emulator or phone is running, `vex run android` uses it. When there are several, it asks which one to use.
+When exactly one Android emulator or phone is running, `vex run --target android` uses it. When there are several, it asks which one to use.
 
 </Step>
 </Steps>
@@ -61,10 +63,11 @@ vex devices
 ```
 
 ```text
-2 devices found:
-  Pixel 8 (USB)              38211FDJH00A1Y      android 16
-  Pixel 9 (emulator)         emulator-5554       android 16
+Pixel 8            38211FDJH00A1Y      android 16    phone      connected
+Pixel 9            emulator-5554       android 16    emulator   running
 ```
+
+A phone listed as `unauthorised` is waiting for you to accept the prompt.
 
 </Step>
 <Step>
@@ -72,7 +75,7 @@ vex devices
 ### Run
 
 ```sh
-vex run android --device "Pixel 8"
+vex run --device "Pixel 8"
 ```
 
 </Step>
@@ -84,23 +87,23 @@ Development builds are signed with a debug key that the Android tools create for
 
 ## Debug and release builds
 
-`vex run` makes a **debug** build with hot reload, DevTools support and full runtime checks. Add `--release` for an optimised build:
+`vex run` makes a **debug** build by default, with hot reload, DevTools support and full runtime checks. Add `--release` for an optimised build:
 
 ```sh
-vex run android --release
+vex run --target android --release
 ```
 
 Debug and release builds both compile your Vex code to native machine code for the device's processor, so a debug build is not interpreted. Release builds turn on the C compiler's optimiser and leave out the development tools. Measure performance only in release builds on a physical phone; see [Performance](/docs/testing/performance).
 
 ## Open the Gradle project
 
-The generated Gradle project lives in `android/`. Open that folder in Android Studio when you want its tools, such as Logcat filters, the Layout Inspector or the profilers. Run `vex run android` or `vex build android` once first, so the compiled Vex libraries are in place.
+There is no `android/` folder in the project: every build generates a small Gradle project in `build/android/host/`. Open that folder in Android Studio when you want its tools, such as Logcat filters, the Layout Inspector or the profilers. Run `vex run --target android` or `vex build --target android` once first, so the project and the compiled Vex libraries are in place. Edits there are lost at the next build; change the app through `package.toml`, and put native additions in `native/android/`.
 
 ## Troubleshooting
 
 <Accordions>
   <Accordion title="No Android devices found">
-    Start an emulator with `vex emulators --launch`, or connect a phone with USB debugging on and accept the prompt on the phone. Then check `vex devices`.
+    Start an emulator with `vex devices --boot`, or connect a phone with USB debugging on and accept the prompt on the phone. Then check `vex devices`.
   </Accordion>
   <Accordion title="NDK not found">
     Install **NDK (Side by side)** under **Settings → Languages & Frameworks → Android SDK → SDK Tools** in Android Studio, then run `vex doctor`.

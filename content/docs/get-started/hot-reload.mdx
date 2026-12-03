@@ -13,12 +13,11 @@ While `vex run` is running, every time you save a `.vx` file the app updates in 
 |---|---|
 | `r` | **Hot reload**: load the changed code and rebuild the views, keeping state. Saving a file does the same. |
 | `R` | **Hot restart**: load the changed code and start the app again from `main`, resetting all state. |
-| `d` | Open [DevTools](/docs/testing/devtools) in your browser. |
 | `q` | Stop the app and quit. |
 
 ```text
 Vex UI is running on iPhone 17.
-  r  hot reload    R  hot restart    d  DevTools    q  quit
+  r  hot reload    R  hot restart    q  quit
 
 Reloaded 1 module in 412ms (lib/todo).
 Reloaded 2 modules in 655ms (lib/todo, lib/settings).
@@ -46,7 +45,7 @@ Stop with `q` and run `vex run` again after changes that affect the native app a
 
 - `package.toml`, including the app's name, identifier, permissions, icons and fonts
 - new or updated packages from `vex get`
-- native code in `ios/` or `android/`, or a package that contains native code
+- native code in `native/ios/` or `native/android/`, or a package that contains native code
 - new files in `assets/` (changed files in an existing asset folder reload)
 
 ## When a reload fails

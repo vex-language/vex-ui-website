@@ -1,9 +1,9 @@
 ---
 title: Build for Android
-description: Set the version, build a signed App Bundle or APK with vex build android, and publish it on Google Play.
+description: Set the version, build a signed App Bundle or APK with vex build --target android, and publish it on Google Play.
 ---
 
-`vex build android` compiles your app in release mode for every Android processor architecture, writes the values from `package.toml` into the generated Gradle project, and asks Gradle to package and sign it. The result is an Android App Bundle (`.aab`) for Google Play, or an APK for installing directly and for other stores.
+`vex build --target android` compiles your app in release mode for every Android processor architecture, generates a small Gradle project in `build/android/host/` from `package.toml`, and asks Gradle to package and sign it. The result is an Android App Bundle (`.aab`) for Google Play, or an APK for installing directly and for other stores.
 
 Android builds work on macOS, Windows and Linux, with Android Studio, the Android SDK and the NDK installed. See [Install](/docs/get-started/install).
 
@@ -17,18 +17,22 @@ Android builds work on macOS, Windows and Linux, with Android Studio, the Androi
 The `id` under `[app]` becomes the application ID. Google Play identifies your app by it, and it can't change after the first upload.
 
 ```toml title="package.toml"
+[package]
+name = "todo"
+version = "1.0.0"
+vex = "0.9"
+
 [app]
 id = "com.acme.todo"
 name = "Todo"
-version = "1.0.0"
 build = 1
 
 [app.android]
-minSdk = 26
-targetSdk = 35
+minimum = 26
+target = 35
 ```
 
-`targetSdk` must meet Google Play's current requirement, which rises each year. `minSdk` sets the oldest Android version that can install the app; 26 (Android 8.0) is the lowest supported.
+`target` is the API level the app is tested against and must meet Google Play's current requirement, which rises each year. `minimum` sets the oldest Android version that can install the app; 26 (Android 8.0) is the lowest supported.
 
 </Step>
 <Step>
@@ -42,7 +46,7 @@ Google Play needs every upload signed with your upload key. Create one and point
 
 ### Set the icon and splash screen
 
-Generate the adaptive icon and splash screen from the manifest with `vex icons`. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+Point `[app.icon]` and `[app.splash]` at your images and colours. Every build writes the adaptive icon and the launch screen from them. See [App icons and splash](/docs/deploy/app-icons-and-splash).
 
 </Step>
 </Steps>
@@ -51,26 +55,28 @@ Generate the adaptive icon and splash screen from the manifest with `vex icons`.
 
 | Field | Becomes | Rule |
 |---|---|---|
-| `version` | `versionName`, shown in Google Play and in the app's settings | Raise it for each release users see. |
-| `build` | `versionCode`, an integer Google Play compares | Raise it for every upload. Google Play rejects a `versionCode` it has seen before. |
+| `version` in `[package]` | `versionName`, shown in Google Play and in the app's settings | Raise it for each release users see. |
+| `build` in `[app]` | `versionCode`, an integer Google Play compares | Raise it for every upload. Google Play rejects a `versionCode` it has seen before. |
 
-Read both in code with [`AppInfo`](/docs/api/platform/app-info).
+Read both in code with [`AppInfo`](/docs/api/platform/app-info). On CI, `--build-number <n>` overrides `build` without editing the manifest.
 
 ## Build an App Bundle
 
 The App Bundle is the default format and the one Google Play requires for new apps:
 
 ```sh
-vex build android --release
+vex build --target android
 ```
+
+A build is a signed release by default. `--debug` builds without optimisations and signs with the debug key.
 
 ```text
 Compiling todo (release, arm64-v8a, armeabi-v7a, x86_64)... 31.4s
-Writing Gradle project from package.toml
+Writing build/android/host from package.toml
 Building App Bundle with Gradle...
-Signing with upload key "upload" (android/upload-keystore.jks)
+Signing with upload key "upload" (keys/upload-keystore.jks, from signing.toml)
 
-Built build/android/app-release.aab (11.8 MB)
+Built build/android/todo.aab (11.8 MB)
 Symbols: build/android/native-debug-symbols.zip
 ```
 
@@ -81,16 +87,16 @@ Google Play builds an optimised APK for each device from the bundle, so users do
 Use an APK to install a release build directly on a phone, to share it with testers outside Google Play, or for stores that don't accept bundles:
 
 ```sh
-vex build android --release --format apk
+vex build --target android --format apk
 ```
 
-The APK at `build/android/app-release.apk` contains the code for every architecture, so it is larger than what Google Play delivers. Install it on a connected phone with `adb`:
+The APK at `build/android/todo.apk` contains the code for every architecture, so it is larger than what Google Play delivers. Install it on a connected phone with `adb`:
 
 ```sh
-adb install build/android/app-release.apk
+adb install build/android/todo.apk
 ```
 
-To build a staging variant with its own ID and name that installs next to the production app, add `--flavor staging`; see [flavors](/docs/reference/manifest#flavors).
+Staging variants with their own ID and name that install next to the production app will come with [flavors](/docs/reference/manifest#flavors), which are planned.
 
 ## Publish on Google Play
 
@@ -113,7 +119,7 @@ Complete the tasks on the app's dashboard: the store listing with description, i
 
 ### Upload to a testing track
 
-Open **Test and release → Testing → Internal testing**, create a release and upload `build/android/app-release.aab`. Upload `native-debug-symbols.zip` with it, so crash reports in Android vitals show Vex function names. Internal testing reaches up to 100 testers within minutes and needs no review.
+Open **Test and release → Testing → Internal testing**, create a release and upload `build/android/todo.aab`. Upload `native-debug-symbols.zip` with it, so crash reports in Android vitals show Vex function names. Internal testing reaches up to 100 testers within minutes and needs no review.
 
 On the first upload, accept **Play App Signing**. Google then keeps the key that signs the APKs users install, and your own key only proves that uploads come from you.
 
@@ -135,13 +141,13 @@ The [release checklist](/docs/deploy/release-checklist) lists what to check befo
 
 <Accordions>
   <Accordion title="No upload key configured">
-    The release build couldn't find `android/key.properties` or the keystore it names. See [Signing](/docs/deploy/signing#android).
+    The release build couldn't find `signing.toml`, the keystore it names, or the `VEX_ANDROID_KEYSTORE` variables on CI. See [Signing](/docs/deploy/signing#android).
   </Accordion>
   <Accordion title="Version code 14 has already been used">
     Raise `build` under `[app]` in `package.toml` and build again.
   </Accordion>
   <Accordion title="Your app currently targets API level 34 and must target at least API level 35">
-    Raise `targetSdk` under `[app.android]`, install that SDK platform in Android Studio, and test the app on that Android version before uploading.
+    Raise `target` under `[app.android]`, install that SDK platform in Android Studio, and test the app on that Android version before uploading.
   </Accordion>
   <Accordion title="NDK not found">
     Install **NDK (Side by side)** in Android Studio under **Settings → Languages & Frameworks → Android SDK → SDK Tools**, then run `vex doctor`.
@@ -153,4 +159,4 @@ The [release checklist](/docs/deploy/release-checklist) lists what to check befo
 - [Signing](/docs/deploy/signing)
 - [Release checklist](/docs/deploy/release-checklist)
 - [Build for iOS](/docs/deploy/build-for-ios)
-- [`vex build android`](/docs/reference/cli#vex-build-android)
+- [`vex build`](/docs/reference/cli#vex-build)
