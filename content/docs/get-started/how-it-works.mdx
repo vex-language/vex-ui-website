@@ -1,0 +1,88 @@
+---
+title: How Vex UI works
+description: The layers of a Vex UI app, how a tap becomes a change on screen, what runs on which thread, and what the app commands do.
+---
+
+<Callout type="info" title="Design, not yet released">
+  This page describes the framework's design. Vex UI isn't released yet, and details may change before it is.
+</Callout>
+
+Vex UI apps are plain Vex. Your views, state and layout are ordinary structs and closures, and Vex compiles to C, which calls the platform directly. There is no bridge and no drawing engine: what appears on screen are real UIKit views on iOS and real Android views on Android.
+
+## Principles
+
+- **Plain Vex.** The compiler knows nothing about UI. Views are structs, state is a generic struct, and builder blocks are a language feature any library can use.
+- **Real native views.** Text fields, lists and buttons are the platform's own, so they behave, scroll and read aloud the way users expect.
+- **Vex decides, platforms translate.** What changed, where it goes and how big it is are decided once, in Vex, the same way on every platform. The platform layer only applies the result.
+- **One commit per frame.** All of a frame's changes reach the platform together, in one call.
+- **Headless first.** Tests on your computer run the same pipeline as a phone, with a backend that keeps its views in memory.
+
+## Layers
+
+| Layer | Written in | What it holds |
+|---|---|---|
+| Your app | Vex | Views, state and actions, starting from `fn main() { app(Root()) }` |
+| `package:ui` | Vex | Built-in views and modifiers, state, the rebuild scheduler, the diff, layout and event routing |
+| C runtime | C | The buffer that carries each frame's changes to the platform, and the calls that bring events back |
+| Platform layer | Objective-C on iOS, Kotlin on Android | The app's window and run loop, the native views, measuring text and controls, and forwarding touches |
+| Toolchain | Vex | `vex new`, `vex run`, `vex build`, `vex test`, `vex devices` and `vex logs` for apps |
+
+```text
+ your app (.vx)        views, state, actions
+     │
+ package:ui (Vex)      rebuild ─► diff ─► layout          events ◄─ router
+     │                         changes ▼                     ▲ touches
+ C runtime             one buffer per frame              event records
+     │                                                       │
+ platform layer        UIKit (iOS) · Android views · in-memory views (tests)
+     │
+ native binary         Vex runtime, your code and the framework, built with clang
+```
+
+## One frame, from tap to screen
+
+Here is what happens when the user taps a Save button whose action sets a `State` value:
+
+1. **Event.** The platform reports the tap to the button's native view, which passes it to Vex with the view's id.
+2. **Handler.** The framework finds the view the id belongs to and runs its action. An `async` action runs until its first `await`.
+3. **State write.** Assigning `saving.value = true` stores the value and marks every view whose `body` read it. The first change asks for a frame; more changes in the same action cost nothing extra.
+4. **Rebuild.** On the next frame, each marked view runs `body` again, parents before children. The new views are matched to the existing ones by type, key and position. See [Views](/docs/ui/views#views-elements-and-keys).
+5. **Diff.** Each built-in view is compared with the one it replaces, and only the properties that changed are recorded.
+6. **Layout.** Layout runs on the parts of the tree that changed. Text and controls are measured from their description, and those measurements are cached. See [Layout](/docs/ui/layout).
+7. **Commit.** All the recorded changes go to the platform in one call, which applies them in order before the screen next refreshes.
+
+A change that doesn't affect size sends very little. When a counter's label goes from "Count: 0" to "Count: 1", the frame carries a single record, because the new text measures the same as the old:
+
+```text
+set 12 text "Count: 1"
+commit
+```
+
+## What runs where
+
+- **One thread.** Your views, state and actions, the framework and every native view call run on the platform's main thread. You never lock anything to update the UI.
+- **The platform owns the loop.** The iOS run loop and the Android main looper drive the app. Vex runs ready tasks after each event and around each frame.
+- **Heavy work on isolates.** Parsing a large file or resizing an image runs on another isolate with `isolate.run`. Its result comes back to the awaiting action, which writes state on the main thread. See [Effects and async work](/docs/state/effects-and-async).
+- **Native callbacks.** A platform SDK that calls back on another thread hops to the main thread before it calls into Vex. The [native code](/docs/native) pages show how.
+
+## Who owns what
+
+Vex owns your views, state and the framework's record of the tree. The platform layer owns the native views, in a table indexed by small numeric ids that the framework hands out. Vex never holds a pointer to a native view, and a native view never outlives its place in the tree by more than one frame, so the two sides can't drift apart.
+
+## Errors
+
+- **Thrown errors** come from actions and effects, since `body` can't throw. One that isn't caught goes to the `onError` handler in your [app configuration](/docs/api/app/app-config), and the app goes on.
+- **Mistakes the compiler can't catch**, such as two sibling views with the same key or a state write during `body`, stop debug builds with the view's type and source line.
+- **Runtime errors**, such as an index out of range, stop the program, as they do in any Vex code. See [Debugging](/docs/testing/debugging).
+
+## What the app commands do
+
+An app project holds only Vex code, assets and `package.toml`. `vex build` and `vex run` compile your code, the framework and the Vex runtime into a native library, generate the Xcode or Gradle host project in `build/`, and build the app with the platform's own tools. Nothing in `build/` is committed or edited by hand. `vex test` runs view tests on your computer with the in-memory backend, and `vex test --device` runs the same files on a simulator, emulator or phone. See the [CLI reference](/docs/reference/cli).
+
+## See also
+
+- [Views](/docs/ui/views)
+- [State](/docs/state/state)
+- [Layout](/docs/ui/layout)
+- [Native code](/docs/native)
+- [Testing](/docs/testing/testing)
