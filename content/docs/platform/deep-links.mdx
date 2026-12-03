@@ -259,9 +259,9 @@ Anyone can create a link to your app and send it to your users, so treat the URL
 Use your web domain in links you share, so they work for people without the app. The [share sheet](/docs/api/platform/share) takes the URL:
 
 ```vex
-Button("Share", style: .plain) {
+Button("Share") {
     share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
-}
+}.buttonStyle(.plain)
 ```
 
 Your website should serve a page at the same path, at least with a short description and store links, for people who open the link on a computer or without the app.

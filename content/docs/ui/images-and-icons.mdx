@@ -177,9 +177,9 @@ The full table is on the [`Icon`](/docs/api/images/icon) page. Filled variants u
 Some ideas have different symbols by convention. The "more" button is a horizontal ellipsis on iOS and three vertical dots on Android. Name each symbol directly with `Icon.platform` when the shared set doesn't have the pair you want:
 
 ```vex
-Button.content(style: .plain, action: fn() { showActions.value = true }) {
+Button.content(action: fn() { showActions.value = true }) {
     Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 24)
-}
+}.buttonStyle(.plain)
 .accessibilityLabel("More actions")
 ```
 

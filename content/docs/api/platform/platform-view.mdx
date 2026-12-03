@@ -141,11 +141,11 @@ struct ArticleView: View {
             android: fn() -> NativeView => make(),
         )
         .flex()
-        Button("Reload", style: .plain) {
+        Button("Reload") {
             if let v = handle.view {
                 web_view_reload(v)
             }
-        }
+        }.buttonStyle(.plain)
     }
 }
 ```

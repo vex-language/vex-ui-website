@@ -49,7 +49,7 @@ Four styles set how much weight a button carries. Use `.filled`, the default, fo
 
 ```vex
 Row(spacing: 8) {
-    Button("Cancel", style: .outlined) { back() }
+    Button("Cancel") { back() }.buttonStyle(.outlined)
     Button("Save") { save() }
 }
 ```
@@ -57,18 +57,18 @@ Row(spacing: 8) {
 A role tells the platform what the button does. `.destructive` shows it in the error colour, and `.cancel` lets dialogs and sheets place it where people expect:
 
 ```vex
-Button("Delete task", style: .plain, role: .destructive) {
+Button("Delete task", role: .destructive) {
     removeTask(task)
     back()
-}
+}.buttonStyle(.plain)
 ```
 
 For an icon with the title, use `Button.content`. The action comes first, because the label is the trailing block:
 
 ```vex
-Button.content(style: .tonal, action: fn() => addTask(draft.value.trim())) {
+Button.content(action: fn() => addTask(draft.value.trim())) {
     Label("New task", icon: "plus")
-}
+}.buttonStyle(.tonal)
 ```
 
 `.disabled` greys a button out and ignores taps. Tie it to the state that makes the action valid:

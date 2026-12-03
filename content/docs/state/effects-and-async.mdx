@@ -104,7 +104,7 @@ extension TaskListScreen {
             .onRefresh { await load() }
         failed(message) => Column(spacing: 12) {
             Text(message).color(.secondary)
-            Button("Try again", style: .tonal) { load() }
+            Button("Try again") { load() }.buttonStyle(.tonal)
         }
     }
 }
@@ -120,9 +120,9 @@ Pull to refresh with `.onRefresh` takes an async block too; the spinner stays un
 Button actions are plain closures. To run async work from one, start it without `await`. Calling an async function without `await` starts it right away and gives a future, which you can ignore:
 
 ```vex
-Button("Try again", style: .tonal) {
+Button("Try again") {
     load()          // starts the load and returns at once
-}
+}.buttonStyle(.tonal)
 ```
 
 The work runs on the same event loop as the UI, so assigning state from it is safe. Unlike a `.task` block, a future started this way isn't tied to the view. If the screen can disappear while it runs, keep the future in a field and cancel it in `onDisappear`:

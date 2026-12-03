@@ -129,14 +129,14 @@ struct TaskListScreen: View {
     .editMode(editing)
     .toolbar {
         ToolbarItem {
-            Button(if editing.value { "Done" } else { "Select" }, style: .plain) {
+            Button(if editing.value { "Done" } else { "Select" }) {
                 editing.value = !editing.value
                 selected.value = Set<string>()
-            }
+            }.buttonStyle(.plain)
         }
         if editing.value {
             ToolbarItem(placement: .bottom) {
-                Button("Delete {selected.value.len}", style: .plain, role: .destructive) { deleteSelected() }
+                Button("Delete {selected.value.len}", role: .destructive) { deleteSelected() }.buttonStyle(.plain)
                     .disabled(selected.value.isEmpty)
             }
         }

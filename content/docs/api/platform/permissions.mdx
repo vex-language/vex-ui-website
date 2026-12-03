@@ -104,7 +104,7 @@ struct ScanButton: View {
         }
     }
 
-    fn body() -> View => Button("Scan document", style: .filled) { scan() }
+    fn body() -> View => Button("Scan document") { scan() }.buttonStyle(.filled)
         .alert("Camera access needed", isPresented: showDenied,
             message: "Turn on camera access in Settings to scan documents.",
             actions: [
@@ -127,9 +127,9 @@ struct ReminderBanner: View {
         return Row(spacing: 8) {
             Icon("bell")
             Text("Turn on notifications to get due-date reminders.").flex()
-            Button("Allow", style: .tonal) {
+            Button("Allow") {
                 Permission.notifications.request()
-            }
+            }.buttonStyle(.tonal)
         }
         .padding(12)
         .background(.surface)

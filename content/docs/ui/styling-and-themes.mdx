@@ -84,9 +84,9 @@ As with all modifiers, order matters: `.padding` before `.background` puts the c
 
 ```vex
 Section(header: "Danger zone") {
-    Button("Delete all completed tasks", style: .plain, role: .destructive) {
+    Button("Delete all completed tasks", role: .destructive) {
         tasks.value = tasks.value.filter { !it.done }
-    }
+    }.buttonStyle(.plain)
 }
 .tint(.error)
 ```

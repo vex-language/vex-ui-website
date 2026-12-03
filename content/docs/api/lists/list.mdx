@@ -11,7 +11,7 @@ description: Displays a scrolling column of rows backed by recycled native cells
 
 `List` shows a vertical, scrolling collection of rows. It is built on the platform's own list view: a `UICollectionView` with a list layout on iOS and a `RecyclerView` on Android. Only the rows on screen exist as native views; as you scroll, cells that leave the screen are reused for rows coming in. A list of ten thousand tasks scrolls as smoothly as a list of ten.
 
-There are two forms. The common form, `List(items, id:) { row }`, takes a list of items, an `id` closure and a `row` closure, and is what you use for almost every list. `List.rows { ... }` takes rows written out in a builder block, which suits settings screens and other fixed content.
+There are two forms. The common form, `List(items, id:) { row }`, takes a list of items, an `id` closure and a `row` closure, and is what you use for almost every list. `List.content { ... }` takes rows written out in a builder block, which suits settings screens and other fixed content.
 
 ## Declaration
 
@@ -23,7 +23,7 @@ pub struct List<T, K: Hashable>: View {
     pub style: ListStyle = .plain
     pub row: fn(T) -> View
 
-    pub static fn rows(style: ListStyle = .plain, children: [View]) -> View
+    pub static fn content(style: ListStyle = .plain, selection: Binding<Set<K>>? = nil, children: [View]) -> List<T, K>
 }
 
 enum ListStyle { plain, inset, grouped }
@@ -59,7 +59,7 @@ enum ListStyle { plain, inset, grouped }
       required: true,
     },
     children: {
-      description: 'For List.rows: the rows, written as a builder block.',
+      description: 'For List.content: the rows, written as a builder block.',
       type: '[View]',
       required: true,
     },
@@ -86,14 +86,14 @@ struct TasksScreen: View {
 
 ## A static list
 
-Settings screens have a fixed set of rows. Write them in `List.rows` and group them with [`Section`](/docs/api/lists/section):
+Settings screens have a fixed set of rows. Write them in `List.content` and group them with [`Section`](/docs/api/lists/section):
 
 ```vex
 struct SettingsScreen: View {
     showCompleted: State<bool> = State(true)
     sortByDue: State<bool> = State(false)
 
-    fn body() -> View => List.rows(style: .grouped) {
+    fn body() -> View => List.content(style: .grouped) {
         Section(header: "Display") {
             Toggle("Show completed tasks", isOn: showCompleted)
             Toggle("Sort by due date", isOn: sortByDue)

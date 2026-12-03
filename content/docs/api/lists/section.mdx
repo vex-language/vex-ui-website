@@ -54,7 +54,7 @@ struct GroupedTasks: View {
     fn body() -> View {
         let open = tasks.value.filter { !it.done }
         let done = tasks.value.filter { it.done }
-        return List.rows(style: .inset) {
+        return List.content(style: .inset) {
             Section(header: "Open") {
                 ForEach(open, id: fn(t) => t.id) { task in
                     TaskRow(task: task)
@@ -72,7 +72,7 @@ struct GroupedTasks: View {
 }
 ```
 
-`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and each `TaskRow` toggles its task through it. In `List.rows`, build rows from data with `ForEach` so the list can match them between renders, just as the `id` closure does in the common form.
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and each `TaskRow` toggles its task through it. In `List.content`, build rows from data with `ForEach` so the list can match them between renders, just as the `id` closure does in the common form.
 
 ## Sections in a form
 
@@ -106,7 +106,7 @@ Section {
     Row {
         Text("Overdue").font(.headline).color(.error)
         Spacer()
-        Button("Reschedule all", style: .plain) { rescheduleOverdue() }
+        Button("Reschedule all") { rescheduleOverdue() }.buttonStyle(.plain)
     }
     ForEach(overdue, id: fn(t) => t.id) { task in
         TaskRow(task: task)

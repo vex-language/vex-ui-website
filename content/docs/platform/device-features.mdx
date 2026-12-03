@@ -66,18 +66,18 @@ Use haptics sparingly. Feedback on every tap stops meaning anything. The system 
 Copy text with one call. Pair it with a toast or a haptic so the user knows it worked:
 
 ```vex
-Button("Copy link", style: .plain) {
+Button("Copy link") {
     Clipboard.copy("https://todo.example.com/lists/{list.id}")
     showToast("Link copied")
-}
+}.buttonStyle(.plain)
 ```
 
 Read the clipboard only when the user asks, for example from a "Paste" button. iOS shows a paste notice, or asks for consent, every time an app reads the clipboard without a user action:
 
 ```vex
-Button("Paste code", style: .plain) {
+Button("Paste code") {
     code.value = Clipboard.read() ?? ""
-}
+}.buttonStyle(.plain)
 ```
 
 ## Sharing
@@ -97,11 +97,11 @@ struct TaskDetail: View {
     .padding(16)
     .toolbar {
         ToolbarItem {
-            Button.content(style: .plain, action: fn() {
+            Button.content(action: fn() {
                 share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
             }) {
                 Icon("share").accessibilityLabel("Share task")
-            }
+            }.buttonStyle(.plain)
         }
     }
 }
@@ -127,7 +127,7 @@ struct SupportSection: View {
     }
 
     fn body() -> View => Section(header: "Support") {
-        Button("Email us", style: .plain) { emailSupport() }
+        Button("Email us") { emailSupport() }.buttonStyle(.plain)
         Link("Help centre", url: "https://todo.example.com/help")
     }
 }
@@ -155,9 +155,9 @@ queriesSchemes = ["comgooglemaps", "whatsapp"]
 
 ```vex
 if canOpenUrl("comgooglemaps://") {
-    Button("Open in Google Maps", style: .plain) {
+    Button("Open in Google Maps") {
         openUrl("comgooglemaps://?q={http.encodeQuery(place.address)}")
-    }
+    }.buttonStyle(.plain)
 }
 ```
 

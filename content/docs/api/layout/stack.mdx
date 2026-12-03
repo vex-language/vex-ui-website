@@ -49,9 +49,9 @@ struct TasksScreen: View {
         List(tasks.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
-        Button.content(style: .filled, action: fn() { showAdd.value = true }) {
+        Button.content(action: fn() { showAdd.value = true }) {
             Icon("plus", size: 24)
-        }
+        }.buttonStyle(.filled)
         .frame(width: 56, height: 56)
         .clip(Circle())
         .shadow()

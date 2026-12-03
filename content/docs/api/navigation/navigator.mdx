@@ -77,10 +77,10 @@ struct TaskEditor: View {
     .navigationTitle("Edit task")
     .toolbar(items: [
         ToolbarItem {
-            Button("Save", style: .plain) {
+            Button("Save") {
                 saveTask(task.copy(title: title.value))
                 back()
-            }
+            }.buttonStyle(.plain)
             .disabled(title.value.isEmpty)
         },
     ])
@@ -177,9 +177,9 @@ struct ListPicker: View {
     .navigationTitle("Move to")
 }
 
-Button("Move to list", style: .plain) {
+Button("Move to list") {
     navigate(to: ListPicker(lists: lists.value, onPick: fn(list) { move(task, to: list) }))
-}
+}.buttonStyle(.plain)
 ```
 
 ## State of pushed screens

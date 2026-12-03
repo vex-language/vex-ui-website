@@ -102,8 +102,8 @@ struct SignInScreen: View {
             Text(message).color(.error)
         }
         Button("Sign in") { signIn() }.disabled(busy.value)
-        Button("Continue with Apple", style: .outlined) { signInWithApple() }
-        Button("Continue with Google", style: .outlined) { signInWithGoogle() }
+        Button("Continue with Apple") { signInWithApple() }.buttonStyle(.outlined)
+        Button("Continue with Google") { signInWithGoogle() }.buttonStyle(.outlined)
     }
     .navigationTitle("Sign in")
 }

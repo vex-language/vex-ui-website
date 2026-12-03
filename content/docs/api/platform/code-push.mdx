@@ -74,7 +74,7 @@ struct UpdateBanner: View {
             return Row(spacing: 12) {
                 Icon("arrow.clockwise.circle").foregroundColor(.accent)
                 Text(patch.notes ?? "An update is ready.").flex()
-                Button("Restart", style: .tonal) { CodePush.restart() }
+                Button("Restart") { CodePush.restart() }.buttonStyle(.tonal)
             }
             .padding(12)
             .background(.surface)

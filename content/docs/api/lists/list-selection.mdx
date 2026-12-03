@@ -77,19 +77,19 @@ struct TasksScreen: View {
         .editMode(editing)
         .toolbar {
             ToolbarItem {
-                Button(if editing.value { "Done" } else { "Edit" }, style: .plain) {
+                Button(if editing.value { "Done" } else { "Edit" }) {
                     editing.value = !editing.value
                     if !editing.value { selected.value = Set<string>() }
-                }
+                }.buttonStyle(.plain)
             }
             if editing.value {
                 ToolbarItem(placement: .bottom) {
                     Row {
-                        Button("Complete", style: .plain) { completeSelected() }
+                        Button("Complete") { completeSelected() }.buttonStyle(.plain)
                         Spacer()
                         Text("{selected.value.len} selected").color(.secondary)
                         Spacer()
-                        Button("Delete", style: .plain, role: .destructive) { deleteSelected() }
+                        Button("Delete", role: .destructive) { deleteSelected() }.buttonStyle(.plain)
                     }
                     .disabled(selected.value.isEmpty)
                 }

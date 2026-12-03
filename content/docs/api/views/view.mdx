@@ -43,9 +43,9 @@ struct TaskRow: View {
     task: Task
 
     fn body() -> View => Row(spacing: 12) {
-        Button.content(style: .plain, action: fn() => toggle(task)) {
+        Button.content(action: fn() => toggle(task)) {
             Icon("checkmark", size: 18).tint(if task.done { .success } else { .separator })
-        }
+        }.buttonStyle(.plain)
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Column(spacing: 2, alignment: .leading) {
             Text(task.title)
@@ -86,7 +86,7 @@ struct NewTaskBar: View {
 
     fn body() -> View => Row(spacing: 8) {
         TextField("New task", text: title, submitLabel: .done) { add() }
-        Button("Add", style: .tonal) { add() }
+        Button("Add") { add() }.buttonStyle(.tonal)
             .disabled(title.value.trim().isEmpty)
     }
     .padding(16)

@@ -52,7 +52,7 @@ struct NewTaskBar: View {
         TextField("Add a task", text: title, submitLabel: .done) { add() }
             .autocapitalize(.sentences)
             .maxLength(120)
-        Button("Add", style: .tonal) { add() }
+        Button("Add") { add() }.buttonStyle(.tonal)
             .disabled(title.value.trim().isEmpty)
     }
     .padding(16)

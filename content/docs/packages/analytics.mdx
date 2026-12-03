@@ -135,7 +135,7 @@ struct ConsentSheet: View {
         Text("Share anonymous usage data and crash reports. You can change this at any time in Settings.")
             .color(.secondary)
         Button("Share usage data") { choose(true) }
-        Button("Don't share", style: .outlined) { choose(false) }
+        Button("Don't share") { choose(false) }.buttonStyle(.outlined)
     }
     .padding(24)
 }

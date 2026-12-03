@@ -53,10 +53,10 @@ struct AboutSection: View {
                 Spacer()
                 Text(details).color(.secondary).selectable()
             }
-            Button("Copy details", style: .plain) {
+            Button("Copy details") {
                 Clipboard.copy("{details}, {Platform.deviceModel}, system {Platform.osVersion}")
                 showToast("Copied")
-            }
+            }.buttonStyle(.plain)
         }
     }
 }

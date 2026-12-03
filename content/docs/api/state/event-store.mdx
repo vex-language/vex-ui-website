@@ -134,7 +134,7 @@ struct TaskListScreen: View {
                 ])
         }
         .toolbar(items: [
-            ToolbarItem { Button("Clear done", style: .plain) { taskList.send(.clearDone) } },
+            ToolbarItem { Button("Clear done") { taskList.send(.clearDone) }.buttonStyle(.plain) },
         ])
     }
 }

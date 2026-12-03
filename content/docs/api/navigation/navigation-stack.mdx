@@ -111,9 +111,9 @@ Hides the bar for this screen, for example on a full-bleed photo viewer. The bac
 ```vex
 Stack(alignment: .topLeading) {
     PhotoViewer(photo: photo)
-    Button.content(style: .plain, action: fn() { back() }) {
+    Button.content(action: fn() { back() }) {
         Icon("xmark")
-    }
+    }.buttonStyle(.plain)
     .padding(16)
 }
 .navigationBarHidden(true)

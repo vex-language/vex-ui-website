@@ -72,7 +72,7 @@ A horizontal scroll view for a strip of filter chips:
 ScrollView(axes: .horizontal, showsIndicators: false) {
     Row(spacing: 8) {
         ForEach(["All", "Today", "Upcoming", "Done"], id: fn(f) => f) { filter in
-            Button(filter, style: .tonal) { selected.value = filter }
+            Button(filter) { selected.value = filter }.buttonStyle(.tonal)
         }
     }
     .paddingAxes(horizontal: 16)
@@ -95,7 +95,7 @@ struct MonthView: View {
     position: State<string?> = State(nil)
 
     fn body() -> View => Column {
-        Button("Jump to today", style: .plain) { position.value = "today" }
+        Button("Jump to today") { position.value = "today" }.buttonStyle(.plain)
         ScrollView {
             Column(spacing: 12) {
                 ForEach(days, id: fn(day) => day.key) { day in

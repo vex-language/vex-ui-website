@@ -138,7 +138,7 @@ struct TaskListScreen: View {
             }
         }
         .toolbar(items: [
-            ToolbarItem { Button("Clear done", style: .plain, action: clearDone) },
+            ToolbarItem { Button("Clear done", action: clearDone).buttonStyle(.plain) },
         ])
     }
 }

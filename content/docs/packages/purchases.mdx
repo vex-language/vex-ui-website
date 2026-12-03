@@ -76,14 +76,14 @@ struct PaywallScreen: View {
             .color(.secondary)
             .align(.center)
         ForEach(products.value, id: fn(p) => p.id) { product in
-            Button("{product.title}: {product.displayPrice}", style: .tonal) { buy(product) }
+            Button("{product.title}: {product.displayPrice}") { buy(product) }.buttonStyle(.tonal)
                 .disabled(busy.value)
                 .fill(.horizontal)
         }
         if let text = message.value {
             Text(text).font(.footnote).color(.secondary)
         }
-        Button("Restore purchases", style: .plain) { restore() }
+        Button("Restore purchases") { restore() }.buttonStyle(.plain)
     }
     .padding(24)
     .task {
@@ -163,7 +163,7 @@ async fn restore() {
 Link to the store's subscription settings, where users upgrade, downgrade and cancel:
 
 ```vex
-Button("Manage subscription", style: .plain) { Purchases.manageSubscriptions() }
+Button("Manage subscription") { Purchases.manageSubscriptions() }.buttonStyle(.plain)
 ```
 
 ## Verifying on your server

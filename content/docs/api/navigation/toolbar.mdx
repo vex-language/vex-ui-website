@@ -83,9 +83,9 @@ struct TaskListScreen: View {
             ])
         },
         ToolbarItem {
-            Button.content(style: .plain, action: fn() { showAdd.value = true }) {
+            Button.content(action: fn() { showAdd.value = true }) {
                 Icon("plus")
-            }
+            }.buttonStyle(.plain)
             .accessibilityLabel("Add task")
         },
     ])
@@ -105,13 +105,13 @@ struct SelectTasksScreen: View {
     .navigationTitle("{selected.value.len} selected")
     .toolbar(items: [
         ToolbarItem(placement: .leading) {
-            Button("Cancel", style: .plain) { back() }
+            Button("Cancel") { back() }.buttonStyle(.plain)
         },
         ToolbarItem(placement: .bottom) {
-            Button("Mark done", style: .plain) { markDone(selected.value) }
+            Button("Mark done") { markDone(selected.value) }.buttonStyle(.plain)
         },
         ToolbarItem(placement: .bottom) {
-            Button("Delete", style: .plain, role: .destructive) { deleteTasks(selected.value) }
+            Button("Delete", role: .destructive) { deleteTasks(selected.value) }.buttonStyle(.plain)
         },
     ])
 }

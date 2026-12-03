@@ -80,12 +80,12 @@ struct TaskListScreen: View {
             Row(spacing: 12) {
                 Text("Deleted “{task.title}”").lineLimit(1)
                 Spacer()
-                Button("Undo", style: .plain) {
+                Button("Undo") {
                     animate(.spring(response: 0.5, damping: 0.8)) {
                         tasks.update { it.push(task) }
                         deleted.value = nil
                     }
-                }
+                }.buttonStyle(.plain)
             }
             .padding(16)
             .background(.surface)

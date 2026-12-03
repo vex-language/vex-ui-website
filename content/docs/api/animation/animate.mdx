@@ -75,7 +75,7 @@ struct TaskListScreen: View {
     fn body() -> View {
         let open = tasks.value.filter { !it.done }
         let done = tasks.value.filter { it.done }
-        return List.rows(style: .inset) {
+        return List.content(style: .inset) {
             Section(header: "To do") {
                 ForEach(open, id: fn(t) => t.id) { task in
                     TaskRow(task: task)

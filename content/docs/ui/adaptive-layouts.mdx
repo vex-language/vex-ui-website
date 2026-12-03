@@ -179,9 +179,9 @@ struct BottomBar: View {
         let left = tasks.value.filter { !it.done }.len
 
         return Row {
-            Button("Clear completed", style: .plain) {
+            Button("Clear completed") {
                 tasks.value = tasks.value.filter { !it.done }
-            }
+            }.buttonStyle(.plain)
             Spacer()
             Text("{left} left").color(.secondary)
         }
@@ -206,9 +206,9 @@ Native widgets already look right on each platform, so most screens need no plat
 struct TaskActionsButton: View {
     showActions: Binding<bool>
 
-    fn body() -> View => Button.content(style: .plain, action: fn() { showActions.value = true }) {
+    fn body() -> View => Button.content(action: fn() { showActions.value = true }) {
         Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 22)
-    }
+    }.buttonStyle(.plain)
     .accessibilityLabel("More actions")
     .paddingAxes(horizontal: if Platform.isIos { 8 } else { 12 })
 }

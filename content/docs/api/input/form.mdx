@@ -56,7 +56,7 @@ struct EditTaskForm: View {
         Section {
             Button("Save") { save() }
                 .disabled(title.value.trim().isEmpty)
-            Button("Delete task", style: .plain, role: .destructive) { delete() }
+            Button("Delete task", role: .destructive) { delete() }.buttonStyle(.plain)
         }
     }
     .navigationTitle("Edit task")

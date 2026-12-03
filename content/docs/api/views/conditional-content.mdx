@@ -56,9 +56,10 @@ A `for` loop adds its body's children once per item, without keys. It is the rig
 ```vex
 Row(spacing: 8) {
     for tag in ["Home", "Work", "Errands"] {
-        Button(tag, style: if tag == filter.value { .filled } else { .outlined }) {
+        Button(tag) {
             filter.value = tag
         }
+            .buttonStyle(if tag == filter.value { .filled } else { .outlined })
     }
 }
 ```

@@ -122,9 +122,9 @@ struct TaskListScreen: View {
     }
     .toolbar {
         ToolbarItem {
-            Button.content(style: .plain, action: fn() { showNewTask.value = true }) {
+            Button.content(action: fn() { showNewTask.value = true }) {
                 Icon("plus")
-            }
+            }.buttonStyle(.plain)
             .accessibilityLabel("New task")
         }
     }
@@ -152,10 +152,10 @@ struct NewTaskScreen: View {
     .navigationTitle("New task")
     .toolbar {
         ToolbarItem(placement: .leading) {
-            Button("Cancel", style: .plain, role: .cancel) { back() }
+            Button("Cancel", role: .cancel) { back() }.buttonStyle(.plain)
         }
         ToolbarItem {
-            Button("Save", style: .plain) { save() }.disabled(title.value.trim().isEmpty)
+            Button("Save") { save() }.buttonStyle(.plain).disabled(title.value.trim().isEmpty)
         }
     }
 
@@ -179,9 +179,9 @@ struct TaskDetailActions: View {
     task: Task
     confirmDelete = State(false)
 
-    fn body() -> View => Button("Delete task", style: .plain, role: .destructive) {
+    fn body() -> View => Button("Delete task", role: .destructive) {
         confirmDelete.value = true
-    }
+    }.buttonStyle(.plain)
     .alert("Delete this task?", isPresented: confirmDelete, message: "This can't be undone.") {
         AlertAction("Delete", role: .destructive) {
             removeTask(task)

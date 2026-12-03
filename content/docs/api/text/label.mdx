@@ -53,9 +53,9 @@ struct TaskMeta: View {
 A label as the content of a button:
 
 ```vex
-Button.content(style: .tonal, action: fn() { showAdd.value = true }) {
+Button.content(action: fn() { showAdd.value = true }) {
     Label("New task", icon: "plus")
-}
+}.buttonStyle(.tonal)
 ```
 
 ## Modifiers
@@ -75,9 +75,9 @@ enum LabelStyle { titleAndIcon, titleOnly, iconOnly }
 ```
 
 ```vex
-Button.content(style: .plain, action: share) {
+Button.content(action: share) {
     Label("Share", icon: "share").labelStyle(.iconOnly)
-}
+}.buttonStyle(.plain)
 ```
 
 | Case | Meaning |

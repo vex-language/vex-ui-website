@@ -258,9 +258,9 @@ fn body() -> View {
         }
         .toolbar {
             ToolbarItem {
-                Button("Clear done", style: .plain) {
+                Button("Clear done") {
                     tasks.value = tasks.value.filter { !it.done }
-                }
+                }.buttonStyle(.plain)
             }
         }
     }

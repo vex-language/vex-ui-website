@@ -192,7 +192,7 @@ struct TaskListScreen: View {
             Column(spacing: 12) {
                 Icon("wifi.slash", size: 32).color(.secondary)
                 Text(message).align(.center).color(.secondary)
-                Button("Try again", style: .tonal) { load() }
+                Button("Try again") { load() }.buttonStyle(.tonal)
             }
             .padding(32)
         } else {

@@ -184,9 +184,9 @@ struct AttachmentView: View {
 
     fn body() -> View => Column(spacing: 12) {
         VideoPlayer(url: attachment.url, playing: playing)
-        Button(if playing.value { "Pause" } else { "Play" }, style: .tonal) {
+        Button(if playing.value { "Pause" } else { "Play" }) {
             playing.value = !playing.value
-        }
+        }.buttonStyle(.tonal)
     }
     .padding(16)
 }

@@ -41,7 +41,7 @@ struct CaptureScreen: View {
         }
         return Column(spacing: 12) {
             Text("Todo needs the camera to photograph receipts.").align(.center)
-            Button("Open Settings", style: .tonal) { openSettings() }
+            Button("Open Settings") { openSettings() }.buttonStyle(.tonal)
         }
         .padding(24)
         .task { status.value = await Permission.camera.request() }
@@ -74,16 +74,16 @@ struct ReceiptCamera: View {
         CameraPreview(camera)
             .ignoresSafeArea()
         Row(spacing: 32) {
-            Button.content(style: .plain, action: fn() { flash.value = if flash.value == .off { .auto } else { .off } }) {
+            Button.content(action: fn() { flash.value = if flash.value == .off { .auto } else { .off } }) {
                 Icon(if flash.value == .off { "bolt.slash" } else { "bolt" })
-            }
-            Button.content(style: .filled, action: fn() { capture() }) {
+            }.buttonStyle(.plain)
+            Button.content(action: fn() { capture() }) {
                 Icon("camera", size: 28)
-            }
+            }.buttonStyle(.filled)
             .disabled(busy.value)
-            Button.content(style: .plain, action: fn() { camera.switchPosition() }) {
+            Button.content(action: fn() { camera.switchPosition() }) {
                 Icon("arrow.triangle.2.circlepath.camera")
-            }
+            }.buttonStyle(.plain)
         }
         .padding(24)
     }

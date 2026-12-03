@@ -51,9 +51,9 @@ struct HelpScreen: View {
 
     fn body() -> View => List(style: .grouped) {
         Section(header: "Contact") {
-            Button("Email support", style: .plain) { emailSupport() }
+            Button("Email support") { emailSupport() }.buttonStyle(.plain)
             if canOpenUrl("tel:+15550100") {
-                Button("Call us", style: .plain) { openUrl("tel:+15550100") }
+                Button("Call us") { openUrl("tel:+15550100") }.buttonStyle(.plain)
             }
         }
         Section(header: "Legal") {

@@ -65,10 +65,10 @@ struct TaskDetail: View {
 
     fn body() -> View => Column(spacing: 16, alignment: .leading) {
         Text(task.title).font(.title2)
-        Button("Copy link", style: .tonal) {
+        Button("Copy link") {
             Clipboard.copy("https://todo.example.com/tasks/{task.id}")
             showToast("Link copied")
-        }
+        }.buttonStyle(.tonal)
     }
     .padding(16)
 }

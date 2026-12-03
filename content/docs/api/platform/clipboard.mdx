@@ -51,11 +51,11 @@ import "package:ui"
 struct ShareListButton: View {
     listId: string
 
-    fn body() -> View => Button("Copy link", style: .tonal) {
+    fn body() -> View => Button("Copy link") {
         Clipboard.copy("https://todo.example.com/lists/{listId}")
         Haptics.notify(.success)
         showToast("Link copied")
-    }
+    }.buttonStyle(.tonal)
 }
 ```
 
@@ -68,9 +68,9 @@ struct VerifyScreen: View {
     fn body() -> View => Column(spacing: 12) {
         TextField("6-digit code", text: code, keyboard: .number)
             .contentType(.oneTimeCode)
-        Button("Paste", style: .plain) {
+        Button("Paste") {
             code.value = Clipboard.read() ?? ""
-        }
+        }.buttonStyle(.plain)
     }
     .padding(16)
 }

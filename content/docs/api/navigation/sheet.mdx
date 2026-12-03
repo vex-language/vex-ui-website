@@ -86,7 +86,7 @@ struct TaskListScreen: View {
     .navigationTitle("Tasks")
     .toolbar(items: [
         ToolbarItem {
-            Button.content(style: .plain, action: fn() { showAdd.value = true }) { Icon("plus") }
+            Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.buttonStyle(.plain)
         },
     ])
     .sheet(isPresented: showAdd) {
@@ -104,10 +104,10 @@ struct AddTaskView: View {
         }
         .toolbar(items: [
             ToolbarItem(placement: .leading) {
-                Button("Cancel", style: .plain) { isPresented.value = false }
+                Button("Cancel") { isPresented.value = false }.buttonStyle(.plain)
             },
             ToolbarItem {
-                Button("Add", style: .plain, action: save).disabled(title.value.isEmpty)
+                Button("Add", action: save).buttonStyle(.plain).disabled(title.value.isEmpty)
             },
         ])
     }
