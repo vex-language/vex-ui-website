@@ -3,6 +3,10 @@ title: Navigation
 description: Move between screens with navigation stacks and tabs, add toolbar buttons, and present sheets, alerts and toasts with the platform's own transitions.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Vex UI uses each platform's own navigation: a `UINavigationController` and `UITabBarController` on iOS, and a fragment back stack with a Material toolbar and bottom navigation on Android. Screens slide in the way people expect, the back gesture and the Android back button work without any code, and titles, toolbars and sheets look native.
 
 This page builds the navigation of the Todo app: a tab bar with Tasks and Settings, a task list that opens a detail screen, an add task sheet and a confirmation before deleting.
@@ -118,7 +122,7 @@ struct TaskListScreen: View {
     }
     .toolbar {
         ToolbarItem {
-            Button(style: .plain, action: fn() { showNewTask.value = true }) {
+            Button.content(style: .plain, action: fn() { showNewTask.value = true }) {
                 Icon("plus")
             }
             .accessibilityLabel("New task")

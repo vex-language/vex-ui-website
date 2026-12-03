@@ -3,6 +3,10 @@ title: Native views
 description: Embed your own UIKit and Android views in a Vex UI screen with PlatformView, and control them from Vex code.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Vex UI covers the controls most apps need, but sooner or later you meet a view it doesn't provide: a video player, a camera preview, a vendor's chart or signature pad, or a custom view your team already wrote in UIKit or for Android. [`PlatformView`](/docs/api/platform/platform-view) puts that native view inside your Vex UI layout, sized and positioned like any other view.
 
 There is no bridge or message channel involved. Vex calls C directly, so your native code is a few functions that create and update the view, and Vex code calls them like any other function. This guide builds a video player for task attachments in the Todo app, then covers lifecycle, layout and packaging.
@@ -22,7 +26,7 @@ There is no bridge or message channel involved. Vex calls C directly, so your na
 
 <Platforms ios="Any UIView, added to the hierarchy Vex UI manages" android="Any android.view.View, added to the ViewGroup Vex UI manages" />
 
-From then on Vex UI treats the native view like its own: it gives it a frame from the layout, adds it to the native hierarchy, applies modifiers such as `.cornerRadius` and `.padding`, and removes it when it leaves the tree.
+From then on Vex UI treats the native view like its own: it gives it a frame from the layout, adds it to the native hierarchy under its nearest native ancestor, sets the properties of modifiers such as `.cornerRadius` on it, and removes it when it leaves the tree. Layout modifiers such as `.padding` and `.frame`, and the `Column` or `Row` around it, add no native views of their own.
 
 ## Building a video player
 
@@ -176,7 +180,7 @@ The rest of the app uses `VideoPlayer` like any Vex UI view and never sees nativ
 ```vex
 struct AttachmentView: View {
     attachment: Attachment
-    let playing = State(false)
+    playing = State(false)
 
     fn body() -> View => Column(spacing: 12) {
         VideoPlayer(url: attachment.url, playing: playing)

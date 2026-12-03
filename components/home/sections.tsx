@@ -27,20 +27,18 @@ import { githubOrg, vexSite } from '@/lib/links';
 import { ArrowLink, ButtonLink, Card, CheckItem, CodeWindow, Eyebrow, Heading, IconTile, Section, ThemedImage } from './ui';
 
 const todayScreen = `struct TodayScreen: View {
-    tasks: State<[Task]> = State(sampleTasks)
+    tasks = State(sampleTasks)
 
     fn body() -> View => NavigationStack(title: "Today") {
-        List {
-            for task in tasks.value {
-                Checkbox(task.title, checked: task.done)
-            }
+        List(tasks.value, id: fn(t) => t.id) { task in
+            TaskRow(task: task)
         }
         Button("New task") { addTask() }
     }
 }`;
 
 const homeScreen = `struct HomeScreen: View {
-    cart: State<Cart> = State(Cart())
+    cart = State(Cart())
 
     fn body() -> View => Column(spacing: 16) {
         Text("Discover").font(.title)

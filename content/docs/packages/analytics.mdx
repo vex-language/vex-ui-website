@@ -5,6 +5,10 @@ description: Record events, screen views and crash reports with one API, and sen
 
 <Platforms ios="The provider's own SDK, such as Firebase Analytics and Crashlytics" android="The provider's own SDK, such as Firebase Analytics and Crashlytics" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 The analytics package gives your app one API for measuring how it is used: events such as "task completed", screen views, user properties and crash reports. Where the data goes is decided by providers that you configure once at start-up, such as Firebase, your own server, or the debug console during development. Your views and models call `Analytics` and never depend on a particular vendor, so you can add or change providers without touching them.
 
 ## Install
@@ -49,7 +53,7 @@ fn main() {
 Name events in `snake_case` after what the user did, and add parameters that help you understand it. Keep the set of names small and stable, so reports stay comparable over time:
 
 ```vex
-fn complete(_ task: Task) {
+fn complete(task: Task) {
     task.done = true
     todo.notify()
     Analytics.log("task_completed", params: [
@@ -120,7 +124,7 @@ import "package:analytics"
 struct ConsentSheet: View {
     onDone: fn()
 
-    fn choose(_ allowed: bool) {
+    fn choose(allowed: bool) {
         Preferences.setBool("analytics.consent", allowed)
         Analytics.setEnabled(allowed)
         onDone()
@@ -155,21 +159,21 @@ struct EventBuffer {
 }
 
 struct ServerAnalyticsProvider: AnalyticsProvider {
-    let buffer = EventBuffer()
+    buffer = EventBuffer()
 
-    fn log(_ event: AnalyticsEvent) {
+    fn log(event: AnalyticsEvent) {
         buffer.events.push(event)
         if buffer.events.len >= 20 { flush() }
     }
 
-    fn screen(_ name: string) {
+    fn screen(name: string) {
         log(AnalyticsEvent(name: "screen_view", params: ["screen": .text(name)]))
     }
 
-    fn setUserId(_ id: string?) { buffer.userId = id }
-    fn setUserProperty(_ name: string, _ value: string?) {}
-    fn recordError(_ error: Error, context: string?) {}
-    fn setEnabled(_ enabled: bool) {
+    fn setUserId(id: string?) { buffer.userId = id }
+    fn setUserProperty(name: string, value: string?) {}
+    fn recordError(error: Error, context: string?) {}
+    fn setEnabled(enabled: bool) {
         if !enabled { buffer.events = [] }
     }
 
@@ -186,21 +190,21 @@ struct ServerAnalyticsProvider: AnalyticsProvider {
 ```vex
 struct Analytics {
     static fn configure(providers: [AnalyticsProvider], enabled: bool = true)
-    static fn log(_ name: string, params: [string: AnalyticsValue] = [:])
-    static fn screen(_ name: string)
-    static fn setUserId(_ id: string?)
-    static fn setUserProperty(_ name: string, _ value: string?)
-    static fn recordError(_ error: Error, context: string? = nil)
-    static fn breadcrumb(_ message: string)
-    static fn setEnabled(_ enabled: bool)
+    static fn log(name: string, params: [string: AnalyticsValue] = [:])
+    static fn screen(name: string)
+    static fn setUserId(id: string?)
+    static fn setUserProperty(name: string, value: string?)
+    static fn recordError(error: Error, context: string? = nil)
+    static fn breadcrumb(message: string)
+    static fn setEnabled(enabled: bool)
     static isEnabled: bool
 }
 
 enum AnalyticsValue {
-    text(string)
-    integer(int)
-    number(float)
-    flag(bool)
+    text(value: string)
+    integer(value: int)
+    number(value: float)
+    flag(value: bool)
 }
 
 struct AnalyticsEvent {
@@ -210,25 +214,21 @@ struct AnalyticsEvent {
 }
 
 interface AnalyticsProvider {
-    fn log(_ event: AnalyticsEvent)
-    fn screen(_ name: string)
-    fn setUserId(_ id: string?)
-    fn setUserProperty(_ name: string, _ value: string?)
-    fn recordError(_ error: Error, context: string?)
-    fn setEnabled(_ enabled: bool)
+    fn log(event: AnalyticsEvent)
+    fn screen(name: string)
+    fn setUserId(id: string?)
+    fn setUserProperty(name: string, value: string?)
+    fn recordError(error: Error, context: string?)
+    fn setEnabled(enabled: bool)
     async fn flush()
 }
 
-struct FirebaseAnalyticsProvider: AnalyticsProvider {
-    init()
-}
+struct FirebaseAnalyticsProvider: AnalyticsProvider {}
 
-struct DebugConsoleProvider: AnalyticsProvider {
-    init()
-}
+struct DebugConsoleProvider: AnalyticsProvider {}
 ```
 
-The `.trackScreen(_ name: string)` modifier calls `Analytics.screen` each time the view appears.
+The `.trackScreen(name: string)` modifier calls `Analytics.screen` each time the view appears.
 
 ## Platform notes
 

@@ -34,7 +34,7 @@ The other methods take a body and headers:
 ```vex
 let res = try await http.post(
     "https://api.example.com/tasks",
-    body: "{\"title\": \"Buy milk\"}",
+    body: json.encode(["title": "Buy milk"]),
     headers: ["Content-Type": "application/json"]
 )
 ```
@@ -75,7 +75,7 @@ struct TaskJson: Codable {
     }
 
     /// Returns the wire form of [task].
-    static fn from(_ task: Task) -> TaskJson => TaskJson(
+    static fn from(task: Task) -> TaskJson => TaskJson(
         id: task.id,
         title: task.title,
         done: task.done,
@@ -105,7 +105,7 @@ struct TodoApi {
         return h
     }
 
-    fn check(_ res: http.Response) throws {
+    fn check(res: http.Response) throws {
         if !res.ok {
             throw Error("server returned {res.status}")
         }
@@ -120,7 +120,7 @@ struct TodoApi {
     }
 
     /// Returns the tasks whose title contains [text].
-    async fn search(_ text: string) throws -> [Task] {
+    async fn search(text: string) throws -> [Task] {
         let res = try await http.get("{baseUrl}/tasks?q={http.encodeQuery(text)}", headers: headers())
         try check(res)
         let items: [TaskJson] = try json.decode(res.body)
@@ -136,7 +136,7 @@ struct TodoApi {
     }
 
     /// Creates [task] on the server and returns the stored copy.
-    async fn create(_ task: Task) throws -> Task {
+    async fn create(task: Task) throws -> Task {
         let body = json.encode(TaskJson.from(task))
         let res = try await http.post("{baseUrl}/tasks", body: body, headers: headers())
         try check(res)
@@ -145,7 +145,7 @@ struct TodoApi {
     }
 
     /// Saves the changed [task] and returns the server's copy.
-    async fn update(_ task: Task) throws -> Task {
+    async fn update(task: Task) throws -> Task {
         let body = json.encode(TaskJson.from(task))
         let res = try await http.patch("{baseUrl}/tasks/{task.id}", body: body, headers: headers())
         try check(res)
@@ -154,7 +154,7 @@ struct TodoApi {
     }
 
     /// Deletes the task with [id].
-    async fn delete(_ id: string) throws {
+    async fn delete(id: string) throws {
         let res = try await http.delete("{baseUrl}/tasks/{id}", headers: headers())
         try check(res)
     }
@@ -171,9 +171,9 @@ Load the tasks when the screen appears with `.task`, and model the three states 
 
 ```vex
 struct TaskListScreen: View {
-    let tasks: State<[Task]> = State([])
-    let loading = State(true)
-    let error: State<string?> = State(nil)
+    tasks = State<[Task]>([])
+    loading = State(true)
+    error = State<string?>(nil)
 
     async fn load() {
         error.value = nil
@@ -210,7 +210,7 @@ When the user changes something, update the screen first and send the change in 
 
 ```vex
 extension TaskListScreen {
-    async fn toggle(_ task: Task) {
+    async fn toggle(task: Task) {
         let before = tasks.value
         let changed = task.copy(done: !task.done)
         tasks.value = tasks.value.map { t in if t.id == task.id { changed } else { t } }
@@ -231,16 +231,14 @@ For long lists, ask the server for one page at a time and load the next page whe
 
 ```vex
 struct ArchiveScreen: View {
-    let tasks: State<[Task]> = State([])
-    let page = State(0)
-    let hasMore = State(true)
+    tasks = State<[Task]>([])
+    page = State(0)
+    hasMore = State(true)
 
     async fn loadNext() {
         if !hasMore.value { return }
         let next = (try? await api.archive(page: page.value)) ?? []
-        let all = tasks.value.copy()
-        for t in next { all.push(t) }
-        tasks.value = all
+        tasks.value = [...tasks.value, ...next]
         page.value += 1
         hasMore.value = !next.isEmpty
     }
@@ -289,7 +287,7 @@ Decoding a few hundred tasks takes well under a millisecond. Decoding a 20 MB ex
 ```vex
 import "vex:isolate"
 
-async fn parseExport(_ text: string) throws -> [Task] {
+async fn parseExport(text: string) throws -> [Task] {
     let items = try await isolate.run(fn() throws -> [TaskJson] {
         return try json.decode<[TaskJson]>(text)
     })

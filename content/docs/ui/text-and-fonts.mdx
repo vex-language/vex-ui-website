@@ -3,6 +3,10 @@ title: Text and fonts
 description: Show text with the platform's text styles, support Dynamic Type and font scaling, mix styles in one paragraph, and add custom fonts.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 [`Text`](/docs/api/text/text) shows read-only text with the platform's own text rendering: a `UILabel` on iOS and a `TextView` on Android. It uses the system font by default, wraps onto as many lines as it needs, and scales with the size the user picks in the system settings.
 
 ## Showing text
@@ -63,7 +67,7 @@ People choose larger or smaller text in **Settings → Accessibility** on iOS an
 
 Design for scaling from the start:
 
-- Let text wrap instead of fixing heights. Prefer `.frame(minHeight:)` over `.frame(height:)` around text.
+- Let text wrap instead of fixing heights. Prefer `.frameLimits(minHeight:)` over `.frame(height:)` around text.
 - Put long labels in a `Column` rather than a `Row` when they may not fit side by side. [Adaptive layouts](/docs/ui/adaptive-layouts) shows how to switch based on `Environment.current.textScale`.
 - Check your screens at the largest sizes. [DevTools](/docs/testing/devtools) can change the text scale of a running app, and [view tests](/docs/testing/testing) can render at any scale.
 

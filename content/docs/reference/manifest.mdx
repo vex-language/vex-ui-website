@@ -82,7 +82,7 @@ Describes the installed app. Only app projects have this table.
 | `name` | string | yes | The display name under the app icon. Keep it short; the home screen truncates long names. |
 | `version` | string | yes | The version users see in the store, such as `1.2.0`. Read it in code with [`AppInfo.version`](/docs/api/platform/app-info). |
 | `build` | int | yes | The build number. Each upload to a store needs a higher number than the last. |
-| `queriesSchemes` | [string] | no | URL schemes of other apps that [`canOpenURL`](/docs/api/platform/open-url) may check. |
+| `queriesSchemes` | [string] | no | URL schemes of other apps that [`canOpenUrl`](/docs/api/platform/open-url) may check. |
 
 ## [app.ios]
 
@@ -128,7 +128,7 @@ The launch screen shown while the app starts.
 
 ## [app.links]
 
-The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. `.onOpenURL` receives them and a [`Router`](/docs/api/navigation/deep-link-routing) turns them into screens; see the [deep links guide](/docs/platform/deep-links).
+The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. `.onOpenUrl` receives them and a [`Router`](/docs/api/navigation/deep-link-routing) turns them into screens; see the [deep links guide](/docs/platform/deep-links).
 
 ```toml
 [app.links]

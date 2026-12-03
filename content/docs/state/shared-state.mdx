@@ -40,11 +40,11 @@ A top-level `let` is created the first time it is used, so declaring stores cost
 ```vex
 struct TaskListScreen: View {
     fn body() -> View {
-        let visible = showDone.value ? tasks.value : tasks.value.filter { !it.done }
+        let visible = if showDone.value { tasks.value } else { tasks.value.filter { !it.done } }
         return List(visible, id: fn(task) => task.id) { task in TaskRow(task: task) }
-            .toolbar(items: [
+            .toolbar {
                 ToolbarItem { Toggle("Show done", isOn: showDone) }
-            ])
+            }
     }
 }
 
@@ -53,7 +53,7 @@ struct StatsScreen: View {
         let done = tasks.value.filter { it.done }.len
         return Column(spacing: 8) {
             Text("{done} of {tasks.value.len} done").font(.title)
-            ProgressView(value: tasks.value.isEmpty ? 0.0 : float(done) / float(tasks.value.len))
+            ProgressView(value: if tasks.value.isEmpty { 0.0 } else { float(done) / float(tasks.value.len) })
         }
         .padding()
     }
@@ -64,25 +64,19 @@ When a task changes, both screens rebuild, even if one of them is in another tab
 
 ### Updating with `update`
 
-Assigning `.value` replaces the whole value. When the new value depends on the old one, `update` passes you the current value and stores what you return:
+Assigning `.value` replaces the whole value. To change the value in place, such as pushing to a list, use `update`: it runs your closure on the current value and then schedules the readers to rebuild. Changing the value in place without `update` rebuilds nothing:
 
 ```vex
-fn addTask(_ title: string) {
-    tasks.update { list in
-        let next = list.copy()
-        next.push(Task(title: title))
-        next
-    }
+fn addTask(title: string) {
+    tasks.update { it.push(Task(title: title)) }
 }
 
-fn toggle(_ task: Task) {
-    tasks.update { list in
-        list.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
-    }
+fn toggle(task: Task) {
+    tasks.value = tasks.value.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
 }
 
-fn removeTask(_ task: Task) {
-    tasks.update { list in list.filter { it.id != task.id } }
+fn removeTask(task: Task) {
+    tasks.value = tasks.value.filter { it.id != task.id }
 }
 ```
 
@@ -103,7 +97,7 @@ let scheduled = Computed { tasks.value.filter { !it.done && it.due != nil } }
 A `Computed` records the stores it reads, so there is no list of dependencies to keep up to date. It is calculated the first time it is read and again only after one of those stores changes. When the new result is equal to the old one, nothing that reads it rebuilds: renaming a task changes `tasks` but not `openCount`, so the badge stays as it is.
 
 ```vex
-Tab("Tasks", icon: "checkmark", badge: openCount.value > 0 ? "{openCount.value}" : nil) { TaskListScreen() }
+Tab("Tasks", icon: "checkmark", badge: if openCount.value > 0 { "{openCount.value}" } else { nil }) { TaskListScreen() }
 ```
 
 ## Observable models
@@ -125,21 +119,21 @@ struct TodoModel: Observable {
         done => tasks.filter { it.done }
     }
 
-    fn add(_ title: string) {
+    fn add(title: string) {
         let trimmed = title.trim()
         if trimmed.isEmpty { return }
         tasks.push(Task(title: trimmed))
         notify()
     }
 
-    fn toggle(_ id: string) {
+    fn toggle(id: string) {
         if let task = tasks.find(fn(t) => t.id == id) {
             task.done = !task.done
             notify()
         }
     }
 
-    fn remove(_ id: string) {
+    fn remove(id: string) {
         tasks.removeWhere { it.id == id }
         notify()
     }
@@ -164,7 +158,7 @@ Screens use the model through its methods. The picker edits the filter through `
 
 ```vex
 struct TaskListScreen: View {
-    let draft = State("")
+    draft = State("")
 
     fn body() -> View => NavigationStack(title: "Tasks") {
         Picker("Show", selection: todo.filterBinding(), options: [.all, .open, .done], style: .segmented) { f in
@@ -174,20 +168,20 @@ struct TaskListScreen: View {
                 done => "Done"
             }
         }
-        .padding(horizontal: 16)
+        .paddingAxes(horizontal: 16)
 
         TextField("New task", text: draft) {
             todo.add(draft.value)
             draft.value = ""
         }
-        .padding(horizontal: 16)
+        .paddingAxes(horizontal: 16)
 
         List(todo.visible(), id: fn(task) => task.id) { task in
             Checkbox(task.title, checked: constant(task.done))
                 .onTap { todo.toggle(task.id) }
-                .swipeActions(actions: [
+                .swipeActions {
                     SwipeAction("Delete", icon: "trash", role: .destructive) { todo.remove(task.id) }
-                ])
+                }
         }
     }
 }
@@ -227,7 +221,7 @@ A detail screen shows one task, project or user, chosen by id. A `KeyedStore` gi
 
 ```vex title="stores.vx"
 /// The comments of each task, loaded when its detail screen opens.
-let comments = KeyedStore<string, Loadable<[Comment]>> { taskId in .loading }
+let comments = KeyedStore<string, Loadable<[Comment]>>() { taskId in .loading }
 ```
 
 ```vex
@@ -256,9 +250,9 @@ struct Cart {
 }
 
 enum CartEvent {
-    add(Item)
-    remove(string)
-    applyCoupon(string)
+    add(item: Item)
+    remove(id: string)
+    applyCoupon(code: string)
     clear
 }
 
@@ -299,19 +293,23 @@ Every event is also published on `cart.events`, a `Stream<CartEvent>`, for analy
 
 ## Bindings into shared state
 
-Controls need a `Binding`. A store is one already. For a field of an observable model, give the model a small method that returns a binding to that field. It starts from `constant(...)` and uses `map` so that writes go through the model and call `notify()`:
+Controls need a `Binding`. A store is one already. For a field of an observable model, write a small struct that implements the `Binding` interface, so that writes go through the model and call `notify()`:
 
 ```vex
+/// A binding that reads and writes a model's [TodoModel.filter].
+struct FilterBinding: Binding<TaskFilter> {
+    model: TodoModel
+
+    get value -> TaskFilter => model.filter
+    set value(v: TaskFilter) {
+        model.filter = v
+        model.notify()
+    }
+}
+
 extension TodoModel {
     /// Returns a binding that reads and writes [filter].
-    fn filterBinding() -> Binding<TaskFilter> => constant(filter).map(
-        get: fn(_) => filter,
-        set: fn(value) {
-            filter = value
-            notify()
-            return value
-        }
-    )
+    fn filterBinding() -> Binding<TaskFilter> => FilterBinding(model: self)
 }
 ```
 

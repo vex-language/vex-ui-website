@@ -37,7 +37,7 @@ Here typing in the field rebuilds the whole screen, including every row, because
 
 ```vex
 struct TaskListScreen: View {
-    let draft = State("")
+    draft = State("")
 
     fn body() -> View => Column {
         TextField("New task", text: draft)
@@ -51,7 +51,7 @@ Move the draft into its own view, and typing rebuilds only that view:
 
 ```vex
 struct NewTaskBar: View {
-    let draft = State("")
+    draft = State("")
 
     fn body() -> View => Row(spacing: 8) {
         TextField("New task", text: draft)
@@ -111,7 +111,7 @@ Toggling one task now patches the count label and re-runs the `Watch` block, whe
 
 ```vex
 struct TaskStats: View {
-    let summary = State("")
+    summary = State("")
 
     fn refresh() {
         summary.value = buildSummary(tasks.value)
@@ -139,7 +139,7 @@ struct TaskStats: View {
 Decoding a large image takes time and memory. A photo from a modern phone is 12 megapixels, about 48 MB once decoded.
 
 - Ship assets at the size they are shown, with `@2x` and `@3x` variants. See [Assets](/docs/api/images/assets).
-- For images from the network, ask the server for a size close to the size on screen. [`Image(url:)`](/docs/api/images/image) decodes off the main thread and caches the result.
+- For images from the network, ask the server for a size close to the size on screen. [`Image.url`](/docs/api/images/image) decodes off the main thread and caches the result.
 - Give images a fixed `.frame` or `.aspectRatio` so the layout doesn't jump when they load.
 
 ## Animations

@@ -3,6 +3,10 @@ title: Deep links
 description: Open a specific screen of your app from a web link, a custom URL scheme, a notification or another app.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 A deep link opens your app at a particular screen instead of its start screen. A teammate shares `https://todo.example.com/tasks/42` and the task opens in the app; a reminder notification carries `todo://tasks/42` and tapping it shows the task; a web page offers "Open in app".
 
 Deep links have two halves. The platform half registers which links belong to your app, so the system hands them to you: that is configuration in `package.toml` and, for web links, two small files on your website. The app half decides which screen to show for a URL: that is a [`Router`](/docs/api/navigation/deep-link-routing) with a list of routes. This guide sets up both for the Todo app.
@@ -150,7 +154,7 @@ keytool -list -v -keystore ~/.android/debug.keystore \
 
 ## Routing links to screens
 
-With the links registered, the app receives them through `.onOpenURL`. A `Router` turns each URL into a screen and pushes it onto the navigation stack:
+With the links registered, the app receives them through `.onOpenUrl`. A `Router` turns each URL into a screen and pushes it onto the navigation stack:
 
 ```vex title="lib/routes.vx"
 import "package:ui"
@@ -171,7 +175,7 @@ struct RootView: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
         TaskListScreen()
     }
-    .onOpenURL { url in
+    .onOpenUrl { url in
         if !router.open(url) {
             showToast("That link isn't supported")
         }
@@ -181,7 +185,7 @@ struct RootView: View {
 
 Patterns match the path of a web link, and everything after `://` in a custom scheme link, so `https://todo.example.com/tasks/42` and `todo://tasks/42` both reach the first route. Segments starting with a colon capture a value, and query parameters such as `?filter=open` are available through `params.get` as well.
 
-`.onOpenURL` is called for links that arrive while the app runs and for the link that launched it. For a launch link it is called after the first screen appears, so the task is pushed on top of the task list and the back button returns there.
+`.onOpenUrl` is called for links that arrive while the app runs and for the link that launched it. For a launch link it is called after the first screen appears, so the task is pushed on top of the task list and the back button returns there.
 
 ### Routes take identifiers, not models
 
@@ -189,8 +193,8 @@ A link carries an ID, and the task it names may not be loaded yet, or may have b
 
 ```vex
 struct TaskDetailLoader: View {
-    let id: string
-    let state: State<Loadable<Task>> = State(.loading)
+    id: string
+    state = State<Loadable<Task>>(.loading)
 
     fn body() -> View => Group {
         match state.value {
@@ -216,14 +220,15 @@ struct TaskDetailLoader: View {
 In a [`TabView`](/docs/api/navigation/tab-view), switch to the tab that owns the screen first, so the route is pushed onto that tab's stack:
 
 ```vex
-.onOpenURL { url in
-    if url.contains("/settings") {
-        selectedTab.value = 2
-    } else {
-        selectedTab.value = 0
-        router.open(url)
+TabsRoot(selection: selectedTab)
+    .onOpenUrl { url in
+        if url.contains("/settings") {
+            selectedTab.value = 2
+        } else {
+            selectedTab.value = 0
+            router.open(url)
+        }
     }
-}
 ```
 
 ## Handling URLs yourself
@@ -231,13 +236,14 @@ In a [`TabView`](/docs/api/navigation/tab-view), switch to the tab that owns the
 Not every URL is a screen. A sign-in provider that redirects to `todo://auth/callback?code=...` needs your code to finish signing in. Check for it before handing the URL to the router:
 
 ```vex
-.onOpenURL { url in
-    if url.startsWith("todo://auth/callback") {
-        session.finishSignIn(url)
-        return
+RootView()
+    .onOpenUrl { url in
+        if url.startsWith("todo://auth/callback") {
+            session.finishSignIn(url)
+            return
+        }
+        router.open(url)
     }
-    router.open(url)
-}
 ```
 
 ## Links are input
@@ -299,6 +305,7 @@ Routes themselves are plain Vex, so test them without a device:
 
 ```vex title="test/routes_test.vx"
 import "package:ui"
+import "package:ui/testing"
 
 test "task links open the task" {
     let tester = ViewTester(RootView())
@@ -312,5 +319,5 @@ test "task links open the task" {
 - [Routes and deep links](/docs/api/navigation/deep-link-routing) API reference
 - [Navigation](/docs/ui/navigation)
 - [Push notifications](/docs/platform/push-notifications), which open links when tapped
-- [openURL](/docs/api/platform/open-url) for opening other apps' links
+- [openUrl](/docs/api/platform/open-url) for opening other apps' links
 - [Manifest reference](/docs/reference/manifest)

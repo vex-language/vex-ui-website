@@ -3,6 +3,10 @@ title: Internationalisation
 description: Translate your app's text, format numbers and dates for each region, and support right-to-left languages.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 An app that speaks the user's language feels native in a way no design detail can match. Internationalisation is the work that makes this possible: keeping user-facing text out of the code, formatting numbers, dates and prices the way each region expects, and laying screens out correctly in right-to-left languages such as Arabic and Hebrew.
 
 Vex UI keeps translations in plain JSON files, looks them up with one function, `tr`, and formats values with the platform's own formatters. Layout already mirrors for right-to-left languages, because every layout API speaks in leading and trailing edges rather than left and right.
@@ -61,7 +65,7 @@ Group keys by screen with a dotted prefix, as above, so translators see context 
 import "package:ui"
 
 struct TaskListScreen: View {
-    let draft = State("")
+    draft = State("")
 
     fn body() -> View => NavigationStack(title: tr("tasks.title")) {
         Row(spacing: 8) {
@@ -71,7 +75,7 @@ struct TaskListScreen: View {
                 draft.value = ""
             }
         }
-        .padding(horizontal: 16)
+        .paddingAxes(horizontal: 16)
 
         if todo.tasks.isEmpty {
             Text(tr("tasks.empty")).color(.secondary)
@@ -165,7 +169,7 @@ Your part is to use leading and trailing everywhere and avoid fixed left or righ
 
 ```vex
 ProgressTimeline(points: history)
-    .environment { env in env.layoutDirection = .leftToRight }
+    .layoutDirection(.leftToRight)
 ```
 
 Read `Environment.current.layoutDirection` when you draw something yourself, such as a custom progress bar that fills from the leading edge.
@@ -186,6 +190,7 @@ The same override works in view tests, so you can keep snapshots of important sc
 
 ```vex title="test/task_list_test.vx"
 import "package:ui"
+import "package:ui/testing"
 
 test "task list in Arabic" {
     let screen = TaskListScreen().environment { env in

@@ -18,7 +18,7 @@ The task list screen shows a header with a count of open tasks, a search field a
 
 ```vex
 struct TaskListScreen: View {
-    let query = State("")
+    query = State("")
 
     fn body() -> View {
         let open = tasks.value.filter { !it.done }.len
@@ -113,7 +113,7 @@ struct TaskRow: View, Pure {
     let task: Task
 
     fn body() -> View => Row(spacing: 12) {
-        Icon(task.done ? "checkmark.circle.fill" : "circle")
+        Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
         Text(task.title)
         Spacer()
     }

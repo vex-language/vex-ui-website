@@ -3,6 +3,10 @@ title: Force update
 description: Ask users to update, or block versions you no longer support, with a remote config file and UpdatePolicy.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Once an app is in the stores, you no longer control which version people run. Some users update the day a release ships; others keep a version for years. That becomes a problem when you retire an old API, change a data format or fix a serious bug, because old versions keep calling the server the old way.
 
 Vex UI has force update built in. You host a small JSON file that names the oldest version you still support and the newest one in the stores, and turn on [`UpdatePolicy`](/docs/api/platform/update-policy) in the app config. Each time the app becomes active it reads the file and, when needed, shows a native prompt that sends the user to the store. Because the file lives on your server, you can raise the minimum at any time without shipping a build.
@@ -122,7 +126,7 @@ The built-in prompt suits most apps. When you want the update message to match y
 
 ```vex
 struct UpdateBanner: View {
-    let status = State<UpdateStatus>(.upToDate)
+    status = State<UpdateStatus>(.upToDate)
 
     fn body() -> View {
         let content: View = match status.value {
@@ -143,17 +147,17 @@ struct UpdateBanner: View {
 
 fn openStore() {
     if Platform.isIOS {
-        openURL("https://apps.apple.com/app/id1234567890")
+        openUrl("https://apps.apple.com/app/id1234567890")
     } else {
-        openURL("https://play.google.com/store/apps/details?id=com.example.todo")
+        openUrl("https://play.google.com/store/apps/details?id=com.example.todo")
     }
 }
 ```
 
-If you show your own UI everywhere, turn off the built-in prompt so users don't see two. `checkForUpdate` reads the config URL from the policy in `AppConfig`, so keep the policy and set `checkOn` to an empty list:
+If you show your own UI everywhere, turn off the built-in prompt so users don't see two. `checkForUpdate` reads the config URL from the policy in `AppConfig`, so keep the policy, set `checkOn` to an empty list and pass it as `update:`:
 
 ```vex
-update: UpdatePolicy(
+let policy = UpdatePolicy(
     configUrl: "https://todo.example.com/app-version.json",
     checkOn: [],
     storeUrl: StoreUrls(

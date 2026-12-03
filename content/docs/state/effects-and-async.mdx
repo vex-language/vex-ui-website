@@ -3,6 +3,10 @@ title: Effects and async work
 description: Run code when views appear, disappear or change, load data with async tasks, and keep heavy work off the UI.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `body` describes the screen and nothing else: it must not start network requests, write files or set timers, because it can run many times. Work like that is an effect, and Vex UI gives you modifiers that run effects at the right moments in a view's life: when it appears, when it disappears and when a value changes.
 
 Most effects in an app are asynchronous. Vex has `async`/`await` built into the language, and Vex UI ties async tasks to views so they are cancelled when the view goes away.
@@ -15,7 +19,7 @@ Most effects in an app are asynchronous. Vex has `async`/`await` built into the 
 | `.onDisappear { }` | Each time the view is removed |
 | `.task { }` | An async block when the view appears; cancelled when it disappears |
 | `.onChange(of: value) { old, new in }` | After a render in which `value` changed |
-| `.onAppPhase { phase in }` | When the app becomes active, inactive or moves to the background |
+| `.onPhaseChange { phase in }` | When the app becomes active, inactive or moves to the background |
 
 All of them are documented in [Effects](/docs/api/state/effects) and [AppPhase](/docs/api/app/app-phase).
 
@@ -25,9 +29,9 @@ All of them are documented in [Effects](/docs/api/state/effects) and [AppPhase](
 
 ```vex
 struct TaskDetail: View {
-    let task: Task
+    task: Task
 
-    fn body() -> View => Column(alignment: .leading, spacing: 8) {
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
         Text(task.title).font(.title)
         if let due = task.due {
             Text("Due {Format.date(due)}").color(.secondary)
@@ -55,8 +59,8 @@ A screen that loads data is in one of three states. An enum says so exactly:
 ```vex
 enum Loadable<T> {
     loading
-    loaded(T)
-    failed(string)
+    loaded(value: T)
+    failed(message: string)
 }
 ```
 
@@ -67,7 +71,7 @@ enum Loadable<T> {
 
 ```vex
 struct TaskListScreen: View {
-    let state: State<Loadable<[Task]>> = State(.loading)
+    state = State<Loadable<[Task]>>(.loading)
 
     async fn load() {
         state.value = .loading
@@ -125,8 +129,8 @@ The work runs on the same event loop as the UI, so assigning state from it is sa
 
 ```vex
 struct SyncButton: View {
-    let syncing = State(false)
-    let running: State<Future<void>?> = State(nil)
+    syncing = State(false)
+    running = State<Future<void>?>(nil)
 
     async fn runSync() {
         syncing.value = true
@@ -160,12 +164,12 @@ Cancelling a task also cancels the tasks it started. If `load()` starts two requ
 
 ```vex
 struct SearchScreen: View {
-    let query = State("")
-    let results: State<[Task]> = State([])
+    query = State("")
+    results = State<[Task]>([])
 
     fn body() -> View => Column {
         TextField("Search", text: query, keyboard: .text, submitLabel: .search)
-            .padding(horizontal: 16)
+            .paddingAxes(horizontal: 16)
         List(results.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
     .onChange(of: query.value) { old, new in
@@ -184,17 +188,17 @@ When each change starts a network request, wait for the user to stop typing firs
 import "vex:time"
 
 struct RemoteSearch: View {
-    let query = State("")
-    let results: State<[Task]> = State([])
-    let pending: State<Future<void>?> = State(nil)
+    query = State("")
+    results = State<[Task]>([])
+    pending = State<Future<void>?>(nil)
 
-    async fn search(_ text: string) {
+    async fn search(text: string) {
         await time.sleep(300)
         results.value = (try? await api.search(text)) ?? []
     }
 
     fn body() -> View => Column {
-        TextField("Search", text: query).padding(horizontal: 16)
+        TextField("Search", text: query).paddingAxes(horizontal: 16)
         List(results.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
     .onChange(of: query.value) { old, new in
@@ -215,7 +219,7 @@ import "vex:datetime"
 import "vex:time"
 
 struct Clock: View {
-    let now = State(datetime.now())
+    now = State(datetime.now())
 
     fn body() -> View => Text(Format.date(now.value, style: .full))
         .task {
@@ -230,24 +234,25 @@ struct Clock: View {
 The same pattern reads a `Stream<T>` with `for await`. Here `syncStatus()` is an async function returning a `Stream<string>`. Leaving the screen ends the loop and stops the stream:
 
 ```vex
-.task {
-    for await message in syncStatus() {
-        status.value = message
+Text(status.value)
+    .task {
+        for await message in syncStatus() {
+            status.value = message
+        }
     }
-}
 ```
 
 ## The app's phase
 
-`.onAppPhase` tells you when the app moves between active, inactive and background. Apply it near the root of the app. A common use is refreshing data when the user comes back to the app. Here `refresh()` is an async method on the model that reloads the tasks from the server; calling it without `await` starts it in the background:
+`.onPhaseChange` tells you when the app moves between active, inactive and background. Apply it near the root of the app. A common use is refreshing data when the user comes back to the app. Here `refresh()` is an async method on the model that reloads the tasks from the server; calling it without `await` starts it in the background:
 
 ```vex
 struct RootView: View {
-    fn body() -> View => TabView(tabs: [
-        Tab("Tasks", icon: "checkmark") { TaskListScreen() },
+    fn body() -> View => TabView {
+        Tab("Tasks", icon: "checkmark") { TaskListScreen() }
         Tab("Stats", icon: "chart.bar") { StatsScreen() }
-    ])
-    .onAppPhase { phase in
+    }
+    .onPhaseChange { phase in
         if phase == .active {
             todo.refresh()
         }
@@ -266,7 +271,7 @@ Move that work to another core with `isolate.run` from `vex:isolate`. The closur
 ```vex
 import "vex:isolate"
 
-async fn importTasks(_ csv: string) -> [Task] {
+async fn importTasks(csv: string) -> [Task] {
     return await isolate.run(fn() -> [Task] {
         return csv.split("\n")
             .filter { !it.trim().isEmpty }
@@ -274,7 +279,7 @@ async fn importTasks(_ csv: string) -> [Task] {
     })
 }
 
-async fn runImport(_ csv: string) {
+async fn runImport(csv: string) {
     let imported = await importTasks(csv)
     for task in imported {
         todo.add(task.title)

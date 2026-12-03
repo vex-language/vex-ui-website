@@ -37,7 +37,7 @@ Because Vex compiles to machine code and calls the platform through C directly, 
 
 ## Layout in one place
 
-There is one exception to "the platform does it". Layout is computed by Vex UI itself, with a single flex-style model shared by both platforms. That means a `Row` with a `Spacer` places its children the same way on an iPhone and a Pixel, and you only need to learn one set of rules. The computed frames are then applied to the native views.
+There is one exception to "the platform does it". Layout is computed by Vex UI itself, with a single flex-style model shared by both platforms. That means a `Row` with a `Spacer` places its children the same way on an iPhone and a Pixel, and you only need to learn one set of rules. Text and native controls are measured from their description, so even a control created in the same frame is sized before the frame's single commit, and the computed frames are then applied to the native views. Layout containers such as `Row`, `Column` and `Stack` create no native views of their own: a plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group. The native hierarchy holds the views that show something, and little else.
 
 ## Read more
 

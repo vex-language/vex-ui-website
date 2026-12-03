@@ -3,6 +3,10 @@ title: Images and icons
 description: Show bundled and downloaded images, size and crop them, and use one set of icon names that draws SF Symbols on iOS and Material Symbols on Android.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 [`Image`](/docs/api/images/image) shows a bitmap or vector picture from your app's assets, from a URL or from bytes you already hold. [`Icon`](/docs/api/images/icon) shows a symbol from the platform's own icon set: SF Symbols on iOS and Material Symbols on Android. Both are native image views, so decoding, caching and scaling are done by the platform.
 
 This page adds pictures to the Todo app: an illustration for the empty list, avatars for people a task is shared with, and icons throughout the task rows.
@@ -80,7 +84,7 @@ The illustration is decorative, so it is hidden from screen readers; the text sa
 
 ## Images from the web
 
-`Image(url:)` downloads an image and shows a placeholder until it arrives. The Todo app shows the avatar of the person a task is assigned to, with their initials while the photo loads:
+`Image.url` downloads an image and shows a placeholder until it arrives. The Todo app shows the avatar of the person a task is assigned to, with their initials while the photo loads:
 
 ```vex
 import "package:ui"
@@ -106,7 +110,7 @@ struct Avatar: View {
             .background(.accent)
 
         if let url = person.avatarUrl {
-            return Image(url: url, placeholder: initials)
+            return Image.url(url, placeholder: initials)
                 .resizable()
                 .contentMode(.fill)
                 .frame(width: size, height: size)
@@ -124,16 +128,16 @@ Only `https` URLs load. The placeholder stays if the download fails, so choose o
 
 ## Images from bytes
 
-`Image(bytes:)` shows data you already have in memory, such as a photo the user attached to a task:
+`Image.bytes` shows data you already have in memory, such as a photo the user attached to a task:
 
 ```vex
 struct AttachmentPreview: View {
     data: Bytes
 
-    fn body() -> View => Image(bytes: data)
+    fn body() -> View => Image.bytes(data)
         .resizable()
         .contentMode(.fit)
-        .frame(maxHeight: 240)
+        .frameLimits(maxHeight: 240)
         .cornerRadius(12)
 }
 ```
@@ -170,11 +174,11 @@ The full table is on the [`Icon`](/docs/api/images/icon) page. Filled variants u
 
 ## Platform-specific icons
 
-Some ideas have different symbols by convention. The "more" button is a horizontal ellipsis on iOS and three vertical dots on Android. Name each symbol directly when the shared set doesn't have the pair you want:
+Some ideas have different symbols by convention. The "more" button is a horizontal ellipsis on iOS and three vertical dots on Android. Name each symbol directly with `Icon.platform` when the shared set doesn't have the pair you want:
 
 ```vex
-Button(style: .plain, action: fn() { showActions.value = true }) {
-    Icon(ios: "ellipsis.circle", android: "more_vert", size: 24)
+Button.content(style: .plain, action: fn() { showActions.value = true }) {
+    Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 24)
 }
 .accessibilityLabel("More actions")
 ```
@@ -199,7 +203,7 @@ struct TaskRow: View {
             Label("Due", icon: "calendar").font(.caption).color(.secondary)
         }
     }
-    .padding(vertical: 8)
+    .paddingAxes(vertical: 8)
 }
 ```
 

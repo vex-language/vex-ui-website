@@ -3,6 +3,10 @@ title: Gestures
 description: Respond to taps, long presses, drags, swipes, pinches and rotations with native gesture recognisers, and keep every gesture accessible.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Controls such as `Button` and `Toggle` handle touches for you. For everything else, gesture modifiers make any view respond to taps, long presses, drags, swipes, pinches and rotations. Each one is backed by a native recogniser, such as `UITapGestureRecognizer` on iOS and `GestureDetector` on Android, so gestures feel right and work alongside scrolling and system gestures.
 
 This page adds gestures to the Todo app: tappable rows, a long press for actions, a focus card the user drags to complete a task, swiping between days and zooming into an attached photo.
@@ -91,7 +95,7 @@ struct FocusCard: View {
             Text(task.title).font(.title2)
         }
         .padding(24)
-        .frame(maxWidth: float.infinity, alignment: .leading)
+        .fill(.horizontal, alignment: .leading)
         .background(Color.success.opacity(progress))
         .background(.surface)
         .cornerRadius(20)
@@ -137,7 +141,7 @@ struct DayScreen: View {
 
         return Column(spacing: 12, alignment: .leading) {
             Text(Format.date(day.value, style: .full)).font(.headline)
-            for task in dayTasks {
+            ForEach(dayTasks, id: fn(t) => t.id) { task in
                 TaskRow(task: task)
             }
             Spacer()
@@ -166,7 +170,7 @@ struct AttachmentViewer: View {
     url: string
     scale = State(1.0)
 
-    fn body() -> View => Image(url: url)
+    fn body() -> View => Image.url(url)
         .resizable()
         .contentMode(.fit)
         .scale(scale.value)

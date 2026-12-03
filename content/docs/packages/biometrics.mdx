@@ -5,6 +5,10 @@ description: Confirm the user with Face ID, Touch ID or the Android biometric pr
 
 <Platforms ios="LocalAuthentication (LAContext) and Keychain access control" android="AndroidX BiometricPrompt and Android Keystore" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 The biometrics package asks the user to confirm who they are with the face or fingerprint check built into their device: Face ID or Touch ID on iOS, and the system biometric prompt on Android. Your app never sees the face or fingerprint; the system checks it and tells your app the result.
 
 Use it to unlock the app after it has been in the background, to confirm a sensitive action such as deleting a shared list, or to protect a stored secret such as a refresh token so that it can only be read after a successful check.
@@ -36,7 +40,7 @@ import "package:ui"
 import "package:biometrics"
 
 struct SecuritySettings: View {
-    let lockEnabled = State(Preferences.getBool("lock.enabled") ?? false)
+    lockEnabled = State(Preferences.getBool("lock.enabled") ?? false)
 
     fn methodName() -> string? => match Biometrics.availability() {
         available(type) => match type {
@@ -69,7 +73,7 @@ struct SecuritySettings: View {
 
 | Availability | Meaning |
 |---|---|
-| `available(BiometricType)` | Biometrics are set up and ready. |
+| `available(type)` | Biometrics are set up and ready. |
 | `notEnrolled` | The hardware exists, but the user hasn't enrolled a face or fingerprint. |
 | `lockedOut` | Too many failed attempts; the user must unlock the device with the passcode first. |
 | `notAvailable` | No biometric hardware, or it is turned off by policy. |
@@ -84,7 +88,7 @@ import "package:biometrics"
 
 struct LockScreen: View {
     onUnlock: fn()
-    let message = State<string?>(nil)
+    message = State<string?>(nil)
 
     async fn unlock() {
         try await Biometrics.authenticate(reason: "Unlock your lists") catch e {
@@ -113,7 +117,7 @@ struct LockScreen: View {
 
 By default the user can fall back to the device passcode, PIN or pattern when biometrics fail or aren't set up, which is what most apps want. Pass `allowDeviceCredential: false` to accept biometrics only.
 
-Show the lock screen when the app returns from the background with [`.onAppPhase`](/docs/api/app/app-phase), and keep a short grace period so switching apps briefly doesn't ask again.
+Show the lock screen when the app returns from the background with [`.onPhaseChange`](/docs/api/app/app-phase), and keep a short grace period so switching apps briefly doesn't ask again.
 
 ## Protecting secrets
 
@@ -137,13 +141,13 @@ For secrets that don't need a biometric check, use the core [`SecureStorage`](/d
 struct Biometrics {
     static fn availability() -> BiometricAvailability
     static async fn authenticate(reason: string, allowDeviceCredential: bool = true, cancelTitle: string? = nil) throws(BiometricError)
-    static async fn setSecret(_ key: string, _ value: string) throws(BiometricError)
-    static async fn secret(_ key: string, reason: string) throws(BiometricError) -> string?
-    static fn removeSecret(_ key: string)
+    static async fn setSecret(key: string, value: string) throws(BiometricError)
+    static async fn secret(key: string, reason: string) throws(BiometricError) -> string?
+    static fn removeSecret(key: string)
 }
 
 enum BiometricAvailability {
-    available(BiometricType)
+    available(type: BiometricType)
     notEnrolled
     lockedOut
     notAvailable

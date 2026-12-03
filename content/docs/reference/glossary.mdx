@@ -31,12 +31,12 @@ The `body()` method of a [view](#view). It returns the views this view is made o
 
 ## Builder block
 
-A trailing `{ ... }` block that builds a list of views, one per line. Containers such as `Column` and `List` take their children this way. Inside a builder block you can use `let`, `if`/`else`, `for` and `...spread`. See [conditional content](/docs/api/views/conditional-content).
+A trailing `{ ... }` block that builds a list of views, one per line. Containers such as `Column` and `List` take their children this way. Inside a builder block you can use `let`, `if`/`else`, `for`, `ForEach` and `...spread`; children made from data use `ForEach` with a key. See [conditional content](/docs/api/views/conditional-content).
 
 ```vex
 Column(spacing: 8) {
     Text("Today")
-    for task in tasks {
+    ForEach(tasks, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
 }
@@ -80,7 +80,7 @@ Restarting the running app from `main` with new code, without reinstalling it. A
 
 ## Identity
 
-What tells Vex UI that a view in the new tree is the same as one in the old tree, so it keeps its state and native view. Identity comes from a view's position in the tree, the `id:` closure of a [`List`](/docs/api/lists/list), or the `.id(...)` modifier.
+What tells Vex UI that a view in the new tree is the same as one in the old tree, so it keeps its state and native view. Identity comes from a view's position and type in the tree, the `id:` closure of `ForEach` or a [`List`](/docs/api/lists/list), or the `.id(value)` modifier, which also resets the view's state when the value changes.
 
 ## Integration test
 
@@ -100,7 +100,7 @@ A method on a view that returns a new view with a change applied, such as `.padd
 
 ## Native view
 
-A widget of the platform's own toolkit: a `UIView` on iOS or an Android `View`. Vex UI creates one native view for each control and container, and you can embed your own with [`PlatformView`](/docs/api/platform/platform-view).
+A widget of the platform's own toolkit: a `UIView` on iOS or an Android `View`. Vex UI creates one native view for each control, such as a `Text` or a `Button`. Layout containers such as `Column`, `Row` and `Stack` create none; a plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group. You can embed your own with [`PlatformView`](/docs/api/platform/platform-view).
 
 ## Observable
 
@@ -144,7 +144,7 @@ App-wide state declared as a top-level `let`, so any view can read and change it
 
 ## Test ID
 
-A string attached to a view with `.id(...)` so tests can find it with `find(id:)`, independent of its text or translations. See [Finder](/docs/api/testing/finder).
+A string attached to a view with `.testId(...)` so tests can find it with `find(testId:)`, independent of its text or translations. It is not the view's identity; that is `.id(value)`. See [Finder](/docs/api/testing/finder).
 
 ## Transition
 

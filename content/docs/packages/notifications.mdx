@@ -5,6 +5,10 @@ description: Schedule local notifications on the device at a time, after a delay
 
 <Platforms ios="UNUserNotificationCenter (UserNotifications)" android="NotificationManagerCompat, with AlarmManager for scheduling" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 The notifications package schedules notifications that the device shows by itself, with no server involved: a reminder when a task is due, a daily summary each morning, or a nudge an hour after the user leaves a list unfinished. The system shows them even when your app isn't running, and tapping one opens the app with the data you attached.
 
 For notifications your server sends, use Firebase Cloud Messaging; see [Push notifications](/docs/platform/push-notifications). Both work together in one app, and both open screens through the same [router](/docs/platform/deep-links).
@@ -50,7 +54,7 @@ import "package:ui"
 import "package:notifications"
 import "vex:datetime"
 
-async fn scheduleReminder(_ task: Task) {
+async fn scheduleReminder(task: Task) {
     if let due = task.due {
         try? await Notifications.schedule(LocalNotification(
             id: "task-{task.id}",
@@ -62,7 +66,7 @@ async fn scheduleReminder(_ task: Task) {
     }
 }
 
-fn cancelReminder(_ task: Task) {
+fn cancelReminder(task: Task) {
     Notifications.cancel(id: "task-{task.id}")
 }
 ```
@@ -102,7 +106,7 @@ struct RootView: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
         TaskListScreen()
     }
-    .onOpenURL { url in router.open(url) }
+    .onOpenUrl { url in router.open(url) }
     .onAppear {
         Notifications.onOpen { response in
             if response.actionId == "complete" {
@@ -157,14 +161,14 @@ On iOS this sets the number on the app icon. On Android, launchers show a dot or
 
 ```vex
 struct Notifications {
-    static async fn schedule(_ notification: LocalNotification) throws(NotificationError)
+    static async fn schedule(notification: LocalNotification) throws(NotificationError)
     static fn cancel(id: string)
     static fn cancelAll()
     static async fn pending() -> [LocalNotification]
     static fn removeDelivered(id: string)
-    static fn onOpen(_ handler: fn(NotificationResponse))
-    static fn onPresent(_ handler: fn(LocalNotification) -> bool)
-    static fn setBadge(_ count: int)
+    static fn onOpen(handler: fn(NotificationResponse))
+    static fn onPresent(handler: fn(LocalNotification) -> bool)
+    static fn setBadge(count: int)
     static fn canScheduleExact() -> bool
     static fn createChannel(id: string, name: string, importance: Importance = .normal, description: string? = nil)
 }
@@ -181,8 +185,8 @@ struct LocalNotification {
 }
 
 enum NotificationTrigger {
-    at(DateTime)
-    after(Duration)
+    at(date: DateTime)
+    after(delay: Duration)
     daily(hour: int, minute: int)
     weekly(weekday: int, hour: int, minute: int)
 }

@@ -84,6 +84,7 @@ Test the package with view tests, exactly as in an app, and run them with `vex t
 
 ```vex title="test/due_label_test.vx"
 import "package:ui"
+import "package:ui/testing"
 import "package:todo_widgets"
 import "vex:datetime"
 
@@ -285,7 +286,7 @@ pub struct HapticPatterns {
     pub static fn isSupported() -> bool => haptics_supported()
 
     /// Plays [steps] one after another.
-    pub static fn play(_ steps: [HapticStep]) throws(HapticError) {
+    pub static fn play(steps: [HapticStep]) throws(HapticError) {
         if !haptics_supported() { throw .notSupported }
         let durations = Pointer<int>(count: steps.len)
         let intensities = Pointer<float>(count: steps.len)
@@ -409,7 +410,7 @@ State the supported platforms and their minimum versions at the top of the READM
 /// The native calls the package makes, so tests can replace them.
 interface HapticsBackend {
     fn supported() -> bool
-    fn play(_ steps: [HapticStep]) -> bool
+    fn play(steps: [HapticStep]) -> bool
 }
 ```
 

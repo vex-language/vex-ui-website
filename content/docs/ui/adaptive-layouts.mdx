@@ -11,18 +11,18 @@ This page makes the Todo app adaptive: a task list that shows the details beside
 
 Before measuring anything, let the layout adapt by itself. These habits cover most screens:
 
-- Use `.flex()`, `Spacer` and `.frame(maxWidth: float.infinity)` instead of fixed widths, so views grow and shrink with the screen.
-- Let text wrap. Prefer `.frame(minHeight:)` over `.frame(height:)` around anything that holds text.
-- Limit the width of reading content on wide screens with `.frame(maxWidth: 600)`, so lines stay comfortable to read.
-- Use [`Grid(minItemWidth:)`](/docs/api/layout/grid) for collections, which fits as many columns as the width allows.
+- Use `.flex()`, `Spacer` and `.fill(.horizontal)` instead of fixed widths, so views grow and shrink with the screen.
+- Let text wrap. Prefer `.frameLimits(minHeight:)` over `.frame(height:)` around anything that holds text.
+- Limit the width of reading content on wide screens with `.frameLimits(maxWidth: 600)`, so lines stay comfortable to read.
+- Use [`Grid(columns: .adaptive(minWidth:))`](/docs/api/layout/grid) for collections, which fits as many columns as the width allows.
 
 ```vex
 struct ProjectsScreen: View {
     projects: [Project]
 
     fn body() -> View => ScrollView {
-        Grid(minItemWidth: 160, spacing: 12) {
-            for project in projects {
+        Grid(columns: .adaptive(minWidth: 160), spacing: 12) {
+            ForEach(projects, id: fn(p) => p.id) { project in
                 ProjectCard(project: project)
             }
         }
@@ -36,7 +36,7 @@ A phone in portrait shows two columns, the same phone in landscape four, and a t
 
 ## Reading the available size
 
-When the arrangement itself should change, read the size you are given with [`GeometryReader`](/docs/api/layout/geometry-reader). It passes its content the `Size` its parent offers. Choose by the space available, not by the kind of device: an iPad in split screen or a folded phone can be as narrow as a phone.
+When the arrangement itself should change, read the size you are given with [`SizeReader`](/docs/api/layout/geometry-reader). It passes its content the `Size` its parent offers. Choose by the space available, not by the kind of device: an iPad in split screen or a folded phone can be as narrow as a phone.
 
 The Todo app shows the list and the selected task side by side when there is room, and only the list otherwise:
 
@@ -46,8 +46,8 @@ import "package:ui"
 struct TasksHome: View {
     selected = State<Task?>(nil)
 
-    fn body() -> View => GeometryReader { size in
-        if size.width >= 700 {
+    fn body() -> View => SizeReader { size in
+        return if size.width >= 700 {
             Row {
                 TaskListPane(selected: selected, pushes: false).frame(width: 340)
                 Divider()
@@ -82,9 +82,9 @@ struct TaskListPane: View {
 }
 ```
 
-On a phone, tapping a row pushes the detail screen. On a tablet, it fills the pane on the right. When the user rotates the device or resizes the window, `GeometryReader` runs its content again with the new size and the screen switches arrangement, keeping `selected`.
+On a phone, tapping a row pushes the detail screen. On a tablet, it fills the pane on the right. When the user rotates the device or resizes the window, `SizeReader` runs its content again with the new size and the screen switches arrangement, keeping `selected`.
 
-Use `GeometryReader` for decisions about the whole screen or a large section. For a single view that should take a share of the width, `.flex` and `.frame` are simpler.
+Use `SizeReader` for decisions about the whole screen or a large section. For a single view that should take a share of the width, `.flex` and `.frame` are simpler.
 
 ## Breakpoints
 
@@ -102,14 +102,14 @@ fn sizeClass(width: float) -> SizeClass {
 struct TaskDetailScreen: View {
     task: Task
 
-    fn body() -> View => GeometryReader { size in
+    fn body() -> View => SizeReader { size in
         let columns = match sizeClass(width: size.width) {
             compact => 1
             regular => 2
             wide => 3
         }
-        ScrollView {
-            Grid(columns: columns, spacing: 16) {
+        return ScrollView {
+            Grid(columns: .fixed(columns), spacing: 16) {
                 TaskInfoCard(task: task)
                 SubtasksCard(task: task)
                 HistoryCard(task: task)
@@ -140,7 +140,7 @@ struct TaskRow: View {
                     Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
                 }
             }
-            .padding(vertical: 8)
+            .paddingAxes(vertical: 8)
         } else {
             Row(spacing: 12) {
                 Text(task.title).flex()
@@ -148,7 +148,7 @@ struct TaskRow: View {
                     Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
                 }
             }
-            .padding(vertical: 8)
+            .paddingAxes(vertical: 8)
         }
     }
 }
@@ -180,12 +180,12 @@ struct BottomBar: View {
 
         return Row {
             Button("Clear completed", style: .plain) {
-                tasks.update { list in list.filter { !it.done } }
+                tasks.value = tasks.value.filter { !it.done }
             }
             Spacer()
             Text("{left} left").color(.secondary)
         }
-        .padding(EdgeInsets(top: 12, leading: 16, bottom: 12 + insets.bottom, trailing: 16))
+        .paddingEdges(top: 12, leading: 16, bottom: 12 + insets.bottom, trailing: 16)
         .background(.surface)
         .ignoresSafeArea(edges: [.bottom])
     }
@@ -206,11 +206,11 @@ Native widgets already look right on each platform, so most screens need no plat
 struct TaskActionsButton: View {
     showActions: Binding<bool>
 
-    fn body() -> View => Button(style: .plain, action: fn() { showActions.value = true }) {
-        Icon(ios: "ellipsis.circle", android: "more_vert", size: 22)
+    fn body() -> View => Button.content(style: .plain, action: fn() { showActions.value = true }) {
+        Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 22)
     }
     .accessibilityLabel("More actions")
-    .padding(horizontal: if Platform.isIOS { 8 } else { 12 })
+    .paddingAxes(horizontal: if Platform.isIOS { 8 } else { 12 })
 }
 ```
 
@@ -218,7 +218,7 @@ For a larger difference, write two small views and choose between them in one pl
 
 ## See also
 
-- [`GeometryReader`](/docs/api/layout/geometry-reader)
+- [`SizeReader`](/docs/api/layout/geometry-reader)
 - [`Grid`](/docs/api/layout/grid)
 - [Environment](/docs/state/environment)
 - [Safe areas](/docs/api/layout/safe-area)

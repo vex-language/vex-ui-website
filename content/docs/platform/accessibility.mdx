@@ -3,6 +3,10 @@ title: Accessibility
 description: Make every screen usable with VoiceOver, TalkBack, larger text and reduced motion, and check it in tests.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 Vex UI draws real platform widgets, so a `Button` is a `UIButton` on iOS and a `MaterialButton` on Android, and screen readers already know how to describe and activate it. Most of an app is accessible without extra work. What the framework can't know is what your custom views mean: that an icon on its own marks a task as done, that a row of three texts is one task, or that a heading starts a new part of the screen.
 
 This guide covers the gaps you fill yourself: labels for icons and images, grouping, headings, custom actions, announcements, text size and motion. It uses the task row of the Todo app throughout.
@@ -65,7 +69,7 @@ struct TaskRow: View {
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
-        Column(alignment: .leading, spacing: 2) {
+        Column(spacing: 2, alignment: .leading) {
             Text(task.title)
             if let due = task.due {
                 Text("Due {Format.relative(due)}").font(.caption).color(.secondary)
@@ -116,12 +120,12 @@ A view that shows a value the user can change, such as a custom rating control, 
 
 ```vex
 struct PriorityDots: View {
-    let priority: Binding<int>
+    priority: Binding<int>
 
     fn body() -> View => Row(spacing: 4) {
         for i in 1..=5 {
             Circle()
-                .fill(if i <= priority.value { .accent } else { .separator })
+                .filled(if i <= priority.value { .accent } else { .separator })
                 .frame(width: 10, height: 10)
                 .onTap { priority.value = i }
         }
@@ -142,7 +146,7 @@ For an adjustable view, actions named "Increment" and "Decrement" are wired to t
 When something happens that the user can't see, such as a task being deleted from a list they aren't looking at, or a sync finishing, say it:
 
 ```vex
-fn delete(_ task: Task) {
+fn delete(task: Task) {
     todo.remove(task.id)
     announce("Deleted {task.title}")
 }
@@ -155,14 +159,14 @@ fn delete(_ task: Task) {
 Text styles such as `.body` and `.headline` follow the user's text size setting, and so do sizes set with `.size` or `Font.system`. Your job is to make sure layouts survive it:
 
 - Let text wrap. Avoid `.lineLimit(1)` on titles unless truncating is really better than wrapping.
-- Avoid fixed heights on views that contain text. Use `minHeight` in [`.frame`](/docs/api/layout/frame-and-flex) instead.
+- Avoid fixed heights on views that contain text. Use `minHeight` in [`.frameLimits`](/docs/api/layout/frame-and-flex) instead.
 - Switch from a row to a column when text gets large, using `Environment.current.textScale`:
 
 ```vex
 fn body() -> View {
     let large = Environment.current.textScale > 1.3
     if large {
-        return Column(alignment: .leading, spacing: 4) {
+        return Column(spacing: 4, alignment: .leading) {
             Text(task.title)
             DueLabel(task: task)
         }
@@ -183,7 +187,7 @@ Make every tappable area at least 44 by 44 points on iOS and 48 by 48 dp on Andr
 
 ```vex
 Icon("xmark", size: 16)
-    .frame(minWidth: 48, minHeight: 48)
+    .frameLimits(minWidth: 48, minHeight: 48)
     .onTap(action: close)
     .accessibilityLabel("Close")
     .accessibilityRole(.button)
@@ -202,7 +206,7 @@ Never use colour alone to carry meaning. An overdue task shown only in red is in
 Users who get motion sickness turn on Reduce Motion on iOS or Remove animations on Android. Read it from the environment and replace movement with a fade, or skip the animation:
 
 ```vex
-fn complete(_ task: Task) {
+fn complete(task: Task) {
     if Environment.current.reduceMotion {
         todo.toggle(task.id)
     } else {
@@ -230,6 +234,7 @@ System transitions, such as pushing a screen or presenting a sheet, follow the s
 
 ```vex title="test/task_row_test.vx"
 import "package:ui"
+import "package:ui/testing"
 
 test "the check icon has a label" {
     let task = Task(title: "Buy milk")

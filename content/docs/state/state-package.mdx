@@ -35,7 +35,7 @@ Stores also save themselves between launches with `persist:`, and any store can 
 
 ```vex
 struct TimerScreen: View {
-    let elapsed = State(0.0)
+    elapsed = State(0.0)
 
     fn body() -> View => Column(spacing: 16) {
         Header()                                              // never rebuilds for elapsed
@@ -62,7 +62,7 @@ From coarsest to finest:
 ## Fast by construction
 
 - **Nothing runs for a change nobody sees.** A write marks the scopes that read the value; they run once, on the next frame. A [`Computed`](/docs/api/state/computed) that nobody reads is never recomputed.
-- **Equal values stop the update.** Assigning a value equal to the current one, a `Computed` whose result didn't change, a `.select` whose slice didn't change and a [`Pure`](/docs/api/state/pure) view whose fields didn't change all stop there.
+- **Equal values stop the update.** Assigning a store a value equal to its current one, a `Computed` whose result didn't change, a `.select` whose slice didn't change and a [`Pure`](/docs/api/state/pure) view whose fields didn't change all stop there.
 - **One update per frame.** Writes in an event handler, an async task or a [`batch`](/docs/api/state/batch) are merged into one pass, run from the top of the tree down, so a view that is about to be removed never rebuilds.
 - **No listeners to manage.** Subscriptions are recorded while code runs and dropped when a view leaves the screen. There is no `dispose` and no provider to wrap your app in.
 - **No code generation, no annotations.** Every tool is a plain Vex struct or function.

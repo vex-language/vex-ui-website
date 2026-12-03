@@ -249,7 +249,7 @@ struct TaskDetail: View {
     task: Task
 
     fn body() -> View => ScrollView {
-        Column(alignment: .leading, spacing: 16) {
+        Column(spacing: 16, alignment: .leading) {
             Text(task.title).font(.title2)
             DueLabel(due: task.due)
             if let place = task.place {
