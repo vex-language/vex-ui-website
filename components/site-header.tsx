@@ -20,6 +20,12 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40">
       <a
+        href="#main"
+        className="fixed top-2 left-2 z-50 rounded-[10px] border border-line bg-bg px-3 py-2 text-sm font-medium text-text not-focus:sr-only"
+      >
+        Skip to content
+      </a>
+      <a
         href={roadmap}
         className="flex items-center justify-center gap-2 bg-ember px-4 py-2.5 text-center text-[13px] font-medium text-white"
       >

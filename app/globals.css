@@ -95,6 +95,11 @@ html {
   scroll-behavior: smooth;
 }
 
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-fd-primary);
+  outline-offset: 2px;
+}
+
 .vx-code pre,
 .vx-code code {
   font-family: var(--font-mono);

@@ -131,9 +131,9 @@ const pillars = [
 export function Pillars() {
   return (
     <Section tint className="flex flex-col gap-14">
-      <p className="mx-auto max-w-[900px] text-center font-display text-[28px] leading-[38px] font-light text-balance md:text-4xl md:leading-12">
+      <h2 className="mx-auto max-w-[900px] text-center font-display text-[28px] leading-[38px] font-light text-balance md:text-4xl md:leading-12">
         Vex UI gives one team everything it needs to design, build, test and ship high-quality native apps for iOS and Android.
-      </p>
+      </h2>
       <div className="grid gap-6 md:grid-cols-3">
         {pillars.map((p) => (
           <Card key={p.key} className="flex flex-col gap-5 p-4 pb-7">
