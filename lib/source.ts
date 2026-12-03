@@ -1,4 +1,5 @@
-import { loader } from 'fumadocs-core/source';
+import { createElement } from 'react';
+import { loader, type LoaderPlugin } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
@@ -17,15 +18,42 @@ const mdxOptions = applyMdxPreset({
   },
 });
 
+// `badge` in a page's frontmatter adds a label after its name in the sidebar.
+const docsPageSchema = pageSchema.extend({ badge: pageSchema.shape.description });
+
+const sidebarBadges: LoaderPlugin = {
+  transformPageTree: {
+    file(node, filePath) {
+      const file = filePath ? this.storage.read(filePath) : undefined;
+      const badge = file?.format === 'page' ? (file.data as { badge?: string }).badge : undefined;
+      if (!badge) return node;
+      return {
+        ...node,
+        name: createElement(
+          'span',
+          { className: 'flex flex-1 items-center gap-2' },
+          node.name,
+          createElement(
+            'span',
+            { className: 'ms-auto rounded-full border border-line px-1.5 text-[11px] leading-4 font-medium text-faint' },
+            badge,
+          ),
+        ),
+      };
+    },
+  },
+};
+
 const docs = defineDocs({
   dir: 'content/docs',
-  docs: { schema: pageSchema, mdxOptions },
+  docs: { schema: docsPageSchema, mdxOptions },
   meta: { schema: metaSchema },
 });
 
 export const source = loader({
   baseUrl: '/docs',
   source: docs.toFumadocsSource(),
+  plugins: [sidebarBadges],
 });
 
 const blogPosts = defineDocs({
