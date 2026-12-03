@@ -1,14 +1,19 @@
 ---
 title: Store
 description: Holds app-wide state that any view can read and change.
+badge: Planned
 ---
+
+<Callout type="warn" title="Planned">
+  `package:ui/state` isn't built yet. It is planned for Phase 7 of Vex UI, and its API may change before it lands.
+</Callout>
 
 A `Store<T>` is state that does not belong to a single view. You declare it once as a top-level `let`, and any view in the app can read `value` or change it. After a change, every scope that read the store rebuilds, wherever it sits in the tree: a view's `body`, or a smaller [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) scope inside it. See [Granular rebuilds](/docs/state/granular-rebuilds) for how scopes keep updates small.
 
 Use a store for data several screens share: the Todo list itself, the signed-in user, settings. Keep state that only one view needs in a [`State`](/docs/api/state/state). A store needs no provider wrapped around your app: any view can read it, and only the views that read a value rebuild when it changes.
 
 <Callout type="info" title="package:ui/state">
-  `Store` comes from `package:ui/state`, which ships with the Vex UI SDK. Add `import "package:ui/state"` next to `import "package:ui"`; there is nothing to download.
+  `Store` comes from `package:ui/state`, which will ship with the Vex UI SDK. Add `import "package:ui/state"` next to `import "package:ui"`; there is nothing to download.
 </Callout>
 
 ## Declaration
