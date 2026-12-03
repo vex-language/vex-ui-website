@@ -10,6 +10,7 @@
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   --color-ember: #ea580c;
+  --color-ember-deep: #c2410c;
   --color-apricot: #fdba74;
   --color-rust: #9a3412;
   --color-night: #0b1220;
@@ -26,7 +27,7 @@
   --color-fd-card: #f8fafc;
   --color-fd-card-foreground: #0f172a;
   --color-fd-border: #e2e8f0;
-  --color-fd-primary: #ea580c;
+  --color-fd-primary: #c2410c;
   --color-fd-primary-foreground: #ffffff;
   --color-fd-secondary: #f1f5f9;
   --color-fd-secondary-foreground: #0f172a;
@@ -43,7 +44,7 @@
   --chip: #f1f5f9;
   --text: #0f172a;
   --muted: #475569;
-  --faint: #64748b;
+  --faint: #5b6b80;
   --accent: #ea580c;
   --accent-soft: #9a3412;
 }
@@ -73,7 +74,7 @@
   --chip: #111b2e;
   --text: #f8fafc;
   --muted: #94a3b8;
-  --faint: #64748b;
+  --faint: #8291a7;
   --accent: #fdba74;
   --accent-soft: #fdba74;
 }

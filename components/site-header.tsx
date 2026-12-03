@@ -27,7 +27,7 @@ export function SiteHeader() {
       </a>
       <a
         href={roadmap}
-        className="flex items-center justify-center gap-2 bg-ember px-4 py-2.5 text-center text-[13px] font-medium text-white"
+        className="flex items-center justify-center gap-2 bg-ember-deep px-4 py-2.5 text-center text-[13px] font-medium text-white"
       >
         Vex UI is in preview. See what is coming in the 1.0 roadmap
         <ArrowRight className="size-3.5" />
@@ -56,7 +56,7 @@ export function SiteHeader() {
             </a>
             <Link
               href="/docs/get-started/install"
-              className="rounded-[10px] bg-ember px-4 py-[9px] text-sm font-semibold text-white transition-colors hover:bg-ember/90 active:bg-rust"
+              className="rounded-[10px] bg-ember-deep px-4 py-[9px] text-sm font-semibold text-white transition-colors hover:bg-ember-deep/90 active:bg-rust"
             >
               Get started
             </Link>

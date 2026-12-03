@@ -500,7 +500,7 @@ export function GetStartedBand() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/docs/get-started/install"
-            className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-ember px-6 text-[15px] font-semibold text-white transition-colors hover:bg-ember/90"
+            className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-ember-deep px-6 text-[15px] font-semibold text-white transition-colors hover:bg-ember-deep/90"
           >
             Install the SDK <ArrowRight className="size-4" />
           </Link>

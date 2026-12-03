@@ -54,7 +54,7 @@ export function SiteFooter() {
           </div>
           <a
             href={releases}
-            className="inline-flex items-center gap-2 self-start rounded-xl bg-ember px-[22px] py-[13px] text-[15px] font-semibold text-white transition-colors hover:bg-ember/90 md:self-auto"
+            className="inline-flex items-center gap-2 self-start rounded-xl bg-ember-deep px-[22px] py-[13px] text-[15px] font-semibold text-white transition-colors hover:bg-ember-deep/90 md:self-auto"
           >
             <GitHubIcon className="size-4" />
             Watch releases
