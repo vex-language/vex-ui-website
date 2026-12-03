@@ -109,12 +109,12 @@ struct TaskEditor: View {
 
     fn body() -> View {
         let title = task.map(
-            get: { it.title },
-            set: { t in task.value.copy(title: t) },
+            get: fn(t) => t.title,
+            set: fn(t) => task.value.copy(title: t),
         )
         let hasDue = task.map(
-            get: { it.due != nil },
-            set: { on in task.value.copy(due: if on { task.value.due ?? datetime.now() + 1.days } else { nil }) },
+            get: fn(t) => t.due != nil,
+            set: fn(on) => task.value.copy(due: if on { task.value.due ?? datetime.now() + 1.days } else { nil }),
         )
         return Form {
             TextField("Title", text: title)

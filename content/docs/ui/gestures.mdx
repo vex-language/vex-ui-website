@@ -97,8 +97,8 @@ struct FocusCard: View {
         .cornerRadius(20)
         .offset(x: offset.value)
         .onDrag(
-            onChanged: { e in offset.value = math.max(e.translation.x, 0.0) },
-            onEnded: { e in
+            onChanged: fn(e) { offset.value = math.max(e.translation.x, 0.0) },
+            onEnded: fn(e) {
                 let projected = e.translation.x + e.velocity.x * 0.2
                 if projected > 120 {
                     Haptics.notify(.success)

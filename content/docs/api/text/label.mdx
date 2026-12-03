@@ -48,7 +48,7 @@ struct TaskMeta: View {
 A label as the content of a button:
 
 ```vex
-Button(style: .tonal, action: { showAdd.value = true }) {
+Button(style: .tonal, action: fn() { showAdd.value = true }) {
     Label("New task", icon: "plus")
 }
 ```

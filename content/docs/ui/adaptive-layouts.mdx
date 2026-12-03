@@ -69,7 +69,7 @@ struct TaskListPane: View {
     selected: Binding<Task?>
     pushes: bool
 
-    fn body() -> View => List(tasks.value, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task).onTap { open(task) }
     }
 
@@ -206,7 +206,7 @@ Native widgets already look right on each platform, so most screens need no plat
 struct TaskActionsButton: View {
     showActions: Binding<bool>
 
-    fn body() -> View => Button(style: .plain, action: fn() => showActions.value = true) {
+    fn body() -> View => Button(style: .plain, action: fn() { showActions.value = true }) {
         Icon(ios: "ellipsis.circle", android: "more_vert", size: 22)
     }
     .accessibilityLabel("More actions")

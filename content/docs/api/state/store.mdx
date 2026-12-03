@@ -130,7 +130,7 @@ import "package:ui/state"
 
 struct TaskListScreen: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             Row(spacing: 12) {
                 Checkbox(task.title, checked: constant(task.done))
                     .onTap { toggle(task) }
@@ -143,7 +143,7 @@ struct TaskListScreen: View {
 }
 
 struct DoneScreen: View {
-    fn body() -> View => List(tasks.value.filter { it.done }, id: { it.id }) { task in
+    fn body() -> View => List(tasks.value.filter { it.done }, id: fn(task) => task.id) { task in
         Text(task.title).color(.secondary)
     }
 }

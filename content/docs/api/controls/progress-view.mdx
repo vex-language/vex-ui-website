@@ -41,7 +41,7 @@ struct TodayScreen: View {
             let fraction = if list.isEmpty { 0.0 } else { float(done) / float(list.len) }
             ProgressView(value: fraction, label: "{done} of {list.len} done")
                 .style(.linear)
-            List(list, id: { it.id }) { task in
+            List(list, id: fn(task) => task.id) { task in
                 TaskRow(task: task)
             }
         } else {

@@ -45,10 +45,10 @@ struct TasksScreen: View {
     showAdd: State<bool> = State(false)
 
     fn body() -> View => Stack(alignment: .bottomTrailing) {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
-        Button(style: .filled, action: { showAdd.value = true }) {
+        Button(style: .filled, action: fn() { showAdd.value = true }) {
             Icon("plus", size: 24)
         }
         .frame(width: 56, height: 56)

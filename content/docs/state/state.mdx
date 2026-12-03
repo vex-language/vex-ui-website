@@ -118,7 +118,7 @@ struct TaskListScreen: View {
         }
         .padding(horizontal: 16)
 
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             Row(spacing: 12) {
                 Icon(task.done ? "checkmark.circle.fill" : "circle")
                 Text(task.title).color(task.done ? .secondary : .primary)
@@ -161,12 +161,12 @@ struct TaskRow: View {
 The parent decides where the value comes from. When the value lives inside a list, derive a binding with `map`, which reads and writes through the parent's state:
 
 ```vex
-List(tasks.value, id: { it.id }) { task in
+List(tasks.value, id: fn(task) => task.id) { task in
     TaskRow(
         title: task.title,
         done: tasks.map(
-            get: { list in list.find { it.id == task.id }?.done ?? false },
-            set: { done in tasks.value.map { t in if t.id == task.id { t.copy(done: done) } else { t } } }
+            get: fn(list) => list.find { it.id == task.id }?.done ?? false,
+            set: fn(done) => tasks.value.map { t in if t.id == task.id { t.copy(done: done) } else { t } }
         )
     )
 }
@@ -189,7 +189,7 @@ fn body() -> View {
     let remaining = tasks.value.filter { !it.done }.len
     return Column(spacing: 8) {
         Text("{remaining} left").font(.headline)
-        List(tasks.value, id: { it.id }) { task in Text(task.title) }
+        List(tasks.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
 }
 ```

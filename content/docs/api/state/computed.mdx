@@ -63,7 +63,7 @@ let openCount = Computed { tasks.value.filter { !it.done }.len }
 /// The tasks the list screen shows, in title order.
 let visibleTasks = Computed {
     let list = if showDone.value { tasks.value } else { tasks.value.filter { !it.done } }
-    return list.sorted(by: { a, b in a.title < b.title })
+    return list.sorted(by: fn(a, b) => a.title < b.title)
 }
 ```
 
@@ -75,7 +75,7 @@ import "package:ui/state"
 
 struct TaskListScreen: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
-        List(visibleTasks.value, id: { it.id }) { task in TaskRow(task: task) }
+        List(visibleTasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
             .toolbar(items: [
                 ToolbarItem { Toggle("Show done", isOn: showDone) },
             ])

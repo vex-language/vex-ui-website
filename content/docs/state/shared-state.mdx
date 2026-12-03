@@ -41,7 +41,7 @@ A top-level `let` is created the first time it is used, so declaring stores cost
 struct TaskListScreen: View {
     fn body() -> View {
         let visible = showDone.value ? tasks.value : tasks.value.filter { !it.done }
-        return List(visible, id: { it.id }) { task in TaskRow(task: task) }
+        return List(visible, id: fn(task) => task.id) { task in TaskRow(task: task) }
             .toolbar(items: [
                 ToolbarItem { Toggle("Show done", isOn: showDone) }
             ])
@@ -182,7 +182,7 @@ struct TaskListScreen: View {
         }
         .padding(horizontal: 16)
 
-        List(todo.visible(), id: { it.id }) { task in
+        List(todo.visible(), id: fn(task) => task.id) { task in
             Checkbox(task.title, checked: constant(task.done))
                 .onTap { todo.toggle(task.id) }
                 .swipeActions(actions: [
@@ -234,7 +234,7 @@ let comments = KeyedStore<string, Loadable<[Comment]>> { taskId in .loading }
 struct TaskDetail: View {
     let task: Task
 
-    fn body() -> View => List(comments[task.id].value.loadedOr([]), id: { it.id }) { c in
+    fn body() -> View => List(comments[task.id].value.loadedOr([]), id: fn(c) => c.id) { c in
         Text(c.text)
     }
     .task { comments[task.id].value = .loaded(try await api.comments(task.id)) }
@@ -305,11 +305,11 @@ Controls need a `Binding`. A store is one already. For a field of an observable 
 extension TodoModel {
     /// Returns a binding that reads and writes [filter].
     fn filterBinding() -> Binding<TaskFilter> => constant(filter).map(
-        get: { _ in filter },
-        set: { value in
+        get: fn(_) => filter,
+        set: fn(value) {
             filter = value
             notify()
-            value
+            return value
         }
     )
 }
@@ -336,7 +336,7 @@ A top-level `let` is reachable from every file, which is all most apps need. Whe
 struct ProjectScreen: View {
     let project: TodoModel
 
-    fn body() -> View => List(project.visible(), id: { it.id }) { task in
+    fn body() -> View => List(project.visible(), id: fn(task) => task.id) { task in
         Text(task.title)
     }
 }

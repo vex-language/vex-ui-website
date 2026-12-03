@@ -68,7 +68,7 @@ struct TaskSearch: View {
     fn body() -> View => Column(spacing: 8) {
         TextField("Search tasks", text: query, submitLabel: .search)
             .autocorrect(false)
-        List(tasks.filter { it.title.lower().contains(query.value.lower()) }, id: { it.id }) { task in
+        List(tasks.filter { it.title.lower().contains(query.value.lower()) }, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
     }

@@ -68,7 +68,7 @@ struct TaskListScreen: View {
                 Button("Try again") { loading.value = true }
             }
         } else {
-            List(tasks.value, id: { it.id }) { task in Text(task.title) }
+            List(tasks.value, id: fn(task) => task.id) { task in Text(task.title) }
         }
     }
     .task {

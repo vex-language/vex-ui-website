@@ -69,7 +69,7 @@ struct TasksScreen: View {
     editing: State<bool> = State(false)
 
     fn body() -> View => NavigationStack(title: "Tasks") {
-        List(tasks.value, id: { it.id }, selection: selected) { task in
+        List(tasks.value, id: fn(task) => task.id, selection: selected) { task in
             TaskRow(task: task)
         }
         .editMode(editing)
@@ -130,7 +130,7 @@ struct ListPicker: View {
     lists: [TaskList]
     chosen: State<Set<string>> = State(Set<string>())
 
-    fn body() -> View => List(lists, id: { it.id }, selection: chosen, style: .inset) { list in
+    fn body() -> View => List(lists, id: fn(list) => list.id, selection: chosen, style: .inset) { list in
         Label(list.name, icon: list.icon)
     }
     .navigationTitle("Lists")
@@ -142,7 +142,7 @@ struct ListPicker: View {
 For one selected row, keep the set to at most one ID and replace it on each change, or use a [`Picker`](/docs/api/controls/picker) when the options are few. To react to selection changes, use `.onChange`:
 
 ```vex
-List(tasks.value, id: { it.id }, selection: selected) { task in
+List(tasks.value, id: fn(task) => task.id, selection: selected) { task in
     TaskRow(task: task)
 }
 .onChange(of: selected.value) { before, after in

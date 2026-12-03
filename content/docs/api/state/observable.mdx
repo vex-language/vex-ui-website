@@ -116,7 +116,7 @@ struct TaskListScreen: View {
             .onChange(of: todo.filter) { _, f in todo.show(f) }
             .padding(horizontal: 16)
 
-            List(todo.visible, id: { it.id }) { task in
+            List(todo.visible, id: fn(task) => task.id) { task in
                 Checkbox(task.title, checked: constant(task.done))
                     .onTap { todo.toggle(task.id) }
             }

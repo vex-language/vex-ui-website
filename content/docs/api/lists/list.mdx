@@ -61,7 +61,7 @@ import "package:ui"
 
 struct TasksScreen: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
-        List(tasks.value, id: { it.id }) { task in
+        List(tasks.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
     }
@@ -107,7 +107,7 @@ The styles follow each platform's conventions: on iOS they use the matching `UIC
 
 The `id` closure is how the list tells rows apart across renders. It must return the same value for the same item every time, and different values for different items.
 
-- Use a stored identifier such as a database key or a UUID: `id: { it.id }`.
+- Use a stored identifier such as a database key or a UUID: `id: fn(t) => t.id`.
 - Don't use the item's position. Inserting a task at the top would shift every position, and every row would be rebuilt and lose its state, such as a text field's focus.
 - Don't use a value that changes, such as the title. Renaming a task would then look like removing one row and adding another, and the change would not animate.
 
@@ -118,8 +118,8 @@ When items are inserted, removed or moved between renders, the list animates the
 A row can be any view. Taps on a row are handled by the views inside it; to make the whole row tappable, use `.onTap` on the row view or wrap it in a [`NavigationLink`](/docs/api/navigation/navigator#navigationlink):
 
 ```vex
-List(tasks.value, id: { it.id }) { task in
-    NavigationLink(destination: { TaskDetail(task: task) }) {
+List(tasks.value, id: fn(task) => task.id) { task in
+    NavigationLink(destination: fn() => TaskDetail(task: task)) {
         TaskRow(task: task)
     }
 }

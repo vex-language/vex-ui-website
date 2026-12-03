@@ -122,7 +122,7 @@ struct TaskListScreen: View {
         }
         .padding(horizontal: 16)
 
-        List(taskList.value.tasks, id: { it.id }) { task in
+        List(taskList.value.tasks, id: fn(task) => task.id) { task in
             Checkbox(task.title, checked: constant(task.done))
                 .onTap { taskList.send(.toggle(id: task.id)) }
                 .swipeActions(actions: [
