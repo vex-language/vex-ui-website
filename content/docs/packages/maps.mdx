@@ -42,14 +42,11 @@ The key is written into the Android manifest's `com.google.android.geo.API_KEY` 
 
 ### Ask for location, if you show it
 
-Showing the user's own location needs the location permission. Add the usage entries, and request [`Permission.location`](/docs/api/platform/permissions) before turning on `.showsUserLocation()`:
+Showing the user's own location needs the location permission. Add a `location` entry to `[app.usage]`, and request [`Permission.location`](/docs/api/platform/permissions) before turning on `.showsUserLocation()`:
 
 ```toml title="package.toml"
-[app.ios]
-usage.location = "Todo shows where you are next to your tasks' places."
-
-[app.android]
-usage.location = true
+[app.usage]
+location = "Todo shows where you are next to your tasks' places."
 ```
 
 A map without the user's location needs no permission.

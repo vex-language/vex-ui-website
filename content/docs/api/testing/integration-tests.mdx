@@ -42,18 +42,18 @@ Captures the device screen as a PNG at `build/screenshots/<device>/<name>.png`. 
 
 ## Project layout
 
-Integration tests live in `integration/`, in files ending in `_test.vx`:
+Integration tests live in `integration/`, in files ending in `_test.vx`. `vex new --app` starts you with `integration/app_test.vx`:
 
 <Files>
   <Folder name="todo" defaultOpen>
-    <Folder name="lib" />
-    <Folder name="test" />
+    <File name="package.toml" />
+    <File name="main.vx" />
+    <File name="main_test.vx" />
     <Folder name="integration" defaultOpen>
+      <File name="app_test.vx" />
       <File name="sign_in_test.vx" />
       <File name="create_task_test.vx" />
     </Folder>
-    <File name="main.vx" />
-    <File name="package.toml" />
   </Folder>
 </Files>
 
@@ -88,7 +88,7 @@ test "settings opens from the tab bar" {
 
 ## Running
 
-Pass a device ID to `vex test` to run the integration tests on it. `vex devices` lists the IDs.
+Pass a device ID or name to `vex test` to run the integration tests on it. `vex devices` lists them, and a simulator or emulator that is off is booted first.
 
 ```sh
 vex devices
@@ -105,7 +105,7 @@ Installing and launching...
 2 tests: 2 passed, 0 failed
 ```
 
-Each test starts the app fresh, with its data cleared, so tests don't depend on one another. `vex test` without `--device` runs only the view tests in `test/`.
+With `--device`, `vex test` builds a test app holding the project's `*_test.vx` files and the tests in `integration/`, runs it on the device with native views, and reports results in the same format and with the same exit status as `vex test` on your computer. Each test starts the app fresh, with its data cleared, so tests don't depend on one another. `vex test` without `--device` runs only the view and unit tests, on the headless backend, and leaves out `integration/`.
 
 ## Behaviour on each platform
 
@@ -114,7 +114,7 @@ Each test starts the app fresh, with its data cleared, so tests don't depend on 
     Tests run in the iOS Simulator or on a device connected to a Mac with Xcode. A device needs a development signing team in `[app.ios]`.
   </Tab>
   <Tab value="Android">
-    Tests run on an emulator or a device with USB debugging enabled, from macOS, Windows or Linux. Start an emulator first with `vex emulators --launch <id>`.
+    Tests run on an emulator or a device with USB debugging enabled, from macOS, Windows or Linux. `vex test --device` boots an emulator that is off, or start one first with `vex devices --boot <id>`.
   </Tab>
 </Tabs>
 

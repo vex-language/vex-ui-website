@@ -1,13 +1,13 @@
 ---
 title: Your first app
-description: Create a project with vex new, run it on a simulator, and grow it into a small Todo app with hot reload.
+description: Create a project with vex new --app, run it on a simulator, and grow it into a small Todo app with hot reload.
 ---
 
 This page walks you through creating a Vex UI app and turning it into the **Todo** app that the rest of the guides build on. By the end you will have a screen with a text field, a list of tasks you can tick off, and a button that clears finished tasks, running on a simulator or emulator.
 
 **What you'll learn**
 
-- How to create a project with `vex new` and run it with `vex run`
+- How to create a project with `vex new --app` and run it with `vex run`
 - How views, state and bindings work together on one screen
 - How to build a native list, text field and toolbar
 - How hot reload keeps your app running while you edit
@@ -22,11 +22,11 @@ You need the SDK and at least one platform's tools installed. If `vex doctor` do
 ### Create the project
 
 ```sh
-vex new todo --org com.example
+vex new --app todo
 cd todo
 ```
 
-`vex new` creates a folder called `todo` with a starter app, a test, and the iOS and Android host projects. `--org` sets the reverse-domain prefix of your app's identifier, so this app is `com.example.todo`. You can change it later in `package.toml`.
+`vex new --app` creates a folder called `todo` with a starter app, a view test, a whole-app test and a placeholder icon. There are no Xcode or Android Studio projects to look after: `vex` generates them into `build/` on every build. The app's identifier is `com.example.todo` unless you pass `--id`, such as `--id com.acme.todo`. You can change it later in `package.toml`.
 
 </Step>
 <Step>
@@ -63,17 +63,17 @@ Three ideas are already here:
 
 ### Run it
 
-Start a simulator or emulator, or connect a phone, then run:
+Connect a phone, or pick a simulator or emulator from `vex devices`, then run:
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
     ```sh
-    vex run ios
+    vex run --target ios
     ```
   </Tab>
   <Tab value="Android">
     ```sh
-    vex run android
+    vex run --target android
     ```
   </Tab>
 </Tabs>
@@ -85,7 +85,7 @@ Building todo for iPhone 17 (simulator)...    done (38.2s)
 Installing and launching...                   done
 
 Vex UI is running on iPhone 17.
-  r  hot reload    R  hot restart    d  DevTools    q  quit
+  r  hot reload    R  hot restart    q  quit
 ```
 
 Leave `vex run` running for the rest of this page.
@@ -272,7 +272,7 @@ A block body can declare local values before it returns the view tree. `remainin
 </Step>
 </Steps>
 
-You now have a working Todo app. Tick a task, type a new one, and clear the finished ones. The same code runs on the other platform too: run `vex run android` or `vex run ios` in a second terminal to see both side by side.
+You now have a working Todo app. Tick a task, type a new one, and clear the finished ones. The same code runs on the other platform too: run `vex run --target android` or `vex run --target ios` in a second terminal to see both side by side.
 
 ## What happens when you tap
 

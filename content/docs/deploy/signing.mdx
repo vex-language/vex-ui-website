@@ -3,7 +3,7 @@ title: Signing
 description: Set up the certificates and keys that prove a build comes from you, on your Mac and on CI, for iOS and Android.
 ---
 
-Both stores only accept apps signed by their developer. On iOS, signing uses a certificate from Apple and a provisioning profile that ties it to your app ID. On Android, it uses an upload key that you create and keep. Release builds made with `vex build ios --release` and `vex build android --release` are signed automatically once this is set up.
+Both stores only accept apps signed by their developer. On iOS, signing uses a certificate from Apple and a provisioning profile that ties it to your app ID. On Android, it uses an upload key that you create and keep. Builds made with `vex build --target ios` and `vex build --target android` are release builds, signed automatically once this is set up.
 
 Debug builds from `vex run` need no setup on Android, and only a team ID for iPhones on iOS; see [Run on iOS](/docs/get-started/run-on-ios#run-on-an-iphone).
 
@@ -19,7 +19,7 @@ Every iOS build is signed with a certificate and a provisioning profile:
 | Provisioning profile | Lists which app ID, certificates and, for development and ad hoc builds, which devices may run the build. |
 | Team ID | The ten-character identifier of your Apple Developer account, set as `team` under `[app.ios]`. |
 
-Vex UI turns on Xcode's automatic signing in the generated project, so Xcode creates and renews certificates and profiles for you. You only provide the team.
+Vex UI turns on Xcode's automatic signing in the Xcode project it generates in `build/ios/host/`, so Xcode creates and renews certificates and profiles for you. You only provide the team.
 
 ### On your Mac
 
@@ -53,7 +53,7 @@ team = "ABCDE12345"
 ### Build
 
 ```sh
-vex build ios --release --export app-store
+vex build --target ios
 ```
 
 The first release build asks Xcode to create an Apple Distribution certificate and an App Store profile for your app ID, if they don't exist yet. Later builds reuse them.
@@ -65,7 +65,11 @@ The private key of a distribution certificate lives in the keychain of the Mac t
 
 ### On CI
 
-A CI machine has no Xcode account signed in. Give it an App Store Connect API key instead, and Xcode can fetch or create certificates and profiles on its own. `vex build ios` passes the key to Xcode when these environment variables are set:
+<Callout type="info" title="Planned">
+Signing iOS builds on CI is planned. The variables below may change.
+</Callout>
+
+A CI machine has no Xcode account signed in. Give it an App Store Connect API key instead, and Xcode can fetch or create certificates and profiles on its own. `vex build --target ios` passes the key to Xcode when these environment variables are set:
 
 | Variable | Value |
 |---|---|
@@ -90,11 +94,11 @@ If you lose the upload key, Google Play can reset it after you prove your identi
 
 ### Create an upload key
 
-Create a keystore with `keytool`, which comes with the JDK in Android Studio:
+Create a keystore with `keytool`, which comes with the JDK in Android Studio. Keep it outside the project, so it is never committed:
 
 ```sh
 keytool -genkeypair -v \
-  -keystore android/upload-keystore.jks \
+  -keystore ~/keys/todo-upload.jks \
   -alias upload \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
@@ -103,41 +107,47 @@ keytool -genkeypair -v \
 
 ### Point the build at it
 
-Create `android/key.properties` with the location and passwords of the keystore:
+Create `signing.toml` in the project folder, next to `package.toml`, naming the keystore and its passwords:
 
-```text title="android/key.properties"
-storeFile=upload-keystore.jks
-storePassword=correct-horse-battery
-keyAlias=upload
-keyPassword=correct-horse-battery
+```toml title="signing.toml"
+[android]
+keystore = "~/keys/todo-upload.jks"
+keystore_password = "correct-horse-battery"
+key_alias = "upload"
+key_password = "correct-horse-battery"
 ```
 
-`storeFile` is relative to the `android/` folder. `vex build android --release` reads this file and signs the bundle or APK with the key it names. Without it, a release build stops with an error rather than producing an unsigned app.
+`vex build --target android` reads this file and signs the bundle or APK with the key it names. Without it, and without the CI variables below, a release build stops with an error rather than producing an unsigned app.
 
 <Callout type="error" title="Never commit keys or passwords">
-  The generated `android/.gitignore` leaves out `key.properties` and `*.jks` files. Keep it that way. Store the keystore and passwords in a password manager, and give them to CI as secrets.
+  The `.gitignore` that `vex new --app` writes leaves out `signing.toml`. Keep it that way, and keep the keystore outside the project. Store the keystore and passwords in a password manager, and give them to CI as secrets.
 </Callout>
 
 ### On CI
 
-Store the keystore as a base64 secret, then recreate both files before building:
+On CI, `vex build` reads the upload key from environment variables instead of `signing.toml`:
+
+| Variable | Value |
+|---|---|
+| `VEX_ANDROID_KEYSTORE` | Path to the keystore file |
+| `VEX_ANDROID_KEYSTORE_PASSWORD` | The keystore password |
+| `VEX_ANDROID_KEY_ALIAS` | The alias of the upload key, such as `upload` |
+| `VEX_ANDROID_KEY_PASSWORD` | The password of the upload key |
+
+Store the keystore as a base64 secret and the passwords as secrets. Write the keystore to a file outside the project, then build:
 
 ```sh
-echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
-cat > android/key.properties <<EOF
-storeFile=upload-keystore.jks
-storePassword=$ANDROID_KEYSTORE_PASSWORD
-keyAlias=upload
-keyPassword=$ANDROID_KEY_PASSWORD
-EOF
-vex build android --release
+echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+export VEX_ANDROID_KEYSTORE="$RUNNER_TEMP/upload-keystore.jks"
+export VEX_ANDROID_KEY_ALIAS=upload
+vex build --target android
 ```
 
-Encode the keystore for the secret with `base64 -i android/upload-keystore.jks` on macOS, or `base64 -w 0 android/upload-keystore.jks` on Linux.
+`VEX_ANDROID_KEYSTORE_PASSWORD` and `VEX_ANDROID_KEY_PASSWORD` come from the CI service's secrets. Encode the keystore for the secret with `base64 -i ~/keys/todo-upload.jks` on macOS, or `base64 -w 0 ~/keys/todo-upload.jks` on Linux.
 
 ## Flavors
 
-Each [flavor](/docs/reference/manifest#flavors) with its own `id` is a separate app to both stores. On iOS, Xcode creates a profile for each ID automatically. On Android, one upload key can sign every flavor, and each flavor is a separate app in the Play Console.
+[Flavors](/docs/reference/manifest#flavors) are planned. Each flavor with its own `id` will be a separate app to both stores. On iOS, Xcode creates a profile for each ID automatically. On Android, one upload key can sign every flavor, and each flavor is a separate app in the Play Console.
 
 ## Troubleshooting
 
@@ -149,7 +159,7 @@ Each [flavor](/docs/reference/manifest#flavors) with its own `id` is a separate 
     Each team can have a limited number of distribution certificates. Export the existing one from the Mac that created it instead of creating another, or revoke an unused one in your developer account.
   </Accordion>
   <Accordion title="Keystore was tampered with, or password was incorrect">
-    `storePassword` in `android/key.properties` doesn't match the keystore. Check the password, and on CI check that the secret has no trailing newline.
+    `keystore_password` in `signing.toml`, or `VEX_ANDROID_KEYSTORE_PASSWORD` on CI, doesn't match the keystore. Check the password, and on CI check that the secret has no trailing newline.
   </Accordion>
   <Accordion title="The Android App Bundle was signed with the wrong key">
     The upload doesn't match the upload key registered in the Play Console. Use the original keystore, or request an upload key reset in **Test and release → App integrity**.

@@ -78,18 +78,17 @@ fn apiBase() -> string {
 ## Where the values come from
 
 ```toml
+[package]
+name = "todo"
+version = "1.2.0"
+
 [app]
 id = "com.example.todo"
 name = "Todo"
-version = "1.2.0"
 build = 14
-
-[flavors.staging]
-id = "com.example.todo.staging"
-name = "Todo Staging"
 ```
 
-Building with `--flavor staging` gives `AppInfo.bundleId == "com.example.todo.staging"` and `AppInfo.name == "Todo Staging"`. See the [manifest reference](/docs/reference/manifest).
+`AppInfo.version` comes from `version` in `[package]`, the one version of the app, and the build number from `build` in `[app]`. `vex build --build-number` overrides the build number. When [flavors](/docs/reference/manifest#flavors), which are planned, are available, a flavor's `id` and `name` will replace these. See the [manifest reference](/docs/reference/manifest).
 
 ## See also
 

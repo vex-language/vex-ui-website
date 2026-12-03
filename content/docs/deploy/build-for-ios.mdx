@@ -1,9 +1,9 @@
 ---
 title: Build for iOS
-description: Set the version, build a signed release archive with vex build ios, and upload it to TestFlight and the App Store.
+description: Set the version, build a signed release with vex build --target ios, and upload it to TestFlight and the App Store.
 ---
 
-`vex build ios` compiles your app in release mode, writes the values from `package.toml` into the generated Xcode project, and asks Xcode to build, sign and export it. The result is an `.ipa` file you upload to App Store Connect, from where it goes to testers through TestFlight and to everyone through the App Store.
+`vex build --target ios` compiles your app in release mode, generates a small Xcode project in `build/ios/host/` from `package.toml`, and asks Xcode to build, sign and export it. The result is an `.ipa` file you upload to App Store Connect, from where it goes to testers through TestFlight and to everyone through the App Store.
 
 Building for iOS needs a Mac with Xcode and a membership of the Apple Developer Program. See [Install](/docs/get-started/install) for the tools and [Signing](/docs/deploy/signing) for certificates.
 
@@ -17,15 +17,19 @@ Building for iOS needs a Mac with Xcode and a membership of the Apple Developer 
 The `id` under `[app]` becomes the bundle identifier. It is how the App Store knows your app, and it can't change after the first release.
 
 ```toml title="package.toml"
+[package]
+name = "todo"
+version = "1.0.0"
+vex = "0.9"
+
 [app]
 id = "com.acme.todo"
 name = "Todo"
-version = "1.0.0"
 build = 1
 
 [app.ios]
+minimum = "16.0"
 team = "ABCDE12345"
-deploymentTarget = "16.0"
 ```
 
 </Step>
@@ -40,36 +44,38 @@ In [App Store Connect](https://appstoreconnect.apple.com), open **Apps**, click 
 
 ### Set the icon and launch screen
 
-Generate the icons and splash screen from the manifest with `vex icons`. App Store Connect rejects builds without a full set of icons. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+Point `[app.icon]` and `[app.splash]` at your images. Every build writes the full set of icons and the launch screen from them, which App Store Connect requires. See [App icons and splash](/docs/deploy/app-icons-and-splash).
 
 </Step>
 </Steps>
 
 ## Version and build number
 
-The store compares two values from `[app]`:
+The store compares two values from the manifest:
 
 | Field | Shown as | Rule |
 |---|---|---|
-| `version` | The version in the App Store, such as `1.2.0` | Raise it for each release users see. |
-| `build` | The build number in TestFlight and App Store Connect | Raise it for every upload, even of the same version. |
+| `version` in `[package]` | The version in the App Store, such as `1.2.0` | Raise it for each release users see. |
+| `build` in `[app]` | The build number in TestFlight and App Store Connect | Raise it for every upload, even of the same version. |
 
-App Store Connect refuses an upload whose build number it has already seen for that version. In code, read both with [`AppInfo`](/docs/api/platform/app-info).
+App Store Connect refuses an upload whose build number it has already seen for that version. On CI, `--build-number <n>` overrides `build` without editing the manifest. In code, read both with [`AppInfo`](/docs/api/platform/app-info).
 
 ## Build the archive
 
 ```sh
-vex build ios --release --export app-store
+vex build --target ios
 ```
+
+A build is a signed release by default, exported for the App Store. `--debug` builds without optimisations and signs for development.
 
 ```text
 Compiling todo (release, arm64)... 24.8s
-Writing Xcode project from package.toml
+Writing build/ios/host from package.toml
 Archiving with Xcode 26.1...
 Signing with Apple Distribution: Acme Ltd (ABCDE12345)
 Exporting for App Store...
 
-Built build/ios/ipa/Todo.ipa (14.2 MB)
+Built build/ios/Todo.ipa (14.2 MB)
 Symbols: build/ios/Todo.app.dSYM
 ```
 
@@ -77,21 +83,21 @@ Symbols: build/ios/Todo.app.dSYM
 
 | Export | For |
 |---|---|
-| `app-store` | Uploading to App Store Connect, for TestFlight and the App Store |
+| `app-store` (default) | Uploading to App Store Connect, for TestFlight and the App Store |
 | `ad-hoc` | Installing on devices registered in your developer account, outside TestFlight |
 | `development` | Installing on your own development devices |
 
-To build a staging variant with its own ID and name, add `--flavor staging`; see [flavors](/docs/reference/manifest#flavors).
+Staging variants with their own ID and name will come with [flavors](/docs/reference/manifest#flavors), which are planned.
 
 ## Upload to App Store Connect
 
-Upload the `.ipa` with Apple's **Transporter** app from the Mac App Store: sign in, drag `build/ios/ipa/Todo.ipa` into the window and click **Deliver**.
+Upload the `.ipa` with Apple's **Transporter** app from the Mac App Store: sign in, drag `build/ios/Todo.ipa` into the window and click **Deliver**.
 
 From the terminal or a CI server, use `xcrun altool` with an App Store Connect API key:
 
 ```sh
 xcrun altool --upload-app --type ios \
-  --file build/ios/ipa/Todo.ipa \
+  --file build/ios/Todo.ipa \
   --apiKey 2X9R4HXF34 \
   --apiIssuer 57246542-96fe-1a63-e053-0824d011072a
 ```
@@ -124,11 +130,11 @@ The [release checklist](/docs/deploy/release-checklist) lists what to check befo
 
 ## Build for the Simulator
 
-`--simulator` builds a `.app` that runs in the iOS Simulator, which is useful for sharing a build with designers or for automated checks that don't need a device:
+`--target ios-sim` builds a `.app` that runs in the iOS Simulator, which is useful for sharing a build with designers or for tests on CI that don't need a device:
 
 ```sh
-vex build ios --simulator
-xcrun simctl install booted build/ios/Todo.app
+vex build --target ios-sim
+xcrun simctl install booted build/ios-sim/Todo.app
 ```
 
 ## Troubleshooting
@@ -141,10 +147,10 @@ xcrun simctl install booted build/ios/Todo.app
     Raise `build` under `[app]` in `package.toml` and build again.
   </Accordion>
   <Accordion title="Missing purpose string in Info.plist">
-    The app uses a permission without a usage description. Add `usage.<permission>` under `[app.ios]` for each permission the app requests. See [Permissions](/docs/platform/permissions).
+    The app uses a permission without a usage description. Add a key under `[app.usage]` for each permission the app requests. See [Permissions](/docs/platform/permissions).
   </Accordion>
   <Accordion title="A build that worked yesterday fails after updating Xcode">
-    Run `vex clean` to remove cached build output, then build again.
+    Run `vex clean` to remove `build/`, the generated Xcode project and the build caches, then build again.
   </Accordion>
 </Accordions>
 
@@ -160,4 +166,4 @@ xcrun simctl install booted build/ios/Todo.app
 - [Signing](/docs/deploy/signing)
 - [Release checklist](/docs/deploy/release-checklist)
 - [Build for Android](/docs/deploy/build-for-android)
-- [`vex build ios`](/docs/reference/cli#vex-build-ios)
+- [`vex build`](/docs/reference/cli#vex-build)

@@ -17,31 +17,30 @@ This guide tests the Todo app from [Managing state](/docs/state/state). Most of 
 
 ## Where tests live
 
-Tests are Vex files whose names end in `_test.vx`. View and unit tests go in `test/`, integration tests in `integration_test/`:
+Tests are Vex files whose names end in `_test.vx`. View and unit tests sit next to the code they test, as in any Vex project; `vex new --app` starts you with `main_test.vx`. Whole-app tests go in `integration/`:
 
 <Files>
   <Folder name="todo" defaultOpen>
+    <File name="package.toml" />
     <File name="main.vx" />
-    <Folder name="lib" />
-    <Folder name="test" defaultOpen>
-      <File name="task_test.vx" />
-      <File name="task_list_test.vx" />
-      <Folder name="snapshots" defaultOpen>
-        <File name="task-row-dark.txt" />
-      </Folder>
-    </Folder>
-    <Folder name="integration_test" defaultOpen>
+    <File name="main_test.vx" />
+    <File name="task_test.vx" />
+    <File name="task_list_test.vx" />
+    <File name="task-row-dark.snap" />
+    <Folder name="integration" defaultOpen>
+      <File name="app_test.vx" />
       <File name="create_task_test.vx" />
     </Folder>
-    <File name="package.toml" />
   </Folder>
 </Files>
 
-Run every test in `test/` with:
+Run the view and unit tests with:
 
 ```sh
 vex test
 ```
+
+`vex test` runs them on the headless backend, on your Mac or PC, with no simulator, emulator or Xcode.
 
 ```text
 ✓ new tasks start open
@@ -58,6 +57,8 @@ Run only the tests whose names contain a word with `-filter`:
 vex test -filter task
 ```
 
+A test that runs longer than 30 seconds fails; change the limit with `-timeout <seconds>`.
+
 The exit status is 1 when any test fails, so `vex test` works as a gate in [continuous delivery](/docs/deploy/continuous-delivery).
 
 A test file imports the modules it tests like any other file, such as `import "lib/todo"`. The testing tools come from `package:ui/testing`. As in the rest of the guides, the samples below leave out imports other than `package:ui` and `package:ui/testing`.
@@ -66,7 +67,7 @@ A test file imports the modules it tests like any other file, such as `import "l
 
 A `test` block has a name and a body. `expect` fails the test when its condition is false, and the report shows the line and the values involved:
 
-```vex title="test/task_test.vx"
+```vex title="task_test.vx"
 test "new tasks start open" {
     let task = Task(title: "Buy milk")
     expect(!task.done)
@@ -87,7 +88,7 @@ Logic that lives in methods outside `body`, such as a store's `add` or an observ
 
 [`ViewTester`](/docs/api/testing/view-tester) renders a view with the headless backend: the same view tree, diffing and layout as on a device, drawn into memory instead of UIKit or Android views. You find views by their text, accessibility label or test id, act on them, and check what is on screen.
 
-```vex title="test/task_list_test.vx"
+```vex title="task_list_test.vx"
 import "package:ui"
 import "package:ui/testing"
 
@@ -187,7 +188,7 @@ test "rows keep their layout at the largest text size" {
 
 ## Snapshot tests
 
-`expectSnapshot` compares the rendered tree with a stored copy in `test/snapshots/`. The first run writes the file; later runs fail when the output changes and show the lines that differ.
+`expectSnapshot` compares the rendered tree with a stored copy in a `.snap` file next to the test. The first run writes the file; later runs fail when the output changes and show the lines that differ.
 
 ```vex
 test "task row in dark mode" {
@@ -200,7 +201,7 @@ test "task row in dark mode" {
 }
 ```
 
-```text title="test/snapshots/task-row-dark.txt"
+```text title="task-row-dark.snap"
 Checkbox "Call Sam" checked=true
 ```
 
@@ -216,7 +217,7 @@ To see what the tester sees at any point, print `tester.render()`.
 
 Integration tests run the real app on a device, with real native widgets, the platform keyboard, permission prompts and navigation. They use [`AppTester`](/docs/api/testing/integration-tests), which has the same methods as `ViewTester` plus `screenshot`:
 
-```vex title="integration_test/create_task_test.vx"
+```vex title="integration/create_task_test.vx"
 import "package:ui"
 import "package:ui/testing"
 
@@ -233,12 +234,14 @@ test "creates the first task" {
 }
 ```
 
-Pass a device to `vex test` to run them. `vex devices` lists the IDs:
+Pass a device to `vex test` to run them. `vex devices` lists the IDs and names, and a simulator or emulator that is off is booted first:
 
 ```sh
 vex test --device "iPhone 17"
 vex test --device emulator-5554
 ```
+
+With `--device`, `vex test` builds a test app holding your view and unit tests and the tests in `integration/`, runs it on the device with native views, and reports the results in the same format and with the same exit status as `vex test` on your computer. `-filter` and `-timeout` work the same way. To watch the app's own output while the tests run, use `vex logs` in a second terminal.
 
 Each test starts the app fresh with its data cleared, so tests don't depend on one another. Screenshots are saved under `build/screenshots/`.
 

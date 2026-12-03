@@ -43,7 +43,7 @@ services = ["auth", "firestore", "storage", "messaging", "remoteConfig", "crashl
 ### Run the app
 
 ```sh
-vex run ios
+vex run --target ios
 ```
 
 The package initialises Firebase from the configuration files before `main` runs, so there is no set-up code to write. Firebase services are ready as soon as your first view appears.

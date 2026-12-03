@@ -3,88 +3,84 @@ title: Project structure
 description: What each file and folder in a Vex UI project is for, and how to organise a growing app into modules.
 ---
 
-A Vex UI project is an ordinary Vex project with a few extra folders. Your app is Vex code in `.vx` files; the `ios/` and `android/` folders hold small native host projects that the SDK generates and keeps up to date, so you rarely open them.
+A Vex UI project is an ordinary Vex project with an `[app]` table in its manifest. Your app is Vex code in `.vx` files and the settings in `package.toml`. There are no `ios/` or `android/` folders: `vex` generates the native host projects into `build/` on every build, so there is no Xcode or Gradle project to set up, commit or keep up to date.
 
 ## The files vex new creates
+
+`vex new --app todo` writes:
 
 <Files>
   <Folder name="todo" defaultOpen>
     <File name="package.toml" />
-    <File name="package.lock" />
     <File name="main.vx" />
-    <Folder name="lib" />
-    <Folder name="assets" defaultOpen>
-      <File name="icon.png" />
-      <Folder name="images" />
-      <Folder name="fonts" />
-    </Folder>
-    <Folder name="l10n">
-      <File name="en.json" />
-    </Folder>
-    <Folder name="test" defaultOpen>
-      <File name="counter_test.vx" />
-      <Folder name="snapshots" />
-    </Folder>
-    <Folder name="integration_test">
+    <File name="main_test.vx" />
+    <Folder name="integration" defaultOpen>
       <File name="app_test.vx" />
     </Folder>
-    <Folder name="ios" />
-    <Folder name="android" />
+    <Folder name="assets" defaultOpen>
+      <File name="icon.png" />
+    </Folder>
+    <File name="README.md" />
+    <File name=".gitignore" />
   </Folder>
 </Files>
 
 | Path | What it is for |
 |---|---|
-| `package.toml` | The manifest: the package name, the app's identifier, display name, version and build number, icons, permissions, fonts and dependencies. See [Manifest](/docs/reference/manifest). |
-| `package.lock` | The exact versions of every package the app uses, written by `vex get`. Commit it. |
+| `package.toml` | The manifest: the package name and version, dependencies, and the app's identifier, display name, build number, icon, launch screen and permissions. See [Manifest](/docs/reference/manifest). |
 | `main.vx` | The root module. It holds `main`, which calls [`app`](/docs/api/app/app) with your root view and any [`AppConfig`](/docs/api/app/app-config). |
-| `lib/` | Your app's code, one folder per module as it grows. It starts empty. |
-| `assets/` | Images, fonts and data files bundled into the app. See [Assets](/docs/api/images/assets). |
-| `l10n/` | Translations, one JSON file per language. See [Internationalisation](/docs/platform/internationalization). |
-| `test/` | View tests that run on your computer with `vex test`, and their stored snapshots. See [Testing](/docs/testing/testing). |
-| `integration_test/` | Tests that run the whole app on a simulator, emulator or phone with `vex test --device`. |
-| `ios/` | The generated Xcode project that hosts your app on iOS. |
-| `android/` | The generated Gradle project that hosts your app on Android. |
+| `main_test.vx` | A view test, run by `vex test` on the headless backend on your computer. See [Testing](/docs/testing/testing). |
+| `integration/app_test.vx` | A whole-app test, run on a simulator, emulator or phone by `vex test --device`. |
+| `assets/` | Images and data files bundled into the app; everything in this folder is bundled. It starts with `icon.png`, a 1024 by 1024 placeholder icon. See [Assets](/docs/api/images/assets). |
+| `README.md` | A short description of the project. |
+| `.gitignore` | Leaves `build/` and `signing.toml` out of version control. |
 
-Build output goes to `build/`, which the generated `.gitignore` leaves out of version control.
+Other files appear as the app grows: `package.lock` when you add a dependency with `vex get` (commit it), `l10n/` for [translations](/docs/platform/internationalization), `*_test.vx` files next to the code they test, and `native/ios/` and `native/android/` for [native additions](#the-host-projects).
+
+Build output goes to `build/`: the apps and bundles `vex build` writes, and the generated host projects.
 
 ## The manifest
 
-`vex new` writes a manifest like this one:
+`vex new --app todo` writes a manifest like this one:
 
 ```toml title="package.toml"
 [package]
 name = "todo"
-version = "0.1.0"
+version = "1.0.0"
+vex = "0.9"
+
+[dependencies]
+ui = { sdk = "ui", version = "0.3" }
 
 [app]
 id = "com.example.todo"
 name = "Todo"
-version = "1.0.0"
 build = 1
-
-[app.ios]
-deploymentTarget = "16.0"
-
-[app.android]
-minSdk = 26
-targetSdk = 35
 
 [app.icon]
 image = "assets/icon.png"
-background = "#EA580C"
+background = "#FFFFFF"
 
-[assets]
-paths = ["assets/"]
+[app.splash]
+background = "#FFFFFF"
+
+[app.ios]
+minimum = "16.0"
+
+[app.android]
+minimum = 26
+target = 35
 ```
 
-`[package]` describes the Vex package, and `[app]` describes the app people install: `id` is the bundle identifier on iOS and the application ID on Android, `name` is the name under the icon, and `version` and `build` are the values the stores show and compare. `package:ui` comes with the SDK, so it needs no line under `[dependencies]` and always matches the version of the `vex` command.
+`[package]` describes the Vex package, and its `version` is also the version the stores show. `[app]` describes the app people install: `id` is the bundle identifier on iOS and the application ID on Android, `name` is the name under the icon, and `build` is the build number the stores compare, raised for every upload. `package:ui` comes from the framework inside the SDK: `{ sdk = "ui" }` resolves it to the installed copy, so the framework always matches the `vex` command, and `version` is the oldest framework the app accepts.
+
+Permissions go in one `[app.usage]` table for both platforms, added when the app first asks for one; see [Permissions](/docs/platform/permissions).
 
 ## The root module and lib
 
 A folder is a module in Vex: the files in it share their names without imports, and a name is visible to other modules only when it is marked `pub`. The project's top folder is the root module, which holds `main`.
 
-For a small app, everything can live in `main.vx`. As the app grows, move screens and models into folders under `lib/` and import them:
+For a small app, everything can live in `main.vx`. As the app grows, move screens and models into folders and import them. `vex new` doesn't create any; the guides keep them under `lib/`:
 
 <Files>
   <Folder name="todo" defaultOpen>
@@ -170,9 +166,11 @@ Any view that reads `tasks.value` rebuilds when one of these functions changes i
 
 ## The host projects
 
-`ios/` and `android/` contain a minimal Xcode project and Gradle project. Each one starts the Vex runtime, hands it the main window or activity, and links the compiled Vex code as a native library. The SDK regenerates the parts it owns from `package.toml` on every build: the identifier, version, display name, icons, permissions and usage descriptions. Change those in the manifest, not in Xcode or Android Studio.
+Every build writes a small Xcode project to `build/ios/host/` and a small Gradle project to `build/android/host/`. Each one starts the Vex runtime, hands it the main window or activity, and links the compiled Vex code as a native library. The values that differ between apps, such as the identifier, version, display name, icons, launch screen and permission texts, come from `package.toml`. A build writes the host projects again only when the framework version or those values changed.
 
-You open the host projects only for native work that the manifest doesn't cover, such as adding an app extension on iOS or a Gradle plugin on Android. Your edits there are kept; [Native views](/docs/platform/native-views) and [Developing packages](/docs/packages/developing-packages) explain how to add native code. Commit both folders to version control.
+The host projects are generated, never committed and never edited. Change the app through `package.toml`. Native additions, such as sources, extra `Info.plist` or manifest entries, entitlements and native dependencies, go in committed `native/ios/` and `native/android/` folders that the build merges in; [Native views](/docs/platform/native-views) and [Developing packages](/docs/packages/developing-packages) explain how to add native code.
+
+To profile or debug native code in Xcode or Android Studio, open the generated project in `build/`. Edits there are lost at the next build, as a comment at the top of each generated file says. Updating the framework needs no migration: the next build writes the new host projects.
 
 ## Next steps
 

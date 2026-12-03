@@ -270,7 +270,7 @@ View tests run on the headless backend, where no UIKit or Android views exist. A
 
 ## Sharing a native view as a package
 
-Once a native view works, move it into its own package so other apps can use it. `vex new --template plugin` creates a package with a `native/` folder for both platforms and an example app. The package's `package.toml` lists the native sources, and apps that depend on it compile them automatically. See [Developing packages](/docs/packages/developing-packages#packages-with-native-code).
+Once a native view works, move it into its own package so other apps can use it. Start it with `vex new --lib`, and add a `native/` folder for both platforms and an example app; a template for native packages is planned. The package's `package.toml` lists the native sources, and apps that depend on it compile them automatically. See [Developing packages](/docs/packages/developing-packages#packages-with-native-code).
 
 ## See also
 

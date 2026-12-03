@@ -9,39 +9,40 @@ Store reviews catch some problems, but not the ones your users will notice first
 
 - [ ] `vex check` reports no errors or warnings.
 - [ ] `vex fmt --check` passes.
-- [ ] `vex test` passes, and snapshot changes in `test/snapshots/` were reviewed and are intended.
+- [ ] `vex test` passes, and changes to `.snap` files were reviewed and are intended.
 - [ ] Integration tests pass on at least one iOS simulator and one Android emulator: `vex test --device <id>`.
 - [ ] Debug-only code is gone: test accounts, verbose `println` calls, and logging of personal data or tokens.
-- [ ] The app talks to production servers. If you use [flavors](/docs/reference/manifest#flavors), you built without `--flavor` or with the production one.
+- [ ] The app talks to production servers.
 
 ## Version
 
-- [ ] `version` under `[app]` is raised for a release users will see.
+- [ ] `version` under `[package]` is raised for a release users will see.
 - [ ] `build` under `[app]` is higher than any build uploaded before.
-- [ ] If you use [code push](/docs/deploy/code-push), you build with `vex release ios` and `vex release android` instead of `vex build --release`, so the release is recorded.
 - [ ] If you use [`UpdatePolicy`](/docs/api/platform/update-policy), the remote config's `latestVersion` and `minimumVersion` are ready to change once the release is live. See [Force update](/docs/platform/force-update).
 
 ```toml title="package.toml"
-[app]
+[package]
 version = "1.3.0"
+
+[app]
 build = 15
 ```
 
 ## Manifest and permissions
 
-- [ ] Every permission the app requests has a `usage.<permission>` string under `[app.ios]` and is enabled under `[app.android]`. See [Permissions](/docs/platform/permissions).
+- [ ] Every permission the app requests has a key with its text under `[app.usage]`. See [Permissions](/docs/platform/permissions).
 - [ ] Usage strings explain why the app needs the permission in words users understand. App Review rejects vague ones.
 - [ ] No permission is declared that the app no longer uses.
-- [ ] `targetSdk` meets Google Play's current requirement.
-- [ ] `vex icons` was run after the last icon or splash change. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+- [ ] `target` under `[app.android]` meets Google Play's current requirement.
+- [ ] `vex doctor` reports no problem with the icon in `[app.icon]`. See [App icons and splash](/docs/deploy/app-icons-and-splash).
 
 ## Test the release build on devices
 
 Build in release mode and install it on real phones. Debug builds behave differently enough that this step catches problems nothing else does.
 
 ```sh
-vex run ios --release --device "Ann's iPhone"
-vex run android --release --device R5CT1234ABC
+vex run --release --device "Ann's iPhone"
+vex run --release --device R5CT1234ABC
 ```
 
 - [ ] The app starts quickly on the oldest phone you support. See [Performance](/docs/testing/performance).
@@ -64,7 +65,7 @@ vex run android --release --device R5CT1234ABC
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    - [ ] `vex build ios --release --export app-store` succeeded.
+    - [ ] `vex build --target ios` succeeded.
     - [ ] The build is uploaded and processed in App Store Connect, and tested through TestFlight.
     - [ ] The dSYM is part of the upload, so crash reports are symbolicated.
     - [ ] Screenshots, description, keywords and "What's New" text are up to date.
@@ -74,7 +75,7 @@ vex run android --release --device R5CT1234ABC
     See [Build for iOS](/docs/deploy/build-for-ios).
   </Tab>
   <Tab value="Android">
-    - [ ] `vex build android --release` succeeded and the bundle is signed with your upload key.
+    - [ ] `vex build --target android` succeeded and the bundle is signed with your upload key.
     - [ ] The bundle and `native-debug-symbols.zip` are uploaded to a testing track and tested.
     - [ ] The store listing, screenshots and release notes are up to date.
     - [ ] The data safety form describes the data the app and its packages collect.
@@ -90,7 +91,6 @@ vex run android --release --device R5CT1234ABC
 - [ ] Raise `latestVersion`, and `minimumVersion` when old versions must stop working, in your [update config](/docs/platform/force-update).
 - [ ] Tag the release in version control, such as `v1.3.0`, so you can always rebuild it.
 - [ ] Keep the symbol files from `build/` for this release.
-- [ ] If you use [code push](/docs/deploy/code-push), keep the release baseline in `build/releases/` for this release, committed or in CI storage. Without it, you can't patch the release.
 
 ## See also
 

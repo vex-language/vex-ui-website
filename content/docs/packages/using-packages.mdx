@@ -202,17 +202,14 @@ export VEX_CACHE="$HOME/ci-cache/vex-pkg"
 
 You don't need to do anything special to use a package that contains Objective-C, C, Java bindings or prebuilt libraries. Its native sources, frameworks, libraries and platform capabilities are listed in its own manifest, and `vex build` compiles and merges them into your app.
 
-A package can't decide for you which permissions your app asks for, or what your app tells users when it asks. If it needs the camera or location, its documentation lists the `usage` entries to add to your manifest:
+A package can't decide for you which permissions your app asks for, or what your app tells users when it asks. If it needs the camera or location, its documentation lists the `[app.usage]` entries to add to your manifest:
 
 ```toml title="package.toml"
-[app.ios]
-usage.location = "Todo shows nearby places on the map."
-
-[app.android]
-usage.location = true
+[app.usage]
+location = "Todo shows nearby places on the map."
 ```
 
-See [Permissions](/docs/platform/permissions) for what each entry generates. A package also can't raise your app's minimum platform version without telling you: when it needs a newer iOS or Android version than `deploymentTarget` or `minSdk`, the build stops and names the package.
+See [Permissions](/docs/platform/permissions) for what each entry generates. A package also can't raise your app's minimum platform version without telling you: when it needs a newer iOS or Android version than `minimum` in `[app.ios]` or `[app.android]`, the build stops and names the package.
 
 <Callout type="warn" title="Packages run with your app's access">
   A package's code, native code included, runs inside your app with the same access to the network, storage and granted permissions. Use packages from sources you trust, and read the native code of small packages before you add them.

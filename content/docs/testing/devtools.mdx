@@ -9,17 +9,9 @@ DevTools works on simulators, emulators and phones alike, and on iOS and Android
 
 ## Open DevTools
 
-Start the app, then press `d` in the terminal running `vex run`:
-
-```text
-$ vex run ios
-Building todo for iPhone 17 (simulator)... 3.1s
-Launching on iPhone 17...
-Hot reload ready. r reload · R restart · d DevTools · q quit
-DevTools at http://127.0.0.1:9140/?app=todo-ios
-```
-
-From another terminal in the project, `vex devtools` opens the same page. Editor plugins have a command for it too; see [Editor setup](/docs/get-started/editor-setup).
+<Callout type="info" title="Planned">
+DevTools is planned. How you open it from `vex run` isn't settled yet; editor plugins will have a command for it. See [Editor setup](/docs/get-started/editor-setup).
+</Callout>
 
 DevTools only connects to debug builds. Release builds leave out the inspection support entirely, so it costs nothing in the app you ship.
 
@@ -102,4 +94,4 @@ The **Logs** tab shows the same output as the terminal running `vex run`: your `
 - [Debugging](/docs/testing/debugging)
 - [Performance](/docs/testing/performance)
 - [Hot reload](/docs/get-started/hot-reload)
-- [`vex devtools`](/docs/reference/cli#vex-devtools)
+- [`vex run`](/docs/reference/cli#vex-run)

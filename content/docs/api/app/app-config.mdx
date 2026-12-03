@@ -108,7 +108,7 @@ AppConfig(orientations: [.portrait, .landscape, .portraitUpsideDown])
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-`orientations` is written into the generated `Info.plist` at build time and also enforced at runtime. iPad apps that support multitasking must allow every orientation; `vex build ios` warns when they don't.
+`orientations` is written into the generated `Info.plist` at build time and also enforced at runtime. iPad apps that support multitasking must allow every orientation; `vex build --target ios` warns when they don't.
 </Tab>
 <Tab value="Android">
 `orientations` sets the activity's requested orientation at launch. On large screens and foldables, Android may ignore the restriction; design layouts that still work in landscape.
