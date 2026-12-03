@@ -1,7 +1,12 @@
 ---
 title: Run on Android
 description: Run your app on an Android emulator or phone from macOS, Windows or Linux, and choose which device to use.
+badge: Planned
 ---
+
+<Callout type="warn" title="Planned">
+  Android support is Phase 4 of Vex UI and isn't built yet: the app's `android/` project doesn't build until the Android layer and its Gradle plugin exist. Its details may change before it lands.
+</Callout>
 
 `vex run --target android` builds your app for Android, installs it on an emulator or a connected phone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). Android builds work on macOS, Windows and Linux, with Android Studio's SDK and NDK installed; see [Install](/docs/get-started/install).
 
@@ -97,7 +102,9 @@ Debug and release builds both compile your Vex code to native machine code for t
 
 ## Open the Gradle project
 
-There is no `android/` folder in the project: every build generates a small Gradle project in `build/android/host/`. Open that folder in Android Studio when you want its tools, such as Logcat filters, the Layout Inspector or the profilers. Run `vex run --target android` or `vex build --target android` once first, so the project and the compiled Vex libraries are in place. Edits there are lost at the next build; change the app through `package.toml`, and put native additions in `native/android/`.
+`android/` is your app's own Gradle project, committed with the rest of the code. Open it in Android Studio for its tools, such as Logcat filters, the Layout Inspector or the profilers, and to change the app's native settings: its name in `res/values/strings.xml`, the application id and `minSdk` in `app/build.gradle.kts`, permissions in `AndroidManifest.xml`, and the icon and theme under `res/`. Tools never rewrite it, so your changes stay.
+
+`vex run` and `vex build` write `android/vex.properties`, a git-ignored file with the SDK path, the package folders and the version, and then run the project's pinned Gradle wrapper. A Gradle plugin from `package:ui` builds the Vex code for each ABI and sets `compileSdk` and `targetSdk`. Once `vex.properties` exists, `./gradlew assembleDebug` in `android/` builds the same way. [Project structure](/docs/get-started/project-structure#native-projects) lists what lives where.
 
 ## Troubleshooting
 

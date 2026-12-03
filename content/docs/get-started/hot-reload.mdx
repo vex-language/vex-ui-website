@@ -1,7 +1,12 @@
 ---
 title: Hot reload
 description: See code changes in the running app in under a second, keep your state while you work, and know when to restart instead.
+badge: Planned
 ---
+
+<Callout type="warn" title="Planned">
+  Hot reload and hot restart aren't built yet, and neither is the `vex run` session they work in. Its details may change before it lands.
+</Callout>
 
 While `vex run` is running, every time you save a `.vx` file the app updates in place. The screen you are on stays open, text you typed stays in its field, and the state of every view is kept. You change a colour, a label or a layout and see the result almost at once, without navigating back to where you were.
 
@@ -43,9 +48,9 @@ A hot reload changes what your functions do, not values that already exist. Rest
 
 Stop with `q` and run `vex run` again after changes that affect the native app around your code:
 
-- `package.toml`, including the app's name, identifier, permissions, icons and fonts
-- new or updated packages from `vex get`
-- native code in `native/ios/` or `native/android/`, or a package that contains native code
+- `package.toml`
+- anything in `ios/` or `android/`, such as the app's name, identifier, permissions, icons or native code
+- new or updated packages from `vex get`, or a package that contains native code
 - new files in `assets/` (changed files in an existing asset folder reload)
 
 ## When a reload fails

@@ -83,7 +83,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `pubspec.yaml`, `flutter pub get` | `package.toml`, `vex get` |
     | `flutter create`, `flutter run`, `flutter doctor` | `vex new --app`, `vex run`, `vex doctor` |
 
-    The command line will feel familiar: `vex run`, `vex devices`, `vex test` and `vex build` work like their Flutter counterparts, including `r` and `R` for hot reload and restart. One difference is the project: there are no `ios/` or `android/` folders to maintain, because `vex` generates the host projects into `build/` on every build. The other is on screen: Vex UI shows native platform widgets rather than drawing its own, so there is no need for separate Material and Cupertino widget sets.
+    The command line will feel familiar: `vex run`, `vex devices`, `vex test` and `vex build` work like their Flutter counterparts, including `r` and `R` for hot reload and restart. The project will look familiar too: code in `lib/`, tests in `test/` and `integration_test/`, and the app's own Xcode and Gradle projects in `ios/` and `android/`, which you commit and change as you need. The difference is on screen: Vex UI shows native platform widgets rather than drawing its own, so there is no need for separate Material and Cupertino widget sets.
   </Tab>
   <Tab value="React Native">
     | React Native | Vex UI |
