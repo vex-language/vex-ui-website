@@ -134,6 +134,8 @@ pub struct TodoScreen: View {
 
 `TodoScreen` uses `TaskRow` and `tasks` without an import because they are in the same folder. `main.vx` reaches it as `todo.TodoScreen`, through the module's name, because it is marked `pub`. `body` needs no `pub` of its own: a method that implements an interface is public whenever its struct is.
 
+Keeping `main.vx` in the top folder is the default. An app can instead keep its root module in `lib/main.vx`, with nothing but tests in the top folder, and put its internal modules in `lib/src/`, the layout described in [Growing into lib/](/docs/packages/developing-packages#growing-into-lib).
+
 <Callout type="info" title="Code samples in these guides">
 Samples in the guides show the code of one module, such as `lib/todo`, and leave out `pub` and the imports other than `package:ui` and `package:ui/state` unless they matter to the example.
 </Callout>
