@@ -18,7 +18,7 @@ struct Theme {
     pub static let standard: Theme
     pub static let current: Theme
 
-    pub accent: Color = Color.blue
+    pub accent: Color = .blue
     pub colors: ColorTokens = Theme.standard.colors
     pub fonts: FontTokens = Theme.standard.fonts
     pub cornerRadius: float = 12
@@ -57,7 +57,7 @@ extension View {
     accent: {
       description: 'The brand colour used by filled buttons, links, toggles, sliders and selected states. Resolves Color.accent.',
       type: 'Color',
-      default: 'Color.blue',
+      default: '.blue',
     },
     colors: {
       description: 'The semantic colour palette. Each token resolves the matching semantic Color, such as .primary or .surface.',

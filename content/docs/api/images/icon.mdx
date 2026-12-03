@@ -63,7 +63,7 @@ struct TaskRow: View {
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark.circle.fill" } else { "circle" }, size: 24)
-            .foregroundColor(if task.done { Color.success } else { Color.secondary })
+            .foregroundColor(if task.done { .success } else { .secondary })
             .onTap { toggle(task) }
             .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Text(task.title)
