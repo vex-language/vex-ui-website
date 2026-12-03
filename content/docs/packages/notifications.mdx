@@ -18,12 +18,15 @@ For notifications your server sends, use Firebase Cloud Messaging; see [Push not
 ```toml title="package.toml"
 [dependencies]
 notifications = "github.com/vex-language/ui-notifications@1.0"
-
-[app.usage]
-notifications = "Todo reminds you when a task is due."
 ```
 
-`notifications` in `[app.usage]` declares the `POST_NOTIFICATIONS` permission that Android 13 and later require. iOS asks with its own text and doesn't show yours. The package adds the `RECEIVE_BOOT_COMPLETED` permission and a receiver on Android, so scheduled notifications survive a restart, and `SCHEDULE_EXACT_ALARM` when you use exact timing.
+Android 13 and later require the `POST_NOTIFICATIONS` permission. Add it to your app's manifest:
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+```
+
+iOS asks with its own text, so `Info.plist` needs no entry. The package adds the `RECEIVE_BOOT_COMPLETED` permission and a receiver on Android, so scheduled notifications survive a restart, and `SCHEDULE_EXACT_ALARM` when you use exact timing.
 
 ### Manifest keys
 

@@ -14,7 +14,7 @@ Vex UI packages are ordinary Vex packages. They are fetched straight from a Git 
 | Vex package | Vex code only: views, models, service clients. It runs anywhere Vex UI runs. | A set of chart views, a client for your company's API |
 | Native package | Vex code plus native code or bindings for iOS, Android or both, declared in its manifest. | A wrapper around a vendor's payment SDK |
 
-Apps use both kinds in exactly the same way: a line in `package.toml` and an `import`. The difference matters only when you write one. A native package lists its sources, frameworks and platform capabilities in its own manifest, and `vex build` merges them into every app that depends on it.
+Apps use both kinds in exactly the same way: a line in `package.toml` and an `import`. The difference matters only when you write one. A native package lists its native sources and frameworks in `[c]` tables in its own manifest, and the build compiles them into every app that depends on it. Packages have no `ios/` or `android/` folders; those belong to the app.
 
 ## First-party packages
 

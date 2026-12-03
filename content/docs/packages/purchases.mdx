@@ -37,7 +37,7 @@ purchases = "github.com/vex-language/ui-purchases@1.0"
 ios.storeKitConfig = "purchases/Products.storekit"
 ```
 
-The package adds the In-App Purchase capability on iOS and the `com.android.vending.BILLING` permission on Android.
+On iOS, add the In-App Purchase capability in Xcode under **Signing & Capabilities**. On Android, the package's `com.android.vending.BILLING` permission is merged into the app's manifest when it builds.
 
 </Step>
 <Step>

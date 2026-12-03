@@ -7,7 +7,7 @@ Move code into a package when a second app needs it, when a part of your app des
 
 ## What a package contains
 
-Every package has a `package.toml` with a `[package]` table and its Vex code: in the top folder while the package is small, and in a `lib/` folder once it grows (see [Growing into lib/](#growing-into-lib)). A package has no `[app]` table. No project has `ios/` or `android/` folders: the app that depends on the package generates its host projects into `build/` when it builds.
+Every package has a `package.toml` with a `[package]` table and its Vex code: in the top folder while the package is small, and in a `lib/` folder once it grows (see [Growing into lib/](#growing-into-lib)). A package has no `ios/` or `android/` folders of its own: only an app has native projects. A native package lists its native sources in `[c]` tables, and the app that depends on it compiles them into its own build.
 
 | Kind | Template | Adds |
 |---|---|---|
@@ -224,7 +224,12 @@ A template for native packages is planned. Until then, start from `vex new --lib
       <File name="haptic_patterns_android.c" />
     </Folder>
     <Folder name="example">
-      <File name="main.vx" />
+      <Folder name="lib">
+        <File name="main.vx" />
+      </Folder>
+      <Folder name="integration_test" />
+      <Folder name="ios" />
+      <Folder name="android" />
       <File name="package.toml" />
     </Folder>
     <Folder name="test" />
@@ -235,11 +240,11 @@ A template for native packages is planned. Until then, start from `vex new --lib
   </Folder>
 </Files>
 
-The `example/` folder is a complete app that depends on the package by path. Run it with `vex run` from that folder to try the package on a simulator, emulator or device while you write it.
+The `example/` folder is a complete app, with its own `ios/` and `android/` projects, that depends on the package by path. Create it with `tools/create-app.sh example` from the vex-ui repository until `vex new --app` lands, and point its `[dependencies]` at `..`. Open `example/ios/Runner.xcodeproj` in Xcode to try the package on a simulator or device while you write it; `vex run` from that folder will do the same once it handles apps.
 
 ### Declaring native sources
 
-The package's manifest lists its native sources in the same `[c]` tables an app uses. `[c]` applies to both platforms; `[c.ios]` and `[c.android]` add sources, frameworks and libraries for one platform:
+The package's manifest lists its native sources in `[c]` tables. These sources are the package's only native files: it has no `ios/` or `android/` folders, and apps never copy its code into their native projects. `[c]` applies to both platforms; `[c.ios]` and `[c.android]` add sources, frameworks and libraries for one platform:
 
 ```toml title="package.toml"
 [package]
@@ -416,29 +421,29 @@ See [vex bind](/docs/native/bind), [iOS bindings](/docs/native/ios-bindings) and
 
 A package that wraps a vendor SDK or a C library lists its prebuilt binaries in `sources` and its system libraries in `libs`: an `.xcframework` or `.a` for iOS, and an `.so` for each Android ABI. [C libraries](/docs/native/c-libraries) walks through a complete example, including headers, ABIs and avoiding symbol clashes with other packages.
 
+A package can also declare the vendor SDKs it needs in its `package.toml`, to be fetched by the platform's own package manager instead of being copied into the package. On iOS each SDK is added to the app's Xcode project as a Swift Package reference; there is no CocoaPods support. On Android it becomes a Gradle dependency through the Vex UI Gradle plugin. Declaring native SDK dependencies is planned, and the manifest fields for it aren't settled yet.
+
 ### Platform capabilities
 
-Some native features need more than code. Push notifications need an iOS entitlement and an Android service declaration; a payment SDK may need a `meta-data` entry. A native package declares these under `[plugin.ios]` and `[plugin.android]`, and `vex build` merges them into the host projects of every app that depends on it:
-
-```toml title="package.toml"
-[plugin.ios]
-capabilities = ["push"]
-backgroundModes = ["remote-notification"]
-
-[plugin.android]
-manifest = "native/android/AndroidManifest.xml"
-```
+Some native features need more than code. Push notifications need an iOS entitlement and an Android service declaration; a payment SDK may need a `meta-data` entry.
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    Each capability becomes an entitlement in the app's `.entitlements` file, such as `aps-environment` for `push`, set to `development` for debug builds and `production` for release builds. Background modes are added to `UIBackgroundModes` in `Info.plist`.
+    Capabilities, entitlements, background modes and `Info.plist` keys belong to the app's Xcode project, which the app's developer owns and the tools never rewrite. List every one the package needs in its README, with where to add it in Xcode, such as **Push Notifications** and **Background Modes → Remote notifications** under **Signing & Capabilities**.
   </Tab>
   <Tab value="Android">
-    The package's manifest fragment, containing services, receivers, permissions or `meta-data` entries, is merged into the app's `AndroidManifest.xml` with the standard manifest merger rules.
+    Put the services, receivers, permissions and `meta-data` entries the package needs in a manifest fragment and name it in `[plugin.android]`. It is merged into the app's manifest at build time with the standard manifest merger rules; the app's committed `AndroidManifest.xml` is not changed.
+
+    ```toml title="package.toml"
+    [plugin.android]
+    manifest = "native/android/AndroidManifest.xml"
+    ```
   </Tab>
 </Tabs>
 
-A package can't add usage strings for permissions, because only the app can explain to its users why it asks. List the `usage` entries apps must add in the package's README, and check [`Permission`](/docs/api/platform/permissions) status before using a protected API.
+The `[plugin]` table is planned, and its fields may change.
+
+A package can't add usage descriptions for permissions, because only the app can explain to its users why it asks. List the `Info.plist` keys and `AndroidManifest.xml` permissions apps must add in the package's README, and check [`Permission`](/docs/api/platform/permissions) status before using a protected API.
 
 ### Configuration from the app
 
@@ -473,7 +478,7 @@ State the supported platforms and their minimum versions at the top of the READM
 ## Testing a package
 
 - **View tests** run on the headless backend, on your computer, where no native code runs; a test that reaches an `extern fn` fails with a message naming it. Keep native calls behind a small interface that the package's own code uses, and give tests a fake implementation, so you can test the Vex logic around them with `vex test`.
-- **Integration tests** in the example app's `integration/` folder run on a simulator, emulator or device with `vex test --device <id>`, and exercise the real native code. Run them on both platforms and on the oldest OS versions you support. See [Integration tests](/docs/api/testing/integration-tests).
+- **Integration tests** in the example app's `integration_test/` folder run on a simulator, emulator or device with `vex test --device <id>`, which is planned, and exercise the real native code. Run them on both platforms and on the oldest OS versions you support. See [Integration tests](/docs/api/testing/integration-tests).
 
 ```vex title="lib/haptics_backend.vx"
 /// The native calls the package makes, so tests can replace them.
@@ -489,7 +494,7 @@ Every package needs four kinds of documentation:
 
 | File | Contains |
 |---|---|
-| `README.md` | What the package does, supported platforms and minimum versions, installation including every manifest entry and usage string, and a short example. |
+| `README.md` | What the package does, supported platforms and minimum versions, installation including every manifest entry, `Info.plist` key, Android permission and Xcode capability apps must add, and a short example. |
 | `CHANGELOG.md` | One section per release, newest first, listing additions, fixes and breaking changes with what to update. |
 | `LICENSE` | The licence under which others may use the package. |
 | `///` comments | Documentation for every `pub` declaration, shown in editors on hover. |
