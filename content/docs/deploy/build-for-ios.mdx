@@ -60,9 +60,9 @@ The store compares two values:
 
 Neither is set in the Xcode project. Each `vex` build writes them into `ios/Vex/Generated.xcconfig`, a git-ignored file, from `version` in `package.toml`, so the app has one version for both platforms. In code, read both with [`AppInfo`](/docs/api/platform/app-info).
 
-<Callout type="info" title="Planned">
-  The build number will be part of the version: `version = "1.3.0+15"` in `[package]` means version `1.3.0`, build `15`, and a version without `+N` is build 1. On CI, `vex build --build-name 1.3.0 --build-number 15` will override both without editing the manifest.
-</Callout>
+The build number is part of the version: `version = "1.3.0+15"` in `[package]` means version `1.3.0`, build `15`, and a version without `+N` is build 1. On CI, `vex build --build-name 1.3.0 --build-number 15` overrides both without editing the manifest.
+
+`vex build --xcode`, in the "Build Vex" phase, writes `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` and `VEX_IOS_DEPLOYMENT_TARGET` into `Generated.xcconfig`. `vex build --xcode-info-plist`, run from a second Run Script phase placed last with `$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)` as its input file, sets `CFBundleShortVersionString` and `CFBundleVersion` in the built `Info.plist`, so a version bump reaches the app in the same build. A key your source `Info.plist` sets to a literal value is left as you wrote it. The app template is adding this phase; until it has, a version bump shows up in the app after a second build.
 
 App Store Connect refuses an upload whose build number it has already seen for that version.
 

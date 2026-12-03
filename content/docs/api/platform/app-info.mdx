@@ -85,11 +85,7 @@ name = "todo"
 version = "1.2.0+14"
 ```
 
-<Callout type="info" title="Planned">
-  One version in `package.toml` is planned: `version = "1.2.0+14"` gives version 1.2.0 and build 14, and the build writes them into `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS and `versionName` and `versionCode` on Android. `vex build --build-name` and `--build-number` will override them on CI.
-</Callout>
-
-With that version, `AppInfo.version` is `"1.2.0"` and `AppInfo.build` is `14`.
+`version = "1.2.0+14"` gives version 1.2.0 and build 14. The build writes them into `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS and `versionName` and `versionCode` on Android, and `vex build --build-name` and `--build-number` override them on CI. With that version, `AppInfo.version` is `"1.2.0"` and `AppInfo.build` is `14`.
 
 ## See also
 

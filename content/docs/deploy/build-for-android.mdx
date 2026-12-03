@@ -64,9 +64,7 @@ The adaptive icon and the launch theme are resources in `android/app/src/main/re
 
 Neither is set in `app/build.gradle.kts`. Each `vex` build writes them into `android/vex.properties`, a git-ignored file, from `version` in `package.toml`, and the framework's Gradle plugin applies them, so the app has one version for both platforms. Read both in code with [`AppInfo`](/docs/api/platform/app-info).
 
-<Callout type="info" title="Planned">
-  The build number will be part of the version: `version = "1.3.0+15"` in `[package]` gives `versionName` `1.3.0` and `versionCode` `15`, and a version without `+N` is build 1. On CI, `vex build --build-name 1.3.0 --build-number 15` will override both without editing the manifest.
-</Callout>
+The build number is part of the version: `version = "1.3.0+15"` in `[package]` gives `versionName` `1.3.0` and `versionCode` `15`, and a version without `+N` is build 1. On CI, `vex build --build-name 1.3.0 --build-number 15` overrides both without editing the manifest. Writing them into `android/vex.properties` comes with the Android layer, which is planned.
 
 ## Build an App Bundle
 

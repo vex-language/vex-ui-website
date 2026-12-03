@@ -157,8 +157,8 @@ A build is optimised and release-signed by default, as `vex build` is optimised 
 | `--format aab` | yes, for `android` | An Android App Bundle for Google Play. |
 | `--format apk` | | One APK with the code for every processor, for direct installation or other stores. |
 | `--debug` | | Builds without optimisations and signs for development. |
-| `--build-name <version>` | `version` in `[package]` | Overrides the version the stores show, for CI. Planned. |
-| `--build-number <n>` | `+N` in `version`, or 1 | Overrides the build number, for CI that counts builds itself. Planned. |
+| `--build-name <version>` | `version` in `[package]` | Overrides the version the stores show, for CI. |
+| `--build-number <n>` | `+N` in `version`, or 1 | Overrides the build number, for CI that counts builds itself. |
 | `--xcode` | | Builds the Vex code from inside Xcode's build phase. Available. |
 
 Finer target names from the language, such as `android-arm64` and `ios-sim-arm64`, build only those processors.
@@ -201,7 +201,7 @@ vex build --xcode --platform iphonesimulator --archs arm64 --configuration Debug
 
 ## vex test
 
-Runs tests. Without `--device`, it runs the language's `vex test`: the project's `*_test.vx` files on the headless backend, on your Mac or PC. With `--device`, it builds a test app holding those tests and the whole-app tests in `integration_test/`, runs it on the device with native views, and reports the results in the same format. `--device` is planned.
+Runs tests. Without `--device`, it runs the language's `vex test`: the project's `*_test.vx` files on the headless backend, on your Mac or PC. It leaves `integration_test/` out; `vex test integration_test` runs those tests on your computer, and `vex test integration_test/flows` one folder of them. With `--device`, it builds a test app holding those tests and the whole-app tests in `integration_test/`, runs it on the device with native views, and reports the results in the same format. `--device` is planned.
 
 ```sh
 vex test [-filter <text>] [-timeout <seconds>]

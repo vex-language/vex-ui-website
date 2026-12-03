@@ -88,8 +88,8 @@ ios = "26.0"
 android-min = 30
 ```
 
-<Callout type="warn" title="Planned">
-  The `+N` build number, the `--build-name` and `--build-number` flags and the `[app]` table aren't built yet. Today the version is `version = "1.0.0"`, and the minimums are set in the native projects. Their details may change before they land.
+<Callout type="info" title="Android">
+  On Android, `vex` writing the version and levels into `android/vex.properties` is planned, with the rest of the Android layer.
 </Callout>
 
 Everything else about the app, such as its display name, identifier, icon, launch screen, permissions, signing and capabilities, is set in the native projects, the same way as in any iOS or Android app. [Native projects](#native-projects) shows where.
