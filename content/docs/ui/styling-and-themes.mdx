@@ -51,7 +51,7 @@ On iOS these map to the UIKit system colours such as `label` and `systemBackgrou
 When you need a specific colour, create it from a hex value or RGB components. Use `Color.dynamic` to give it a light and a dark variant, so it stays readable in both:
 
 ```vex
-let overdueRed = Color.dynamic(light: Color(hex: 0xC62828), dark: Color(hex: 0xFF8A80))
+let overdueRed = Color.dynamic(light: Color.hex(0xC62828), dark: Color.hex(0xFF8A80))
 
 Text("Overdue").font(.caption).weight(.semibold).color(overdueRed)
 ```
@@ -152,7 +152,7 @@ A [`Theme`](/docs/api/styling/theme) holds the app-wide design tokens: the accen
 import "package:ui"
 
 let todoTheme = Theme(
-    accent: Color(hex: 0xEA580C),
+    accent: Color.hex(0xEA580C),
     fonts: FontTokens(
         largeTitle: Font.custom("Inter", size: 34),
         title: Font.custom("Inter", size: 28),
@@ -173,7 +173,7 @@ Fields you leave out keep the values of `Theme.standard`. Buttons, toggles, slid
 Read the active theme in your own views with `Theme.current`, as the `card` modifier does. Use `.theme` to give one part of the app a different theme, such as an onboarding flow with a larger corner radius:
 
 ```vex
-OnboardingScreen().theme(Theme(accent: Color(hex: 0xEA580C), cornerRadius: 24))
+OnboardingScreen().theme(Theme(accent: Color.hex(0xEA580C), cornerRadius: 24))
 ```
 
 ## Light and dark mode

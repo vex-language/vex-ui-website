@@ -147,7 +147,7 @@ struct NearbyScreen: View {
     camera = State(MapCamera(center: Coordinate(latitude: 51.5072, longitude: -0.1276), zoom: 13))
 
     fn body() -> View => Stack(alignment: .bottomTrailing) {
-        MapView.withCamera(camera)
+        MapView.camera(camera)
             .showsUserLocation()
             .fill()
         Button.content(style: .filled, action: fn() { recenter() }) { Icon("location") }
@@ -187,7 +187,7 @@ struct MapView: View {
     pub markers: [Marker] = []
     pub style: MapStyle = .standard
 
-    pub static fn withCamera(camera: Binding<MapCamera>, markers: [Marker] = [], style: MapStyle = .standard) -> MapView
+    pub static fn camera(camera: Binding<MapCamera>, markers: [Marker] = [], style: MapStyle = .standard) -> MapView
 }
 
 struct Coordinate: Codable, Hashable {

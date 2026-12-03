@@ -22,7 +22,7 @@ struct ProjectsScreen: View {
 
     fn body() -> View => ScrollView {
         Grid(columns: .adaptive(minWidth: 160), spacing: 12) {
-            ForEach(projects, id: fn(p) => p.id) { project in
+            for project in projects {
                 ProjectCard(project: project)
             }
         }
@@ -210,11 +210,11 @@ struct TaskActionsButton: View {
         Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 22)
     }
     .accessibilityLabel("More actions")
-    .paddingAxes(horizontal: if Platform.isIOS { 8 } else { 12 })
+    .paddingAxes(horizontal: if Platform.isIos { 8 } else { 12 })
 }
 ```
 
-For a larger difference, write two small views and choose between them in one place, rather than spreading checks through a screen. `Platform.isIOS` is decided at run time; for code that should only be compiled for one platform, such as a call into a native library, use the language's `os.target`.
+For a larger difference, write two small views and choose between them in one place, rather than spreading checks through a screen. `Platform.isIos` is decided at run time; for code that should only be compiled for one platform, such as a call into a native library, use the language's `os.target`.
 
 ## See also
 

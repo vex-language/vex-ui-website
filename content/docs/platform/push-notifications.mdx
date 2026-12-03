@@ -130,7 +130,7 @@ import "package:firebase"
 
 /// Sends [token] to the server for the signed-in user.
 async fn sendToken(token: string) {
-    let platform = if Platform.isIOS { "ios" } else { "android" }
+    let platform = if Platform.isIos { "ios" } else { "android" }
     try? await api.registerDevice(token: token, platform: platform)
 }
 

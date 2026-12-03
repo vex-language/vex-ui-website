@@ -174,7 +174,7 @@ fn diagnostics() -> string =>
 Avoid branching on `Platform` for things the framework already handles. Views use the native look on each platform, and layout is identical. Use it for genuinely different content, such as naming the right store:
 
 ```vex
-let store = if Platform.isIOS { "the App Store" } else { "Google Play" }
+let store = if Platform.isIos { "the App Store" } else { "Google Play" }
 Text("Rate Todo on {store}")
 ```
 

@@ -15,7 +15,7 @@ Most of the time you don't need it. Views already use the native look of each pl
 
 ```vex
 pub struct Platform {
-    pub static let isIOS: bool
+    pub static let isIos: bool
     pub static let isAndroid: bool
     pub static let osVersion: string
     pub static let deviceModel: string
@@ -26,7 +26,7 @@ pub struct Platform {
 
 <TypeTable
   type={{
-    isIOS: { description: 'True when the app runs on iOS or iPadOS.', type: 'bool' },
+    isIos: { description: 'True when the app runs on iOS or iPadOS.', type: 'bool' },
     isAndroid: { description: 'True when the app runs on Android.', type: 'bool' },
     osVersion: { description: 'The system version, such as "18.2" on iOS or "15" on Android.', type: 'string' },
     deviceModel: { description: 'The hardware model identifier, such as "iPhone16,1" or "Pixel 8".', type: 'string' },
@@ -42,7 +42,7 @@ import "package:ui"
 
 struct SupportScreen: View {
     fn body() -> View {
-        let store = if Platform.isIOS { "App Store" } else { "Google Play" }
+        let store = if Platform.isIos { "App Store" } else { "Google Play" }
 
         return Column(spacing: 12, alignment: .leading) {
             Text("Enjoying Todo?").font(.headline)
@@ -59,7 +59,7 @@ struct SupportScreen: View {
 
 ## Compile-time checks with os.target
 
-`Platform.isIOS` is a run-time value, so both branches of an `if` are compiled into the app. When a branch calls code that only exists on one platform, such as a C function from an iOS framework, test the language constant `os.target` instead. An `if` or `match` on `os.target` compiles only the branch for the platform you build for.
+`Platform.isIos` is a run-time value, so both branches of an `if` are compiled into the app. When a branch calls code that only exists on one platform, such as a C function from an iOS framework, test the language constant `os.target` instead. An `if` or `match` on `os.target` compiles only the branch for the platform you build for.
 
 ```vex
 import "vex:os"

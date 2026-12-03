@@ -14,7 +14,7 @@ For a property that should always animate when one value changes, attach the `.a
 ## Declaration
 
 ```vex
-fn animate(curve: Curve = .easeInOut, duration: int = 250, changes: fn())
+fn animate(curve: Curve = .easeInOut, duration: datetime.Duration = 250.millis, changes: fn())
 
 extension View {
     fn animation<T: Equatable>(curve: Curve, value: T) -> View
@@ -31,9 +31,9 @@ extension View {
       default: '.easeInOut',
     },
     duration: {
-      description: 'The length of the animation in milliseconds.',
-      type: 'int',
-      default: '250',
+      description: 'How long the animation runs.',
+      type: 'datetime.Duration',
+      default: '250.millis',
     },
     changes: {
       description: 'State updates to animate. Runs immediately and synchronously.',

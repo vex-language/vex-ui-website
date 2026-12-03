@@ -81,7 +81,7 @@ ScrollView(axes: .horizontal, showsIndicators: false) {
 
 ## Modifiers
 
-### `.scrollPosition(id: Binding<string?>)`
+### `.scrollPosition(Binding<string?>)`
 
 Connects the scroll position to a binding. Setting the binding to the ID of a child scrolls that child into view, with the native scrolling animation. When the user scrolls, the binding updates to the ID of the topmost (or leading) child that has an ID. Set it to `nil` to leave the position unchanged.
 

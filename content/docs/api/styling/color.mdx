@@ -15,9 +15,12 @@ When you need an exact brand colour, create one from a hex value or RGB componen
 
 ```vex
 struct Color {
-    pub hex: int
+    pub red: float
+    pub green: float
+    pub blue: float
+    pub alpha: float = 1.0
 
-    pub static fn rgb(r: float, g: float, b: float, opacity: float = 1.0) -> Color
+    pub static fn hex(value: int) -> Color
     pub static fn dynamic(light: Color, dark: Color) -> Color
     pub fn opacity(value: float) -> Color
 
@@ -52,19 +55,19 @@ struct Color {
 
 <TypeTable
   type={{
-    hex: {
-      description: 'A 24-bit RGB value written as a hex literal, such as 0xEA580C.',
-      type: 'int',
+    'red, green, blue': {
+      description: 'The red, green and blue components, each from 0.0 to 1.0, in the sRGB colour space.',
+      type: 'float',
       required: true,
     },
-    opacity: {
-      description: 'For Color.rgb: the alpha value, from 0.0 (transparent) to 1.0 (opaque). For a hex colour, use the opacity method.',
+    alpha: {
+      description: 'How opaque the colour is, from 0.0 (transparent) to 1.0 (opaque). To fade an existing colour, use the opacity method.',
       type: 'float',
       default: '1.0',
     },
-    'r, g, b': {
-      description: 'Red, green and blue components for Color.rgb, each from 0.0 to 1.0, in the sRGB colour space.',
-      type: 'float',
+    value: {
+      description: 'For Color.hex: a 24-bit RGB value written as a hex literal, such as 0xEA580C.',
+      type: 'int',
       required: true,
     },
     light: {
@@ -88,7 +91,7 @@ A task row that uses semantic colours for its text and a brand colour for overdu
 import "package:ui"
 import "vex:datetime"
 
-let overdueRed = Color.dynamic(light: Color(hex: 0xC62828), dark: Color(hex: 0xFF8A80))
+let overdueRed = Color.dynamic(light: Color.hex(0xC62828), dark: Color.hex(0xFF8A80))
 
 struct TaskRow: View {
     let task: Task
@@ -156,7 +159,7 @@ Text("Done")
     .cornerRadius(6)
 ```
 
-### `Color.rgb(r:g:b:opacity:)`
+### `Color(red:green:blue:alpha:)`
 
 Creates a colour from components. Useful when values come from data, such as a colour per task list:
 
@@ -166,7 +169,7 @@ struct TaskListTag: View {
     let hue: (float, float, float)
 
     fn body() -> View => Label(name, icon: "circle.fill")
-        .tint(Color.rgb(hue.$1, hue.$2, hue.$3))
+        .tint(Color(red: hue.$1, green: hue.$2, blue: hue.$3))
 }
 ```
 
@@ -175,7 +178,7 @@ struct TaskListTag: View {
 Creates a colour that resolves differently in light and dark mode. Use it for brand colours that need a lighter variant on dark backgrounds.
 
 ```vex
-let brand = Color.dynamic(light: Color(hex: 0xEA580C), dark: Color(hex: 0xFB923C))
+let brand = Color.dynamic(light: Color.hex(0xEA580C), dark: Color.hex(0xFB923C))
 ```
 
 ## Accessibility

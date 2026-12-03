@@ -110,10 +110,10 @@ struct FocusCard: View {
             onEnded: fn(e) {
                 let projected = e.translation.x + e.velocity.x * 0.2
                 if projected > 120 {
-                    animate(.easeOut, duration: 200) { offset.value = 500.0 }
+                    animate(.easeOut, duration: 200.millis) { offset.value = 500.0 }
                     toggle(task)
                 } else if projected < -120 {
-                    animate(.easeOut, duration: 200) { offset.value = -500.0 }
+                    animate(.easeOut, duration: 200.millis) { offset.value = -500.0 }
                     postponeTask(task.id)
                 } else {
                     animate(.spring(response: 0.5, damping: 0.8)) { offset.value = 0.0 }

@@ -51,7 +51,7 @@ import "package:ui"
 fn main() {
     let config = AppConfig(
         name: "Todo",
-        theme: Theme.standard.copy(accent: Color(hex: 0xEA580C)),
+        theme: Theme.standard.copy(accent: Color.hex(0xEA580C)),
         orientations: [.portrait],
         update: UpdatePolicy(
             configUrl: "https://example.com/todo/version.json",

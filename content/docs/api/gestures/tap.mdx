@@ -16,7 +16,7 @@ The framework attaches a `UITapGestureRecognizer` or `UILongPressGestureRecogniz
 ```vex
 extension View {
     fn onTap(count: int = 1, action: async fn()) -> View
-    fn onLongPress(minimumDuration: int = 500, action: fn()) -> View
+    fn onLongPress(minimumDuration: datetime.Duration = 500.millis, action: fn()) -> View
 }
 ```
 
@@ -30,9 +30,9 @@ extension View {
       default: '1',
     },
     minimumDuration: {
-      description: 'How long, in milliseconds, the finger must stay down before the long press fires.',
-      type: 'int',
-      default: '500',
+      description: 'How long the finger must stay down before the long press fires.',
+      type: 'datetime.Duration',
+      default: '500.millis',
     },
     action: {
       description: 'Called on the main thread when the gesture is recognised. For onTap it may be async: it then runs as a task tied to the view, cancelled if the view goes away.',
@@ -94,11 +94,11 @@ When a view has both a single-tap and a double-tap handler, attach the double ta
 
 ### `onLongPress(minimumDuration:action:)`
 
-Calls `action` once the finger has stayed down for `minimumDuration` milliseconds without moving far. The action fires while the finger is still down, which is the moment to give haptic feedback.
+Calls `action` once the finger has stayed down for `minimumDuration` without moving far. The action fires while the finger is still down, which is the moment to give haptic feedback.
 
 ```vex
 Icon("trash")
-    .onLongPress(minimumDuration: 1000) {
+    .onLongPress(minimumDuration: 1.seconds) {
         Haptics.notify(.warning)
         clearDone()
     }

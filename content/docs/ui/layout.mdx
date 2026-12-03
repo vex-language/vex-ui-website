@@ -124,13 +124,13 @@ For a single background or overlay, `.backgroundContent { }` is often simpler th
 
 ```vex
 Grid(columns: .fixed(2), spacing: 12) {
-    ForEach(projects, id: fn(p) => p.id) { project in
+    for project in projects {
         ProjectCard(project: project)
     }
 }
 
 Grid(columns: .adaptive(minWidth: 160), spacing: 12) {
-    ForEach(projects, id: fn(p) => p.id) { project in
+    for project in projects {
         ProjectCard(project: project)
     }
 }

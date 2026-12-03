@@ -92,8 +92,8 @@ struct ListsScreen: View {
     lists: [TaskList]
 
     fn body() -> View => ScrollView {
-        Grid(columns: .fixed(count: 2), spacing: 12) {
-            ForEach(lists, id: fn(list) => list.id) { list in
+        Grid(columns: .fixed(2), spacing: 12) {
+            for list in lists {
                 ListTile(list: list).onTap { navigate(to: TaskListScreen(list: list)) }
             }
         }
@@ -108,7 +108,7 @@ The same grid with `.adaptive(minWidth:)` shows two columns on a phone in portra
 
 ```vex
 Grid(columns: .adaptive(minWidth: 160), spacing: 12) {
-    ForEach(lists, id: fn(list) => list.id) { list in
+    for list in lists {
         ListTile(list: list)
     }
 }
@@ -121,8 +121,8 @@ The column count is the most columns of at least `minWidth` that fit, with `spac
 Each row is as tall as its tallest item. Items smaller than their cell are placed by the grid's `alignment`. To make every item fill its cell, give the items `.fill()`. For square items, use `.aspectRatio(1)`:
 
 ```vex
-Grid(columns: .fixed(count: 3), spacing: 2) {
-    ForEach(photos, id: fn(photo) => photo.id) { photo in
+Grid(columns: .fixed(3), spacing: 2) {
+    for photo in photos {
         Image.url(photo.thumbnailUrl).resizable().contentMode(.fill).aspectRatio(1)
     }
 }

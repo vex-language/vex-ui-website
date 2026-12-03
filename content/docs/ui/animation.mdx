@@ -37,11 +37,11 @@ struct TaskRow: View {
 
 When the task is done, the icon pops slightly larger with a little bounce, and the row fades to 60 per cent. The view code describes only the two end states; `animate` fills in the frames between them.
 
-`animate` takes a curve and a duration in milliseconds, 250 by default:
+`animate` takes a curve and a `datetime.Duration`, 250 milliseconds by default:
 
 ```vex
 animate { expanded.value = !expanded.value }
-animate(.easeOut, duration: 300) { showAdd.value = true }
+animate(.easeOut, duration: 300.millis) { showAdd.value = true }
 ```
 
 ## Curves and springs
@@ -50,13 +50,13 @@ A [`Curve`](/docs/api/animation/curve) shapes how the value moves over time. Pic
 
 | Motion | Curve |
 |---|---|
-| Responding to a touch, such as a tap or the end of a drag | `.spring()` |
+| Responding to a touch, such as a tap or the end of a drag | `.spring(response: 0.4, damping: 0.8)` |
 | Something appearing | `.easeOut`, 200 to 300 ms |
 | Something leaving | `.easeIn`, 150 to 250 ms |
 | Something moving across the screen | `.easeInOut`, 250 to 400 ms |
 | A continuous sweep, such as a spinner | `.linear` |
 
-A spring has no fixed duration. It settles according to its `response`, roughly the time in seconds it takes, and its `damping`, from bouncy near 0.5 to smooth at 1.0. `animate(.spring(), duration: 1000)` ignores the duration; raise `response` for a slower spring. Springs also carry their speed into the next animation, so tapping quickly several times feels continuous rather than jerky.
+A spring has no fixed duration. It settles according to its `response`, roughly the time in seconds it takes, and its `damping`, from bouncy near 0.5 to smooth at 1.0. `animate(.spring(response: 0.4, damping: 0.8), duration: 1000)` ignores the duration; raise `response` for a slower spring. Springs also carry their speed into the next animation, so tapping quickly several times feels continuous rather than jerky.
 
 ## Animating one value
 
@@ -135,7 +135,7 @@ struct TaskListScreen: View {
     }
 
     fn open() {
-        animate(.easeOut, duration: 300) { showAdd.value = true }
+        animate(.easeOut, duration: 300.millis) { showAdd.value = true }
     }
 }
 
@@ -159,7 +159,7 @@ struct QuickAddPanel: View {
     }
 
     fn close() {
-        animate(.easeIn, duration: 200) { isOpen.value = false }
+        animate(.easeIn, duration: 200.millis) { isOpen.value = false }
     }
 }
 ```
@@ -214,7 +214,7 @@ struct TaskListWithUndo: View {
     }
 
     fn undo(task: Task) {
-        animate(.spring()) {
+        animate(.spring(response: 0.4, damping: 0.8)) {
             tasks.update { it.push(task) }
             deleted.value = nil
         }

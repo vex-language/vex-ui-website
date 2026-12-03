@@ -56,7 +56,7 @@ struct TodoApp: View {
 }
 
 fn main() {
-    let theme = Theme.standard.copy(accent: Color(hex: 0xEA580C))
+    let theme = Theme.standard.copy(accent: Color.hex(0xEA580C))
     app(TodoApp(), config: AppConfig(
         name: "Todo",
         theme: theme,

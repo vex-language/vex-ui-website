@@ -90,14 +90,14 @@ The Todo app uses an orange accent, a warmer surface colour and a custom font fo
 import "package:ui"
 
 let todoTheme = Theme(
-    accent: Color(hex: 0xEA580C),
+    accent: Color.hex(0xEA580C),
     colors: ColorTokens(
         primary: Theme.standard.colors.primary,
         secondary: Theme.standard.colors.secondary,
-        background: Color.dynamic(light: Color(hex: 0xFFFBF7), dark: Color(hex: 0x12100E)),
-        surface: Color.dynamic(light: .white, dark: Color(hex: 0x1F1B18)),
+        background: Color.dynamic(light: Color.hex(0xFFFBF7), dark: Color.hex(0x12100E)),
+        surface: Color.dynamic(light: .white, dark: Color.hex(0x1F1B18)),
         separator: Theme.standard.colors.separator,
-        accent: Color(hex: 0xEA580C),
+        accent: Color.hex(0xEA580C),
         error: Theme.standard.colors.error,
         success: Theme.standard.colors.success,
         warning: Theme.standard.colors.warning,
@@ -125,7 +125,7 @@ Don't assign to the fields of `Theme.standard`: structs are shared, so the chang
 
 ```vex
 let compact = Theme(cornerRadius: 8, spacing: 4)
-let brand = Theme(accent: Color(hex: 0xEA580C))
+let brand = Theme(accent: Color.hex(0xEA580C))
 ```
 
 ## Modifiers
@@ -143,7 +143,7 @@ struct OnboardingScreen: View {
     }
     .padding(32)
     .theme(Theme(accent: .white))
-    .background(Color(hex: 0xEA580C))
+    .background(Color.hex(0xEA580C))
 }
 ```
 

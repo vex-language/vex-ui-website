@@ -51,7 +51,7 @@ The single tap then waits a moment to make sure no second tap follows. Without a
 
 ## Long presses
 
-[`.onLongPress`](/docs/api/gestures/tap) runs when the finger stays down for half a second, or for `minimumDuration` milliseconds. Pair it with a haptic so the user feels it register:
+[`.onLongPress`](/docs/api/gestures/tap) runs when the finger stays down for half a second, or for as long as `minimumDuration` says. Pair it with a haptic so the user feels it register:
 
 ```vex
 struct TaskRowWithActions: View {
@@ -106,10 +106,10 @@ struct FocusCard: View {
                 let projected = e.translation.x + e.velocity.x * 0.2
                 if projected > 120 {
                     Haptics.notify(.success)
-                    animate(.easeOut, duration: 200) { offset.value = 500.0 }
+                    animate(.easeOut, duration: 200.millis) { offset.value = 500.0 }
                     toggle(task)
                 } else {
-                    animate(.spring()) { offset.value = 0.0 }
+                    animate(.spring(response: 0.4, damping: 0.8)) { offset.value = 0.0 }
                 }
             },
         )
@@ -176,7 +176,7 @@ struct AttachmentViewer: View {
         .scale(scale.value)
         .onPinch { s in scale.value = math.clamp(s, 1.0, 4.0) }
         .onTap(count: 2) {
-            animate(.spring()) { scale.value = if scale.value > 1.0 { 1.0 } else { 2.0 } }
+            animate(.spring(response: 0.4, damping: 0.8)) { scale.value = if scale.value > 1.0 { 1.0 } else { 2.0 } }
         }
         .fill()
         .background(.black)

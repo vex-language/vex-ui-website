@@ -210,7 +210,7 @@ fn complete(task: Task) {
     if Environment.current.reduceMotion {
         todo.toggle(task.id)
     } else {
-        animate(.spring()) { todo.toggle(task.id) }
+        animate(.spring(response: 0.4, damping: 0.8)) { todo.toggle(task.id) }
     }
 }
 ```
