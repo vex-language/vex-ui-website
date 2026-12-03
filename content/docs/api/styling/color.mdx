@@ -3,6 +3,10 @@ title: Color
 description: A colour value, either fixed or semantic, that adapts to light and dark mode.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Color` describes the colour of text, backgrounds, borders, shapes and tints. Most of the time you use a semantic colour such as `.primary`, `.background` or `.accent`. Semantic colours come from the current [theme](/docs/api/styling/theme) and resolve to a different value in light and dark mode, so your app looks right in both without extra code.
 
 When you need an exact brand colour, create one from a hex value or RGB components. Use `Color.dynamic` to give a fixed colour separate light and dark values.
@@ -11,35 +15,36 @@ When you need an exact brand colour, create one from a hex value or RGB componen
 
 ```vex
 struct Color {
-    init(hex: int, opacity: float = 1.0)
-    static fn rgb(_ r: float, _ g: float, _ b: float, opacity: float = 1.0) -> Color
-    static fn dynamic(light: Color, dark: Color) -> Color
-    fn opacity(_ value: float) -> Color
+    pub hex: int
+
+    pub static fn rgb(r: float, g: float, b: float, opacity: float = 1.0) -> Color
+    pub static fn dynamic(light: Color, dark: Color) -> Color
+    pub fn opacity(value: float) -> Color
 
     // Semantic colours
-    static primary: Color
-    static secondary: Color
-    static tertiary: Color
-    static background: Color
-    static surface: Color
-    static separator: Color
-    static accent: Color
-    static error: Color
-    static success: Color
-    static warning: Color
+    pub static let primary: Color
+    pub static let secondary: Color
+    pub static let tertiary: Color
+    pub static let background: Color
+    pub static let surface: Color
+    pub static let separator: Color
+    pub static let accent: Color
+    pub static let error: Color
+    pub static let success: Color
+    pub static let warning: Color
 
     // Fixed colours
-    static white: Color
-    static black: Color
-    static clear: Color
-    static red: Color
-    static orange: Color
-    static yellow: Color
-    static green: Color
-    static blue: Color
-    static purple: Color
-    static pink: Color
-    static gray: Color
+    pub static let white: Color
+    pub static let black: Color
+    pub static let clear: Color
+    pub static let red: Color
+    pub static let orange: Color
+    pub static let yellow: Color
+    pub static let green: Color
+    pub static let blue: Color
+    pub static let purple: Color
+    pub static let pink: Color
+    pub static let gray: Color
 }
 ```
 
@@ -53,7 +58,7 @@ struct Color {
       required: true,
     },
     opacity: {
-      description: 'The alpha value, from 0.0 (transparent) to 1.0 (opaque).',
+      description: 'For Color.rgb: the alpha value, from 0.0 (transparent) to 1.0 (opaque). For a hex colour, use the opacity method.',
       type: 'float',
       default: '1.0',
     },
@@ -104,7 +109,7 @@ struct TaskRow: View {
             }
             Spacer()
         }
-        .padding(horizontal: 16, vertical: 10)
+        .paddingAxes(horizontal: 16, vertical: 10)
         .background(.surface)
     }
 }
@@ -139,19 +144,19 @@ On iOS the defaults map to the matching UIKit system colours (`label`, `secondar
 
 ## Methods
 
-### `opacity(_:)`
+### `opacity(value:)`
 
 Returns the same colour with its alpha multiplied by `value`. The result stays dynamic when the original colour is.
 
 ```vex
 Text("Done")
-    .padding(horizontal: 8, vertical: 4)
+    .paddingAxes(horizontal: 8, vertical: 4)
     .background(Color.success.opacity(0.15))
     .color(.success)
     .cornerRadius(6)
 ```
 
-### `Color.rgb(_:_:_:opacity:)`
+### `Color.rgb(r:g:b:opacity:)`
 
 Creates a colour from components. Useful when values come from data, such as a colour per task list:
 
@@ -161,7 +166,7 @@ struct TaskListTag: View {
     let hue: (float, float, float)
 
     fn body() -> View => Label(name, icon: "circle.fill")
-        .tint(Color.rgb(hue.0, hue.1, hue.2))
+        .tint(Color.rgb(hue.$1, hue.$2, hue.$3))
 }
 ```
 

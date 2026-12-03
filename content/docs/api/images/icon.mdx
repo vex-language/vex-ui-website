@@ -5,6 +5,10 @@ description: Displays a system symbol that maps to SF Symbols on iOS and Materia
 
 <Platforms ios="UIImageView with SF Symbol" android="ImageView with Material Symbol" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Icon` draws a symbol from the platform's own icon library. You write one name, and Vex UI looks it up in its shared icon set, which maps it to the matching SF Symbol on iOS and Material Symbol on Android. Your app gets native-looking icons on both platforms from the same line of code.
 
 Icons are vector glyphs. They scale without blurring, take the current foreground colour, and grow with the user's text size setting when used next to text.
@@ -13,8 +17,10 @@ Icons are vector glyphs. They scale without blurring, take the current foregroun
 
 ```vex
 struct Icon: View {
-    init(_ name: string, size: float = 20)
-    init(ios: string, android: string, size: float = 20)
+    pub name: string
+    pub size: float = 20
+
+    pub static fn platform(ios: string, android: string, size: float = 20) -> Icon
 }
 ```
 
@@ -28,12 +34,12 @@ struct Icon: View {
       required: true,
     },
     ios: {
-      description: 'An SF Symbol name used on iOS. Used by the second form.',
+      description: 'For Icon.platform: an SF Symbol name used on iOS.',
       type: 'string',
       required: true,
     },
     android: {
-      description: 'A Material Symbol name used on Android. Used by the second form.',
+      description: 'For Icon.platform: a Material Symbol name used on Android.',
       type: 'string',
       required: true,
     },
@@ -98,11 +104,11 @@ Material names are also accepted where they differ, so `Icon("search")` and `Ico
 
 ## Platform-specific names
 
-When the two platforms use different symbols for the same idea, and the shared set doesn't have the pair you want, name each one directly:
+When the two platforms use different symbols for the same idea, and the shared set doesn't have the pair you want, name each one directly with `Icon.platform`:
 
 ```vex
-Icon(ios: "square.and.arrow.up", android: "share")
-Icon(ios: "ellipsis.circle", android: "more_vert", size: 24)
+Icon.platform(ios: "square.and.arrow.up", android: "share")
+Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 24)
 ```
 
 The iOS name must be an SF Symbol available on the app's minimum iOS version. The Android name must be a Material Symbol; it is bundled into the app at build time, so only the symbols you use add to its size.

@@ -3,6 +3,10 @@ title: Focus
 description: Tracks which input has keyboard focus and moves focus between fields from code.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `FocusState` records which text input has keyboard focus. You link each field to a value with the `.focused` modifier; when the user taps a field, the state's value becomes that field's value, and when you set the value from code, the matching field gains focus and the keyboard appears. Setting it to `nil` hides the keyboard.
 
 The values are usually cases of a small enum, one per field. Together with `onSubmit`, this moves the user through a form with the keyboard's return key.
@@ -11,12 +15,11 @@ The values are usually cases of a small enum, one per field. Together with `onSu
 
 ```vex
 struct FocusState<T: Hashable>: Binding<T?> {
-    init()
-    value: T?
+    pub value: T? = nil
 }
 
 extension View {
-    fn focused<T: Hashable>(_ state: FocusState<T>, equals: T) -> View
+    fn focused<T: Hashable>(state: FocusState<T>, equals: T) -> View
     fn onSubmit(action: fn()) -> View
 }
 ```
@@ -26,7 +29,7 @@ extension View {
 ### FocusState
 
 <TypeTable type={{
-  value: { description: "The value of the focused field, or nil when no linked field has focus. Assigning it moves focus.", type: "T?", required: true },
+  value: { description: "The value of the focused field, or nil when no linked field has focus. Assigning it moves focus.", type: "T?", default: "nil" },
 }} />
 
 ### focused
@@ -56,7 +59,7 @@ struct NewTaskForm: View {
             .focused(focus, equals: .title)
 
             TextEditor(text: notes, placeholder: "Notes")
-                .frame(minHeight: 100)
+                .frameLimits(minHeight: 100)
                 .focused(focus, equals: .notes)
         }
         Button("Save") { save() }
@@ -82,7 +85,7 @@ if focus.value == .title {
 
 ## Modifiers
 
-### `focused(_ state:equals:)`
+### `focused(state:equals:)`
 
 Links a `TextField`, `SecureField` or `TextEditor` to a focus state. Each value should be used by one field on screen at a time.
 

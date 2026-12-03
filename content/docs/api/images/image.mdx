@@ -5,6 +5,10 @@ description: Displays a picture from the app's assets, a URL, or raw bytes.
 
 <Platforms ios="UIImageView" android="ImageView" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Image` shows a bitmap or vector picture. It loads from three sources: an image bundled in the app's [`assets/`](/docs/api/images/assets) folder, a remote URL, or bytes you already have in memory, such as a photo the user just took.
 
 By default an image is drawn at its natural size. Call `.resizable()` to let it take the size its frame gives it, and `.contentMode` to choose whether it fits inside that frame or fills it.
@@ -13,9 +17,10 @@ By default an image is drawn at its natural size. Call `.resizable()` to let it 
 
 ```vex
 struct Image: View {
-    init(_ asset: string)
-    init(url: string, placeholder: View? = nil)
-    init(bytes: Bytes)
+    pub asset: string
+
+    pub static fn url(url: string, placeholder: View? = nil) -> Image
+    pub static fn bytes(data: Bytes) -> Image
 }
 
 enum ContentMode { fit, fill }
@@ -31,17 +36,17 @@ enum ContentMode { fit, fill }
       required: true,
     },
     url: {
-      description: 'An https URL to download the image from. The result is cached.',
+      description: 'For Image.url: an https address to download the image from. The result is cached.',
       type: 'string',
       required: true,
     },
     placeholder: {
-      description: 'A view shown while the image downloads, or if the download fails. When nil, the space stays empty.',
+      description: 'For Image.url: a view shown while the image downloads, or if the download fails. When nil, the space stays empty.',
       type: 'View?',
       default: 'nil',
     },
-    bytes: {
-      description: 'Encoded image data in PNG, JPEG, HEIF, WebP or GIF format.',
+    data: {
+      description: 'For Image.bytes: encoded image data in PNG, JPEG, HEIF, WebP or GIF format.',
       type: 'Bytes',
       required: true,
     },
@@ -75,7 +80,7 @@ struct Avatar: View {
             .frame(width: size, height: size)
             .background(.accent)
         if let url = person.avatarUrl {
-            return Image(url: url, placeholder: initials)
+            return Image.url(url, placeholder: initials)
                 .resizable()
                 .contentMode(.fill)
                 .frame(width: size, height: size)
@@ -110,7 +115,7 @@ Image("logo").resizable().frame(width: 64, height: 64)
 Chooses how a resizable image fills a frame with a different aspect ratio. See [ContentMode](#contentmode).
 
 ```vex
-Image(url: list.coverUrl).resizable().contentMode(.fill).frame(height: 140).clip(Rectangle())
+Image.url(list.coverUrl).resizable().contentMode(.fill).frame(height: 140).clip(Rectangle())
 ```
 
 ### `.tint(Color)`
@@ -126,7 +131,7 @@ Image("brand-mark").tint(.accent)
 Rounds the corners of the image. It clips the image content, so it works with `.contentMode(.fill)`.
 
 ```vex
-Image(url: photo.url).resizable().contentMode(.fill).frame(width: 120, height: 90).cornerRadius(8)
+Image.url(photo.url).resizable().contentMode(.fill).frame(width: 120, height: 90).cornerRadius(8)
 ```
 
 ## ContentMode
@@ -140,25 +145,25 @@ Image(url: photo.url).resizable().contentMode(.fill).frame(width: 120, height: 9
 
 ## Images from URLs
 
-`Image(url:)` downloads the image off the main thread and decodes it at the size it is displayed, so a large photo shown as a thumbnail doesn't use full-size memory.
+`Image.url` downloads the image off the main thread and decodes it at the size it is displayed, so a large photo shown as a thumbnail doesn't use full-size memory.
 
 - **Caching.** Downloaded images are kept in a memory cache and an on-disk cache. Scrolling back to a row in a [`List`](/docs/api/lists/list) shows its image straight away, and images survive app restarts. The disk cache follows the server's `Cache-Control` headers and is trimmed when it grows large.
-- **Placeholder.** The placeholder shows while loading and stays if the download fails. A [`ProgressView`](/docs/api/controls/progress-view) is a good placeholder for large images: `Image(url: url, placeholder: ProgressView())`.
+- **Placeholder.** The placeholder shows while loading and stays if the download fails. A [`ProgressView`](/docs/api/controls/progress-view) is a good placeholder for large images: `Image.url(url, placeholder: ProgressView())`.
 - **Reuse.** When a list row is recycled for another item, any download for the old URL is cancelled.
 - **Security.** Only `https` URLs load. To show an image from an `http` server, serve it over https or download it yourself and pass the bytes.
 
 ## Images from bytes
 
-Use `Image(bytes:)` for data you already hold, such as a photo from the camera or a file read with [`Asset.read`](/docs/api/images/assets):
+Use `Image.bytes` for data you already hold, such as a photo from the camera or a file read with [`Asset.read`](/docs/api/images/assets):
 
 ```vex
 struct AttachmentPreview: View {
     data: Bytes
 
-    fn body() -> View => Image(bytes: data)
+    fn body() -> View => Image.bytes(data)
         .resizable()
         .contentMode(.fit)
-        .frame(maxHeight: 240)
+        .frameLimits(maxHeight: 240)
         .cornerRadius(12)
 }
 ```

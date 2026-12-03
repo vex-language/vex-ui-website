@@ -5,15 +5,20 @@ description: Opens a URL when the user taps it.
 
 <Platforms ios="UIButton opening URL" android="TextView with link span" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Link` shows a piece of text in the accent colour that opens a URL when tapped. Web addresses open in the user's default browser; other schemes such as `mailto:` and `tel:`, or another app's deep link, open the app that handles them.
 
-To put a link inside a sentence, use a [`Span`](/docs/api/text/styled-text) with a `link` in `StyledText`. To open a URL from code, call [`openURL`](/docs/api/platform/open-url).
+To put a link inside a sentence, use a [`Span`](/docs/api/text/styled-text) with a `link` in `StyledText`. To open a URL from code, call [`openUrl`](/docs/api/platform/open-url).
 
 ## Declaration
 
 ```vex
 struct Link: View {
-    init(_ title: string, url: string)
+    pub title: string
+    pub url: string
 }
 ```
 
@@ -51,7 +56,7 @@ Link("Forgot password?", url: "https://example.com/reset")
 
 `Link` accepts the text modifiers from [Text](/docs/api/text/text), such as `.font`, `.weight` and `.color`.
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the link dimmed and ignores taps.
 
@@ -63,7 +68,7 @@ Link("Open dashboard", url: dashboardUrl).disabled(!isOnline.value)
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Opens the URL with `UIApplication.open`. Universal links to installed apps open that app. Schemes other than `http` and `https` must be listed in the manifest's iOS settings if you also check them with `canOpenURL`.
+Opens the URL with `UIApplication.open`. Universal links to installed apps open that app. Schemes other than `http` and `https` must be listed in the manifest's iOS settings if you also check them with `canOpenUrl`.
 </Tab>
 <Tab value="Android">
 Opens the URL with an `ACTION_VIEW` intent. If no app can handle the URL, the tap does nothing and a message is written to the log.

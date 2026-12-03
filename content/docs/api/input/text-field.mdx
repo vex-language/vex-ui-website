@@ -5,6 +5,10 @@ description: Lets the user enter a single line of text.
 
 <Platforms ios="UITextField" android="TextInputLayout + TextInputEditText" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `TextField` is a one-line input bound to a `string`. As the user types, the binding's value changes and views that read it rebuild. The placeholder shows while the field is empty, and on Android it moves up into a floating label once the user starts typing.
 
 Choose a keyboard type to show the right keys, a submit label for the return key, and an `onSubmit` closure for what happens when the user presses it. For passwords use [`SecureField`](/docs/api/input/secure-field), and for several lines use [`TextEditor`](/docs/api/input/text-editor).
@@ -13,7 +17,11 @@ Choose a keyboard type to show the right keys, a submit label for the return key
 
 ```vex
 struct TextField: View {
-    init(_ placeholder: string, text: Binding<string>, keyboard: KeyboardType = .text, submitLabel: SubmitLabel = .done, onSubmit: fn()? = nil)
+    pub placeholder: string
+    pub text: Binding<string>
+    pub keyboard: KeyboardType = .text
+    pub submitLabel: SubmitLabel = .done
+    pub onSubmit: fn()? = nil
 }
 
 enum KeyboardType { text, number, decimal, email, phone, url }
@@ -98,7 +106,7 @@ struct TaskSearch: View {
 
 ## Modifiers
 
-### `autocapitalize(_ mode: Autocapitalization)`
+### `autocapitalize(mode: Autocapitalization)`
 
 Controls automatic capital letters. The default is `.sentences`.
 
@@ -113,7 +121,7 @@ TextField("Full name", text: name).autocapitalize(.words)
 | `sentences` | Capitalises the first letter of each sentence. The default. |
 | `characters` | Capitalises every letter. Use for codes such as postcodes in some regions. |
 
-### `autocorrect(_ enabled: bool)`
+### `autocorrect(enabled: bool)`
 
 Turns spelling correction and suggestions on or off. Turn it off for names, codes and search queries.
 
@@ -121,7 +129,7 @@ Turns spelling correction and suggestions on or off. Turn it off for names, code
 TextField("Username", text: username).autocorrect(false).autocapitalize(.none)
 ```
 
-### `contentType(_ type: ContentType)`
+### `contentType(type: ContentType)`
 
 Tells the system what the field holds, so it can offer autofill from saved passwords, contacts and SMS codes.
 
@@ -142,7 +150,7 @@ TextField("Code", text: code, keyboard: .number).contentType(.oneTimeCode)
 | `address` | A street address. |
 | `postalCode` | A postal code or ZIP code. |
 
-### `maxLength(_ length: int)`
+### `maxLength(length: int)`
 
 Limits the number of characters the user can enter. Pasted text is cut to fit.
 
@@ -150,7 +158,7 @@ Limits the number of characters the user can enter. Pasted text is cut to fit.
 TextField("Task title", text: title).maxLength(120)
 ```
 
-### `disabled(_ disabled: bool = true)`
+### `disabled(isDisabled: bool = true)`
 
 Shows the field dimmed and stops editing.
 

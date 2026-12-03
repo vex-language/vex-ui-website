@@ -5,6 +5,10 @@ description: Displays a title next to an icon, laid out the platform's standard 
 
 <Platforms ios="UILabel with a leading UIImageView" android="TextView with a compound drawable" />
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Label` pairs an icon with a short title. It is the standard way to show an item in a menu, a list row, a toolbar button or a tab, and it lays out the icon and text with the spacing and alignment each platform expects.
 
 The icon name comes from the shared icon set, which maps to SF Symbols on iOS and Material Symbols on Android. See [Icon](/docs/api/images/icon) for the names.
@@ -13,7 +17,8 @@ The icon name comes from the shared icon set, which maps to SF Symbols on iOS an
 
 ```vex
 struct Label: View {
-    init(_ title: string, icon: string)
+    pub title: string
+    pub icon: string
 }
 ```
 
@@ -48,7 +53,7 @@ struct TaskMeta: View {
 A label as the content of a button:
 
 ```vex
-Button(style: .tonal, action: fn() { showAdd.value = true }) {
+Button.content(style: .tonal, action: fn() { showAdd.value = true }) {
     Label("New task", icon: "plus")
 }
 ```
@@ -57,20 +62,20 @@ Button(style: .tonal, action: fn() { showAdd.value = true }) {
 
 `Label` accepts the text modifiers from [Text](/docs/api/text/text), and they apply to the title. `.color` and `.tint` also set the icon's colour.
 
-### `labelStyle(_ style: LabelStyle)`
+### `labelStyle(style: LabelStyle)`
 
 Shows the title, the icon or both. Hiding the title keeps it as the accessibility label, so screen readers still announce it.
 
 ```vex
 extension View {
-    fn labelStyle(_ style: LabelStyle) -> View
+    fn labelStyle(style: LabelStyle) -> View
 }
 
 enum LabelStyle { titleAndIcon, titleOnly, iconOnly }
 ```
 
 ```vex
-Button(style: .plain, action: share) {
+Button.content(style: .plain, action: share) {
     Label("Share", icon: "share").labelStyle(.iconOnly)
 }
 ```
