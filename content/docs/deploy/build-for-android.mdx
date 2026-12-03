@@ -1,38 +1,42 @@
 ---
 title: Build for Android
-description: Set the version, build a signed App Bundle or APK with vex build --target android, and publish it on Google Play.
+description: Build a signed App Bundle or APK of your app's Gradle project with vex build --target android, and publish it on Google Play.
+badge: Planned
 ---
 
-`vex build --target android` compiles your app in release mode for every Android processor architecture, generates a small Gradle project in `build/android/host/` from `package.toml`, and asks Gradle to package and sign it. The result is an Android App Bundle (`.aab`) for Google Play, or an APK for installing directly and for other stores.
+<Callout type="warn" title="Planned">
+  Android builds come with Vex UI's Android layer, which isn't built yet, so `vex build --target android` doesn't work today. Its details may change before it lands.
+</Callout>
 
-Android builds work on macOS, Windows and Linux, with Android Studio, the Android SDK and the NDK installed. See [Install](/docs/get-started/install).
+`vex build --target android` builds your app's own Gradle project in `android/` in release mode, with the Vex code compiled for every Android processor architecture, and asks Gradle to package and sign it. The result is an Android App Bundle (`.aab`) for Google Play, or an APK for installing directly and for other stores.
+
+Android builds work on macOS, Windows and Linux, with the Android SDK, the NDK and a JDK installed; Android Studio is the easy way to get them. See [Install](/docs/get-started/install).
 
 ## Before the first build
+
+Everything Google Play reads about your app, apart from its version, lives in the Gradle project in `android/`. It was written when you created the app, and it is yours: commit it and change it in Android Studio or by hand.
 
 <Steps>
 <Step>
 
 ### Choose the application ID
 
-The `id` under `[app]` becomes the application ID. Google Play identifies your app by it, and it can't change after the first upload.
+Google Play identifies your app by its application ID, and it can't change after the first upload. Creating the app set it from `--id`, in `android/app/build.gradle.kts`:
 
-```toml title="package.toml"
-[package]
-name = "todo"
-version = "1.0.0"
-vex = "0.9"
+```kotlin title="android/app/build.gradle.kts"
+android {
+    namespace = "com.acme.todo"
+    compileSdk = 36
 
-[app]
-id = "com.acme.todo"
-name = "Todo"
-build = 1
-
-[app.android]
-minimum = 26
-target = 35
+    defaultConfig {
+        applicationId = "com.acme.todo"
+        minSdk = 29
+        targetSdk = 36
+    }
+}
 ```
 
-`target` is the API level the app is tested against and must meet Google Play's current requirement, which rises each year. `minimum` sets the oldest Android version that can install the app; 26 (Android 8.0) is the lowest supported.
+`minSdk` sets the oldest Android version that can install the app; 29 (Android 10) is the lowest Vex UI supports. `compileSdk` and `targetSdk` are the API level Vex UI is built and tested against, and the framework's Gradle plugin, applied in the same file, keeps them in step with the Vex UI release you use. Google Play raises its required target level each year. The name under the icon is `app_name` in `android/app/src/main/res/values/strings.xml`.
 
 </Step>
 <Step>
@@ -44,21 +48,25 @@ Google Play needs every upload signed with your upload key. Create one and point
 </Step>
 <Step>
 
-### Set the icon and splash screen
+### Replace the icon and splash screen
 
-Point `[app.icon]` and `[app.splash]` at your images and colours. Every build writes the adaptive icon and the launch screen from them. See [App icons and splash](/docs/deploy/app-icons-and-splash).
+The adaptive icon and the launch theme are resources in `android/app/src/main/res/`. Both start as placeholders. See [App icons and splash](/docs/deploy/app-icons-and-splash).
 
 </Step>
 </Steps>
 
 ## Version and build number
 
-| Field | Becomes | Rule |
+| Value | Shown as | Rule |
 |---|---|---|
-| `version` in `[package]` | `versionName`, shown in Google Play and in the app's settings | Raise it for each release users see. |
-| `build` in `[app]` | `versionCode`, an integer Google Play compares | Raise it for every upload. Google Play rejects a `versionCode` it has seen before. |
+| `versionName` | The version in Google Play and in the app's settings | Raise it for each release users see. |
+| `versionCode` | An integer Google Play compares | Raise it for every upload. Google Play rejects a `versionCode` it has seen before. |
 
-Read both in code with [`AppInfo`](/docs/api/platform/app-info). On CI, `--build-number <n>` overrides `build` without editing the manifest.
+Neither is set in `app/build.gradle.kts`. Each `vex` build writes them into `android/vex.properties`, a git-ignored file, from `version` in `package.toml`, and the framework's Gradle plugin applies them, so the app has one version for both platforms. Read both in code with [`AppInfo`](/docs/api/platform/app-info).
+
+<Callout type="info" title="Planned">
+  The build number will be part of the version: `version = "1.3.0+15"` in `[package]` gives `versionName` `1.3.0` and `versionCode` `15`, and a version without `+N` is build 1. On CI, `vex build --build-name 1.3.0 --build-number 15` will override both without editing the manifest.
+</Callout>
 
 ## Build an App Bundle
 
@@ -70,14 +78,11 @@ vex build --target android
 
 A build is a signed release by default. `--debug` builds without optimisations and signs with the debug key.
 
-```text
-Compiling todo (release, arm64-v8a, armeabi-v7a, x86_64)... 31.4s
-Writing build/android/host from package.toml
-Building App Bundle with Gradle...
-Signing with upload key "upload" (keys/upload-keystore.jks, from signing.toml)
+The command writes `android/vex.properties` for this machine and runs the project's pinned Gradle wrapper on `android/`. The framework's Gradle plugin compiles the Vex code into a shared library for each processor architecture, and Gradle packages and signs the app. Gradle's build folders are under `build/android/`, so `android/` stays clean, and the outputs go there too:
 
-Built build/android/todo.aab (11.8 MB)
-Symbols: build/android/native-debug-symbols.zip
+```text
+build/android/todo.aab
+build/android/native-debug-symbols.zip
 ```
 
 Google Play builds an optimised APK for each device from the bundle, so users download only the code for their processor and the resources for their screen density.
@@ -144,10 +149,10 @@ The [release checklist](/docs/deploy/release-checklist) lists what to check befo
     The release build couldn't find `signing.toml`, the keystore it names, or the `VEX_ANDROID_KEYSTORE` variables on CI. See [Signing](/docs/deploy/signing#android).
   </Accordion>
   <Accordion title="Version code 14 has already been used">
-    Raise `build` under `[app]` in `package.toml` and build again.
+    The build number was already uploaded. Raise it and build again.
   </Accordion>
-  <Accordion title="Your app currently targets API level 34 and must target at least API level 35">
-    Raise `target` under `[app.android]`, install that SDK platform in Android Studio, and test the app on that Android version before uploading.
+  <Accordion title="Your app must target a higher API level">
+    Update to a Vex UI release that targets the level Google Play requires, install that SDK platform, and test the app on that Android version before uploading.
   </Accordion>
   <Accordion title="NDK not found">
     Install **NDK (Side by side)** in Android Studio under **Settings → Languages & Frameworks → Android SDK → SDK Tools**, then run `vex doctor`.

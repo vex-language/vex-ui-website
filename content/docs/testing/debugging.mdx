@@ -111,14 +111,16 @@ Hot reload keeps working during a debug session. Breakpoints move with your code
 
 ## Native tools
 
-When a problem is inside UIKit, an Android view or your own native code, use the platform's tools on the host projects that every build generates in `build/`. Build once with `vex run` first so the project and the compiled Vex code are in place. Edits there are lost at the next build.
+When a problem is inside UIKit, an Android view or your own native code, use the platform's tools on your app's own native projects. `ios/` is an Xcode project and `android/` is a Gradle project, committed with the app, so you open them like any other iOS or Android app. Changes you make there, such as a scheme setting or a Gradle option, are kept: no build rewrites them.
+
+The projects find the toolchain through `ios/Vex/Generated.xcconfig` and `android/vex.properties`, git-ignored files that creating the app and every `vex` build write for your machine. In a fresh clone, run a `vex` build once before opening them.
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    Open the Xcode project in `build/ios/host/` and run from there. The view debugger shows the real UIKit hierarchy, the memory graph finds retain cycles in native code, and Instruments profiles CPU, memory and energy. Vex functions appear in Xcode's stack traces with their Vex names and source lines.
+    Open `ios/Runner.xcodeproj` in Xcode and press Run. The Runner target's "Build Vex" phase compiles your Vex code first, so you don't need `vex` in between. The view debugger shows the real UIKit hierarchy, the memory graph finds retain cycles in native code, and Instruments profiles CPU, memory and energy. Vex functions appear in Xcode's stack traces with their Vex names and source lines.
   </Tab>
   <Tab value="Android">
-    Open the `build/android/host/` folder in Android Studio. Logcat shows all logs with filters, the Layout Inspector shows the real Android view hierarchy, and the profilers measure CPU, memory and network. Vex functions appear in native stack traces with their Vex names and source lines.
+    Open the `android/` folder in Android Studio. Logcat shows all logs with filters, the Layout Inspector shows the real Android view hierarchy, and the profilers measure CPU, memory and network. Vex functions appear in native stack traces with their Vex names and source lines. Android builds come with Vex UI's Android layer, which is planned.
   </Tab>
 </Tabs>
 

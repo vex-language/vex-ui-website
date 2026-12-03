@@ -16,7 +16,7 @@ vex run --release --device R5CT1234ABC
 
 Use a debug build with [DevTools](/docs/testing/devtools) to find out *what* is slow: the **Frames** tab shows slow frames and which views rebuilt in them, and the **Rebuilds** tab counts how often each view's `body` runs. Then confirm the improvement in a release build.
 
-For deeper profiling, open the host project in Xcode and use Instruments, or open it in Android Studio and use the CPU profiler. Vex functions appear in both with their Vex names.
+For deeper profiling, open your app's `ios/Runner.xcodeproj` in Xcode and use **Product → Profile** to run it in Instruments, or open `android/` in Android Studio and use the CPU profiler. These are the app's own committed projects, so a profiling scheme or setting you add there is kept. Vex functions appear in both with their Vex names. See [Debugging](/docs/testing/debugging#native-tools).
 
 ## How a frame is spent
 
