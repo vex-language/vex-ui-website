@@ -3,6 +3,10 @@ title: Swipe actions
 description: Adds swipe buttons to list rows, swipe to delete, and drag to reorder.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 List rows can reveal buttons when the user swipes them sideways, just like in the system Mail and Gmail apps. `.swipeActions` attaches buttons to one edge of a row. `.onDelete` adds the standard swipe to delete to every row of a [`List`](/docs/api/lists/list), and `.onMove` lets the user drag rows into a new order.
 
 All three use the platform's native list gestures, so they feel exactly like the rest of the system.
@@ -16,8 +20,11 @@ extension View {
     fn onMove(action: fn(int, int)) -> View
 }
 
-struct SwipeAction {
-    init(_ title: string, icon: string? = nil, role: ButtonRole = .normal, action: fn())
+pub struct SwipeAction {
+    pub title: string
+    pub icon: string? = nil
+    pub role: ButtonRole = .normal
+    pub action: fn()
 }
 
 enum HorizontalEdge { leading, trailing }
@@ -109,9 +116,7 @@ List(tasks.value, id: fn(task) => task.id) { task in
     TaskRow(task: task)
 }
 .onDelete { index in
-    var list = tasks.value.copy()
-    list.remove(at: index)
-    tasks.value = list
+    tasks.update { it.remove(at: index) }
 }
 ```
 
@@ -126,10 +131,10 @@ List(tasks.value, id: fn(task) => task.id) { task in
     TaskRow(task: task)
 }
 .onMove { from, to in
-    var list = tasks.value.copy()
-    let task = list.remove(at: from)
-    list.insert(task, at: if to > from { to - 1 } else { to })
-    tasks.value = list
+    tasks.update { list in
+        let task = list.remove(at: from)
+        list.insert(task, at: if to > from { to - 1 } else { to })
+    }
 }
 ```
 

@@ -1,9 +1,9 @@
 ---
 title: Alignment
-description: The enums that position views inside rows, columns, stacks and frames, and the Axis enum.
+description: The enums that position views inside rows, columns, stacks and frames, and the Axes enum.
 ---
 
-Four small enums control where views sit when they have more space than they need. `HorizontalAlignment` is used by [`Column`](/docs/api/layout/column), `VerticalAlignment` by [`Row`](/docs/api/layout/row), and `Alignment`, which combines both, by [`Stack`](/docs/api/layout/stack) and [`.frame`](/docs/api/layout/frame-and-flex). `Axis` picks a direction for views such as [`ScrollView`](/docs/api/layout/scroll-view).
+Four small enums control where views sit when they have more space than they need. `HorizontalAlignment` is used by [`Column`](/docs/api/layout/column), `VerticalAlignment` by [`Row`](/docs/api/layout/row), and `Alignment`, which combines both, by [`Stack`](/docs/api/layout/stack) and [`.frame`](/docs/api/layout/frame-and-flex). `Axes` picks one direction or both, for [`ScrollView`](/docs/api/layout/scroll-view) and [`.fill`](/docs/api/layout/frame-and-flex).
 
 Alignment uses `leading` and `trailing` instead of left and right. In a left-to-right locale, leading is the left edge; in a right-to-left locale such as Arabic or Hebrew, leading is the right edge. Your layout mirrors automatically.
 
@@ -12,15 +12,18 @@ Alignment uses `leading` and `trailing` instead of left and right. In a left-to-
 ```vex
 enum HorizontalAlignment { leading, center, trailing }
 
-enum VerticalAlignment { top, center, bottom, firstBaseline }
+enum VerticalAlignment { top, center, bottom, firstBaseline, lastBaseline }
 
 enum Alignment {
     topLeading, top, topTrailing,
     leading, center, trailing,
     bottomLeading, bottom, bottomTrailing
+
+    get horizontal -> HorizontalAlignment
+    get vertical -> VerticalAlignment
 }
 
-enum Axis { horizontal, vertical }
+enum Axes { horizontal, vertical, both }
 ```
 
 ## HorizontalAlignment
@@ -43,6 +46,7 @@ Places children of a `Row` that are shorter than the row.
 | `center` | Centred vertically. This is the default for `Row`. |
 | `bottom` | Against the bottom edge. |
 | `firstBaseline` | Lines up the baseline of the first line of text in each child. Children without text align their bottom edge to the baseline. |
+| `lastBaseline` | Lines up the baseline of the last line of text in each child. |
 
 ## Alignment
 
@@ -60,12 +64,15 @@ Places a view in two dimensions: inside a `Stack`, or inside a frame larger than
 | `bottom` | Bottom edge, centred horizontally. |
 | `bottomTrailing` | Bottom edge, trailing edge. |
 
-## Axis
+The getters `horizontal` and `vertical` split an `Alignment` into its two parts: `Alignment.topLeading.horizontal` is `.leading`.
+
+## Axes
 
 | Case | Meaning |
 |---|---|
 | `horizontal` | Along the width, leading to trailing. |
 | `vertical` | Along the height, top to bottom. |
+| `both` | Both directions. |
 
 ## Example
 
@@ -83,10 +90,10 @@ struct EmptyTasks: View {
             Text("No tasks").font(.headline)
             Text("Tap + to add your first task.")
                 .color(.secondary)
-                .frame(maxWidth: 260, alignment: .leading)
+                .frameLimits(maxWidth: 260, alignment: .leading)
         }
         .fill()
-        Button(style: .filled, action: onAdd) { Icon("plus") }
+        Button.content(style: .filled, action: onAdd) { Icon("plus") }
             .padding(24)
     }
 }
@@ -97,14 +104,17 @@ struct EmptyTasks: View {
 Because alignment is expressed in leading and trailing terms, the same code is correct in every locale. The layout direction comes from the device language, and you can read it from the environment:
 
 ```vex
-let isRTL = Environment.current.layoutDirection == .rightToLeft
+let isRightToLeft = Environment.current.layoutDirection == .rightToLeft
 ```
 
-Override it for a subtree to preview a right-to-left layout:
+Force a direction for a subtree with `.layoutDirection`, to preview a right-to-left layout or to keep a phone number left to right:
 
 ```vex
-TasksScreen().environment { env in env.layoutDirection = .rightToLeft }
+TasksScreen().layoutDirection(.rightToLeft)
+Text(contact.phone).layoutDirection(.leftToRight)
 ```
+
+The direction is applied relative to the parent, so a subtree that forces one direction lays out correctly inside one that goes the other way.
 
 Icons that point in a direction, such as `chevron.right`, are mirrored by the platform in right-to-left locales. See [Internationalization](/docs/platform/internationalization).
 

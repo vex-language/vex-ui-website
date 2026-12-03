@@ -1,24 +1,24 @@
 ---
-title: GeometryReader
+title: SizeReader
 description: Builds its content from the size its parent offers.
 ---
 
-<Platforms ios="UIView" android="ViewGroup" />
+<Platforms ios="none (layout only)" android="none (layout only)" />
 
-`GeometryReader` gives you the space available to a view, so you can choose a layout from it. It takes all the space its parent offers, calls your closure with that [`Size`](#size), and lays out the view the closure returns.
+`SizeReader` gives you the space available to a view, so you can choose a layout from it. It takes all the space its parent offers, calls your closure with that [`Size`](#size) during layout, and lays out the view the closure returns.
 
-Most layouts don't need it: [`Row`](/docs/api/layout/row), [`Column`](/docs/api/layout/column), [`.flex`](/docs/api/layout/frame-and-flex) and adaptive [`Grid`](/docs/api/layout/grid) cover the common cases. Reach for `GeometryReader` when sizes are proportional to the container, or when the structure itself changes with the width.
+Most layouts don't need it: [`Row`](/docs/api/layout/row), [`Column`](/docs/api/layout/column), [`.flex`](/docs/api/layout/frame-and-flex) and adaptive [`Grid`](/docs/api/layout/grid) cover the common cases. Reach for `SizeReader` when sizes are proportional to the container, or when the structure itself changes with the width.
 
 ## Declaration
 
 ```vex
-struct GeometryReader: View {
-    init(content: fn(Size) -> View)
+pub struct SizeReader: View {
+    pub content: fn(Size) -> View
 }
 
-struct Size {
-    width: float
-    height: float
+pub struct Size: Equatable {
+    pub width: float
+    pub height: float
 }
 ```
 
@@ -27,7 +27,7 @@ struct Size {
 <TypeTable
   type={{
     content: {
-      description: 'Builds the content from the offered size. It runs again whenever the size changes.',
+      description: 'Builds the content from the offered size, usually written as a trailing block. It runs again only when the offered size changes, at most once per frame.',
       type: 'fn(Size) -> View',
       required: true,
     },
@@ -45,11 +45,11 @@ struct ProgressBar: View {
     done: int
     total: int
 
-    fn body() -> View => GeometryReader { size in
+    fn body() -> View => SizeReader { size in
         let fraction = if total == 0 { 0.0 } else { float(done) / float(total) }
-        Stack(alignment: .leading) {
-            Capsule().fill(.separator)
-            Capsule().fill(.success).frame(width: size.width * fraction)
+        return Stack(alignment: .leading) {
+            Capsule().filled(.separator)
+            Capsule().filled(.success).frame(width: size.width * fraction)
         }
     }
     .frame(height: 8)
@@ -65,8 +65,8 @@ struct TasksHome: View {
     tasks: State<[Task]> = State([])
     selected: State<Task?> = State(nil)
 
-    fn body() -> View => GeometryReader { size in
-        if size.width >= 700 {
+    fn body() -> View => SizeReader { size in
+        return if size.width >= 700 {
             Row {
                 TaskListPane(tasks: tasks, selected: selected).frame(width: 320)
                 Divider()
@@ -98,9 +98,10 @@ struct TasksHome: View {
 
 ## Sizing rules
 
-- `GeometryReader` fills the space its parent offers in both directions. Inside a `Column`, give it a `.frame(height:)` or `.flex()`, as in the progress bar above, or it takes the whole remaining height.
+- `SizeReader` fills the space its parent offers in both directions. Inside a `Column`, give it a `.frame(height:)` or `.flex()`, as in the progress bar above.
+- An axis with no limit, such as the scrolling axis of a scroll view, is passed to the closure as 0, with a warning in debug builds.
 - The size excludes the safe area unless the reader ignores it with [`.ignoresSafeArea`](/docs/api/layout/safe-area).
-- The closure is called during layout. Keep it free of side effects; don't assign to state inside it.
+- The closure runs during the layout pass and builds its subtree there. Keep it free of side effects; don't assign to state inside it.
 
 ## See also
 

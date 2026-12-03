@@ -3,17 +3,18 @@ title: Stack
 description: Layers its children on top of each other, from back to front.
 ---
 
-<Platforms ios="UIView" android="ViewGroup" />
+<Platforms ios="none (layout only)" android="none (layout only)" />
 
 `Stack` places its children in the same space, one over the other. The first child is at the back and the last child is at the front. Use it for badges on icons, text over images, overlays, and floating action buttons.
 
-A stack is as large as its largest child. Smaller children are placed inside that area according to `alignment`.
+A stack is as large as its largest child. Children with `.fill()` are then sized to the stack, and every child is placed inside that area according to `alignment`. A stack creates no native view of its own; its children are placed directly in the nearest native parent unless the stack needs a container for a background, clipping or a tap handler.
 
 ## Declaration
 
 ```vex
-struct Stack: View {
-    init(alignment: Alignment = .center, children: [View])
+pub struct Stack: View {
+    pub alignment: Alignment = .center
+    pub children: [View]
 }
 ```
 
@@ -48,7 +49,7 @@ struct TasksScreen: View {
         List(tasks.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
-        Button(style: .filled, action: fn() { showAdd.value = true }) {
+        Button.content(style: .filled, action: fn() { showAdd.value = true }) {
             Icon("plus", size: 24)
         }
         .frame(width: 56, height: 56)
@@ -76,7 +77,7 @@ struct BellBadge: View {
             Text("{count}")
                 .font(.caption)
                 .color(.white)
-                .padding(horizontal: 5, vertical: 1)
+                .paddingAxes(horizontal: 5, vertical: 1)
                 .background(.error)
                 .clip(Capsule())
                 .offset(x: 8, y: -6)
@@ -105,7 +106,7 @@ Children later in the builder block draw above earlier ones. To change the order
 
 ## Backgrounds and overlays
 
-For a single view behind another, `.background(content:)` is often clearer than a stack, because the background takes the size of the view it decorates instead of the other way round. See [Visual modifiers](/docs/api/styling/visual-modifiers).
+For a single view behind another, `.backgroundContent { }` is often clearer than a stack, because the background takes the size of the view it decorates instead of the other way round. See [Visual modifiers](/docs/api/styling/visual-modifiers).
 
 ## See also
 

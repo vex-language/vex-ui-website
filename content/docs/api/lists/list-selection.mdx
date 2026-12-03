@@ -3,25 +3,27 @@ title: Selection
 description: Lets the user select one or more rows of a list, and switches a list into edit mode.
 ---
 
-A [`List`](/docs/api/lists/list) can track which rows the user has selected. Pass a `selection` binding holding a `Set` of row IDs, and the list adds native selection controls: checkmark circles on iOS and checkboxes on Android. Combine it with `.editMode` to let the user switch between browsing and selecting, as in the system Mail and Files apps.
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
 
-The IDs in the set are the values your `id` closure returns, so the selection stays correct when rows are inserted, removed or reordered.
+A [`List`](/docs/api/lists/list) can track which rows the user has selected. Pass a `selection` binding holding a `Set` of row ids, and the list adds native selection controls: checkmark circles on iOS and checkboxes on Android. Combine it with `.editMode` to let the user switch between browsing and selecting, as in the system Mail and Files apps.
+
+The ids in the set are the values your `id` closure returns, so the selection stays correct when rows are inserted, removed or reordered.
 
 ## Declaration
 
 ```vex
-struct List<T>: View {
-    init<ID: Hashable>(
-        _ items: [T],
-        id: fn(T) -> ID,
-        selection: Binding<Set<ID>>,
-        style: ListStyle = .plain,
-        row: fn(T) -> View
-    )
+pub struct List<T, K: Hashable>: View {
+    pub items: [T]
+    pub id: fn(T) -> K
+    pub selection: Binding<Set<K>>? = nil
+    pub style: ListStyle = .plain
+    pub row: fn(T) -> View
 }
 
 extension View {
-    fn editMode(_ isEditing: Binding<bool>) -> View
+    fn editMode(isEditing: Binding<bool>) -> View
 }
 ```
 
@@ -36,13 +38,13 @@ extension View {
     },
     id: {
       description: 'Returns a stable, unique identity for an item. The selection holds these values.',
-      type: 'fn(T) -> ID',
+      type: 'fn(T) -> K',
       required: true,
     },
     selection: {
-      description: 'The IDs of the selected rows. The list reads it to draw selection and writes it when the user taps.',
-      type: 'Binding<Set<ID>>',
-      required: true,
+      description: 'The ids of the selected rows. The list reads it to draw selection and writes it when the user taps.',
+      type: 'Binding<Set<K>>?',
+      default: 'nil',
     },
     style: {
       description: 'The visual style of the list.',
@@ -139,7 +141,7 @@ struct ListPicker: View {
 
 ## Single selection
 
-For one selected row, keep the set to at most one ID and replace it on each change, or use a [`Picker`](/docs/api/controls/picker) when the options are few. To react to selection changes, use `.onChange`:
+For one selected row, keep the set to at most one id and replace it on each change, or use a [`Picker`](/docs/api/controls/picker) when the options are few. To react to selection changes, use `.onChange`:
 
 ```vex
 List(tasks.value, id: fn(task) => task.id, selection: selected) { task in

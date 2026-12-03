@@ -1,19 +1,21 @@
 ---
 title: ScrollView
-description: Makes its content scrollable along one axis when it is larger than the screen.
+description: Makes its content scrollable when it is larger than the screen.
 ---
 
 <Platforms ios="UIScrollView" android="ScrollView or HorizontalScrollView" />
 
-`ScrollView` wraps content that may not fit on screen and lets the user scroll it. The content is laid out once at its full size along the scroll axis, and the native scroll view handles the gestures, momentum, bounce on iOS and overscroll glow on Android.
+`ScrollView` wraps content that may not fit on screen and lets the user scroll it. The content is laid out at its ideal size along the scrolling axes, and the native scroll view handles the gestures, momentum, bounce on iOS and overscroll glow on Android.
 
-A scroll view stacks its children like a [`Column`](/docs/api/layout/column) when vertical and like a [`Row`](/docs/api/layout/row) when horizontal, with no spacing. For more control, put a single column or row inside and set its spacing and alignment.
+A scroll view fills the space it is offered. It stacks its children along the scrolling axis with no spacing. For more control, put a single column or row inside and set its spacing and alignment.
 
 ## Declaration
 
 ```vex
-struct ScrollView: View {
-    init(axis: Axis = .vertical, showsIndicators: bool = true, children: [View])
+pub struct ScrollView: View {
+    pub axes: Axes = .vertical
+    pub showsIndicators: bool = true
+    pub children: [View]
 }
 ```
 
@@ -21,9 +23,9 @@ struct ScrollView: View {
 
 <TypeTable
   type={{
-    axis: {
-      description: 'The direction the content scrolls in.',
-      type: 'Axis',
+    axes: {
+      description: 'The directions the content scrolls in: .vertical, .horizontal or .both.',
+      type: 'Axes',
       default: '.vertical',
     },
     showsIndicators: {
@@ -56,7 +58,7 @@ struct TaskDetail: View {
             Divider()
             Text("Notes").font(.headline)
             TextEditor(text: notes, placeholder: "Add notes")
-                .frame(minHeight: 200)
+                .frameLimits(minHeight: 200)
         }
         .padding(16)
     }
@@ -67,25 +69,25 @@ struct TaskDetail: View {
 A horizontal scroll view for a strip of filter chips:
 
 ```vex
-ScrollView(axis: .horizontal, showsIndicators: false) {
+ScrollView(axes: .horizontal, showsIndicators: false) {
     Row(spacing: 8) {
-        for filter in ["All", "Today", "Upcoming", "Done"] {
+        ForEach(["All", "Today", "Upcoming", "Done"], id: fn(f) => f) { filter in
             Button(filter, style: .tonal) { selected.value = filter }
         }
     }
-    .padding(horizontal: 16)
+    .paddingAxes(horizontal: 16)
 }
 ```
 
 ## Modifiers
 
-### `.scrollPosition(_ id: Binding<string?>)`
+### `.scrollPosition(id: Binding<string?>)`
 
 Connects the scroll position to a binding. Setting the binding to the ID of a child scrolls that child into view, with the native scrolling animation. When the user scrolls, the binding updates to the ID of the topmost (or leading) child that has an ID. Set it to `nil` to leave the position unchanged.
 
 ### `.id(string)`
 
-Gives a child an ID that `.scrollPosition` can scroll to. The same modifier is used by tests to find views; see [Finder](/docs/api/testing/finder).
+Gives a view a key that `.scrollPosition` can scroll to. Changing the value replaces the view and resets its state. The same modifier is used by tests to find views; see [Finder](/docs/api/testing/finder).
 
 ```vex
 struct MonthView: View {
@@ -96,7 +98,7 @@ struct MonthView: View {
         Button("Jump to today", style: .plain) { position.value = "today" }
         ScrollView {
             Column(spacing: 12) {
-                for day in days {
+                ForEach(days, id: fn(day) => day.key) { day in
                     DaySection(day: day).id(if day.isToday { "today" } else { day.key })
                 }
             }
@@ -108,11 +110,11 @@ struct MonthView: View {
 
 ## Scroll views and lists
 
-`ScrollView` builds and lays out all of its content up front. That is ideal for screens of mixed content: forms, detail pages and settings. For long collections of similar rows, use a [`List`](/docs/api/lists/list), which creates only the rows on screen and recycles native cells. Don't put a `List` inside a vertical `ScrollView`; the list already scrolls.
+`ScrollView` builds and lays out all of its content up front. That is ideal for screens of mixed content: forms, detail pages and settings. For long collections of similar rows, use a [`List`](/docs/api/lists/list), which creates only the rows on screen and recycles native cells. Don't put a `List` inside a vertical `ScrollView`; the list already scrolls. The same goes for one vertical scroll view inside another, which debug builds report as an error. A `Spacer` or `.flex()` along a scrolling axis gets no space, because the content takes its ideal length there.
 
 ## Keyboard and safe area
 
-A vertical scroll view adds bottom inset for the on-screen keyboard while a text field inside it has focus, and scrolls the focused field into view. Content scrolls under the status bar and home indicator, but starts inside the safe area. See [Safe area](/docs/api/layout/safe-area).
+A scroll view that touches a safe edge on its scrolling axis extends under the bars and passes the inset to its content as a content inset, so content scrolls under the status bar and home indicator but rests inside the safe area. The keyboard's overlap is added the same way, and the focused field is scrolled into view. See [Safe area](/docs/api/layout/safe-area).
 
 ## Behaviour on each platform
 

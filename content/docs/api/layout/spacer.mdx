@@ -3,17 +3,17 @@ title: Spacer
 description: Takes up the free space along the axis of its containing row or column.
 ---
 
-<Platforms ios="UIView" android="ViewGroup" />
+<Platforms ios="none (layout only)" android="none (layout only)" />
 
 `Spacer` is an empty view that expands to fill the space left over in a [`Row`](/docs/api/layout/row) or [`Column`](/docs/api/layout/column). In a row it grows horizontally; in a column it grows vertically. Use it to push views to the edges, or to separate groups of views.
 
-Several spacers in the same container share the free space equally. A spacer outside a row or column has no effect beyond its `minLength`.
+Several spacers in the same container share the free space equally. A spacer outside a row or column takes no space. A spacer creates no native view.
 
 ## Declaration
 
 ```vex
-struct Spacer: View {
-    init(minLength: float = 0)
+pub struct Spacer: View {
+    pub minLength: float = 0
 }
 ```
 
@@ -22,7 +22,7 @@ struct Spacer: View {
 <TypeTable
   type={{
     minLength: {
-      description: 'The smallest length the spacer keeps, even when there is no free space.',
+      description: 'The smallest length the spacer keeps along the main axis, even when there is no free space.',
       type: 'float',
       default: '0',
     },
@@ -77,7 +77,7 @@ Row {
 
 ## Spacer or spacing
 
-Use the container's `spacing` for equal gaps between every child. Use `Spacer` when one gap should absorb whatever space is left. For a fixed gap of a known size between two specific children, use `.padding` on one of them or an empty view with a frame.
+Use the container's `spacing` for equal gaps between every child. Use `Spacer` when one gap should absorb whatever space is left. For a fixed gap of a known size between two specific children, use `.paddingEdges` on one of them or an empty view with a frame.
 
 ## See also
 

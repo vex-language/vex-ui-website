@@ -3,6 +3,10 @@ title: Animatable properties
 description: The modifiers whose changes animate, and the offset, scale and rotation modifiers for moving views without changing layout.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 When state changes inside [`animate`](/docs/api/animation/animate), or under an `.animation` modifier, the framework compares each view's properties before and after the rebuild. Properties that can animate move smoothly to their new value; everything else changes at the end of the first frame. The animations run on Core Animation on iOS and on property animators (`ViewPropertyAnimator` and `ValueAnimator`) on Android, off the Vex code path, so they stay smooth even while your code is busy.
 
 This page lists which properties animate and documents three modifiers made for animation: `offset`, `scale` and `rotation`. They change where and how a view is drawn without affecting the layout of its neighbours.
@@ -12,7 +16,7 @@ This page lists which properties animate and documents three modifiers made for 
 ```vex
 extension View {
     fn offset(x: float = 0, y: float = 0) -> View
-    fn scale(_ factor: float) -> View
+    fn scale(factor: float) -> View
     fn rotation(degrees: float) -> View
 }
 ```
@@ -22,7 +26,7 @@ extension View {
 <TypeTable
   type={{
     x: {
-      description: 'Horizontal shift in points or dp. Positive moves towards the trailing edge in left-to-right layouts.',
+      description: 'Horizontal shift in points or dp. Positive moves towards the trailing edge, so it flips in right-to-left layouts.',
       type: 'float',
       default: '0',
     },
@@ -52,7 +56,7 @@ extension View {
 | Offset | `.offset` | Drawn position only; layout is unchanged. |
 | Scale | `.scale` | Around the centre; layout is unchanged. |
 | Rotation | `.rotation` | Around the centre; layout is unchanged. |
-| Frame | `.frame`, `.padding`, `.fill`, `.flex`, layout changes | Size and position from layout. Neighbours move along with it. |
+| Frame | `.frame`, `.frameLimits`, `.padding`, `.fill`, `.flex`, layout changes | Size and position from layout. Neighbours move along with it. |
 | Background colour | `.background(Color)` | Interpolated in the sRGB colour space. |
 | Corner radius | `.cornerRadius` | Also on `RoundedRectangle`. |
 | Border | `.border` | Colour and width. |
@@ -108,7 +112,7 @@ struct ShakeField: View {
 
 A low damping makes the spring overshoot back and forth, giving a short shake.
 
-### `scale(_:)`
+### `scale(factor:)`
 
 Draws the view larger or smaller around its centre. Good for press feedback and pop-in effects.
 

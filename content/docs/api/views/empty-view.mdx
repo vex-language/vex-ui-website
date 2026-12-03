@@ -10,9 +10,7 @@ Inside builder blocks you rarely need it: an `if` without an `else` already adds
 ## Declaration
 
 ```vex
-struct EmptyView: View {
-    init()
-}
+pub struct EmptyView: View {}
 ```
 
 ## Parameters
@@ -30,7 +28,7 @@ struct DueBadge: View {
     fn body() -> View => if let due = task.due {
         Text(Format.date(due, style: .short))
             .font(.caption)
-            .padding(horizontal: 6, vertical: 2)
+            .paddingAxes(horizontal: 6, vertical: 2)
             .background(.surface)
             .cornerRadius(4)
     } else {

@@ -1,19 +1,19 @@
 ---
 title: Padding
-description: Modifiers that add space around a view, and the EdgeInsets type that describes it.
+description: Modifiers that add space around a view, and the EdgeInsets type.
 ---
 
 `.padding` adds empty space between a view's content and its edges. The padded view is larger than the original by the padding on each side, so backgrounds, borders and tap areas applied after the padding include it.
 
-There are three forms: the same amount on every side, separate horizontal and vertical amounts, or a full [`EdgeInsets`](#edgeinsets) value for full control.
+There are three forms, each its own method: `.padding` for the same amount on every side, `.paddingAxes` for separate horizontal and vertical amounts, and `.paddingEdges` for a separate amount on each side.
 
 ## Declaration
 
 ```vex
 extension View {
-    fn padding(_ all: float = 16) -> View
-    fn padding(horizontal: float = 0, vertical: float = 0) -> View
-    fn padding(_ insets: EdgeInsets) -> View
+    fn padding(length: float = 16) -> View
+    fn paddingAxes(horizontal: float = 0, vertical: float = 0) -> View
+    fn paddingEdges(top: float = 0, leading: float = 0, bottom: float = 0, trailing: float = 0) -> View
 }
 ```
 
@@ -21,25 +21,25 @@ extension View {
 
 <TypeTable
   type={{
-    all: {
-      description: 'Space added to every side. Calling .padding() with no argument adds 16.',
+    length: {
+      description: 'For .padding: space added to every side. Calling .padding() with no argument adds 16.',
       type: 'float',
       default: '16',
     },
     horizontal: {
-      description: 'Space added to the leading and trailing sides.',
+      description: 'For .paddingAxes: space added to the leading and trailing sides.',
       type: 'float',
       default: '0',
     },
     vertical: {
-      description: 'Space added to the top and bottom.',
+      description: 'For .paddingAxes: space added to the top and bottom.',
       type: 'float',
       default: '0',
     },
-    insets: {
-      description: 'Separate amounts for each side.',
-      type: 'EdgeInsets',
-      required: true,
+    'top, leading, bottom, trailing': {
+      description: 'For .paddingEdges: space added to each side.',
+      type: 'float',
+      default: '0',
     },
   }}
 />
@@ -60,38 +60,37 @@ struct TaskCard: View {
             Text(Format.relative(due)).font(.caption).color(.secondary)
         }
     }
-    .frame(maxWidth: float.infinity, alignment: .leading)
+    .fill(.horizontal, alignment: .leading)
     .padding()
     .background(.surface)
     .cornerRadius(12)
-    .padding(horizontal: 16, vertical: 6)
+    .paddingAxes(horizontal: 16, vertical: 6)
 }
 ```
 
-The first `.padding()` is inside the card. The last `.padding(horizontal: 16, vertical: 6)` is outside the background, so it separates the card from the screen edges and its neighbours.
+The first `.padding()` is inside the card. The last `.paddingAxes(horizontal: 16, vertical: 6)` is outside the background, so it separates the card from the screen edges and its neighbours.
 
 ## Padding on one side
 
-Pass an `EdgeInsets` value and set only the sides you need:
+Use `.paddingEdges` and set only the sides you need:
 
 ```vex
-Text(task.title).padding(EdgeInsets(leading: 40))
-Divider().padding(EdgeInsets(top: 8, bottom: 8))
+Text(task.title).paddingEdges(leading: 40)
+Divider().paddingEdges(top: 8, bottom: 8)
 ```
+
+Padding uses `leading` and `trailing` rather than left and right, so it mirrors in right-to-left locales without extra work.
 
 ## EdgeInsets
 
-`EdgeInsets` holds a distance for each of the four sides. It uses `leading` and `trailing` rather than left and right, so padding mirrors in right-to-left locales without extra work.
+`EdgeInsets` holds a distance for each of the four sides, with `leading` and `trailing` rather than left and right. It is the type of the window's safe area.
 
 ```vex
-struct EdgeInsets {
-    top: float = 0
-    leading: float = 0
-    bottom: float = 0
-    trailing: float = 0
-
-    static fn all(_ v: float) -> EdgeInsets
-    static fn symmetric(horizontal: float = 0, vertical: float = 0) -> EdgeInsets
+pub struct EdgeInsets {
+    pub top: float = 0
+    pub leading: float = 0
+    pub bottom: float = 0
+    pub trailing: float = 0
 }
 ```
 
@@ -104,23 +103,7 @@ struct EdgeInsets {
   }}
 />
 
-### `EdgeInsets.all(_ v: float)`
-
-Returns insets with the same value on every side.
-
-```vex
-let cardInsets = EdgeInsets.all(12)
-```
-
-### `EdgeInsets.symmetric(horizontal:vertical:)`
-
-Returns insets with one value for leading and trailing, and another for top and bottom.
-
-```vex
-Text("Upcoming").padding(EdgeInsets.symmetric(horizontal: 16, vertical: 8))
-```
-
-`EdgeInsets` is also the type of `Environment.current.safeArea`; see [Safe area](/docs/api/layout/safe-area).
+`Environment.current.safeArea` is an `EdgeInsets` value; see [Safe area](/docs/api/layout/safe-area).
 
 ## Padding and theme spacing
 

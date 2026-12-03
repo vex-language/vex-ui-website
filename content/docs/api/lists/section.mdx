@@ -3,6 +3,10 @@ title: Section
 description: Groups related rows in a list or form under an optional header and footer.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `Section` groups rows inside a [`List`](/docs/api/lists/list) or a [`Form`](/docs/api/input/form). It adds a header above the rows, an optional footer below them, and the spacing and grouping the list style calls for. In a grouped list each section is its own rounded group; in a plain list the header sticks to the top while its rows scroll beneath it.
 
 Outside a list or form, `Section` lays out its header, children and footer in a column.
@@ -10,8 +14,10 @@ Outside a list or form, `Section` lays out its header, children and footer in a 
 ## Declaration
 
 ```vex
-struct Section: View {
-    init(header: string? = nil, footer: string? = nil, children: [View])
+pub struct Section: View {
+    pub header: string? = nil
+    pub footer: string? = nil
+    pub children: [View]
 }
 ```
 
@@ -48,16 +54,16 @@ struct GroupedTasks: View {
     fn body() -> View {
         let open = tasks.value.filter { !it.done }
         let done = tasks.value.filter { it.done }
-        return List(style: .inset) {
+        return List.rows(style: .inset) {
             Section(header: "Open") {
-                for task in open {
-                    TaskRow(task: task).id(task.id)
+                ForEach(open, id: fn(t) => t.id) { task in
+                    TaskRow(task: task)
                 }
             }
             if !done.isEmpty {
                 Section(header: "Done", footer: "Completed tasks are removed after 30 days.") {
-                    for task in done {
-                        TaskRow(task: task).id(task.id)
+                    ForEach(done, id: fn(t) => t.id) { task in
+                        TaskRow(task: task)
                     }
                 }
             }
@@ -66,7 +72,7 @@ struct GroupedTasks: View {
 }
 ```
 
-`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and each `TaskRow` toggles its task through it. In a static list, give rows built with `for` an `.id` so the list can match them between renders, just as the `id` closure does in the data form.
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and each `TaskRow` toggles its task through it. In `List.rows`, build rows from data with `ForEach` so the list can match them between renders, just as the `id` closure does in the common form.
 
 ## Sections in a form
 
@@ -102,8 +108,8 @@ Section {
         Spacer()
         Button("Reschedule all", style: .plain) { rescheduleOverdue() }
     }
-    for task in overdue {
-        TaskRow(task: task).id(task.id)
+    ForEach(overdue, id: fn(t) => t.id) { task in
+        TaskRow(task: task)
     }
 }
 ```

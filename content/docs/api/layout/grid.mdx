@@ -3,18 +3,26 @@ title: Grid
 description: Arranges its children in rows and columns, with a fixed or adaptive number of columns.
 ---
 
-<Platforms ios="UIView" android="ViewGroup" />
+<Platforms ios="none (layout only)" android="none (layout only)" />
 
 `Grid` lays out its children in a two-dimensional grid, filling each row from leading to trailing before starting the next. Use it for photo galleries, dashboards, tag clouds and category pickers.
 
-There are two forms. With `columns`, the grid always has that many equal columns. With `minItemWidth`, the grid fits as many columns as it can where each is at least that wide, so it shows two columns on a phone and five on a tablet without extra code.
+`columns` picks the rule for the number of columns. With `.fixed(count:)`, the grid always has that many equal columns. With `.adaptive(minWidth:)`, the grid fits as many columns as it can where each is at least that wide, so it shows two columns on a phone and five on a tablet without extra code. The rule is a value, so an app can compute it, for example from a [`SizeReader`](/docs/api/layout/geometry-reader).
 
 ## Declaration
 
 ```vex
-struct Grid: View {
-    init(columns: int, spacing: float = 8, children: [View])
-    init(minItemWidth: float, spacing: float = 8, children: [View])
+pub struct Grid: View {
+    pub columns: GridColumns
+    pub spacing: float = 0
+    pub rowSpacing: float? = nil
+    pub alignment: Alignment = .center
+    pub children: [View]
+}
+
+pub enum GridColumns {
+    fixed(count: int)
+    adaptive(minWidth: float)
 }
 ```
 
@@ -23,19 +31,24 @@ struct Grid: View {
 <TypeTable
   type={{
     columns: {
-      description: 'The number of equal-width columns. Used by the first form.',
-      type: 'int',
-      required: true,
-    },
-    minItemWidth: {
-      description: 'The smallest width a column may have. The grid fits as many columns as possible. Used by the second form.',
-      type: 'float',
+      description: 'How many columns: .fixed(count:) for a set number, or .adaptive(minWidth:) for as many as fit at that width.',
+      type: 'GridColumns',
       required: true,
     },
     spacing: {
-      description: 'The gap between rows and between columns.',
+      description: 'The gap between columns, and between rows when rowSpacing is nil.',
       type: 'float',
-      default: '8',
+      default: '0',
+    },
+    rowSpacing: {
+      description: 'The gap between rows. nil uses spacing.',
+      type: 'float?',
+      default: 'nil',
+    },
+    alignment: {
+      description: 'Where each child sits in its cell when it is smaller than the cell.',
+      type: 'Alignment',
+      default: '.center',
     },
     children: {
       description: 'The items, written as a builder block.',
@@ -69,7 +82,7 @@ struct ListTile: View {
             .font(.caption)
             .color(.secondary)
     }
-    .frame(maxWidth: float.infinity, alignment: .leading)
+    .fill(.horizontal, alignment: .leading)
     .padding(16)
     .background(.surface)
     .cornerRadius(12)
@@ -79,8 +92,8 @@ struct ListsScreen: View {
     lists: [TaskList]
 
     fn body() -> View => ScrollView {
-        Grid(columns: 2, spacing: 12) {
-            for list in lists {
+        Grid(columns: .fixed(count: 2), spacing: 12) {
+            ForEach(lists, id: fn(list) => list.id) { list in
                 ListTile(list: list).onTap { navigate(to: TaskListScreen(list: list)) }
             }
         }
@@ -91,33 +104,33 @@ struct ListsScreen: View {
 
 ## Adaptive columns
 
-The same grid with `minItemWidth` shows two columns on a phone in portrait, three or four in landscape, and more on a tablet:
+The same grid with `.adaptive(minWidth:)` shows two columns on a phone in portrait, three or four in landscape, and more on a tablet:
 
 ```vex
-Grid(minItemWidth: 160, spacing: 12) {
-    for list in lists {
+Grid(columns: .adaptive(minWidth: 160), spacing: 12) {
+    ForEach(lists, id: fn(list) => list.id) { list in
         ListTile(list: list)
     }
 }
 ```
 
-The grid divides its width by `minItemWidth`, rounds down to get the column count, and then stretches the columns so they fill the width exactly. It recomputes when the width changes, for example on rotation or when the window is resized on a tablet.
+The column count is the most columns of at least `minWidth` that fit, with `spacing` between them. The columns then share the width equally. It recomputes when the width changes, for example on rotation or when the window is resized on a tablet.
 
 ## Row height
 
-Each row is as tall as its tallest item. Items shorter than the row are placed at the top. To make every item fill its row, give the items `.frame(maxHeight: float.infinity)`. For square items, use `.aspectRatio(1)`:
+Each row is as tall as its tallest item. Items smaller than their cell are placed by the grid's `alignment`. To make every item fill its cell, give the items `.fill()`. For square items, use `.aspectRatio(1)`:
 
 ```vex
-Grid(columns: 3, spacing: 2) {
-    for photo in photos {
-        Image(url: photo.thumbnailUrl).resizable().contentMode(.fill).aspectRatio(1)
+Grid(columns: .fixed(count: 3), spacing: 2) {
+    ForEach(photos, id: fn(photo) => photo.id) { photo in
+        Image.url(photo.thumbnailUrl).resizable().contentMode(.fill).aspectRatio(1)
     }
 }
 ```
 
 ## Long grids
 
-`Grid` measures and creates all of its children. That is fine for dozens of items. For hundreds or thousands of rows, use a [`List`](/docs/api/lists/list), which recycles native cells as you scroll.
+`Grid` measures and creates all of its children. That is fine for dozens of items. In a horizontal scroll view, where the width has no limit, a fixed grid sizes each column to its widest child and an adaptive grid uses a single column. For hundreds or thousands of rows, use a [`List`](/docs/api/lists/list), which recycles native cells as you scroll.
 
 ## See also
 

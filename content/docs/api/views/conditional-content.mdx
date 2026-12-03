@@ -1,9 +1,9 @@
 ---
 title: Conditional content
-description: Shows, hides and repeats views inside builder blocks with if, for and spread.
+description: Shows, hides and repeats views inside builder blocks with if, ForEach, for and spread.
 ---
 
-Builder blocks are ordinary Vex code. Inside the trailing block of a container such as `Column`, `Row`, `List` or `Form`, each line is one child, and you can use `if`, `else`, `for`, `let` and `...spread` to decide which children appear. There is no separate templating syntax.
+Builder blocks are ordinary Vex code. Inside the trailing block of a container such as `Column`, `Row`, `List` or `Form`, each line is one child, and you can use `if`, `else`, `for`, `let`, `...spread` and `ForEach` to decide which children appear. There is no separate templating syntax.
 
 When state changes, the block runs again and Vex UI compares the result with the previous one. Views that appear are created, views that disappear are removed, and views that stay are updated in place.
 
@@ -16,7 +16,7 @@ Column(spacing: 12) {
     if remaining.isEmpty {                      // if / else
         Text("All done")
     } else {
-        for task in remaining {                 // one child per item
+        ForEach(remaining, id: fn(t) => t.id) { task in  // one keyed child per item
             TaskRow(task: task)
         }
     }
@@ -49,9 +49,9 @@ struct TaskDetail: View {
 
 Switching between the `if` and `else` branches replaces one set of views with another. The views of the branch that goes away lose their state.
 
-## for
+## for and ForEach
 
-A `for` loop adds its body's children once per item. It is the right tool for a short, fixed set of views. For long or changing collections, use [`List`](/docs/api/lists/list), which recycles native rows and tracks identity with `id:`.
+A `for` loop adds its body's children once per item, without keys. It is the right tool for a short, fixed set of views. For long collections that scroll, use [`List`](/docs/api/lists/list), which recycles native rows and tracks identity with `id:`.
 
 ```vex
 Row(spacing: 8) {
@@ -63,12 +63,20 @@ Row(spacing: 8) {
 }
 ```
 
-Loops over values that can be inserted, removed or reordered should give each child an identity with `.id(string)`, so state such as a text field's focus stays with the right item:
+Children made from data that can be inserted, removed or reordered use `ForEach`, which keys each child with the `id` closure. When items move, their views and state, such as a text field's focus, move with them:
 
 ```vex
-for task in tasks.value {
-    TaskRow(task: task).id("task-{task.id}")
+ForEach(tasks.value, id: fn(task) => task.id) { task in
+    TaskRow(task: task)
 }
+```
+
+The key must be unique among siblings and stable across updates. Never use the item's index.
+
+To key a single view, use `.id(value)`. Changing the value replaces the view and resets its state, which is the way to start a view over on purpose:
+
+```vex
+TaskEditor(task: task).id(task.id)
 ```
 
 ## Spread

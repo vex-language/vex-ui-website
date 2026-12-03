@@ -11,11 +11,11 @@ On iOS the insets come from the window's safe area. On Android they come from th
 
 ```vex
 extension View {
-    fn ignoresSafeArea(edges: [Edge] = [.top, .bottom, .leading, .trailing]) -> View
-    fn safeAreaPadding() -> View
+    fn ignoresSafeArea(edges: Set<Edge> = [.top, .leading, .bottom, .trailing]) -> View
+    fn ignoresKeyboard() -> View
 }
 
-enum Edge { top, bottom, leading, trailing }
+enum Edge { top, leading, bottom, trailing }
 ```
 
 The current insets are available as `Environment.current.safeArea`, an [`EdgeInsets`](/docs/api/layout/padding#edgeinsets) value.
@@ -26,8 +26,8 @@ The current insets are available as `Environment.current.safeArea`, an [`EdgeIns
   type={{
     edges: {
       description: 'The edges on which the view may extend into the unsafe area.',
-      type: '[Edge]',
-      default: '[.top, .bottom, .leading, .trailing]',
+      type: 'Set<Edge>',
+      default: '[.top, .leading, .bottom, .trailing]',
     },
   }}
 />
@@ -51,7 +51,7 @@ struct Welcome: View {
             Spacer()
             Text("Todo").font(.largeTitle).color(.white)
             Text("Plan your day in seconds.").color(.white)
-            Button("Get started", action: onStart).frame(maxWidth: float.infinity)
+            Button("Get started", action: onStart).fill(.horizontal)
         }
         .padding(24)
     }
@@ -64,28 +64,28 @@ Only the image ignores the safe area. The column is laid out inside it, so the b
 
 ### `.ignoresSafeArea(edges:)`
 
-Lets the view extend under system UI on the listed edges. Use it on backgrounds, maps and images; keep text and controls inside the safe area.
+Lets the view extend under system UI on the listed edges. After layout, on each listed edge where the view's frame touches the safe area's boundary, the frame grows to the edge of the window. No other frame changes, so a full-bleed background behind a column doesn't move the column. Use it on backgrounds, maps and images; keep text and controls inside the safe area.
 
 ```vex
-Rectangle().fill(.background).ignoresSafeArea(edges: [.bottom])
+Rectangle().filled(.background).ignoresSafeArea(edges: [.bottom])
 ```
 
-### `.safeAreaPadding()`
-
-Adds padding equal to the current safe area insets. Use it on a view that already ignores the safe area but has content that must stay clear, such as a custom bar at the bottom of the screen:
+A custom bar at the bottom of the screen keeps its controls inside the safe area while its background reaches the screen edge:
 
 ```vex
 Row(spacing: 12) {
     TextField("New task", text: title, onSubmit: add).flex()
     Button("Add", action: add)
 }
-.padding(horizontal: 16, vertical: 8)
-.safeAreaPadding()
-.background(.surface)
-.ignoresSafeArea(edges: [.bottom])
+.paddingAxes(horizontal: 16, vertical: 8)
+.backgroundContent { Rectangle().filled(.surface).ignoresSafeArea(edges: [.bottom]) }
 ```
 
 The background reaches the bottom of the screen, and the text field stays above the home indicator.
+
+### `.ignoresKeyboard()`
+
+On the root of a window, sheet or navigation destination, lays the content out as if the keyboard were hidden, so the keyboard covers it instead of pushing it up. Elsewhere it has no effect.
 
 ## Edge
 
@@ -110,7 +110,7 @@ struct ActionBar: View {
             Spacer()
             Button("Add task", action: onAdd)
         }
-        .padding(horizontal: 16)
+        .paddingAxes(horizontal: 16)
         .frame(height: 56 + insets.bottom, alignment: .top)
         .background(.surface)
         .ignoresSafeArea(edges: [.bottom])
@@ -120,7 +120,7 @@ struct ActionBar: View {
 
 ## Keyboard
 
-When a text field has focus, the on-screen keyboard counts as part of the unsafe area at the bottom. Content inside the safe area moves up so the field stays visible. A view that ignores the bottom edge stays where it is and the keyboard covers it.
+While the on-screen keyboard is up, the bottom inset is the larger of the system inset and the keyboard's overlap, so content inside the safe area moves up and the focused field stays visible. Use `.ignoresKeyboard()` on a screen's root to keep its layout still and let the keyboard cover it.
 
 ## See also
 

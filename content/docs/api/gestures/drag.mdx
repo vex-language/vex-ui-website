@@ -3,6 +3,10 @@ title: Drag
 description: Tracks a finger as it moves across a view and reports its position, translation and velocity.
 ---
 
+<Callout type="warn" title="Preview">
+  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+</Callout>
+
 `onDrag` follows a single finger from the moment it starts moving until it lifts. Your `onChanged` closure runs for every movement with a `DragEvent` that describes where the drag started, where the finger is now, how far it has moved and how fast. `onEnded` runs once when the finger lifts, which is where you decide whether to snap back, complete an action or throw the view with its velocity.
 
 Combine `onDrag` with [`.offset`](/docs/api/animation/animatable-modifiers) and [`animate`](/docs/api/animation/animate) to build draggable cards, sliders and custom sheets. For swipe-to-delete in lists, use [swipe actions](/docs/api/lists/swipe-actions), which give you the native behaviour.
@@ -86,7 +90,7 @@ import "vex:math"
 
 struct FocusCard: View {
     let task: Task
-    let offset = State(0.0)
+    offset = State(0.0)
 
     fn body() -> View {
         let progress = math.min(math.absf(offset.value) / 120.0, 1.0)
@@ -95,7 +99,7 @@ struct FocusCard: View {
             Text(task.title).font(.title2)
         }
         .padding(24)
-        .frame(maxWidth: float.infinity, alignment: .leading)
+        .fill(.horizontal, alignment: .leading)
         .background(if offset.value > 0 { Color.success.opacity(progress) } else { Color.warning.opacity(progress) })
         .background(.surface)
         .cornerRadius(20)
@@ -112,7 +116,7 @@ struct FocusCard: View {
                     animate(.easeOut, duration: 200) { offset.value = -500.0 }
                     postponeTask(task.id)
                 } else {
-                    animate(.spring()) { offset.value = 0.0 }
+                    animate(.spring(response: 0.5, damping: 0.8)) { offset.value = 0.0 }
                 }
             },
         )
@@ -133,11 +137,11 @@ import "vex:math"
 
 struct QuickAddPanel: View {
     let isOpen: Binding<bool>
-    let pull = State(0.0)
-    let title = State("")
+    pull = State(0.0)
+    title = State("")
 
     fn body() -> View => Column(spacing: 12) {
-        Capsule().fill(.separator).frame(width: 36, height: 5)
+        Capsule().filled(.separator).frame(width: 36, height: 5)
         TextField("New task", text: title) {
             addTask(title.value)
             title.value = ""
@@ -153,7 +157,7 @@ struct QuickAddPanel: View {
             if e.translation.y > 100 || e.velocity.y > 800 {
                 isOpen.value = false
             }
-            animate(.spring()) { pull.value = 0.0 }
+            animate(.spring(response: 0.5, damping: 0.8)) { pull.value = 0.0 }
         },
     )
 }
