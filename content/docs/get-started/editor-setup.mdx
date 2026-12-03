@@ -18,7 +18,7 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
     - a device picker in the status bar, listing the same devices as `vex devices`
     - **Run** and **Debug** for the app, with hot reload on save and **Hot Restart** in the debug toolbar
     - a test explorer for `vex test`, with links to failed `expect` lines
-    - formatting on save with `vex format`
+    - formatting on save with `vex fmt`
     - a command to open [DevTools](/docs/testing/devtools) for the running app
 
     To start the app with **F5**, add a launch configuration:
@@ -66,17 +66,17 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
 | Hover | The doc comment and declaration of whatever is under the cursor, including every view and modifier in `package:ui`. |
 | Signature help | The parameters of the call you are typing, such as `Button(_ title: string, style: ButtonStyle, ...)`. |
 | Navigation | Go to definition, find references and rename across the project and into packages. |
-| Formatting | The same result as `vex format`, for the whole file or a selection. |
+| Formatting | The same result as `vex fmt`, for the whole file or a selection. |
 
 Completion is especially useful for modifiers. Type `.` after a view to see every modifier that applies, and `.` inside an argument such as `.font(` to see the cases of `Font`.
 
 ## Format and analyse from the terminal
 
-`vex format` formats every `.vx` file in the project, and `vex analyze` reports errors and warnings without building. Both are handy in a pre-commit hook or in [continuous delivery](/docs/deploy/continuous-delivery):
+`vex fmt` formats every `.vx` file in the project, and `vex check` reports errors and warnings without building. Both are handy in a pre-commit hook or in [continuous delivery](/docs/deploy/continuous-delivery):
 
 ```sh
-vex format
-vex analyze
+vex fmt
+vex check
 ```
 
 ```text

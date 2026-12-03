@@ -37,8 +37,8 @@ Before `1.0.0`, a minor version may break the API, so `0.3` to `0.4` can be a br
 Run the checks CI runs, from the package folder:
 
 ```sh
-vex format --check
-vex analyze
+vex fmt --check
+vex check
 vex test
 ```
 
@@ -132,8 +132,8 @@ jobs:
           echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
       - name: Check the tag matches the manifest
         run: grep -q "version = \"${GITHUB_REF_NAME#v}\"" package.toml
-      - run: vex format --check
-      - run: vex analyze
+      - run: vex fmt --check
+      - run: vex check
       - run: vex test
 ```
 
@@ -177,5 +177,5 @@ A package runs inside every app that depends on it, with that app's access. Trea
 
 - [Developing packages](/docs/packages/developing-packages)
 - [Using packages](/docs/packages/using-packages)
-- [Command line](/docs/reference/cli) for `vex test`, `vex analyze` and `vex format`
+- [Command line](/docs/reference/cli) for `vex test`, `vex check` and `vex fmt`
 - [Modules and packages](https://vexlang.org/docs/projects/packages) in the Vex docs
