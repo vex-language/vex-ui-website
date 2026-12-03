@@ -6,6 +6,6 @@
     "ios-bindings",
     "android-bindings",
     "c-libraries",
-    "bindgen"
+    "bind"
   ]
 }
