@@ -15,7 +15,7 @@ The file uses [TOML](https://toml.io). Paths are relative to the project folder.
 [package]
 name = "todo"
 version = "1.2.0"
-vex = "0.9"
+vex = ">=0.1.0"
 
 [dependencies]
 ui = { sdk = "ui", version = "0.3" }
@@ -34,7 +34,7 @@ Describes the Vex package. Every project has this table, apps and libraries alik
 |---|---|---|---|
 | `name` | string | yes | The package name: lowercase letters, digits and underscores. Other packages import it by this name. |
 | `version` | string | yes | The package version, in semantic versioning: `1.2.0`. In an app it is also the version users see in the store; read it in code with [`AppInfo.version`](/docs/api/platform/app-info). |
-| `vex` | string | yes | The Vex version the project is written for, such as `"0.9"`. |
+| `vex` | string | no | The versions of the Vex toolchain the package works with, such as `">=0.1.0"`. See [Toolchain version](#toolchain-version). |
 | `description` | string | no | One sentence shown by package listings. |
 
 An app has one version. It is never imported, so a second version field would only drift. Each build writes it into the generated `ios/Vex/Generated.xcconfig` and `android/vex.properties`, never into a committed file.
@@ -50,6 +50,27 @@ version = "1.0.0+1"
 ```
 
 The version feeds `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS, and `versionName` and `versionCode` on Android. CI that counts builds itself overrides both with `vex build --build-name <version> --build-number <n>`; see [vex build](/docs/reference/cli#vex-build).
+
+### Toolchain version
+
+`vex` says which versions of the toolchain a package works with. A constraint is one or more terms separated by spaces, all of which must hold: `>=`, `>`, `<=` or `<` followed by a version, or a plain version, which accepts that version and newer ones with the same major version, as a dependency's `version` does.
+
+```toml
+[package]
+name = "todo"
+version = "1.0.0+1"
+vex = ">=0.1.0"          # or ">=0.1.0 <0.4.0", or "0.1"
+```
+
+`vex check`, `vex build`, `vex run` and `vex test` check the constraint of the project and of every package it uses against the running toolchain, the version `vex version` prints, before anything is compiled. One it doesn't meet stops the command with an error naming the package, the version it needs, and the toolchain and the folder it is installed in:
+
+```text
+error: package:ui 0.3.0 needs vex >=0.2.0, but this is vex 0.1.0 (/opt/vex-0.1.0); install a matching toolchain
+```
+
+Under `vex build --xcode`, the step Xcode's build phase runs, the error also names the `VEX_ROOT` that `ios/Vex/Generated.xcconfig` pins, since that is the toolchain Xcode uses. Running `vex build --xcode` once with the newer toolchain writes the file again.
+
+Development builds of the toolchain are numbered by commit count, such as `0.1.0-dev.1433+ceee3e5`, so a package that needs an unreleased feature can name the first build that has it: `vex = ">=0.1.0-dev.1433"`. A release is newer than all of its development builds. `vex new` writes `vex = ">=<version>"` with the toolchain's version when it is a release, and no `vex` key from a development build.
 
 ## [app]
 
