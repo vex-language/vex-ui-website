@@ -1,18 +1,44 @@
 ---
 title: Run on iOS
 description: Run your app on the iOS Simulator or an iPhone, choose a device, and set up signing for physical devices.
-badge: Planned
 ---
 
-<Callout type="warn" title="Planned">
-  `vex run` and `vex devices` aren't built yet; until they are, run the app from Xcode, as [Run from Xcode](#run-from-xcode) describes. Its details may change before it lands.
+<Callout type="warn" title="Partly available">
+  Apps run on iOS simulators today, from the Vex UI VS Code extension or the framework's `vex-ui` tool, as [Run on a simulator today](#run-on-a-simulator-today) describes. The `vex run` and `vex devices` commands that the rest of this page shows, and running on iPhones, are planned, and their details may change before they land.
 </Callout>
 
 `vex run --target ios` builds your app for iOS, installs it on a simulator or a connected iPhone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). iOS builds need a Mac with Xcode; see [Install](/docs/get-started/install).
 
+## Run on a simulator today
+
+<Tabs items={['VS Code', 'Terminal']}>
+<Tab value="VS Code">
+
+With the [Vex UI extension](/docs/get-started/editor-setup#the-vex-ui-extension) installed, open the app's folder:
+
+1. Click the device in the status bar and choose a simulator. A simulator that is shut down boots when you choose it.
+2. Press **F5** (**Run → Start Debugging**). The extension uses the `vex-ui` launch configuration in the app's `.vscode/launch.json`, or runs `lib/main.vx` in debug mode when there is none.
+
+The app builds, installs and starts on the simulator. Its output goes to the Debug Console, and compile errors go to the Problems view with links to their lines. **Stop** ends the app.
+
+</Tab>
+<Tab value="Terminal">
+
+Until the app commands move under `vex`, the same tool the extension uses is `packages/ui/tools/vex-ui` in the SDK. List the devices, then run the app from its folder:
+
+```sh
+<sdk>/packages/ui/tools/vex-ui devices
+<sdk>/packages/ui/tools/vex-ui run --device "iPhone 17"
+```
+
+`--device` takes a simulator's name or UDID, as `devices` lists them. `--mode debug|profile|release` picks the build, debug by default. The app's output prints in the terminal until it exits.
+
+</Tab>
+</Tabs>
+
 ## Run from Xcode
 
-The app's Xcode project is `ios/Runner.xcodeproj`, and it builds the Vex code itself, so you can run the app from Xcode today:
+The app's Xcode project is `ios/Runner.xcodeproj`, and it builds the Vex code itself, so you can also run the app from Xcode:
 
 <Steps>
 <Step>

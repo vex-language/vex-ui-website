@@ -3,7 +3,7 @@ title: Editor setup
 description: Set up VS Code, Android Studio, IntelliJ IDEA or any editor with a language server for completion, errors, formatting, hot reload and debugging.
 ---
 
-Editor support for Vex comes from the `vex` command itself. `vex lsp` is a language server that gives any editor errors as you type, completion, hover documentation, go to definition, rename and formatting. The Vex extension for VS Code and the Vex plugin for JetBrains IDEs add running, testing and debugging on top. A separate Vex UI extension, for picking a device and running the app on it, is planned.
+Editor support for Vex comes from the `vex` command itself. `vex lsp` is a language server that gives any editor errors as you type, completion, hover documentation, go to definition, rename and formatting. The Vex extension for VS Code and the Vex plugin for JetBrains IDEs add running, testing and debugging on top. A separate Vex UI extension picks a device and runs the app on it.
 
 ## Choose your editor
 
@@ -26,15 +26,21 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
 
     ### The Vex UI extension
 
-    <Callout type="warn" title="Planned">
-      The Vex UI extension isn't built yet. Its details may change before it lands.
-    </Callout>
+    The **Vex UI** extension (`vex-language.vex-ui`) runs apps. It works only in app projects, folders with an `ios/` or `android/` folder or an `[app]` table in `package.toml`, and adds:
 
-    The **Vex UI** extension (`vex-language.vex-ui`) will add, for app projects:
+    - a device picker in the status bar, listing simulators, emulators and phones grouped by platform, with the ones you can't use shown with the reason. Choosing a simulator that is shut down boots it.
+    - **Run** and **Debug** for the app with **F5**: it builds the app, installs it on the chosen device and starts it, with the app's output in the Debug Console and compile errors in the Problems view
+    - **Vex UI: New App…**, which asks for a folder, a name and an app id, creates the app, runs `git init` in it and opens it
 
-    - a device picker in the status bar, listing the same devices as `vex devices`
-    - **Run** and **Debug** for the app, with hot reload on save and **Hot Restart** in the debug toolbar
-    - a command to open [DevTools](/docs/testing/devtools) for the running app
+    Apps run on iOS simulators today; phones and Android are planned, and so is a command to open [DevTools](/docs/testing/devtools). For hot reload, see [Hot reload](/docs/get-started/hot-reload).
+
+    The extension isn't on the VS Code Marketplace or Open VSX yet. Build it with `tools/vscode-check.sh` in the [vex-ui repository](https://github.com/vex-language/vex-ui), which runs its checks and writes the package, then install it:
+
+    ```sh
+    cd vex-ui
+    tools/vscode-check.sh
+    code --install-extension editors/vscode/vex-ui-0.1.0.vsix
+    ```
 
     A new app's `.vscode/extensions.json` recommends both extensions, so VS Code offers them when you open the folder. The app also comes with `.vscode/launch.json`, which the Vex UI extension uses to run it with **F5**. It has three configurations, all starting from `lib/main.vx`:
 

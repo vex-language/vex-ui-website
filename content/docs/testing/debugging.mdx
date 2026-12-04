@@ -32,6 +32,18 @@ Vex UI adds its own warnings to the log in debug builds, such as a list row with
   `println` still writes to the platform logs in release builds, where anyone with the device and a cable can read them. Don't log personal data, tokens or passwords, and remove noisy logging before you ship.
 </Callout>
 
+## The debug banner
+
+Debug builds show a small pill in the top trailing corner, over everything the app shows, with numbers from the framework's own frames:
+
+```text
+● DEBUG  0.8ms · 60fps
+```
+
+It shows the time the last frame took, then the frames per second, or `idle` while nothing is drawing. Tap it to open a panel with the toolchain's version, the frame time, renders per second, layout time and memory; tap the panel to close it, or **hide** to remove the banner until the app quits. The banner's own frames aren't counted, and it never wakes an app that is idle.
+
+Release builds don't include the banner at all. To turn it off in debug builds, set `debugBanner: false` in [`AppConfig`](/docs/api/app/app-config#debug-banner).
+
 ## The error screen
 
 When your code fails at run time in a debug build, for example by indexing past the end of a list or unwrapping `nil`, the program stops. For a moment before the app exits, Vex UI shows the error on screen in place of the app, with the view whose `body` or action was running. Release builds don't include this screen:
