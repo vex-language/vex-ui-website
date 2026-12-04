@@ -1,78 +1,88 @@
 ---
 title: Hot reload
-description: See code changes in the running app in under a second, keep your state while you work, and know when to restart instead.
-badge: Planned
+description: See code changes in the running app in about a second, keep your state while you work, and know when to restart instead.
 ---
 
-<Callout type="warn" title="Planned">
-  Hot reload and hot restart aren't built yet, and neither is the `vex run` session they work in. Its details may change before it lands.
+<Callout type="warn" title="Partly available">
+  Hot reload and hot restart work on iOS simulators today, from the Vex UI VS Code extension and the framework's `vex-ui run`. Android emulators and phones are planned, and so is the `vex run` command that will take over from `vex-ui run`.
 </Callout>
 
-While `vex run` is running, every time you save a `.vx` file the app updates in place. The screen you are on stays open, text you typed stays in its field, and the state of every view is kept. You change a colour, a label or a layout and see the result almost at once, without navigating back to where you were.
+While an app runs in debug mode on a simulator, saving a `.vx` file updates it in place. The app doesn't close: the code is swapped inside the running process in a second or two, the screen you are on stays open, and the values of your `State` fields are kept. You change a colour, a label or a layout and see the result without navigating back to where you were.
 
 ## Reload and restart
 
-`vex run` listens for these keys in the terminal:
+| | What it does | State |
+|---|---|---|
+| **Hot reload** | Loads the changed code and rebuilds the views. Saving a file does the same. | Kept, except for states whose type changed |
+| **Hot restart** | Loads the changed code and runs `main` again, in the same process. | Reset |
 
-| Key | Action |
+<Tabs items={['VS Code', 'Terminal']}>
+<Tab value="VS Code">
+
+Run the app with **F5**, as [Run on iOS](/docs/get-started/run-on-ios#run-on-a-simulator-today) describes. Then:
+
+- **Save** a `.vx` file to reload. Turn this off with the `vexui.hotReloadOnSave` setting.
+- **Hot Reload** (the lightning bolt) is in the debug toolbar and the editor title of `.vx` files.
+- **Hot Restart** is in the status bar and the Run and Debug view. The debug toolbar's **Restart** and ⇧⌘F5 (Ctrl+Shift+F5) do a hot restart too.
+
+The status bar shows the result for a few seconds, such as `Hot reload in 0.9 s · kept 3`, with the number of states that were kept.
+
+</Tab>
+<Tab value="Terminal">
+
+`vex-ui run`, in the SDK's `packages/ui/tools`, reads a line at a time while the app runs. Type a letter and press Return:
+
+| Input | Action |
 |---|---|
-| `r` | **Hot reload**: load the changed code and rebuild the views, keeping state. Saving a file does the same. |
-| `R` | **Hot restart**: load the changed code and start the app again from `main`, resetting all state. |
-| `q` | Stop the app and quit. |
+| `r` | Hot reload |
+| `R` | Hot restart |
+| `q` | Stop the app and quit |
 
-```text
-Vex UI is running on iPhone 17.
-  r  hot reload    R  hot restart    q  quit
+With `--json` it takes the same requests as JSON lines, `{"command":"reload"}`, `{"command":"restart"}` and `{"command":"stop"}`, and reports each result as a `reloaded` event, for editors and scripts. The run also ends when the simulator shuts down or Simulator quits.
 
-Reloaded 1 module in 412ms (lib/todo).
-Reloaded 2 modules in 655ms (lib/todo, lib/settings).
-```
+</Tab>
+</Tabs>
 
 ## How it works
 
-A debug build loads your Vex code as a separate native library instead of linking it into the app. When you save, `vex run` compiles only the modules that changed, sends the new library to the device, and the running app swaps it in between two frames. Then Vex UI runs `body` for every view on screen and diffs the result against what is shown, exactly as it does after a state change, so only native views whose output actually changed are touched.
+A debug build on a simulator can load your Vex code as a separate library. When you reload, the tools compile the program again, and the running app stops the old code between two frames, starts the new code and draws its first frame, all in one screen update. The app's window stays, and so does the process.
 
-State survives because it isn't stored in your code. Each `State` belongs to a place in the view tree, and Vex UI keeps those places when the new code loads. As long as a view is still at the same place and its state has the same type, it keeps its value.
+State survives because it isn't stored in your code. Each `State` belongs to a place in the view tree. Before the old code stops, Vex UI records every state's value with its view's place, its position among the view's fields and the shape of its type. The new code takes each value back where the place, position and shape still match.
 
 Release builds link everything into one binary and leave out reload support, so there is no cost in the shipped app.
 
-## What needs a hot restart
+## What a reload keeps
 
-A hot reload changes what your functions do, not values that already exist. Restart with `R` after these changes:
+| Change | Result |
+|---|---|
+| A body, a modifier, a string, a colour, a new view or a new screen | Reload, all state kept |
+| A field added, removed, reordered or retyped in a struct held by a state | Reload; states of that type reset |
+| A `State` field added, removed or reordered in a view | Reload; that view's states reset |
+| A view type renamed | Reload; state in its part of the tree reset |
+| `main`, a field of the `AppConfig` passed to `app`, or the root view's type | Hot restart, with the reason |
 
-- **Code that only runs once**, such as `main`, the `AppConfig` passed to `app`, and the initial values of top-level `let` declarations like a [`Store`](/docs/api/state/store). The new values only take effect when that code runs again.
-- **The type of state that already exists**, such as changing `State(0)` to `State("")`, or adding a field to a struct held in state. Vex UI resets state whose type no longer matches, and prints a note saying so.
-- **Initial values of `State` fields** in views that are already on screen. A view that appears after the reload uses the new value.
+Each reset is reported with the view, the field and the reason. Values that are plain data, such as numbers, strings, lists, maps, structs and enums, are carried over. A state that holds a function, a task or a channel starts again from its initial value, because those belong to the old code.
+
+Native view state isn't carried yet, so a scroll position, the focused text field and a selection go back to where they start.
 
 ## What needs a full rebuild
 
-Stop with `q` and run `vex run` again after changes that affect the native app around your code:
+A change to the native app around your code builds the app again, installs it and relaunches it. The tools do this on their own when a reload or restart finds one, and say why:
 
 - `package.toml`
-- anything in `ios/` or `android/`, such as the app's name, identifier, permissions, icons or native code
-- new or updated packages from `vex get`, or a package that contains native code
-- new files in `assets/` (changed files in an existing asset folder reload)
+- anything in `ios/`, such as the app's name, identifier, permissions, icons or native code
+- `assets/`
 
 ## When a reload fails
 
-If the code doesn't compile, nothing is sent to the device. The errors appear in the terminal, and the app keeps running the last good version:
+If the code doesn't compile, nothing is loaded and the app keeps running the last good version. The errors appear in the Problems view in VS Code, linked to their lines, and in the terminal running `vex-ui run`. Fix the error and save again.
 
-```text
-lib/todo/task_row.vx:14:25: error: Text has no modifier 'colour'
-    Text(task.title).colour(.secondary)
-                     ^^^^^^
-    did you mean 'color'?
-
-Reload skipped: fix the error and save again.
-```
-
-If your code stops with a runtime error during a reload, the app shows the error and its stack trace on screen in debug builds. Fix the code and save: the next reload replaces the error screen.
+If your code throws an error after a reload, debug builds print it with its stack trace in the Debug Console or the terminal. Fix the code and save to reload again.
 
 ## Tips
 
-- Keep `vex run` open in a terminal next to your editor, or start it from the editor; see [Editor setup](/docs/get-started/editor-setup).
-- Run on iOS and Android at the same time by starting `vex run` in two terminals. Each session reloads its own device on every save.
 - Hot reload works best when screens are split into small views, because state stays attached to each view's place in the tree.
+- Data your app saved itself, such as files and preferences, survives a restart too: only the app's memory starts again.
 
 ## Next steps
 
@@ -83,6 +93,7 @@ If your code stops with a runtime error during a reload, the app shows the error
 
 ## See also
 
+- [Run on iOS](/docs/get-started/run-on-ios)
 - [`vex run`](/docs/reference/cli#vex-run)
 - [DevTools](/docs/testing/devtools)
 - [State](/docs/state/state)

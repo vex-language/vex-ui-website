@@ -18,7 +18,7 @@ Most of the app commands are still being built. The language's commands work tod
 | Command | What it does | Status |
 |---|---|---|
 | [`vex new --app`](#vex-new) | Creates a new app. | Planned |
-| [`vex run`](#vex-run) | Builds the app in debug mode, runs it on a device and starts hot reload. | Planned for apps; iOS simulators through `vex-ui run` |
+| [`vex run`](#vex-run) | Builds the app in debug mode, runs it on a device and starts hot reload. | Planned for apps; iOS simulators, with hot reload, through `vex-ui run` |
 | [`vex devices`](#vex-devices) | Lists and boots simulators, emulators and connected phones. | Planned |
 | [`vex logs`](#vex-logs) | Streams an app's logs from a device. | Planned |
 | [`vex build`](#vex-build) | Builds a release for the App Store, Google Play or a simulator. | `--xcode` available; app targets planned |
@@ -59,7 +59,7 @@ The name must be lowercase letters, digits and underscores, starting with a lett
 
 Builds the app in debug mode, installs it on a device, launches it, streams its logs and keeps a hot reload session open.
 
-`vex run` for apps, and hot reload, are planned. In a program folder `vex run` works today. For apps on iOS simulators, use `vex-ui run --device <id or name>` from the SDK's `packages/ui/tools` until then.
+`vex run` for apps is planned. In a program folder `vex run` works today. For apps on iOS simulators, use `vex-ui run --device <id or name>` from the SDK's `packages/ui/tools` until then: it takes the same `r`, `R` and `q` keys, typed with Return, and its hot reload and hot restart work today.
 
 ```sh
 vex run [--device <id or name>] [--target ios|android] [--release] [--machine]

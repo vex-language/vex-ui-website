@@ -32,6 +32,10 @@ Vex UI adds its own warnings to the log in debug builds, such as a list row with
   `println` still writes to the platform logs in release builds, where anyone with the device and a cable can read them. Don't log personal data, tokens or passwords, and remove noisy logging before you ship.
 </Callout>
 
+## The debug badge
+
+Debug builds show a red diagonal **DEBUG** ribbon in the top trailing corner, over everything the app shows. Taps pass through it. Release builds don't include it. To hide it in debug builds, set `debugBanner: false` in [`AppConfig`](/docs/api/app/app-config#debug-badge).
+
 ## The error screen
 
 When your code fails at run time in a debug build, for example by indexing past the end of a list or unwrapping `nil`, the program stops. For a moment before the app exits, Vex UI shows the error on screen in place of the app, with the view whose `body` or action was running. Release builds don't include this screen:
