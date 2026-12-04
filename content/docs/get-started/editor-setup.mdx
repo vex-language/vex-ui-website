@@ -34,12 +34,12 @@ Editor support for Vex comes from the `vex` command itself. `vex lsp` is a langu
 
     Apps run on iOS simulators today; phones and Android are planned, and so is a command to open [DevTools](/docs/testing/devtools). For hot reload, see [Hot reload](/docs/get-started/hot-reload).
 
-    The extension isn't on the VS Code Marketplace or Open VSX yet. Build it with `tools/vscode-check.sh` in the [vex-ui repository](https://github.com/vex-language/vex-ui), which runs its checks and writes the package, then install it:
+    It isn't on the VS Code Marketplace or Open VSX yet; installing it from there is planned. Until then, build it from the [vex-ui repository](https://github.com/vex-language/vex-ui): `tools/vscode-check.sh` runs the extension's checks and writes a `.vsix` package in `editors/vscode`. Install that package:
 
     ```sh
     cd vex-ui
     tools/vscode-check.sh
-    code --install-extension editors/vscode/vex-ui-0.1.0.vsix
+    code --install-extension editors/vscode/vex-ui-*.vsix
     ```
 
     A new app's `.vscode/extensions.json` recommends both extensions, so VS Code offers them when you open the folder. The app also comes with `.vscode/launch.json`, which the Vex UI extension uses to run it with **F5**. It has three configurations, all starting from `lib/main.vx`:

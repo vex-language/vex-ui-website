@@ -21,7 +21,6 @@ pub struct AppConfig {
     pub orientations: [Orientation] = [.portrait, .landscape]
     pub update: UpdatePolicy? = nil
     pub onError: fn(Error, ErrorSource)? = nil
-    pub debugBanner: bool = true
 }
 
 pub enum Orientation {
@@ -40,7 +39,6 @@ pub enum Orientation {
   orientations: { description: "The interface orientations the app may rotate to.", type: "[Orientation]", default: "[.portrait, .landscape]" },
   update: { description: "Checks a remote config file for a minimum and latest version and prompts the user to update. When nil, no checks run.", type: "UpdatePolicy?", default: "nil" },
   onError: { description: "Called with every error an action or effect throws and doesn't catch, and the source that says which view and which action or effect raised it. The app goes on. Send errors to crash reporting here.", type: "fn(Error, ErrorSource)?", default: "nil" },
-  debugBanner: { description: "Whether debug builds show the [debug banner](/docs/testing/debugging#the-debug-banner) with live frame statistics over the app. Release builds never include it, whatever this says.", type: "bool", default: "true" },
 }} />
 
 ## Example
@@ -87,16 +85,6 @@ fn main() {
             crashReporter.record(error, context: "{source}")
         },
     ))
-}
-```
-
-## Debug banner
-
-Debug builds show a small banner in the top trailing corner with the frame time and frames per second; see [the debug banner](/docs/testing/debugging#the-debug-banner). Turn it off when it gets in the way, such as for screenshots:
-
-```vex
-fn main() {
-    app(App(), config: AppConfig(debugBanner: false))
 }
 ```
 
