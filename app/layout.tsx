@@ -4,16 +4,17 @@ import '@fontsource-variable/outfit';
 import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
+import { siteDescription, siteUrl } from '@/lib/site';
 
 const title = 'Vex UI · Truly native apps. One codebase.';
-const description =
-  'Vex UI is an open-source framework for building iOS and Android apps from a single codebase, drawn with each platform\'s own widgets and compiled to machine code.';
+const description = siteDescription;
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://ui.vexlang.org'),
+  metadataBase: new URL(siteUrl),
   title: { default: title, template: '%s · Vex UI' },
   description,
   applicationName: 'Vex UI',
+  manifest: '/manifest.webmanifest',
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   openGraph: {
     type: 'website',

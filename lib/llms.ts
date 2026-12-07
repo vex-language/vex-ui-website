@@ -9,7 +9,9 @@ export const intro = `# Vex UI
 
 > Vex UI is an open-source framework for building iOS and Android apps from a single codebase in the Vex language, drawn with each platform's own widgets and compiled to machine code.
 
-The 1.0 API is in preview. The Vex language itself is documented at https://vexlang.org.`;
+The 1.0 API is in preview. The Vex language itself is documented at https://vexlang.org.
+
+Every page below is also available as Markdown: add \`.md\` to its URL.`;
 
 export function link(page: Page) {
   const desc = page.data.description ? `: ${page.data.description}` : '';
