@@ -46,7 +46,7 @@ const sidebarBadges: LoaderPlugin = {
 
 const docs = defineDocs({
   dir: 'content/docs',
-  docs: { schema: docsPageSchema, mdxOptions },
+  docs: { schema: docsPageSchema, mdxOptions, postprocess: { includeProcessedMarkdown: true } },
   meta: { schema: metaSchema },
 });
 
@@ -58,7 +58,7 @@ export const source = loader({
 
 const blogPosts = defineDocs({
   dir: 'content/blog',
-  docs: { schema: pageSchema, mdxOptions },
+  docs: { schema: pageSchema, mdxOptions, postprocess: { includeProcessedMarkdown: true } },
   meta: { schema: metaSchema },
 });
 
