@@ -9,6 +9,7 @@ import { blog } from '@/lib/source';
 export const metadata: Metadata = {
   title: 'Blog',
   description: 'Release announcements, engineering deep dives and roadmap updates from the Vex UI team.',
+  alternates: { canonical: '/blog' },
 };
 
 export default function BlogIndex() {
