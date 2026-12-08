@@ -107,8 +107,7 @@ import "package:maps"
 
 struct PlacesMap: View {
     tasks: [Task]
-    selected = State<Task?>(nil)
-    showDetail = State(false)
+    selected = State<string?>(nil)
 
     fn markers() -> [Marker] {
         var result: [Marker] = []
@@ -127,12 +126,9 @@ struct PlacesMap: View {
     }
 
     fn body() -> View => MapView(center: londonCentre, zoom: 12, markers: markers())
-        .onMarkerTap { marker in
-            selected.value = tasks.find { it.id == marker.id }
-            showDetail.value = true
-        }
-        .sheet(isPresented: showDetail, detents: [.medium]) {
-            if let task = selected.value {
+        .onMarkerTap { marker in selected.value = marker.id }
+        .sheet(item: selected, detents: [.medium]) { id in
+            if let task = (tasks.find { it.id == id }) {
                 TaskDetail(task: task)
             }
         }

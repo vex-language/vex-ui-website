@@ -99,6 +99,7 @@ import "package:payments"
 
 struct CheckoutScreen: View {
     cart: Cart
+    router: Router
     canPay = State(false)
     status = State<string?>(nil)
 
@@ -109,9 +110,7 @@ struct CheckoutScreen: View {
             PaymentButton(type: .buy) { pay() }
                 .frame(height: 48)
         }
-        Button("Pay by card") {
-            navigate(to: CardPaymentScreen(cart: cart))
-        }
+        Button("Pay by card") { router.push(.cardPayment(cartId: cart.id)) }
             .style(if canPay.value { .outlined } else { .filled })
         if let message = status.value {
             Text(message).font(.footnote).foregroundColor(.secondary)
@@ -155,7 +154,7 @@ async fn pay() {
     let charged = try? await api.charge(token: result.token, order: cart.id, address: result.shippingAddress)
     result.complete(charged == true)
     if charged == true {
-        navigate(to: OrderConfirmationScreen(orderId: cart.id))
+        router.push(.confirmation(orderId: cart.id))
     } else {
         status.value = "Your card wasn't charged. Try again or use another card."
     }

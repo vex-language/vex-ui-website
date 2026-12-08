@@ -43,13 +43,14 @@ The Todo app's home screen shows a floating add button over the task list. The l
 import "package:ui"
 
 struct TasksScreen: View {
-    showAdd: State<bool> = State(false)
+    tasks: TaskStore
+    router: Router
 
     fn body() -> View => Stack(alignment: .bottomTrailing) {
-        List(tasks.value, id: fn(task) => task.id) { task in
+        List(tasks.items.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
-        Button.content(action: fn() { showAdd.value = true }) {
+        Button.content(action: fn() { router.sheet.value = .newTask }) {
             Icon("plus", size: 24)
         }.style(.filled)
         .frame(width: 56, height: 56)
@@ -57,11 +58,10 @@ struct TasksScreen: View {
         .shadow()
         .padding(24)
     }
-    .sheet(isPresented: showAdd) { AddTaskView(isPresented: showAdd) }
 }
 ```
 
-`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `AddTaskView` is the form shown on the [Sheet](/docs/api/navigation/sheet) page.
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides). Setting `router.sheet` presents the new task form, as shown on the [Sheet](/docs/api/navigation/sheet) page.
 
 ## A badge on an icon
 
@@ -102,7 +102,7 @@ Stack(alignment: .bottomLeading) {
 
 ## Stacking order
 
-Children later in the builder block draw above earlier ones. To change the order without moving code, use `.zIndex(float)`: a child with a higher value draws above children with lower values. Taps go to the frontmost child that handles them.
+Children later in the builder block draw above earlier ones, so to bring a child forward, move it later in the block. Taps go to the frontmost child that handles them.
 
 ## Backgrounds and overlays
 

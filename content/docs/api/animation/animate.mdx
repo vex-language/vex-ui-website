@@ -72,9 +72,10 @@ Completing a task in the Todo app moves it to the bottom of the list, dims its t
 import "package:ui"
 
 struct TaskListScreen: View {
+    tasks: TaskStore
     fn body() -> View {
-        let open = tasks.value.filter { !it.done }
-        let done = tasks.value.filter { it.done }
+        let open = tasks.items.value.filter { !it.done }
+        let done = tasks.items.value.filter { it.done }
         return List.content(style: .inset) {
             Section("To do") {
                 ForEach(open, id: fn(t) => t.id) { task in
@@ -123,9 +124,10 @@ struct ProgressBar: View {
 }
 
 struct TodayHeader: View {
+    tasks: TaskStore
     fn body() -> View {
-        let all = tasks.value.len
-        let done = tasks.value.filter { it.done }.len
+        let all = tasks.items.value.len
+        let done = tasks.items.value.filter { it.done }.len
         return Column(spacing: 8, alignment: .leading) {
             Text("{done} of {all} done").font(.subtitle)
             ProgressBar(fraction: if all == 0 { 0.0 } else { float(done) / float(all) })

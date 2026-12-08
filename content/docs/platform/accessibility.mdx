@@ -108,8 +108,8 @@ Swipe actions, long presses and drag gestures are hard or impossible for some us
 
 ```vex
 TaskRow(task: task)
-    .accessibilityAction("Complete") { todo.toggle(task.id) }
-    .accessibilityAction("Delete") { todo.remove(task.id) }
+    .accessibilityAction("Complete") { tasks.toggle(task.id) }
+    .accessibilityAction("Delete") { tasks.remove(task.id) }
 ```
 
 Actions created with [`.swipeActions`](/docs/api/lists/swipe-actions) are added for you, so you only need `.accessibilityAction` for gestures you handle yourself with `.onDrag`, `.onSwipe` or `.onLongPress`.
@@ -146,7 +146,7 @@ When something happens that the user can't see, such as a task being deleted fro
 
 ```vex
 fn delete(task: Task) {
-    todo.remove(task.id)
+    tasks.remove(task.id)
     announce("Deleted {task.title}")
 }
 ```
@@ -207,9 +207,9 @@ Users who get motion sickness turn on Reduce Motion on iOS or Remove animations 
 ```vex
 fn complete(task: Task) {
     if Environment.current.reduceMotion {
-        todo.toggle(task.id)
+        tasks.toggle(task.id)
     } else {
-        animate(.spring(response: 0.4, damping: 0.8)) { todo.toggle(task.id) }
+        animate(.spring(response: 0.4, damping: 0.8)) { tasks.toggle(task.id) }
     }
 }
 ```

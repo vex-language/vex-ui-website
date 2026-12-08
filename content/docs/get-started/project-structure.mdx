@@ -165,11 +165,10 @@ import "package:ui"
 pub struct TodoScreen: View {
     tasks: TaskStore
 
-    fn body() -> View => NavigationStack(title: "Todo") {
-        List(tasks.items.value, id: fn(task) => task.id) { task in
-            TaskRow(task: task)
-        }
+    fn body() -> View => List(tasks.items.value, id: fn(task) => task.id) { task in
+        TaskRow(task: task)
     }
+    .navigationTitle("Todo")
 }
 ```
 

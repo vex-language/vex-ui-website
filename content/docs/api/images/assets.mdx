@@ -108,20 +108,13 @@ fn loadSampleTasks() -> [Task] {
 
 ## Fonts
 
-Custom fonts are planned, and the table's name and fields may change. Put font files in `assets/fonts/` and register each family in the `[fonts]` table of `package.toml`. The key is the family name you use in code; the value lists the files for each weight and style:
-
-```toml
-[fonts]
-Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
-```
-
-Then use the family with [`Font(family:)`](/docs/api/text/font#custom-families):
+Fonts bundled with the app are planned. Put the font files in `assets/fonts/`; there is no table to fill in. Each family is named inside its files, and that name is what you pass to [`Font(family:)`](/docs/api/text/font#custom-families):
 
 ```vex
 Text("Tasks").font(Font(size: 28, weight: .semibold, family: "Inter"))
 ```
 
-The build registers the fonts with the platform: in the iOS `Info.plist`, and as font resources on Android. The weight you ask for picks the matching file in the family. Custom fonts still scale with the user's text size setting.
+The app registers the bundled fonts with the platform when it starts, so the iOS `Info.plist` needs no font list, and Android loads them from the app's assets. The weight you ask for picks the matching file in the family. A family the platform doesn't have falls back to the system font, with a warning in debug builds. Custom fonts still scale with the user's text size setting.
 
 ## App icon and splash screen
 

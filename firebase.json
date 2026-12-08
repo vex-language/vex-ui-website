@@ -12,6 +12,7 @@
       { "source": "/docs/api/state/async-store", "destination": "/docs/api/state/async-cell", "type": 301 },
       { "source": "/docs/api/state/event-store", "destination": "/docs/api/state/event-cell", "type": 301 },
       { "source": "/docs/api/state/batch", "destination": "/docs/api/state/store", "type": 301 },
+      { "source": "/docs/api/navigation/navigator", "destination": "/docs/api/navigation/router", "type": 301 },
       { "regex": "^/docs\\.md$", "destination": "/md/docs.md", "type": 302 },
       { "regex": "^/((?:docs|blog)/.+)\\.md$", "destination": "/md/:1.md", "type": 302 }
     ],

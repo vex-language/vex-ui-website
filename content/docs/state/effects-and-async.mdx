@@ -82,10 +82,9 @@ struct TaskListScreen: View {
         }
     }
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        content()
-    }
-    .task { await load() }
+    fn body() -> View => content()
+        .navigationTitle("Tasks")
+        .task { await load() }
 }
 ```
 
@@ -129,12 +128,13 @@ The work runs on the same event loop as the UI, so assigning state from it is sa
 
 ```vex
 struct SyncButton: View {
+    tasks: TaskStore
     syncing = State(false)
     running = State<Future<void>?>(nil)
 
     async fn runSync() {
         syncing.value = true
-        await todo.sync()
+        await tasks.sync()
         syncing.value = false
     }
 
@@ -164,6 +164,7 @@ Cancelling a task also cancels the tasks it started. If `load()` starts two requ
 
 ```vex
 struct SearchScreen: View {
+    tasks: TaskStore
     query = State("")
     results = State<[Task]>([])
 
@@ -173,7 +174,7 @@ struct SearchScreen: View {
         List(results.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
     .onChange(of: query.value) { old, new in
-        results.value = todo.tasks.filter { it.title.lower().contains(new.lower()) }
+        results.value = tasks.items.value.filter { it.title.lower().contains(new.lower()) }
     }
 }
 ```
@@ -244,17 +245,19 @@ Text(status.value)
 
 ## The app's phase
 
-`.onPhaseChange` tells you when the app moves between active, inactive and background. Apply it near the root of the app. A common use is refreshing data when the user comes back to the app. Here `refresh()` is an async method on the model that reloads the tasks from the server; calling it without `await` starts it in the background:
+`.onPhaseChange` tells you when the app moves between active, inactive and background. Apply it near the root of the app. A common use is refreshing data when the user comes back to the app. Here `refresh()` is an async method on the task store that reloads the tasks from the server; calling it without `await` starts it in the background:
 
 ```vex
-struct RootView: View {
-    fn body() -> View => TabView {
-        Tab("Tasks", icon: "checkmark") { TaskListScreen() }
-        Tab("Stats", icon: "chart.bar") { StatsScreen() }
+struct App: View {
+    stores: AppStores
+
+    fn body() -> View => TabView(selection: stores.router.tab) {
+        Tab("Tasks", icon: .checkCircle, value: .tasks) { TasksTab(stores: stores) }
+        Tab("Settings", icon: .settings, value: .settings) { SettingsTab(stores: stores) }
     }
     .onPhaseChange { phase in
         if phase == .active {
-            todo.refresh()
+            stores.tasks.refresh()
         }
     }
 }
@@ -282,7 +285,7 @@ async fn importTasks(csv: string) -> [Task] {
 async fn runImport(csv: string) {
     let imported = await importTasks(csv)
     for task in imported {
-        todo.add(task.title)
+        tasks.add(task.title)
     }
 }
 ```

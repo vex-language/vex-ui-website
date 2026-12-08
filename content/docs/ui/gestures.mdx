@@ -44,7 +44,7 @@ TaskRow(task: task)
         Haptics.selection()
         toggle(task)
     }
-    .onTap { navigate(to: TaskDetailScreen(task: task)) }
+    .onTap { router.push(.detail(id: task.id)) }
 ```
 
 The single tap then waits a moment to make sure no second tap follows. Without a double-tap handler, single taps run straight away, so only add one where it earns that small delay.
@@ -56,17 +56,21 @@ The single tap then waits a moment to make sure no second tap follows. Without a
 ```vex
 struct TaskRowWithActions: View {
     task: Task
-    showActions = State(false)
+    tasks: TaskStore
+    router: Router
+    actionsFor = State<int?>(nil)
 
     fn body() -> View => TaskRow(task: task)
         .onLongPress {
             Haptics.impact(.medium)
-            showActions.value = true
+            actionsFor.value = task.id
         }
-        .confirmationDialog(task.title, isPresented: showActions) {
-            AlertAction("Edit") { navigate(to: EditTaskScreen(task: task)) }
-            AlertAction("Delete", role: .destructive) { removeTask(task) }
-            AlertAction("Cancel", role: .cancel)
+        .confirmationDialog(item: actionsFor) { id in
+            Dialog(task.title) {
+                Button("Edit") { router.push(.edit(id: id)) }
+                Button("Delete") { await tasks.remove(id) }.role(.destructive)
+                Button("Cancel") { }.role(.cancel)
+            }
         }
 }
 ```
@@ -131,11 +135,12 @@ import "package:ui"
 import "vex:datetime"
 
 struct DayScreen: View {
+    tasks: TaskStore
     day = State(datetime.now())
 
     fn body() -> View {
         let rtl = Environment.current.layoutDirection == .rightToLeft
-        let dayTasks = tasks.value.filter { t in
+        let dayTasks = tasks.items.value.filter { t in
             if let due = t.due { due.day == day.value.day && due.month == day.value.month } else { false }
         }
 

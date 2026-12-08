@@ -58,13 +58,9 @@ struct TaskDetail: View {
         }
     }
     .padding(16)
-    .toolbar(items: [
-        ToolbarItem {
-            Button.content(action: shareTask) {
-                Icon("share")
-            }.style(.text)
-        }
-    ])
+    .toolbar {
+        Button("Share", icon: .share, action: shareTask)
+    }
 }
 ```
 

@@ -63,7 +63,7 @@ Inside a builder block you can use `let`, `if`, `else`, `for`, `ForEach` and `..
 
 ```vex
 Column(spacing: 8) {
-    let pending = tasks.value.filter { !it.done }
+    let pending = tasks.items.value.filter { !it.done }
 
     if pending.isEmpty {
         Text("All done").foregroundColor(.secondary)
@@ -125,16 +125,18 @@ Splitting a screen into small views keeps each one easy to read, and it also mak
 
 ```vex
 struct TodoScreen: View {
-    fn body() -> View => NavigationStack(title: "Todo") {
-        Column {
-            NewTaskBar()
-            TaskList()
-            SummaryFooter()
-        }
+    tasks: TaskStore
+
+    fn body() -> View => Column {
+        NewTaskBar(tasks: tasks)
+        TaskList(tasks: tasks)
+        SummaryFooter(tasks: tasks)
     }
+    .navigationTitle("Todo")
 }
 
 struct NewTaskBar: View {
+    tasks: TaskStore
     draft = State("")
 
     fn body() -> View => Row(spacing: 8) {
@@ -144,26 +146,30 @@ struct NewTaskBar: View {
     .padding(16)
 
     fn submit() {
-        addTask(draft.value.trim())
+        tasks.add(draft.value.trim())
         draft.value = ""
     }
 }
 
 struct TaskList: View {
-    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
+    tasks: TaskStore
+
+    fn body() -> View => List(tasks.items.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
 }
 
 struct SummaryFooter: View {
+    tasks: TaskStore
+
     fn body() -> View {
-        let left = tasks.value.filter { !it.done }.len
+        let left = tasks.items.value.filter { !it.done }.len
         return Text("{left} left").font(.footnote).foregroundColor(.secondary).padding(12)
     }
 }
 ```
 
-Typing into the field changes `draft`, which only `NewTaskBar` reads, so the list and the footer don't rebuild on every keystroke. `addTask` and `tasks` come from the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides).
+Typing into the field changes `draft`, which only `NewTaskBar` reads, so the list and the footer don't rebuild on every keystroke. `tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides).
 
 ## From views to native widgets
 

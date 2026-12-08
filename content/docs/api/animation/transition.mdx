@@ -60,17 +60,18 @@ import "package:ui"
 import "vex:time"
 
 struct TaskListScreen: View {
+    tasks: TaskStore
     deleted: State<Task?> = State(nil)
 
     fn delete(task: Task) {
         animate(.easeOut) {
-            removeTask(task)
+            tasks.remove(task.id)
             deleted.value = task
         }
     }
 
     fn body() -> View => Stack(alignment: .top) {
-        List(tasks.value, id: fn(task) => task.id) { task in
+        List(tasks.items.value, id: fn(task) => task.id) { task in
             Text(task.title)
                 .swipeActions(actions: [
                     SwipeAction("Delete", icon: "trash", role: .destructive) { delete(task) },
@@ -82,7 +83,7 @@ struct TaskListScreen: View {
                 Spacer()
                 Button("Undo") {
                     animate(.spring(response: 0.5, damping: 0.8)) {
-                        tasks.update { it.push(task) }
+                        tasks.restore(task)
                         deleted.value = nil
                     }
                 }.style(.text)
@@ -101,6 +102,8 @@ struct TaskListScreen: View {
     }
 }
 ```
+
+`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides); `restore` is a method of it that puts a deleted task back.
 
 The banner's `.task` starts when it appears and is cancelled if the user taps Undo first, so the timer never hides a banner that is already gone.
 
@@ -128,7 +131,7 @@ Row(spacing: 6) {
 When two views swap places in an `if`/`else`, each uses its own transition. Here the empty state and the list slide in from opposite sides:
 
 ```vex
-if tasks.value.isEmpty {
+if tasks.items.value.isEmpty {
     EmptyTasks().transition(.slide(.leading))
 } else {
     TaskList().transition(.slide(.trailing))

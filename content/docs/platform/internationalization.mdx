@@ -66,22 +66,24 @@ Group keys by screen with a dotted prefix, as above, so translators see context 
 import "package:ui"
 
 struct TaskListScreen: View {
+    tasks: TaskStore
     draft = State("")
 
-    fn body() -> View => NavigationStack(title: tr("tasks.title")) {
+    fn body() -> View => Column {
         Row(spacing: 8) {
             TextField(tr("tasks.placeholder"), text: draft)
             Button(tr("tasks.add")) {
-                todo.add(draft.value)
+                tasks.add(draft.value)
                 draft.value = ""
             }
         }
         .paddingAxes(horizontal: 16)
 
-        if todo.tasks.isEmpty {
+        if tasks.items.value.isEmpty {
             Text(tr("tasks.empty")).foregroundColor(.secondary)
         }
     }
+    .navigationTitle(tr("tasks.title"))
 }
 ```
 
@@ -109,7 +111,7 @@ Plural rules differ widely: English has two forms, Polish has four, Arabic has s
 `#` is replaced by the number, formatted for the locale. Pass the count as a string:
 
 ```vex
-let remaining = todo.tasks.filter { !it.done }.len
+let remaining = tasks.items.value.filter { !it.done }.len
 Text(tr("tasks.left", values: ["count": "{remaining}"])).font(.subtitle)
 ```
 

@@ -60,10 +60,11 @@ The Todo app loads tasks from its server when the list screen appears, and shows
 import "package:ui"
 
 struct TaskListScreen: View {
+    let tasks = State<[Task]>([])
     let loading = State(true)
     let failed = State(false)
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
+    fn body() -> View => Column {
         if loading.value {
             Progress("Loading tasks")
         } else if failed.value {
@@ -75,6 +76,7 @@ struct TaskListScreen: View {
             List(tasks.value, id: fn(task) => task.id) { task in Text(task.title) }
         }
     }
+    .navigationTitle("Tasks")
     .task {
         let loaded = try? await api.tasks()
         if let list = loaded {
@@ -126,6 +128,7 @@ import "vex:datetime"
 import "vex:time"
 
 struct SyncStatus: View {
+    let tasks: TaskStore
     let lastSync = State<datetime.DateTime?>(nil)
 
     fn body() -> View => Text(if let t = lastSync.value { "Synced {Format.relative(t)}" } else { "Not synced yet" })
@@ -133,7 +136,7 @@ struct SyncStatus: View {
         .foregroundColor(.secondary)
         .task {
             while true {
-                try? await api.sync(tasks.value)
+                try? await api.sync(tasks.items.value)
                 lastSync.value = datetime.now()
                 await time.sleep(30000)
             }
@@ -166,7 +169,7 @@ struct TaskEditor: View {
 }
 ```
 
-Use `_` for a parameter you don't need: `.onChange(of: tasks.value.len) { _, count in ... }`.
+Use `_` for a parameter you don't need: `.onChange(of: tasks.items.value.len) { _, count in ... }`.
 
 ## Ordering
 

@@ -174,7 +174,7 @@ const platforms = [
     title: 'Android',
     sub: 'Built on Android Views',
     href: '/docs/get-started/run-on-android',
-    points: ['Native Android views and Material components', 'TalkBack, font scaling and back gestures', 'App bundles ready for Google Play'],
+    points: ['Native platform views, with no extra libraries', 'TalkBack, font scaling and back gestures', 'App bundles ready for Google Play'],
   },
 ];
 

@@ -45,29 +45,36 @@ Keep the session token after sign-in and clear it on sign-out:
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
-struct Session {
-    static fn save(token: string) throws {
-        try SecureStorage.set("auth.token", token)
+pub struct SessionStore: Store {
+    pub let token = Cell<string?>(SecureStorage.get("auth.token"))
+
+    pub fn signIn(value: string) throws {
+        try SecureStorage.set("auth.token", value)
+        token.value = value
     }
 
-    static fn token() -> string? => SecureStorage.get("auth.token")
-
-    static fn signOut() {
+    pub fn signOut() {
         SecureStorage.remove("auth.token")
-        navigate(to: SignInScreen())
+        token.value = nil
     }
 }
 
 struct RootView: View {
+    session: SessionStore
+    tasks: TaskStore
+
     fn body() -> View {
-        if Session.token() != nil {
-            return TaskListScreen()
+        if session.token.value != nil {
+            return TaskListScreen(tasks: tasks)
         }
-        return SignInScreen()
+        return SignInScreen(session: session)
     }
 }
 ```
+
+The root view reads `session.token`, so signing out shows the sign-in screen with no navigation code.
 
 ## Preferences
 

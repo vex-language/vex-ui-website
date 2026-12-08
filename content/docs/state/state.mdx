@@ -116,7 +116,7 @@ struct TaskListScreen: View {
         tasks.value = tasks.value.filter { it.id != task.id }
     }
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
+    fn body() -> View => Column {
         Row(spacing: 8) {
             TextField("New task", text: draft).submitLabel(.done).onSubmit { add() }
             Button("Add", action: add).disabled(draft.value.trim().isEmpty)
@@ -135,6 +135,7 @@ struct TaskListScreen: View {
             }
         }
     }
+    .navigationTitle("Tasks")
 }
 ```
 

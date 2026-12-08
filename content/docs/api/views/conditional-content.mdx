@@ -67,7 +67,7 @@ Row(spacing: 8) {
 Children made from data that can be inserted, removed or reordered use `ForEach`, which keys each child with the `id` closure. When items move, their views and state, such as a text field's focus, move with them:
 
 ```vex
-ForEach(tasks.value, id: fn(task) => task.id) { task in
+ForEach(tasks.items.value, id: fn(task) => task.id) { task in
     TaskRow(task: task)
 }
 ```
@@ -123,10 +123,10 @@ Row(spacing: 8) {
 Outside builder blocks, `if` with an `else` is an expression, so a `body` can pick between views directly. Both branches must produce a `View`; use [`EmptyView`](/docs/api/views/empty-view) for the empty case.
 
 ```vex
-fn body() -> View => if tasks.value.isEmpty {
+fn body() -> View => if tasks.items.value.isEmpty {
     Text("No tasks yet").foregroundColor(.secondary)
 } else {
-    TaskList(tasks: tasks.value)
+    TaskList(tasks: tasks.items.value)
 }
 ```
 

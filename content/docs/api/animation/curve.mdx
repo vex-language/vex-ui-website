@@ -58,10 +58,11 @@ The Todo app uses a different curve for each kind of motion: a snappy spring whe
 import "package:ui"
 
 struct TaskListScreen: View {
+    tasks: TaskStore
     showAdd = State(false)
 
     fn body() -> View => Stack(alignment: .bottom) {
-        List(tasks.value, id: fn(task) => task.id) { task in
+        List(tasks.items.value, id: fn(task) => task.id) { task in
             Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
                 .onTap {
                     animate(.spring(response: 0.35, damping: 0.7)) { toggle(task) }

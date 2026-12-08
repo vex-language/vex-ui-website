@@ -116,23 +116,27 @@ Ask when the user does something that needs the feature, so the prompt makes sen
 ```vex
 import "package:ui"
 
+enum ScanAlert: Hashable { cameraOff }
+
 struct ScanButton: View {
-    showDenied = State(false)
+    router: Router
+    alert = State<ScanAlert?>(nil)
 
     async fn scan() {
         let status = await Permission.camera.request()
         if status == .granted || status == .limited {
-            navigate(to: ScannerScreen())
+            router.push(.scanner)
         } else {
-            showDenied.value = true
+            alert.value = .cameraOff
         }
     }
 
     fn body() -> View => Button("Scan document") { scan() }.style(.tinted)
-        .alert("Camera access is off", isPresented: showDenied,
-            message: "Turn on camera access for Todo in Settings to scan documents.") {
-            AlertAction("Not now", role: .cancel)
-            AlertAction("Open Settings") { openSettings() }
+        .alert(item: alert) { _ in
+            Dialog("Camera access is off", message: "Turn on camera access for Todo in Settings to scan documents.") {
+                Button("Not now") { }.role(.cancel)
+                Button("Open Settings") { openSettings() }
+            }
         }
 }
 ```
@@ -210,7 +214,7 @@ On iOS, changing a permission in Settings while the app runs ends the app, so it
 
 Two permissions can be granted partly:
 
-- **Photos.** On iOS 14 and later, and on Android 14 and later, the user can share only selected photos. `request()` returns `limited`, and the library shows only those photos. If you only need the user to pick one image, use the system photo picker instead, which needs no permission at all.
+- **Photos.** On iOS, and on Android 14 and later, the user can share only selected photos. `request()` returns `limited`, and the library shows only those photos. If you only need the user to pick one image, use the system photo picker instead, which needs no permission at all.
 - **Location.** Both platforms let the user share approximate location only. `request()` returns `limited`. Approximate location is accurate to a few kilometres, which is enough for weather but not for "remind me at the shop".
 
 ## Location in the background

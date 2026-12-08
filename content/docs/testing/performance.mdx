@@ -37,12 +37,13 @@ Here typing in the field rebuilds the whole screen, including every row, because
 
 ```vex
 struct TaskListScreen: View {
+    tasks: TaskStore
     draft = State("")
 
     fn body() -> View => Column {
         TextField("New task", text: draft)
-        Button("Add") { addTask(draft.value) }
-        List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
+        Button("Add") { tasks.add(draft.value) }
+        List(tasks.items.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
     }
 }
 ```
@@ -51,21 +52,23 @@ Move the draft into its own view, and typing rebuilds only that view:
 
 ```vex
 struct NewTaskBar: View {
+    tasks: TaskStore
     draft = State("")
 
     fn body() -> View => Row(spacing: 8) {
         TextField("New task", text: draft)
         Button("Add") {
-            addTask(draft.value)
+            tasks.add(draft.value)
             draft.value = ""
         }
     }
 }
 
 struct TaskListScreen: View {
+    tasks: TaskStore
     fn body() -> View => Column {
-        NewTaskBar()
-        List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
+        NewTaskBar(tasks: tasks)
+        List(tasks.items.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
     }
 }
 ```
@@ -113,15 +116,16 @@ Toggling one task now patches the count label and re-runs the `Watch` block, whe
 
 ```vex
 struct TaskStats: View {
+    tasks: TaskStore
     summary = State("")
 
     fn refresh() {
-        summary.value = buildSummary(tasks.value)
+        summary.value = buildSummary(tasks.items.value)
     }
 
     fn body() -> View => Text(summary.value)
         .onAppear { refresh() }
-        .onChange(of: tasks.value.len) { old, new in refresh() }
+        .onChange(of: tasks.items.value.len) { old, new in refresh() }
 }
 ```
 
@@ -165,7 +169,7 @@ A release build contains your compiled Vex code, `package:ui`, the packages you 
 The framework adds little on its own. On Android it uses only the platform's widgets, with no Material Components or AndroidX library: the template app's signed release APK for one ARM64 device is about 590 KB, of which about 440 KB is the compiled Vex code and the rest the host and its resources.
 
 - Compress images, and remove assets the app no longer uses.
-- Bundle only the font weights you use in `[fonts]`.
+- Bundle only the font weights you use in `assets/fonts/`.
 - Upload an App Bundle to Google Play, which delivers only the code and resources each device needs. See [Build for Android](/docs/deploy/build-for-android).
 
 Check the size of each release in App Store Connect and the Play Console, which show the download size per device.

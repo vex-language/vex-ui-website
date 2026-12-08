@@ -99,26 +99,25 @@ try await Notifications.schedule(LocalNotification(
 
 ## Opening the right screen
 
-`Notifications.onOpen` is called when the user taps a notification, both when the app was running and when the tap launched it. Put a deep link in `data` and hand it to your router, exactly as for push messages:
+Put a deep link in `data["url"]`. When the user taps the notification, both when the app was running and when the tap launched it, the link goes through the [`Links`](/docs/api/navigation/deep-link-routing) in `AppConfig.links`, exactly as for push messages, and their `onOpen` calls the router.
 
-```vex title="lib/root_view.vx"
+`Notifications.onOpen` is called for the same taps. Use it for work beyond navigating, such as the actions below:
+
+```vex title="lib/app.vx"
 import "package:ui"
 import "package:notifications"
 
-struct RootView: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        TaskListScreen()
-    }
-    .onOpenUrl { url in router.open(url) }
-    .onAppear {
-        Notifications.onOpen { response in
-            if response.actionId == "complete" {
-                todo.complete(id: response.notification.data["taskId"] ?? "")
-            } else if let url = response.notification.data["url"] {
-                router.open(url)
+struct App: View {
+    stores: AppStores
+
+    fn body() -> View => AppTabs(stores: stores)
+        .onAppear {
+            Notifications.onOpen { response in
+                if response.actionId == "complete" {
+                    stores.tasks.complete(id: response.notification.data["taskId"] ?? "")
+                }
             }
         }
-    }
 }
 ```
 

@@ -51,7 +51,9 @@ import "package:ui"
 
 struct TaskRow: View {
     let task: Task
-    showActions = State(false)
+    let tasks: TaskStore
+    let router: Router
+    actionsFor = State<int?>(nil)
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark" } else { "circle" })
@@ -63,20 +65,22 @@ struct TaskRow: View {
     .paddingAxes(horizontal: 16, vertical: 12)
     .onTap(count: 2) {
         Haptics.selection()
-        toggle(task)
+        tasks.toggle(task.id)
     }
-    .onTap { navigate(to: TaskDetail(task: task)) }
+    .onTap { router.push(.detail(id: task.id)) }
     .onLongPress {
         Haptics.impact(.medium)
-        showActions.value = true
+        actionsFor.value = task.id
     }
-    .confirmationDialog(task.title, isPresented: showActions, actions: [
-        AlertAction("Edit") { navigate(to: TaskEditor(task: task)) },
-        AlertAction("Delete", role: .destructive) { removeTask(task) },
-        AlertAction("Cancel", role: .cancel),
-    ])
+    .confirmationDialog(item: actionsFor) { id in
+        Dialog(task.title) {
+            Button("Edit") { router.push(.edit(id: id)) }
+            Button("Delete") { await tasks.remove(id) }.role(.destructive)
+            Button("Cancel") { }.role(.cancel)
+        }
+    }
     .accessibilityElement(children: .combine)
-    .accessibilityAction("Toggle done") { toggle(task) }
+    .accessibilityAction("Toggle done") { tasks.toggle(task.id) }
 }
 ```
 
@@ -113,7 +117,7 @@ Make touch areas at least 44 by 44 points on iOS and 48 by 48 dp on Android, eve
 ```vex
 Icon("xmark", size: 16)
     .padding(14)
-    .onTap { back() }
+    .onTap { router.pop() }
 ```
 
 Transparent parts of a view inside its frame receive taps. A view with `.hidden()` or `.opacity(0)` still receives taps; use `if` to remove it, or `.disabled()` to stop it responding.

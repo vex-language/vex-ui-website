@@ -242,10 +242,9 @@ if let token = try? await Messaging.token() {
     try? await api.registerDevice(token: token)
 }
 Messaging.onTokenRefresh { token in api.registerDevice(token: token) }
-Messaging.onOpen { message in
-    if let url = message.data["url"] { router.open(url) }
-}
 ```
+
+A tapped notification's `data.url` opens through the app's [`Links`](/docs/api/navigation/deep-link-routing), like any other link.
 
 When `messaging` is in `services`, add the **Push Notifications** capability and **Background Modes → Remote notifications** to the app in Xcode under **Signing & Capabilities**. On Android, the package's Firebase messaging service is merged into the app's manifest when it builds, so you don't add it yourself.
 
@@ -284,7 +283,7 @@ fn main() {
 
 ```vex
 if RemoteConfig.getBool("show_shared_lists") {
-    NavigationLink(destination: fn() => SharedListsScreen()) { Text("Shared lists") }
+    Button("Shared lists") { router.push(.sharedLists) }
 }
 ```
 
@@ -301,7 +300,7 @@ Crashlytics.log("Opened shared list {list.id}")
 
 try await save(task) catch e {
     Crashlytics.record(e)
-    showToast("Couldn't save the task")
+    router.notice.value = .saveFailed
 }
 ```
 

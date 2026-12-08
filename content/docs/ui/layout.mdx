@@ -51,7 +51,7 @@ A [`Spacer`](/docs/api/layout/spacer) takes all the free space along its contain
 
 ```vex
 Row {
-    Button("Cancel") { dismiss() }.style(.text)
+    Button("Cancel") { router.sheet.value = nil }.style(.text)
     Spacer()
     Button("Save") { save() }
 }

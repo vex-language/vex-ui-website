@@ -48,18 +48,21 @@ The Todo app used throughout these docs passes a configuration that names the ap
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
 struct TodoApp: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        TaskListScreen()
-    }
+    stores: AppStores
+
+    fn body() -> View => TaskListScreen(tasks: stores.tasks).navigationTitle("Tasks")
 }
 
 fn main() {
+    let stores = AppStores(tasks: TaskStore())
     let brand = Theme(colors: Palette(accent: Color.hex(0xEA580C)))
-    app(TodoApp().theme(brand), config: AppConfig(
+    app(TodoApp(stores: stores).theme(brand), config: AppConfig(
         name: "Todo",
         orientations: [.portrait],
+        stores: stores,
     ))
 }
 ```
@@ -70,25 +73,25 @@ fn main() {
 
 ```vex
 struct TodoApp: View {
+    stores: AppStores
     loaded: State<bool> = State(false)
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
+    fn body() -> View => Column {
         if loaded.value {
-            TaskListScreen()
+            TaskListScreen(tasks: stores.tasks)
         } else {
             Progress("Loading tasks")
         }
     }
+    .navigationTitle("Tasks")
     .task {
-        if let list = try? await api.tasks() {
-            tasks.value = list
-        }
+        try? await stores.tasks.refresh()
         loaded.value = true
     }
 }
 ```
 
-`tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides), and `api` is the client from [An API client](/docs/state/networking-and-data#an-api-client). A failed request leaves the list empty rather than blocking the app.
+`stores.tasks` is the Todo app's [shared store](/docs/get-started/project-structure#the-todo-app-used-in-the-guides). Its `refresh` method fetches the list with the client from [An API client](/docs/state/networking-and-data#an-api-client) and writes it to `items`. A failed request leaves the list empty rather than blocking the app.
 
 ## Behaviour on each platform
 

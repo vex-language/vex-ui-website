@@ -139,7 +139,7 @@ The tools never rewrite these files. Values that depend on your machine or the b
 `[app.links]` is planned, and its fields may change.
 </Callout>
 
-The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. `.onOpenUrl` receives them and a [`Router`](/docs/api/navigation/deep-link-routing) turns them into screens; see the [deep links guide](/docs/platform/deep-links).
+The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. The [`Links`](/docs/api/navigation/deep-link-routing) in `AppConfig.links` match them and turn them into destinations; see the [deep links guide](/docs/platform/deep-links).
 
 ```toml
 [app.links]
@@ -182,27 +182,9 @@ android = "firebase/google-services.json"
 
 ## [assets]
 
-Everything under `assets/` is bundled with the app and read with [`Image`](/docs/api/images/image) and [`Asset`](/docs/api/images/assets). No table is needed for it.
+Everything under `assets/` is bundled with the app and read with [`Image`](/docs/api/images/image) and [`Asset`](/docs/api/images/assets). No table is needed for it. That includes fonts: files under `assets/fonts/` are registered when the app starts, and each family is named inside its files; see [Fonts](/docs/api/images/assets#fonts).
 
 Images with `@2x` and `@3x` variants next to them are bundled as one asset, and each device loads the scale it needs.
-
-## [fonts]
-
-<Callout type="info" title="Planned">
-Custom fonts are planned, and the table's name and fields may change.
-</Callout>
-
-Custom fonts, by family name. Each key is the family name you pass to [`Font(family:)`](/docs/api/text/font#custom-families), and its value lists the font files of that family. Weights are read from the files.
-
-```toml
-[fonts]
-Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
-"JetBrains Mono" = ["assets/fonts/JetBrainsMono-Regular.ttf"]
-```
-
-```vex
-Text("Today").font(Font(size: 28, weight: .semibold, family: "Inter"))
-```
 
 ## [dependencies]
 
