@@ -155,6 +155,7 @@ struct AndroidPower {
     static let shared = AndroidPower()
     let context = Context.current()
     receiver: BroadcastReceiver? = nil
+    store: PowerStore? = nil
 
     fn start() {
         refresh()
@@ -178,11 +179,11 @@ struct AndroidPower {
         let battery = BatteryManager.cast(context.getSystemService(Context.BATTERY_SERVICE))
         let powerManager = PowerManager.cast(context.getSystemService(Context.POWER_SERVICE))
         let capacity = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?? 100
-        power.value = PowerState(
+        store?.update(PowerState(
             level: float(capacity) / 100.0,
             charging: battery?.isCharging() ?? false,
             lowPowerMode: powerManager?.isPowerSaveMode() ?? false
-        )
+        ))
     }
 }
 ```
@@ -190,10 +191,12 @@ struct AndroidPower {
 Then start it from the same function as the iOS side:
 
 ```vex
-pub fn startPowerMonitoring() {
+pub fn startPowerMonitoring(store: PowerStore) {
     if os.target == .ios {
+        IosPower.shared.store = store
         IosPower.shared.start()
     } else if os.target == .android {
+        AndroidPower.shared.store = store
         AndroidPower.shared.start()
     }
 }
@@ -206,7 +209,7 @@ Both broadcasts are system broadcasts, so the receiver needs no export flag on A
 
 ### Use it
 
-`SyncStatus` from the iOS example works unchanged: it reads `power.value`, and the store doesn't care which platform filled it.
+`SyncStatus` from the iOS example works unchanged: it reads `power.state.value`, and the store doesn't care which platform filled it.
 
 </Step>
 </Steps>

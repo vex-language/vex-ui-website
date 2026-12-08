@@ -9,7 +9,7 @@ description: A read-write reference to a value owned somewhere else, used by con
 
 A `Binding<T>` lets a view read and write a value without owning it. Controls such as `TextField`, `Toggle` and `Slider` take a binding so that they can show the current value and write back what the user enters. The value itself lives in a [`State`](/docs/api/state/state), a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) or anything else that conforms to `Binding<T>`.
 
-Every `State<T>` and `Store<T>` is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `field` and `constant` when the value you have does not match what the control expects.
+Every `State<T>` and every [`Cell<T>`](/docs/api/state/cell) of a store is a `Binding<T>`, so in most code you pass them directly. You write `Binding` as a parameter type when you build your own reusable control, and use `field` and `constant` when the value you have does not match what the control expects.
 
 ## Declaration
 
@@ -143,26 +143,38 @@ test "completed row shows a checkmark" {
 
 ## Writing your own binding
 
-Any struct with a `value` property conforms to `Binding<T>`. Use a getter and setter when the value comes from somewhere the framework does not track, and call into a `Store` or `State` inside the setter so that views rebuild:
+Any struct with a `value` property conforms to `Binding<T>`. Use a getter and setter when the value comes from somewhere the framework does not track, and write to a `State` or call a store's method inside the setter so that views update:
 
 ```vex
-struct Settings {
-    darkMode = false
-    textScale = 1.0
+struct Settings: Equatable {
+    darkMode: bool = false
+    textScale: float = 1.0
 }
 
-let settings = Store(Settings())
+pub struct SettingsStore: Store {
+    _settings = Cell(Settings())
+
+    pub get settings -> ReadCell<Settings> => _settings.reader
+
+    pub fn setDarkMode(on: bool) {
+        _settings.value = _settings.value.copy(darkMode: on)
+    }
+}
 
 struct DarkModeSetting: Binding<bool> {
-    get value -> bool => settings.value.darkMode
+    store: SettingsStore
+
+    get value -> bool => store.settings.value.darkMode
     set value(v: bool) {
-        settings.update { it.darkMode = v }
+        store.setDarkMode(v)
     }
 }
 
 struct AppearanceForm: View {
+    store: SettingsStore
+
     fn body() -> View => Form {
-        Toggle("Dark mode", isOn: DarkModeSetting())
+        Toggle("Dark mode", isOn: DarkModeSetting(store: store))
     }
 }
 ```

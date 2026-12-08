@@ -127,24 +127,28 @@ Check what the user owns with `Purchases.entitlements`, which lists active subsc
 
 ```vex title="lib/pro.vx"
 import "package:ui"
+import "package:ui/state"
 import "package:purchases"
 
-let isPro = Store(false)
+/// Whether the user owns Todo Pro.
+pub struct ProStore: Store {
+    pub let isPro = Cell(false)
 
-async fn refreshEntitlements() {
-    let owned = await Purchases.entitlements()
-    isPro.value = owned.any { it.productId.startsWith("todo_pro_") }
-}
+    pub async fn refreshEntitlements() {
+        let owned = await Purchases.entitlements()
+        isPro.value = owned.any { it.productId.startsWith("todo_pro_") }
+    }
 
-fn watchTransactions() {
-    Purchases.onTransaction { transaction in
-        refreshEntitlements()
-        Purchases.finish(transaction)
+    pub fn watchTransactions() {
+        Purchases.onTransaction { transaction in
+            refreshEntitlements()
+            Purchases.finish(transaction)
+        }
     }
 }
 ```
 
-Call `watchTransactions` and `refreshEntitlements` from `main`. `onTransaction` reports renewals, refunds, purchases finished on another device and pending purchases that complete, so the app stays right without polling. Read `isPro.value` anywhere in your views to show or hide Pro features.
+Create the store in `main` with the app's other stores, and call its `watchTransactions` and `refreshEntitlements` there. `onTransaction` reports renewals, refunds, purchases finished on another device and pending purchases that complete, so the app stays right without polling. Views that take the store read `isPro.value` to show or hide Pro features.
 
 ### Restoring purchases
 
@@ -153,8 +157,8 @@ Entitlements are restored automatically. Both stores still expect a **Restore pu
 ```vex
 async fn restore() {
     try? await Purchases.restore()
-    await refreshEntitlements()
-    message.value = if isPro.value { "Todo Pro is active." } else { "No purchases found for this account." }
+    await pro.refreshEntitlements()
+    message.value = if pro.isPro.value { "Todo Pro is active." } else { "No purchases found for this account." }
 }
 ```
 

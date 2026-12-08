@@ -147,18 +147,18 @@ test "shows tasks from the server" {
 }
 ```
 
-Pass fakes into your screens instead of letting them reach for real services. A screen that takes its API client or [`Observable`](/docs/api/state/observable) model as a field can be tested with any data, including errors and empty states. See [Networking and data](/docs/state/networking-and-data).
+Pass fakes into your screens instead of letting them reach for real services. A screen that takes its API client or [store](/docs/api/state/store) as a field can be tested with any data, including errors and empty states. See [Networking and data](/docs/state/networking-and-data).
 
-A screen that reads a top-level [`Store`](/docs/api/state/store) can be tested the same way. `override` replaces the store's value for every read inside its block, and writes inside go to the override, so tests never share data through the real store:
+Stores are given to screens, never looked up, so a test builds the stores a screen takes, with the data it needs. Nothing is shared between tests:
 
 ```vex
 test "empty list shows the placeholder" {
-    tasks.override([]) {
-        let tester = ViewTester(TaskListScreen())
-        expect(tester.find(text: "No tasks yet").exists)
-    }
+    let tester = ViewTester(TaskListScreen(tasks: TaskStore()))
+    expect(tester.find(text: "No tasks yet").exists)
 }
 ```
+
+A store can also be tested on its own, with no view, by calling its methods and reading its cells; see [Store](/docs/api/state/store#testing).
 
 ### Screen sizes, colour schemes and text scale
 

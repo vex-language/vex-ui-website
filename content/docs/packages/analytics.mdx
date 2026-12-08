@@ -53,14 +53,15 @@ fn main() {
 Name events in `snake_case` after what the user did, and add parameters that help you understand it. Keep the set of names small and stable, so reports stay comparable over time:
 
 ```vex
-fn complete(task: Task) {
-    task.done = true
-    todo.notify()
-    Analytics.log("task_completed", params: [
-        "list": .text(task.listName),
-        "had_due_date": .flag(task.due != nil),
-        "subtasks": .integer(task.subtasks.len),
-    ])
+extension TaskStore {
+    pub fn complete(task: Task) {
+        toggle(task.id)
+        Analytics.log("task_completed", params: [
+            "list": .text(task.listName),
+            "had_due_date": .flag(task.due != nil),
+            "subtasks": .integer(task.subtasks.len),
+        ])
+    }
 }
 ```
 
@@ -79,7 +80,9 @@ Mark each screen with `.trackScreen`, and a screen view is recorded every time i
 
 ```vex
 struct TaskListScreen: View {
-    fn body() -> View => List(todo.tasks, id: fn(task) => task.id) { task in
+    tasks: TaskStore
+
+    fn body() -> View => List(tasks.items.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
     }
     .navigationTitle("Tasks")

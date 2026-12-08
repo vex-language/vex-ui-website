@@ -177,6 +177,7 @@ Bind `UIDevice`, `UIDeviceBatteryState`, `NSProcessInfo`, `NSNotificationCenter`
 ### Wrap them
 
 ```vex title="lib/power.vx"
+import "package:ui/state"
 import "vex:os"
 
 pub struct PowerState: Equatable {
@@ -187,11 +188,19 @@ pub struct PowerState: Equatable {
     pub fn shouldDeferSync() -> bool => lowPowerMode || (level < 0.2 && !charging)
 }
 
-pub let power = Store(PowerState())
+/// The device's power state, kept up to date while monitoring runs.
+pub struct PowerStore: Store {
+    pub let state = Cell(PowerState())
+
+    pub fn update(next: PowerState) {
+        state.value = next
+    }
+}
 
 struct IosPower {
     static let shared = IosPower()
     let device = UIDevice.currentDevice()
+    store: PowerStore? = nil
     let center = NSNotificationCenter.defaultCenter()
     observers: [NSObject] = []
 
@@ -215,16 +224,17 @@ struct IosPower {
 
     fn refresh() {
         let state = device.batteryState
-        power.value = PowerState(
+        store?.update(PowerState(
             level: if device.batteryLevel < 0.0 { 1.0 } else { device.batteryLevel },
             charging: state == .charging || state == .full,
             lowPowerMode: NSProcessInfo.processInfo().lowPowerModeEnabled
-        )
+        ))
     }
 }
 
-pub fn startPowerMonitoring() {
+pub fn startPowerMonitoring(store: PowerStore) {
     if os.target == .ios {
+        IosPower.shared.store = store
         IosPower.shared.start()
     }
 }
@@ -239,8 +249,10 @@ pub fn startPowerMonitoring() {
 
 ```vex
 struct SyncStatus: View {
+    power: PowerStore
+
     fn body() -> View {
-        if power.value.shouldDeferSync() {
+        if power.state.value.shouldDeferSync() {
             return Label("Sync paused to save battery", icon: "battery.25")
                 .font(.footnote)
                 .foregroundColor(.secondary)
@@ -250,7 +262,7 @@ struct SyncStatus: View {
 }
 ```
 
-Call `startPowerMonitoring()` once at startup, for example in `.onAppear` on the root view. The Android side follows the same pattern with `BatteryManager`; see [Android bindings](/docs/native/android-bindings).
+Create the `PowerStore` in `main` with the app's other stores, call `startPowerMonitoring(stores.power)` once at startup, and pass the store to the views that read it. The Android side follows the same pattern with `BatteryManager`; see [Android bindings](/docs/native/android-bindings).
 
 </Step>
 </Steps>

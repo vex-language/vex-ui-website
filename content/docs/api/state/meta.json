@@ -1,4 +1,4 @@
 {
   "title": "State",
-  "pages": ["state", "binding", "effects", "store", "computed", "observable", "keyed-store", "async-store", "event-store", "watch", "live", "pure", "batch"]
+  "pages": ["state", "binding", "effects", "store", "cell", "derived", "watch", "live", "pure", "rows", "async-cell", "keyed", "owned", "event-cell"]
 }

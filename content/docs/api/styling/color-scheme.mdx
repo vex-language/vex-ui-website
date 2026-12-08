@@ -47,18 +47,22 @@ extension View {
 
 ## Example
 
-The Todo app lets the user choose an appearance in its settings screen and stores the choice in a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package):
+The Todo app lets the user choose an appearance in its settings screen and stores the choice in a [`Cell`](/docs/api/state/cell) of a [store](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package):
 
 ```vex
 import "package:ui"
 import "package:ui/state"
 
-let appearance = Store(ColorScheme.system)
+pub struct AppearanceStore: Store {
+    pub let appearance = Cell(ColorScheme.system)
+}
 
 struct AppearanceSettings: View {
+    settings: AppearanceStore
+
     fn body() -> View => Form {
         Section("Appearance") {
-            Picker("Theme", selection: appearance, options: [.system, .light, .dark]) { s in
+            Picker("Theme", selection: settings.appearance, options: [.system, .light, .dark]) { s in
                 match s {
                     system => "Automatic"
                     light => "Light"
@@ -71,15 +75,17 @@ struct AppearanceSettings: View {
 }
 
 struct RootView: View {
+    settings: AppearanceStore
+
     fn body() -> View => TabView(tabs: [
         Tab("Tasks", icon: "checkmark") { TaskListScreen() },
-        Tab("Settings", icon: "gear") { AppearanceSettings() },
+        Tab("Settings", icon: "gear") { AppearanceSettings(settings: settings) },
     ])
-    .preferredColorScheme(appearance.value)
+    .preferredColorScheme(settings.appearance.value)
 }
 ```
 
-`RootView` reads `appearance.value`, so it rebuilds and applies the new scheme as soon as the picker changes. Persist the choice with [`Preferences`](/docs/api/platform/secure-storage) to keep it across launches.
+`RootView` reads `settings.appearance.value`, so it updates and applies the new scheme as soon as the picker changes. Persist the choice with [`Preferences`](/docs/api/platform/secure-storage) to keep it across launches.
 
 ## Modifiers
 

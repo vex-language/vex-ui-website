@@ -1,0 +1,49 @@
+---
+title: Owned
+description: A store that belongs to one screen, created on its first body and released when the screen leaves the tree.
+badge: Planned
+---
+
+<Callout type="warn" title="Planned">
+  `Owned` isn't built yet. It is part of the approved design of `package:ui/state`, and its API may change before it lands.
+</Callout>
+
+Some state belongs to one screen but is too big for a few `State` fields: an edit form with a draft, validation and a save. An `Owned<S>` field gives a screen its own [store](/docs/api/state/store), created on the screen's first `body` and released when the screen leaves the tree.
+
+`Owned` will come from `package:ui/state`.
+
+## Declaration
+
+```vex declaration
+pub struct Owned<S>: AnyState {
+    pub fn get(make: fn() -> S) -> S
+}
+```
+
+## Example
+
+```vex
+struct EditTaskScreen: View {
+    id: int?
+    tasks: TaskStore
+    form = Owned<EditForm>()
+
+    fn body() -> View {
+        let f = form.get { EditForm.make(id: id, tasks: tasks) }
+        return TextField("Title", text: f.title)
+    }
+}
+```
+
+## Rules
+
+- `Owned` is carried across updates exactly like a `State` field. `get` runs `make` only when the screen has no store yet; later calls return the same store.
+- When the screen leaves the tree, the store is released: if it has a `release()`, it runs, and the stores it holds are released with it.
+- A new `.id(...)` on the screen gives it a new store, as it does for any state.
+
+## See also
+
+- [Keyed](/docs/api/state/keyed)
+- [Store](/docs/api/state/store)
+- [State](/docs/api/state/state)
+- [Shared state guide](/docs/state/shared-state)

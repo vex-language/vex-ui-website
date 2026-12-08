@@ -17,7 +17,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
 - **Real native widgets.** A Vex UI `Button` is a `UIButton` on iOS and a `MaterialButton` on Android. There is no drawing engine, so text, scrolling, accessibility and input behave exactly like other apps on each platform. This is closest to React Native's model, without a JavaScript runtime or a bridge.
 - **One language, compiled ahead of time.** Your views, state and business logic are Vex code compiled to machine code. There is no separate markup, styling language or build-time code generator.
 - **One layout model on both platforms.** Layout is computed in Vex with a flex-style model, so a screen has the same size and position on iOS and Android, even though each widget looks native.
-- **State is an explicit value.** `State` holds a view's own data, and `Store` and `Observable` from [`package:ui/state`](/docs/state/state-package) hold shared data. Reading `count.value` registers the dependency, and assigning to it schedules the update, with no annotations or wrappers.
+- **State is an explicit value.** `State` holds a view's own data, and stores of cells from [`package:ui/state`](/docs/state/state-package) hold shared data. Reading `count.value` registers the dependency, and assigning to it schedules the update, with no annotations or wrappers.
 
 ## Name mapping
 
@@ -29,7 +29,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `VStack`, `HStack`, `ZStack` | [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row), [`Stack`](/docs/api/layout/stack) |
     | `@State var count = 0` | `count = State(0)`, read as `count.value` |
     | `@Binding var isOn: Bool` | `isOn: Binding<bool>` |
-    | `@Observable class Model` | `struct Model: Observable`, calling `notify()` after changes |
+    | `@Observable class Model` | `struct Model: Store` with [`Cell`](/docs/api/state/cell) fields, passed to views as a field |
     | `@Environment(\.colorScheme)` | `Environment.current.colorScheme` |
     | `List`, `ForEach` | [`List`](/docs/api/lists/list), `ForEach(items, id:)` in a builder block |
     | `NavigationStack`, `NavigationLink` | [`NavigationStack`](/docs/api/navigation/navigation-stack), [`NavigationLink`](/docs/api/navigation/navigator) |
@@ -48,7 +48,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `Column`, `Row`, `Box` | [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout/row), [`Stack`](/docs/api/layout/stack) |
     | `var count by remember { mutableStateOf(0) }` | `count = State(0)`, read as `count.value` |
     | State hoisting with `value` and `onValueChange` | A `Binding<T>` parameter |
-    | `ViewModel` with `StateFlow` | `struct Model: Observable` or a top-level [`Store`](/docs/api/state/store) |
+    | `ViewModel` with `StateFlow` | A [store](/docs/api/state/store) with [`Cell`](/docs/api/state/cell) fields |
     | `CompositionLocal` | [`Environment`](/docs/api/app/environment) |
     | `LazyColumn` with `items(key = ...)` | [`List`](/docs/api/lists/list) with `id:` |
     | `LazyVerticalGrid` | [`Grid`](/docs/api/layout/grid) |
@@ -72,9 +72,9 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `SizedBox`, `Container` | [`.frame`](/docs/api/layout/frame-and-flex), [`.padding`](/docs/api/layout/padding), [`.background`](/docs/api/styling/visual-modifiers) |
     | `Padding(padding: EdgeInsets.all(16), child: ...)` | `.padding(16)` |
     | `ListView.builder` | [`List`](/docs/api/lists/list) |
-    | `ChangeNotifier`, Provider, Riverpod | [`package:ui/state`](/docs/state/state-package): [`Store`](/docs/api/state/store), [`Observable`](/docs/api/state/observable), [`Computed`](/docs/api/state/computed), [`KeyedStore`](/docs/api/state/keyed-store), [`AsyncStore`](/docs/api/state/async-store) |
-    | BLoC, Cubit | [`EventStore`](/docs/api/state/event-store) |
-    | `Consumer`, `Selector`, `BlocSelector` | [`Watch`](/docs/api/state/watch), [`.select`](/docs/api/state/watch) |
+    | `ChangeNotifier`, Provider, Riverpod | [`package:ui/state`](/docs/state/state-package): [`Store`](/docs/api/state/store), [`Cell`](/docs/api/state/cell), [`Derived`](/docs/api/state/derived) |
+    | BLoC, Cubit | [`EventCell`](/docs/api/state/event-cell) (planned) |
+    | `Consumer`, `Selector`, `BlocSelector` | [`Watch`](/docs/api/state/watch), [`Derived`](/docs/api/state/derived) |
     | `InheritedWidget`, `Theme.of(context)` | [`Environment.current`](/docs/api/app/environment), [`Theme.current`](/docs/api/styling/theme) |
     | `Navigator.push` | [`navigate(to:)`](/docs/api/navigation/navigator) |
     | `showModalBottomSheet` | [`.sheet`](/docs/api/navigation/sheet) |
@@ -93,7 +93,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `<View style={{ flexDirection: 'row' }}>` | [`Row`](/docs/api/layout/row) |
     | `useState` | `State` fields |
     | Props | Struct fields, set with named arguments |
-    | Context, Redux, Zustand | [`Environment`](/docs/api/app/environment), [`Store`](/docs/api/state/store), [`Observable`](/docs/api/state/observable) |
+    | Context, Redux, Zustand | [`Environment`](/docs/api/app/environment), [`Store`](/docs/api/state/store) |
     | `useEffect` | [`.onAppear`, `.task`, `.onChange`](/docs/api/state/effects) |
     | `<Text>`, `<TextInput>`, `<Pressable>` | [`Text`](/docs/api/text/text), [`TextField`](/docs/api/input/text-field), [`Button`](/docs/api/controls/button) |
     | `FlatList` with `keyExtractor` | [`List`](/docs/api/lists/list) with `id:` |

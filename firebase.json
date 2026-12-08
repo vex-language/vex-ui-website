@@ -6,6 +6,12 @@
     "trailingSlash": false,
     "redirects": [
       { "source": "/docs/native/bindgen", "destination": "/docs/native/bind", "type": 301 },
+      { "source": "/docs/api/state/computed", "destination": "/docs/api/state/derived", "type": 301 },
+      { "source": "/docs/api/state/observable", "destination": "/docs/api/state/store", "type": 301 },
+      { "source": "/docs/api/state/keyed-store", "destination": "/docs/api/state/keyed", "type": 301 },
+      { "source": "/docs/api/state/async-store", "destination": "/docs/api/state/async-cell", "type": 301 },
+      { "source": "/docs/api/state/event-store", "destination": "/docs/api/state/event-cell", "type": 301 },
+      { "source": "/docs/api/state/batch", "destination": "/docs/api/state/store", "type": 301 },
       { "regex": "^/docs\\.md$", "destination": "/md/docs.md", "type": 302 },
       { "regex": "^/((?:docs|blog)/.+)\\.md$", "destination": "/md/:1.md", "type": 302 }
     ],

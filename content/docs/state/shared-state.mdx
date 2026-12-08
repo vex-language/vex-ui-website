@@ -1,355 +1,194 @@
 ---
 title: Shared state
-description: Share data between screens with stores, derived values, observable models, async stores and event-driven models from package:ui/state.
+description: Share data between screens with stores, cells and derived values from package:ui/state, passed down from main.
 ---
 
-`State` belongs to one view and disappears with it. Most apps also have data that several screens need at once: the signed-in user, the contents of a cart, or in the Todo app the list of tasks that both the task list and the statistics tab show. The [state package](/docs/state/state-package) has a tool for each shape of shared data:
+`State` belongs to one view and disappears with it. Most apps also have data that several screens need at once: the signed-in user, the contents of a cart, or in the Todo app the list of tasks that both the task list and the statistics tab show. That data lives in stores, from the [state package](/docs/state/state-package):
 
 ```vex
 import "package:ui"
 import "package:ui/state"
 ```
 
-| Data | Tool |
-|---|---|
-| A single shared value | `Store<T>` |
-| A value calculated from others | `Computed<T>` |
-| A model struct with its own methods | `Observable` |
-| Data loaded from a server | `AsyncStore<T>` |
-| One value per id | `KeyedStore<K, T>` |
-| State changed only through named events | `EventStore<S, E>` |
+A store is a struct whose fields are tracked values and whose methods are the only code that changes them. Code that reads a tracked value during `body`, a [`Watch`](/docs/api/state/watch) block or a [`Live`](/docs/api/state/live) block runs again when it changes, and nothing else does.
 
-All of them follow the same rule as `State`: code that reads the data during `body`, a [`Watch`](/docs/api/state/watch) block or a [`Live`](/docs/api/state/live) block runs again when it changes, and nothing else does.
+## Stores and cells
 
-## Stores
+A [`Cell`](/docs/api/state/cell) holds one value. Declare cells as `let` fields of a struct that lists [`Store`](/docs/api/state/store), and write methods that change them:
 
-A `Store<T>` holds one value for the whole app. Declare it as a top-level `let`, in any file of the app:
-
-```vex title="stores.vx"
+```vex title="task_store.vx"
 import "package:ui/state"
 
-/// The user's tasks, shared by every screen.
-let tasks: Store<[Task]> = Store([])
+pub struct Task: Equatable {
+    pub id: int
+    pub title: string
+    pub done: bool = false
+}
 
-/// Whether finished tasks are shown in lists.
-let showDone = Store(true)
+/// The user's tasks, shared by every screen.
+pub struct TaskStore: Store {
+    pub let items = Cell<[Task]>([])
+    pub let showDone = Cell(true)
+    _nextId = 1
+
+    pub fn add(title: string) {
+        let trimmed = title.trim()
+        if trimmed.isEmpty {
+            return
+        }
+        items.value = [...items.value, Task(id: _nextId, title: trimmed)]
+        _nextId += 1
+    }
+
+    pub fn toggle(id: int) {
+        items.value = items.value.map { t in if t.id == id { t.copy(done: !t.done) } else { t } }
+    }
+
+    pub fn remove(id: int) {
+        items.value = items.value.filter { it.id != id }
+    }
+}
 ```
 
-A top-level `let` is created the first time it is used, so declaring stores costs nothing until a screen needs them. Read and write a store exactly like a `State`:
+A cell's value is replaced, never changed in place: `add` builds a new list rather than pushing to the old one. Each write compares the new value with the old, and an equal value updates nothing.
+
+Screens take the store as a field, read its cells and call its methods:
 
 ```vex
 struct TaskListScreen: View {
+    tasks: TaskStore
+    draft = State("")
+
     fn body() -> View {
-        let visible = if showDone.value { tasks.value } else { tasks.value.filter { !it.done } }
-        return List(visible, id: fn(task) => task.id) { task in TaskRow(task: task) }
-            .toolbar {
-                ToolbarItem { Toggle("Show done", isOn: showDone) }
+        let visible = if tasks.showDone.value { tasks.items.value } else { tasks.items.value.filter { !it.done } }
+        return Column(spacing: 8) {
+            Toggle("Show done", isOn: tasks.showDone)
+            TextField("New task", text: draft)
+            Button("Add") {
+                tasks.add(draft.value)
+                draft.value = ""
             }
+            ForEach(visible, id: fn(t) => t.id) { task in
+                Button(task.title) { tasks.toggle(task.id) }
+            }
+        }
     }
 }
 
 struct StatsScreen: View {
+    tasks: TaskStore
+
     fn body() -> View {
-        let done = tasks.value.filter { it.done }.len
+        let all = tasks.items.value
+        let done = all.filter { it.done }.len
         return Column(spacing: 8) {
-            Text("{done} of {tasks.value.len} done").font(.title)
-            Progress(value: if tasks.value.isEmpty { 0.0 } else { float(done) / float(tasks.value.len) })
+            Text("{done} of {all.len} done").font(.title)
+            Progress(value: if all.isEmpty { 0.0 } else { float(done) / float(all.len) })
         }
         .padding()
     }
 }
 ```
 
-When a task changes, both screens rebuild, even if one of them is in another tab. A store is a `Binding<T>` too, so `Toggle("Show done", isOn: showDone)` edits it directly.
+When a task changes, both screens update, even if one is in another tab. A cell is a `Binding` too, so `Toggle("Show done", isOn: tasks.showDone)` edits it directly.
 
-### Updating with `update`
+## Passing stores from main
 
-Assigning `.value` replaces the whole value. To change the value in place, such as pushing to a list, use `update`: it runs your closure on the current value and then schedules the readers to rebuild. Changing the value in place without `update` rebuilds nothing:
+A store is given, never found. `main` creates the app's stores, gathers them in a struct that lists `Fields<Store>`, and passes them to the root view, which hands each screen the stores it uses:
 
-```vex
-fn addTask(title: string) {
-    tasks.update { it.push(Task(title: title)) }
-}
-
-fn toggle(task: Task) {
-    tasks.value = tasks.value.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
-}
-
-fn removeTask(task: Task) {
-    tasks.value = tasks.value.filter { it.id != task.id }
-}
-```
-
-Free functions like these keep every change to the tasks in one place. Screens call `addTask(...)` instead of building lists themselves.
-
-## Derived values with Computed
-
-Several screens often need the same number or list calculated from a store: the count of open tasks for a tab badge, the tasks due today for a widget. A `Computed` calculates it once per change and shares the result:
-
-```vex title="stores.vx"
-/// The number of tasks not yet done.
-let openCount = Computed { tasks.value.filter { !it.done }.len }
-
-/// The open tasks that have a due date.
-let scheduled = Computed { tasks.value.filter { !it.done && it.due != nil } }
-```
-
-A `Computed` records the stores it reads, so there is no list of dependencies to keep up to date. It is calculated the first time it is read and again only after one of those stores changes. When the new result is equal to the old one, nothing that reads it rebuilds: renaming a task changes `tasks` but not `openCount`, so the badge stays as it is.
-
-```vex
-Tab("Tasks", icon: "checkmark", badge: if openCount.value > 0 { "{openCount.value}" } else { nil }) { TaskListScreen() }
-```
-
-## Observable models
-
-As an app grows, a list of free functions next to a store becomes a model with its own rules: validation, sorting, undo. For that, write a struct that conforms to `Observable` and call `notify()` after each change:
-
-```vex title="todo_model.vx"
+```vex title="main.vx"
+import "package:ui"
 import "package:ui/state"
 
-/// The task list and the operations allowed on it.
-struct TodoModel: Observable {
-    tasks: [Task] = []
-    filter: TaskFilter = .all
-
-    /// Returns the tasks that match the current [filter].
-    fn visible() -> [Task] => match filter {
-        all => tasks
-        open => tasks.filter { !it.done }
-        done => tasks.filter { it.done }
-    }
-
-    fn add(title: string) {
-        let trimmed = title.trim()
-        if trimmed.isEmpty { return }
-        tasks.push(Task(title: trimmed))
-        notify()
-    }
-
-    fn toggle(id: string) {
-        if let task = tasks.find(fn(t) => t.id == id) {
-            task.done = !task.done
-            notify()
-        }
-    }
-
-    fn remove(id: string) {
-        tasks.removeWhere { it.id == id }
-        notify()
-    }
+pub struct AppStores: Fields<Store> {
+    pub let tasks: TaskStore
 }
 
-enum TaskFilter { all, open, done }
+struct App: View {
+    stores: AppStores
 
-let todo = TodoModel()
+    fn body() -> View => TaskListScreen(tasks: stores.tasks)
+}
+
+fn main() {
+    let stores = AppStores(tasks: TaskStore())
+    app(App(stores: stores), config: AppConfig(stores: stores))
+}
 ```
 
-Inside an observable model you change fields in place, then call `notify()` once. Views that read any field of the model during `body` rebuild after the call. Calling `notify()` several times in one event still causes one re-render.
+- There are no global stores and no lookup at run time, so the compiler checks every connection.
+- `AppConfig.stores` hands the same graph to the framework's tools. Only debug builds read it.
+- Reusable components get values and actions, not stores. Screens get stores.
+- A test or preview builds the same stores with fake services. Nothing is replaced behind the code's back, so there is no override mechanism to learn.
 
-A view that reads only one part of a large model can read it through `.select`, so it rebuilds only when that part changes:
+A store that calls a service, such as an API client, takes it when it is made. Fields that aren't tracked values are ordinary fields, left out of the store's listing:
 
 ```vex
-Watch { Text("{todo.select { it.visible().len }} shown") }
-```
+pub struct ProfileStore: Store {
+    api: Api
+    pub let name = Cell("")
 
-See [Granular rebuilds](/docs/state/granular-rebuilds#select-rebuild-only-when-a-part-changes).
-
-Screens use the model through its methods. The picker edits the filter through `filterBinding()`, which is explained in [Bindings into shared state](#bindings-into-shared-state):
-
-```vex
-struct TaskListScreen: View {
-    draft = State("")
-
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        Picker("Show", selection: todo.filterBinding(), options: [.all, .open, .done]) { f in
-            match f {
-                all => "All"
-                open => "Open"
-                done => "Done"
-            }
-        }
-        .style(.segmented)
-        .paddingAxes(horizontal: 16)
-
-        TextField("New task", text: draft) {
-            todo.add(draft.value)
-            draft.value = ""
-        }
-        .paddingAxes(horizontal: 16)
-
-        List(todo.visible(), id: fn(task) => task.id) { task in
-            Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
-                .onTap { todo.toggle(task.id) }
-                .swipeActions {
-                    SwipeAction("Delete", icon: "trash", role: .destructive) { todo.remove(task.id) }
-                }
-        }
+    pub async fn load() throws {
+        name.value = (try await api.profile()).name
     }
 }
 ```
 
-<Callout type="info" title="Store or Observable?">
-  Use a `Store` for plain values: a setting, the current user, a selected tab. Use an `Observable` model when the data has rules, so the rules live in one struct and every screen goes through them. Both rebuild the same views; the choice is about where your logic lives.
-</Callout>
+## Read-only cells
 
-## Loading shared data with AsyncStore
-
-Data from a server is usually needed by more than one screen, and should be loaded once. An `AsyncStore` holds the result of an async function as a [`Loadable`](/docs/api/state/async-store#loadable), which is `.loading`, `.loaded(value)` or `.failed(message)`:
-
-```vex title="stores.vx"
-/// The signed-in user's profile, loaded on first use.
-let profile = AsyncStore { try await api.profile() }
-```
+Only a store's methods should change its values. To have the compiler hold other modules to that, keep the cell private and expose a [`ReadCell`](/docs/api/state/cell#readcell):
 
 ```vex
-struct ProfileHeader: View {
-    fn body() -> View => match profile.value {
-        loading => Progress()
-        loaded(p) => Text("Hello, {p.name}").font(.title)
-        failed(message) => Button("Retry: {message}") { profile.refresh() }
+pub struct CounterStore: Store {
+    _count = Cell(0)
+
+    pub get count -> ReadCell<int> => _count.reader
+
+    pub fn add() {
+        _count.value += 1
     }
 }
 ```
 
-- Loading starts the first time the store is read. Screens that read it while it loads share the same request.
-- `refresh()` loads again and keeps the current value on screen, with `isRefreshing` set, instead of going back to `.loading`. It fits `.onRefresh` on a list.
-- Stores read inside the loader are tracked. If the profile loader reads `session.value`, signing in as another user loads the new profile.
-- When no screen reads the store any more, a load in progress is cancelled. Pass `keepAlive: true` to keep the value for the rest of the session.
+Views read `counter.count.value` as before; assigning it doesn't compile. Use this form for stores that other modules use.
 
-## One value per id with KeyedStore
+## Derived values
 
-A detail screen shows one task, project or user, chosen by id. A `KeyedStore` gives each id its own store, created the first time it is read and released when no screen shows it:
-
-```vex title="stores.vx"
-/// The comments of each task, loaded when its detail screen opens.
-let comments = KeyedStore<string, Loadable<[Comment]>>() { taskId in .loading }
-```
+Several screens often need the same number or list worked out from a store: the count of open tasks for a badge, the tasks due today. A [`Derived`](/docs/api/state/derived) works it out once per change and shares the result. One that reads the store's own cells is a `lazy let` field with its type written out:
 
 ```vex
-struct TaskDetail: View {
-    let task: Task
+pub struct TaskStore: Store {
+    pub let items = Cell<[Task]>([])
 
-    fn body() -> View => List(comments[task.id].value.loadedOr([]), id: fn(c) => c.id) { c in
-        Text(c.text)
-    }
-    .task { comments[task.id].value = .loaded(try await api.comments(task.id)) }
+    /// The number of tasks not yet done.
+    pub lazy let openCount: Derived<int> = Derived { self.items.value.filter { !it.done }.len }
 }
 ```
 
-Opening a second task's details doesn't rebuild the first, because each screen reads a different entry.
-
-## Event-driven models with EventStore
-
-Some flows need every change to have a name: checkout, onboarding, a document editor with undo. An `EventStore` holds a value that only changes when you send it an event. A reducer, a function from the current value and an event to the new value, decides what each event does:
-
-```vex title="cart.vx"
-import "package:ui/state"
-
-struct Cart {
-    items: [Item] = []
-    coupon: string? = nil
-}
-
-enum CartEvent {
-    add(item: Item)
-    remove(id: string)
-    applyCoupon(code: string)
-    clear
-}
-
-let cart = EventStore(Cart()) { state, event in
-    match event {
-        add(item) => state.copy(items: [...state.items, item])
-        remove(id) => state.copy(items: state.items.filter { it.id != id })
-        applyCoupon(code) => state.copy(coupon: code)
-        clear => Cart()
-    }
-}
-```
-
-Screens read `cart.value` like any store and change it with `send`:
+A `Derived` records what it reads, so there is no list of dependencies to keep up to date. It is worked out the first time it is read and again only after something it read changes. When the new result equals the old one, nothing that reads it updates: renaming a task changes `items` but not `openCount`, so the badge stays as it is.
 
 ```vex
-Button("Add to cart") { cart.send(.add(item)) }
+Text("{tasks.openCount.value} open")
 ```
 
-The reducer only computes the new value. Work with side effects, such as checking a coupon with the server, goes in `on`, which runs after the value has changed and may be async:
+## Coming next
 
-```vex
-cart.on { event in
-    match event {
-        applyCoupon(code) => {
-            if !(try await api.validCoupon(code)) { cart.send(.applyCoupon("")) }
-        }
-        _ => return
-    }
-}
-```
+These parts of the design are approved and not built yet:
 
-Every event is also published on `cart.events`, a `Stream<CartEvent>`, for analytics or logging. In a debug build, DevTools lists each event with the value before and after it, and can step back through them.
+- **[`Rows`](/docs/api/state/rows)**, a keyed collection with each item tracked on its own, so editing one task runs one row. Until it lands, hold collections in a `Cell` of a list and mark rows [`Pure`](/docs/api/state/pure).
+- **[`AsyncCell`](/docs/api/state/async-cell)**, a value loaded by an async function, shared by its readers, as a `Loadable` that is `loading`, `loaded` or `failed`. Until it lands, load in a view's `.task` or a store method and write the result to a cell.
+- **[`Keyed`](/docs/api/state/keyed)**, an entry per key created on first read and released when no view reads it, for detail screens.
+- **[`Owned`](/docs/api/state/owned)**, a store that belongs to one screen and is released when the screen leaves.
+- **[`EventCell`](/docs/api/state/event-cell)**, a value changed only by named events through a reducer, with a history DevTools can step back through.
+- **Stores on hot reload and in DevTools.** Today a hot reload keeps view state; keeping each app-wide store and listing stores in DevTools are planned.
 
-<Callout type="info" title="Which one?">
-  Start with a `Store` and free functions. Move to an `Observable` model when the data grows rules, and to an `EventStore` when you need every change named, logged or replayable. All three update the same views in the same way.
-</Callout>
+## Keeping work off the main thread
 
-## Bindings into shared state
-
-Controls need a `Binding`. A store is one already. For a field of an observable model, write a small struct that implements the `Binding` interface, so that writes go through the model and call `notify()`:
-
-```vex
-/// A binding that reads and writes a model's [TodoModel.filter].
-struct FilterBinding: Binding<TaskFilter> {
-    model: TodoModel
-
-    get value -> TaskFilter => model.filter
-    set value(v: TaskFilter) {
-        model.filter = v
-        model.notify()
-    }
-}
-
-extension TodoModel {
-    /// Returns a binding that reads and writes [filter].
-    fn filterBinding() -> Binding<TaskFilter> => FilterBinding(model: self)
-}
-```
-
-That is the binding the picker above uses. If you find yourself writing many of these, the field probably belongs in its own `Store`.
-
-## Replacing a store for a test or preview
-
-A top-level store is easy to reach from every file, and just as easy to replace. `override` gives a store another value inside one part of the screen, without touching the real one:
-
-```vex
-TaskListScreen()
-    .override(tasks, with: [Task(title: "Buy milk"), Task(title: "Call Sam", done: true)])
-```
-
-Inside that view, every read of `tasks` sees the sample list, and writes go to the sample list too. Tests do the same with a block; see [Testing](/docs/testing/testing).
-
-## Passing models to screens
-
-A top-level `let` is reachable from every file, which is all most apps need. When a screen should work with more than one model, for example a detail screen that can show any project, pass the model in as a field instead:
-
-```vex
-struct ProjectScreen: View {
-    let project: TodoModel
-
-    fn body() -> View => List(project.visible(), id: fn(task) => task.id) { task in
-        Text(task.title)
-    }
-}
-```
-
-The screen still rebuilds when `project` notifies, because it reads `project`'s fields during `body`. Passing models in also makes screens easy to test with a model built for the test; see [Testing](/docs/testing/testing).
-
-## Keeping models off the main thread's critical path
-
-`notify()` only schedules a re-render, so it is cheap. The work inside your methods is not free, though: sorting ten thousand tasks on every keystroke will drop frames. Move heavy computation into an isolate as shown in [Effects and async work](/docs/state/effects-and-async#heavy-work-on-other-cores), and store the result when it comes back.
+A write only marks readers, so it is cheap. The work inside your methods is not free, though: sorting ten thousand tasks on every keystroke will drop frames. Move heavy computation into an isolate as shown in [Effects and async work](/docs/state/effects-and-async#heavy-work-on-other-cores), and write the result from a store method when it comes back.
 
 ## See also
 
-- [`Store`](/docs/api/state/store), [`Computed`](/docs/api/state/computed), [`Observable`](/docs/api/state/observable), [`AsyncStore`](/docs/api/state/async-store), [`KeyedStore`](/docs/api/state/keyed-store) and [`EventStore`](/docs/api/state/event-store) API reference
+- [`Store`](/docs/api/state/store), [`Cell`](/docs/api/state/cell) and [`Derived`](/docs/api/state/derived) API reference
 - [Granular rebuilds](/docs/state/granular-rebuilds) to narrow what a change updates
 - [Managing state](/docs/state/state) for local view state
 - [Persistence](/docs/state/persistence) to save the task list between launches

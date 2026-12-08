@@ -3,7 +3,7 @@ title: Live
 description: Updates a single native view directly when its values change, without running body or diffing.
 ---
 
-`Live { }` is the finest rebuild scope in Vex UI. Its block returns one leaf view, such as a `Text`, `Image`, `Icon`, `Progress` or `Toggle`. When a value read in the block changes, the block runs again and the framework compares the new view's properties with the previous ones, then calls the native setters for those that differ. No `body` runs, no tree is built and nothing is diffed. A countdown label updated sixty times a second costs one native setter call per frame, however large the screen is.
+`Live { }` is the finest update scope in Vex UI. Its block returns one leaf view, such as a `Text`, `Image`, `Progress` or `Toggle`. When a value read in the block changes, the block runs again and the framework compares the new view's properties with the previous ones, then sets only those that differ on the native view. No `body` runs, no children are matched and nothing is diffed, and layout runs only if the view's size may have changed. A countdown label updated sixty times a second costs one native setter call per frame, however large the screen is.
 
 Use `Live` for values that change often and only alter properties of one view: elapsed time, download progress, a live price, a level meter. When a change adds, removes or reorders views, use [`Watch`](/docs/api/state/watch).
 
@@ -11,7 +11,7 @@ Use `Live` for values that change often and only alter properties of one view: e
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct Live: View {
     pub content: fn() -> View
 }
@@ -22,7 +22,7 @@ pub struct Live: View {
 <TypeTable
   type={{
     content: {
-      description: 'Returns one leaf view with its modifiers. It runs when the block appears and again whenever a value it read changes.',
+      description: 'Returns one leaf view with its modifiers, or an EmptyView. It runs when the block appears and again whenever a value it read changes.',
       type: 'fn() -> View',
       required: true,
     },
@@ -39,15 +39,14 @@ import "package:ui/state"
 import "vex:time"
 
 struct FocusScreen: View {
-    let task: Task
-    let elapsed = State(0)
-    let goal = 25 * 60
+    title: string
+    elapsed = State(0)
+    goal = 25 * 60
 
     fn body() -> View => Column(spacing: 16) {
-        Text(task.title).font(.headline)
+        Text(title).font(.headline)
         Live { Text("{elapsed.value / 60} min {elapsed.value % 60} s").font(.largeTitle) }
-        Live { Progress(value: float(elapsed.value) / float(goal)).frame(width: 240) }
-        Button("Done") { toggle(task) }
+        Live { Progress(value: float(elapsed.value) / float(goal)) }
     }
     .task {
         while elapsed.value < goal {
@@ -58,26 +57,26 @@ struct FocusScreen: View {
 }
 ```
 
-`FocusScreen.body` reads nothing that changes, so it runs once. Each second, the two `Live` blocks run: the label's text setter and the progress bar's value setter are called, and nothing else happens.
+`FocusScreen.body` reads nothing that changes, so it runs once. Each second, the two `Live` blocks run: the label's text and the progress value are set, and nothing else happens.
 
 ## What a Live block can return
 
-The block must return a single leaf view: a view that maps to one native view and has no children, with any modifiers applied to it. `Text`, `Image`, `Icon`, `Progress`, `Toggle` and `Slider` are leaf views. `Column`, `Row`, `Stack`, `List`, `Group` and your own views with a `body` are not.
+The block must return a single leaf view: a view that maps to one native view and has no children, with any modifiers applied to it, or an `EmptyView`. `Text`, `Image`, `Icon`, `Progress`, `Toggle` and `Slider` are leaf views. `Column`, `Row`, `Stack`, `Group`, `ForEach` and your own views with a `body` are not.
 
-Returning anything else is a mistake that the framework catches at run time:
+Returning anything else is caught at run time:
 
-- In a debug build, the app stops with an error that names the `Live` block and the view it returned.
+- In a debug build, the program stops with a message that names the `Live` block, the line that created it and the view it returned.
 - In a release build, the block behaves like a [`Watch`](/docs/api/state/watch) block: it still updates correctly, without the shortcut.
 
-Modifiers are fine. Changing `.color(...)`, `.opacity(...)` or `.font(...)` from one run to the next calls the matching native setter. A modifier that wraps the leaf in other views, such as `.backgroundContent { ... }`, makes it a container and needs `Watch`.
+Modifiers that fold into the leaf are fine: changing a colour, the opacity or the font from one run to the next sets the matching native property. A modifier that wraps the leaf in another view makes it a container and needs `Watch`.
 
 ## Rules
 
-- Keep the block to one expression that builds the leaf. Values read in it are tracked like in any scope, and `select` works inside it.
-- Each property is compared with `==` to its previous value; only changed properties reach the native view.
-- An update never recreates the native view; it only sets the properties that changed.
-- Animations still apply: an assignment inside `animate { }` animates the native property, as it would after a full rebuild.
-- If you only need fewer rebuilds, not the fastest update, `Watch` is simpler and has no restrictions.
+- Values read in the block are tracked as in any scope, including `State`, cells and derived values.
+- Each property is compared with its previous value; only changed properties reach the native view.
+- An update never recreates the native view.
+- Each update still builds the new leaf, so it allocates the view and its string.
+- If you only need fewer updates, not the fastest one, `Watch` is simpler and has no restrictions.
 
 ## See also
 
@@ -86,5 +85,4 @@ Modifiers are fine. Changing `.color(...)`, `.opacity(...)` or `.font(...)` from
 - [State](/docs/api/state/state)
 - [Progress](/docs/api/controls/progress)
 - [The state package](/docs/state/state-package)
-- [Shared state guide](/docs/state/shared-state)
 - [Granular rebuilds](/docs/state/granular-rebuilds)

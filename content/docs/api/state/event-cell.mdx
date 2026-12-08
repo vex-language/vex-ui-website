@@ -1,0 +1,61 @@
+---
+title: EventCell
+description: A tracked value that changes only through named events and a reducer, with handlers for side effects and a history DevTools can step through.
+badge: Planned
+---
+
+<Callout type="warn" title="Planned">
+  `EventCell` isn't built yet. It is part of the approved design of `package:ui/state`, and its API may change before it lands.
+</Callout>
+
+Some flows need every change to have a name: checkout, sign-in, an offline sync queue. An `EventCell<S, E>` holds a value that changes only when you send it an event. A reducer, a pure function from the current value and an event to the new value, decides what each event does.
+
+`EventCell` will come from `package:ui/state`.
+
+## Declaration
+
+```vex declaration
+pub struct EventCell<S: Equatable, E>: ReadCell<S>, AnySource {
+    pub initial: S
+    pub reduce: fn(S, E) -> S
+
+    get value -> S
+    pub fn send(event: E)
+    pub fn on(handler: async fn(E, S))
+}
+```
+
+## Example
+
+```vex
+pub enum CartEvent {
+    add(item: Item)
+    remove(id: int)
+    clear
+}
+
+pub struct CartStore: Store {
+    pub let cart = EventCell(Cart()) { state, event in
+        match event {
+            add(item) => state.copy(items: [...state.items, item])
+            remove(id) => state.copy(items: state.items.filter { it.id != id })
+            clear => Cart()
+        }
+    }
+}
+```
+
+A view reads `store.cart.value` like any cell and changes it with `store.cart.send(.add(item))`.
+
+## Rules
+
+- The reducer runs synchronously in `send`, so the new value is readable on the next line.
+- `value` is read-only; `send` is the only write.
+- `on` handlers run after the change, may be async, and run as tasks owned by the cell. Side effects, such as logging or checking a coupon with the server, go there.
+- Debug builds keep the last 100 events with the value after each, which DevTools lists and steps back through. Release builds keep none.
+
+## See also
+
+- [Cell](/docs/api/state/cell)
+- [Store](/docs/api/state/store)
+- [Shared state guide](/docs/state/shared-state)

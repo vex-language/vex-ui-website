@@ -128,7 +128,7 @@ tasks.value = [...tasks.value, task]   // assign a new value
 tasks.update { it.push(task) }         // change it in place, then schedule
 ```
 
-For a model with many methods that change it in place, use [`Observable`](/docs/api/state/observable) instead, which lets you call `notify()` after a change.
+For state that several views share, with methods that change it, use a [store](/docs/api/state/store) from `package:ui/state`. Its [cells](/docs/api/state/cell) are replaced rather than changed in place, and an equal value updates nothing.
 
 ## Rules
 
@@ -153,6 +153,7 @@ Changing `selected` gives the editor a new identity, so its fields start fresh.
 
 - [Binding](/docs/api/state/binding)
 - [Store](/docs/api/state/store)
+- [Cell](/docs/api/state/cell)
 - [Effects](/docs/api/state/effects)
 - [State guide](/docs/state/state)
 - [Watch](/docs/api/state/watch)
