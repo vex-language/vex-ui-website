@@ -32,7 +32,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `@Observable class Model` | `struct Model: Store` with [`Cell`](/docs/api/state/cell) fields, passed to views as a field |
     | `@Environment(\.colorScheme)` | `Environment.current.colorScheme` |
     | `List`, `ForEach` | [`List`](/docs/api/lists/list), `ForEach(items, id:)` in a builder block |
-    | `NavigationStack`, `NavigationLink` | [`NavigationStack`](/docs/api/navigation/navigation-stack), [`NavigationLink`](/docs/api/navigation/navigator) |
+    | `NavigationStack`, `NavigationLink` | [`NavigationStack`](/docs/api/navigation/navigation-stack), route values in a [router store](/docs/api/navigation/router) |
     | `.sheet`, `.alert` | [`.sheet`](/docs/api/navigation/sheet), [`.alert`](/docs/api/navigation/alert) |
     | `.task`, `.onAppear`, `.onChange` | [`.task`, `.onAppear`, `.onChange`](/docs/api/state/effects) |
     | `withAnimation { }` | [`animate { }`](/docs/api/animation/animate) |
@@ -76,7 +76,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | BLoC, Cubit | [`EventCell`](/docs/api/state/event-cell) (planned) |
     | `Consumer`, `Selector`, `BlocSelector` | [`Watch`](/docs/api/state/watch), [`Derived`](/docs/api/state/derived) |
     | `InheritedWidget`, `Theme.of(context)` | [`Environment.current`](/docs/api/app/environment), [`Theme.current`](/docs/api/styling/theme) |
-    | `Navigator.push` | [`navigate(to:)`](/docs/api/navigation/navigator) |
+    | `Navigator.push` | a write to the [router](/docs/api/navigation/router) |
     | `showModalBottomSheet` | [`.sheet`](/docs/api/navigation/sheet) |
     | `GestureDetector` | [`.onTap`](/docs/api/gestures/tap), [`.onDrag`](/docs/api/gestures/drag) |
     | `AnimatedContainer` | [`.animation(curve, value:)`](/docs/api/animation/animate) |

@@ -1,37 +1,33 @@
 ---
 title: Sheet
-description: Presents a view in a sheet that slides up over the current screen.
+description: Presents content over the current screen while a value isn't nil, as a sheet or a full-screen cover.
 ---
 
-<Platforms ios="UISheetPresentationController" android="BottomSheetDialog" />
+<Platforms ios="UISheetPresentationController" android="A bottom sheet layer in the activity's window" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
 </Callout>
 
+A sheet shows content over the current screen for a short, self-contained task, such as adding a task or choosing filters. It is driven by a `Binding<T?>`, usually a cell in the app's [router](/docs/api/navigation/router): writing a value presents the sheet with the content for that value, and writing nil dismisses it. When the user pulls the sheet down, nil is written to the binding in the same event.
 
-`.sheet` presents content modally over the current screen while a `bool` binding is `true`. Use it for short, self-contained tasks such as adding a task, picking a filter or composing a message. The user dismisses it by swiping it down, or your code sets the binding back to `false`.
-
-Detents set the heights the sheet can rest at. A sheet with more than one detent shows a grabber and the user can drag between them. For a task that needs the whole screen, such as a camera or an onboarding flow, use `.fullScreenCover`.
+The item is a value of your own type, often an enum of the app's sheets, so one modifier covers several sheets and content that depends on a value. Writing a different value replaces the content, as if the sheet were dismissed and presented again.
 
 ## Declaration
 
 ```vex declaration
-extension View {
-    pub fn sheet(
-        isPresented: Binding<bool>,
-        detents: [Detent] = [.large],
-        onDismiss: fn()? = nil,
-        content: fn() -> View,
-    ) -> View
-
-    pub fn fullScreenCover(isPresented: Binding<bool>, content: fn() -> View) -> View
+pub extension View {
+    fn sheet<T: Hashable>(item: Binding<T?>, detents: [SheetDetent] = [.large],
+                          onDismiss: (fn())? = nil, content: fn(T) -> View) -> View
+    fn fullScreenCover<T: Hashable>(item: Binding<T?>, onDismiss: (fn())? = nil,
+                                    content: fn(T) -> View) -> View
 }
 
-pub enum Detent {
+pub enum SheetDetent: Hashable {
     medium
     large
     height(points: float)
+    fraction(of: float)
 }
 ```
 
@@ -39,133 +35,116 @@ pub enum Detent {
 
 <TypeTable
   type={{
-    isPresented: {
-      description: 'Shows the sheet while true. Set to false when the user dismisses it.',
-      type: 'Binding<bool>',
+    item: {
+      description: 'The value the sheet shows content for, or nil for no sheet. The platform’s own dismissals write nil.',
+      type: 'Binding<T?>',
       required: true,
     },
     detents: {
-      description: 'The heights the sheet can rest at. It opens at the first one.',
-      type: '[Detent]',
+      description: 'The heights the sheet can rest at. With more than one, the user drags between them.',
+      type: '[SheetDetent]',
       default: '[.large]',
     },
     onDismiss: {
-      description: 'Called after the sheet has fully closed, however it was dismissed.',
-      type: 'fn()?',
+      description: 'Runs after the sheet has gone, however it was dismissed. Use it for work after dismissal, not to stop it.',
+      type: '(fn())?',
       default: 'nil',
     },
     content: {
-      description: 'Builds the sheet content. Usually a trailing block.',
-      type: 'fn() -> View',
+      description: 'Returns the sheet’s content for the item, written as a trailing closure.',
+      type: 'fn(T) -> View',
       required: true,
     },
   }}
 />
 
-### Detent
+### SheetDetent
 
 | Case | Meaning |
 | --- | --- |
-| `medium` | About half the screen height. |
-| `large` | Nearly the full screen height, leaving the presenting screen visible at the top. |
-| `height(points:)` | A fixed height in points or dp, such as `.height(240)`. |
+| `medium` | About half the screen. |
+| `large` | Nearly the whole screen. |
+| `height(points)` | A fixed height in points. |
+| `fraction(of)` | A fraction of the screen's height. |
 
 ## Example
 
-The Todo app's add button opens a sheet with a form. The sheet has its own navigation bar for the title and buttons:
+The Todo app keeps its sheets in an enum, and the router holds the one shown:
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
-struct TaskListScreen: View {
-    showAdd: State<bool> = State(false)
+pub enum Sheet: Hashable, Codable { newTask }
 
-    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
-        TaskRow(task: task)
-    }
-    .navigationTitle("Tasks")
-    .toolbar(items: [
-        ToolbarItem {
-            Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.style(.text)
-        },
-    ])
-    .sheet(isPresented: showAdd) {
-        AddTaskView(isPresented: showAdd)
-    }
-}
+// In the router store:
+//     pub let sheet = restorable<Sheet?>("router.sheet", nil)
 
-struct AddTaskView: View {
-    let isPresented: Binding<bool>
-    title: State<string> = State("")
+struct TaskListScreen: View, Pure {
+    tasks: TaskStore
+    router: Router
 
-    fn body() -> View => NavigationStack(title: "New task") {
-        Form {
-            TextField("Title", text: title).submitLabel(.done).onSubmit { save() }
+    fn body() -> View => TaskList(tasks: tasks, router: router)
+        .navigationTitle("Tasks")
+        .toolbar {
+            Button("New task", icon: .add) { router.sheet.value = .newTask }
         }
-        .toolbar(items: [
-            ToolbarItem(placement: .leading) {
-                Button("Cancel") { isPresented.value = false }.style(.text)
-            },
-            ToolbarItem {
-                Button("Add", action: save).style(.text).disabled(title.value.isEmpty)
-            },
-        ])
-    }
-
-    fn save() {
-        addTask(title.value)
-        isPresented.value = false
-    }
+        .sheet(item: router.sheet, detents: [.medium, .large]) { sheet in
+            match sheet {
+                newTask => EditTaskScreen(id: nil, tasks: tasks, router: router)
+            }
+        }
 }
 ```
 
-A filter sheet that opens at half height and can be dragged up:
+The sheet's content is a screen of its own, so `.navigationTitle` and [`.toolbar`](/docs/api/navigation/toolbar) inside it give it a bar, with or without a [`NavigationStack`](/docs/api/navigation/navigation-stack). Its buttons dismiss it by writing nil:
 
 ```vex
-.sheet(isPresented: showFilters, detents: [.medium, .large], onDismiss: applyFilters) {
-    FilterOptions(filters: filters)
-}
-```
-
-A small confirmation panel with a fixed height:
-
-```vex
-.sheet(isPresented: showUndo, detents: [.height(200)]) {
-    Column(spacing: 12) {
-        Text("Task deleted").font(.headline)
-        Button("Undo") {
-            restoreLastDeleted()
-            showUndo.value = false
-        }
+EditTaskScreen(id: nil, tasks: tasks, router: router)
+    .navigationTitle("New task")
+    .toolbar(.leading) {
+        Button("Cancel") { router.sheet.value = nil }.role(.cancel)
     }
-    .padding(24)
-}
+    .toolbar {
+        Button("Save") { if await form.save() { router.sheet.value = nil } }.style(.filled)
+    }
 ```
+
+To stop the sheet being pulled away while it holds unsaved work, use [`.onBack`](/docs/api/navigation/router#going-back).
 
 ## Full-screen covers
 
-`.fullScreenCover` covers the whole screen and can't be swiped away, so always give the user a button that sets the binding to `false`:
+`.fullScreenCover` covers the whole screen, for flows that take over, such as onboarding. It works the same way: a value presents it, nil dismisses it, and the back gesture dismisses it natively and writes nil.
 
 ```vex
-.fullScreenCover(isPresented: showOnboarding) {
-    OnboardingFlow(onFinish: fn() { showOnboarding.value = false })
-}
+.fullScreenCover(item: router.onboarding) { _ in OnboardingScreen(router: router) }
 ```
+
+## Behaviour
+
+- **Presented from the top.** A sheet declared on a covered screen still presents over everything shown, as the platforms require. Two sheets shown at once stack in the order they were set.
+- **When the declaring view goes,** a shown sheet is dismissed and its binding set to nil, so a store never keeps a sheet for a screen that's gone.
+- Screens under a sheet don't run `body` while it covers them, and catch up when it is dismissed.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    The sheet is a page sheet with `UISheetPresentationController` detents. `.height` uses a custom detent. On iPad, sheets appear as a centred form sheet. `.fullScreenCover` uses the full-screen modal presentation style.
+    The sheet is a page sheet with `UISheetPresentationController` detents; `height` and `fraction` use custom detents, and a grabber shows when there is more than one. A cover uses the full-screen modal presentation style.
   </Tab>
   <Tab value="Android">
-    The sheet is a `BottomSheetDialog`. `.medium` is the half-expanded state, `.large` is expanded, and `.height` sets the peek height. Back closes the sheet. `.fullScreenCover` is a full-screen dialog.
+    The platform has no bottom sheet of its own, so the sheet is a layer in the activity's window, not a dialog window: a scrim and the sheet, dragged between its detents with a drawn handle when there is more than one. Staying in the one window keeps the activity's secure flag, insets and keyboard. Back dismisses it. A cover is a full-height layer sliding up.
   </Tab>
 </Tabs>
+
+## Testing
+
+`tester.dismissSheet()` pulls the frontmost sheet down in a [view test](/docs/api/testing/view-tester); content under a sheet is skipped by finders.
 
 ## See also
 
 - [Alert](/docs/api/navigation/alert)
+- [Router and routes](/docs/api/navigation/router)
 - [NavigationStack](/docs/api/navigation/navigation-stack)
 - [Toolbar](/docs/api/navigation/toolbar)
 - [Form](/docs/api/input/form)

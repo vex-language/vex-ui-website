@@ -1,0 +1,183 @@
+---
+title: Router and routes
+description: Keep where the user is in a store of route values, and navigate by writing to it.
+---
+
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
+</Callout>
+
+In Vex UI, navigation is data. Where the user is, meaning the routes of each stack, the selected tab and the sheet or alert shown, is a set of plain values in a [store](/docs/api/state/store). Views show those values, and navigating is writing to them. There is no navigator object to find and no global function to call.
+
+The store that holds them is the app's router. It is a store you write yourself, not a framework type, because its shape is your app's: how many tabs, which stacks, which sheets. Its methods are a few lines each.
+
+Because every place in the app is a value, a test can read and set it, a [deep link](/docs/api/navigation/deep-link-routing) and a restored app set it, hot reload keeps it and DevTools shows it.
+
+## Routes
+
+A route is a value of an enum you declare, one enum per stack. A route carries ids, never objects; the screen reads what it shows from stores:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+/// The screens of the Tasks tab above its list.
+pub enum TasksRoute: Hashable, Codable {
+    detail(id: int)
+    edit(id: int?)
+}
+
+pub enum SettingsRoute: Hashable, Codable { account, about }
+pub enum AppTab: Hashable, Codable { tasks, settings }
+pub enum Sheet: Hashable, Codable { newTask }
+pub enum Confirm: Hashable { delete(id: int), discard }
+pub enum Notice: Hashable { archived(id: int), unsupportedLink }
+```
+
+Feature modules share route enums, not screens: a route enum lives with the stores, and only the app's `match` knows the screen types.
+
+## The router store
+
+```vex
+/// Where the user is in the app.
+pub struct Router: Store {
+    pub let tab = restorable("router.tab", AppTab.tasks)
+    pub let tasks = restorable("router.tasks", [TasksRoute]())
+    pub let settings = restorable("router.settings", [SettingsRoute]())
+    pub let sheet = restorable<Sheet?>("router.sheet", nil)
+    pub let confirm = Cell<Confirm?>(nil)
+    pub let notice = Cell<Notice?>(nil)
+
+    pub fn push(route: TasksRoute) { tasks.value = [...tasks.value, route] }
+
+    pub fn pop() {
+        if tasks.value.len > 0 { tasks.value = tasks.value[0..tasks.value.len - 1] }
+    }
+
+    /// Shows [place], from a link or a notification.
+    pub fn show(place: Place) {
+        sheet.value = nil
+        tab.value = place.tab
+        tasks.value = place.tasks
+    }
+
+    operator ==(other: Router) -> bool => self === other
+}
+```
+
+Each field drives one part of the app: `tab` a [`TabView`](/docs/api/navigation/tab-view)'s selection, `tasks` and `settings` the paths of two [`NavigationStack`s](/docs/api/navigation/navigation-stack), `sheet` a [sheet](/docs/api/navigation/sheet), `confirm` an [alert](/docs/api/navigation/alert) and `notice` a [toast](/docs/api/navigation/toast). Presentations show while their value isn't nil and hide when it is.
+
+Apps that don't use [`package:ui/state`](/docs/state/state-package) keep a `State<[TasksRoute]>` in their root view instead; nothing else changes.
+
+## Using the router
+
+The root view passes the router's cells to the containers, and each screen gets the router and the stores it needs:
+
+```vex
+pub struct App: View {
+    stores: AppStores
+
+    fn body() -> View {
+        let r = stores.router
+        return TabView(selection: r.tab) {
+            Tab("Tasks", icon: .checkCircle, value: .tasks, badge: .count(stores.tasks.openCount.value)) {
+                NavigationStack(path: r.tasks, root: TaskListScreen(tasks: stores.tasks, router: r)) { route in
+                    match route {
+                        detail(id) => TaskDetailScreen(id: id, tasks: stores.tasks, router: r)
+                        edit(id) => EditTaskScreen(id: id, tasks: stores.tasks, router: r)
+                    }
+                }
+            }
+            Tab("Settings", icon: .settings, value: .settings) {
+                NavigationStack(path: r.settings, root: SettingsScreen(settings: stores.settings)) { route in
+                    settingsScreen(route)
+                }
+            }
+        }
+        .sheet(item: r.sheet) { sheet in
+            match sheet {
+                newTask => EditTaskScreen(id: nil, tasks: stores.tasks, router: r)
+            }
+        }
+        .toast(item: r.notice) { notice in noticeToast(notice) }
+    }
+
+    fn settingsScreen(route: SettingsRoute) -> View => match route {
+        account => AccountScreen(settings: stores.settings)
+        about => AboutScreen()
+    }
+
+    fn noticeToast(notice: Notice) -> Toast => match notice {
+        archived(id) => Toast("Task archived", action: Button("Undo") { await stores.tasks.unarchive(id) })
+        unsupportedLink => Toast("That link can't be opened here")
+    }
+}
+```
+
+Screens navigate by calling the router or writing its cells:
+
+```vex
+router.push(.detail(id: 7))                          // push a screen
+router.pop()                                         // go back one screen
+router.tasks.value = []                              // back to the list
+router.tasks.value = [.detail(id: 7), .edit(id: 7)]  // replace the whole stack
+router.tab.value = .settings                         // switch tab
+router.sheet.value = .newTask                        // present a sheet
+router.sheet.value = nil                             // dismiss it
+router.confirm.value = .delete(id: 7)                // ask before deleting
+```
+
+Screens are given ids and stores, never objects, so a link, a restored path and a hot reload all rebuild the same screens. Mark screens `Pure`, so a change in the root view costs one field compare per screen.
+
+## Going back
+
+The back button, the iOS edge swipe, pulling a sheet down, the Android back button and gesture, and the accessibility escape gesture all go back on their own: they pop the innermost visible stack with screens above its root, or else dismiss the frontmost sheet. Each writes the change into the router in the same event.
+
+To stop the user leaving a screen or sheet with unsaved work, use `.onBack`. While it is enabled, every way of going back runs its action instead. The action can pop or dismiss itself:
+
+```vex declaration
+pub extension View {
+    fn onBack(enabled: bool = true, action: async fn()) -> View
+}
+```
+
+```vex
+EditTaskScreen(id: id, tasks: tasks, router: router)
+    .onBack(enabled: form.isDirty.value) { router.confirm.value = .discard }
+```
+
+## Coming back after the app is ended
+
+The system can end an app in the background to free memory. Cells made with `restorable` from `package:ui/state` are saved when the platform asks and given back when it restores the app, so the user returns to the same tab, stack and sheet:
+
+```vex declaration
+pub fn restorable<T: Codable & Equatable>(key: string, initial: T) -> Cell<T>
+```
+
+Only restorable cells come back. Screens are built again from their routes and read their data from stores, which load as on any launch. Restoration happens only when the platform restores the app, not after the user closes it. Values that must outlive that belong in a persisted cell; see [Persistence](/docs/state/persistence). Keys must be unique in the app, and the whole archive is at most 64 KB.
+
+## Testing
+
+A test drives navigation through the router and checks what the user sees, or acts as the user and checks the router:
+
+```vex
+test "a push mounts one screen and runs no body below it" {
+    let stores = AppStores.make(services: fakeServices(tasks: samples))
+    let tester = ViewTester(App(stores: stores))
+    run(tester.settle())
+    stores.router.push(.detail(id: 1))
+    tester.pump()
+    expect(tester.backend.lastFrame.rebuilt == 1)
+    expect(tester.find(text: "Buy milk").exists)
+}
+```
+
+The tester has helpers for each way the user navigates: `back`, `swipeBack`, `selectTab`, `dismissSheet`, `tapBarItem`, `chooseDialogButton`, `dismissDialog`, `tapToastAction` and `openLink`. `saveState()` and `ViewTester(root, restoring: saved)` test restoration.
+
+## See also
+
+- [NavigationStack](/docs/api/navigation/navigation-stack)
+- [TabView](/docs/api/navigation/tab-view)
+- [Routes and deep links](/docs/api/navigation/deep-link-routing)
+- [Store](/docs/api/state/store)
+- [Navigation guide](/docs/ui/navigation)

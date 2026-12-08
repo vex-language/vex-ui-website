@@ -1,172 +1,196 @@
 ---
 title: Routes and deep links
-description: Maps URL patterns to screens and opens the right screen when the app receives a link.
+description: Matches the links an app opens to destination values of its own, with typed and bounded parameters.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
 </Callout>
 
-A `Router` maps URL paths to screens. Each `Route` pairs a pattern such as `/tasks/:id` with a closure that builds the screen, reading the parts of the URL it needs from `RouteParams`. When the app is opened from a link, a notification or another app, `.onOpenUrl` hands you the URL and the router pushes the matching screen.
+`Links` declares the links an app opens. Each `UrlPattern` pairs a path pattern such as `/tasks/:id` with a function that turns the link's parameters into a destination: a value of a type you declare, not a screen. `onOpen` receives the destination and applies it to the app's stores, usually by calling the [router](/docs/api/navigation/router). A link can therefore only put the app somewhere it could already go.
 
-Routing works with custom schemes such as `todo://tasks/42` and with universal links and App Links such as `https://todo.example.com/tasks/42`. For web links, only the path and query take part in matching; for a custom scheme, everything after `://` counts as the path. One set of routes serves both. Registering the scheme and the associated domains is covered in the [deep links guide](/docs/platform/deep-links).
+Links that open the app, links that arrive while it runs, and notifications the user taps all go through the `Links` value in [`AppConfig.links`](/docs/api/app/app-config). Registering the scheme and the domains is covered in the [deep links guide](/docs/platform/deep-links).
 
 ## Declaration
 
 ```vex declaration
-pub struct Router {
-    pub routes: [Route]
-
-    pub fn open(url: string) -> bool
+pub struct Links<D>: AnyLinks {
+    pub schemes: [string] = []
+    pub hosts: [string] = []
+    pub onOpen: fn(D)
+    pub onUnknownLink: fn(string) = fn(url) {}
+    pub patterns: [UrlPattern<D>]
 }
 
-pub struct Route {
+pub struct UrlPattern<D> {
     pub pattern: string
-    pub build: fn(RouteParams) -> View
+    pub parse: fn(LinkParams) throws(LinkError) -> D
 }
 
-pub struct RouteParams {
-    pub fn get(name: string) -> string?
+pub struct LinkParams {
+    pub fn integer(name: string, range: Range, fallback: int? = nil) throws(LinkError) -> int
+    pub fn text(name: string, maxLength: int, fallback: string? = nil) throws(LinkError) -> string
+    pub fn choice<T>(name: string, options: [string: T], fallback: T? = nil) throws(LinkError) -> T
 }
 
-extension View {
-    pub fn onOpenUrl(action: fn(string)) -> View
+pub enum LinkError {
+    missing(name: string)
+    invalid(name: string)
+    tooLong(name: string)
 }
+
+pub sealed interface AnyLinks {}
+
+// AppConfig:
+//     pub links: AnyLinks? = nil
 ```
 
 ## Parameters
 
 <TypeTable
   type={{
-    routes: {
-      description: 'The routes to match, tried in order. The first route whose pattern matches wins.',
-      type: '[Route]',
+    schemes: {
+      description: 'Custom schemes the app registered, such as "todo".',
+      type: '[string]',
+      default: '[]',
+    },
+    hosts: {
+      description: 'Hosts of verified https links, such as "todo.example.com".',
+      type: '[string]',
+      default: '[]',
+    },
+    onOpen: {
+      description: 'Receives the destination of each link that matched. It should only navigate.',
+      type: 'fn(D)',
       required: true,
     },
-    pattern: {
-      description: 'A path such as /tasks/:id. Segments starting with a colon capture a value; * at the end matches any remaining path.',
-      type: 'string',
-      required: true,
-    },
-    build: {
-      description: 'Builds the screen for a matched URL. Usually a trailing block.',
-      type: 'fn(RouteParams) -> View',
-      required: true,
-    },
-    'onOpenUrl action': {
-      description: 'Called with the full URL each time the app is opened from a link, including the link that launched it.',
+    onUnknownLink: {
+      description: 'Receives each link that matched no pattern, or whose parameters didn’t parse.',
       type: 'fn(string)',
+      default: 'does nothing',
+    },
+    patterns: {
+      description: 'The patterns, written as a builder block of UrlPattern.',
+      type: '[UrlPattern<D>]',
       required: true,
     },
   }}
 />
 
-## Methods
+### LinkParams
 
-### `open(url: string) -> bool`
+| Method | Reads |
+| --- | --- |
+| `integer(name, range:, fallback:)` | A whole number that must lie in `range`. |
+| `text(name, maxLength:, fallback:)` | Text at most `maxLength` bytes long after decoding. There is no default length. |
+| `choice(name, options:, fallback:)` | The option whose key is the text, from a fixed list. |
 
-Finds the first route that matches the URL, builds its screen and pushes it onto the current [navigation stack](/docs/api/navigation/navigation-stack). Returns `false` when no route matches, so you can fall back to something else.
-
-### `RouteParams.get(name: string) -> string?`
-
-Returns a captured path segment or a query parameter by name, or `nil` if the URL doesn't have it. Path segments take precedence over query parameters with the same name. Values are already percent-decoded.
+Each reads a capture of the path or an item of the query, and throws a `LinkError` when it is missing without a fallback, invalid or too long. A parse that throws makes the link unknown.
 
 ## Example
 
-The Todo app opens a task, a list or the settings screen from links:
+The Todo app's destination is a place: a tab and the routes of its stack.
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
-let router = Router(routes: [
-    Route("/tasks/:id") { params in
-        TaskDetailLoader(id: params.get("id") ?? "")
-    },
-    Route("/lists/:listId") { params in
-        TaskListScreen(listId: params.get("listId"), filter: params.get("filter"))
-    },
-    Route("/settings") { _ in SettingsScreen() },
-])
-
-struct RootView: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        TaskListScreen()
-    }
-    .onOpenUrl { url in
-        if !router.open(url) {
-            showToast("That link isn't supported")
-        }
-    }
+/// Where a link takes the user.
+pub struct Place: Equatable {
+    pub let tab: AppTab
+    pub let tasks: [TasksRoute] = []
 }
 
-fn main() {
-    app(RootView())
+fn main() throws {
+    let stores = AppStores.make(services: try Services.live())
+    let links = Links<Place>(
+        schemes: ["todo"],
+        hosts: ["todo.example.com"],
+        onOpen: fn(place) { stores.router.show(place) },
+        onUnknownLink: fn(url) { stores.router.notice.value = .unsupportedLink },
+    ) {
+        UrlPattern("/tasks") { _ in Place(tab: .tasks) }
+        UrlPattern("/tasks/:id") { p in
+            Place(tab: .tasks, tasks: [.detail(id: try p.integer("id", range: 1..=int.max))])
+        }
+        UrlPattern("/settings") { _ in Place(tab: .settings) }
+    }
+    app(App(stores: stores), config: AppConfig(stores: stores, links: links))
 }
 ```
 
-With these routes:
-
-| URL | Screen |
-| --- | --- |
-| `todo://tasks/42` | `TaskDetailLoader(id: "42")` |
-| `https://todo.example.com/lists/home?filter=open` | `TaskListScreen(listId: "home", filter: "open")` |
-| `todo://settings` | `SettingsScreen()` |
-| `todo://unknown` | No match; `open` returns `false` |
-
-## Loading data for a route
-
-Routes receive identifiers, not models. Build a screen that loads what it needs, so the same link works whether or not the data is already in memory:
+The router's `show` closes any sheet, selects the tab and sets its path:
 
 ```vex
-struct TaskDetailLoader: View {
-    let id: string
-    task: State<Task?> = State(nil)
+pub fn show(place: Place) {
+    sheet.value = nil
+    tab.value = place.tab
+    tasks.value = place.tasks
+}
+```
 
-    fn body() -> View => Group {
-        if let loaded = task.value {
-            TaskDetail(task: loaded)
-        } else {
-            Progress("Loading task")
-        }
+Both `todo://tasks/42` and `https://todo.example.com/tasks/42` show the Tasks tab with task 42 on top of the list. A link to a tab is a destination that names the tab.
+
+The launch link is applied before the first frame, after any [restoration](/docs/api/navigation/router#coming-back-after-the-app-is-ended), so the first frame already shows its screens, with no animation.
+
+## Matching rules
+
+Anyone can send your users a link, so links are matched strictly:
+
+- **Size.** At most 2,048 bytes, 16 path segments and 16 query items.
+- **Scheme and host.** The scheme is one of `schemes`, or `https` with a host in `hosts`, compared without case, with no port and no user information. `http` is never accepted. For a custom scheme, what follows `scheme://` is the path.
+- **Path.** Split on `/`, then each segment decoded once. Empty segments other than one trailing slash, `.` and `..` segments, control characters and invalid UTF-8 make an unknown link. Literal segments compare exactly, with case.
+- **Patterns.** Literal segments and `:name` captures of one whole segment, with no wildcards or optional parts. Of the patterns that fit, the one with the most literal segments wins, then the one declared first. If its parse throws, the link is unknown; matching never falls through to another pattern.
+- **Query.** Items the parse doesn't read are ignored, so tracking tags don't break links. A name given twice, or the name of a capture, makes an unknown link.
+- **Typed reads.** `integer` takes an optional `-` and 1 to 18 digits, nothing else, then checks the range. `choice` takes only a listed key.
+- **Fragments** are ignored.
+- **Checked at start.** A malformed pattern or two patterns of the same shape stop the program when `app` is called.
+
+Nothing from the link reaches a screen except through the destination value, and `onOpen` only navigates. A screen that changes something, such as deleting a task, asks the user first.
+
+## Loading data for a destination
+
+A link carries an id, and the task it names may not be loaded yet, or may have been deleted. The detail screen reads it from a `Keyed` `AsyncCell` in a store, which loads it on first read and holds a `Loadable`:
+
+```vex
+pub struct TaskStore: Store {
+    pub let details = Keyed<int, AsyncCell<TaskDetail>> { id in
+        AsyncCell { try await repo.detail(id) }
     }
-    .task {
-        task.value = try? await api.task(id: id)
+}
+
+struct TaskDetailScreen: View, Pure {
+    id: int
+    tasks: TaskStore
+    router: Router
+
+    fn body() -> View => match tasks.details[id].value {
+        loading => ProgressView()
+        failed(error) => RetryView(message: error.message) { await tasks.details[id].refresh() }
+        loaded(d) => TaskDetailView(detail: d).navigationTitle(d.title)
     }
 }
 ```
 
-## Links with tabs
+`failed` holds the `Error` the load threw. See [Keyed store](/docs/api/state/keyed-store) and [Async store](/docs/api/state/async-store).
 
-In an app with a [`TabView`](/docs/api/navigation/tab-view), select the right tab before opening the route, so the screen is pushed onto that tab's stack:
+## Testing
 
-```vex
-MainTabs(selection: selectedTab)
-    .onOpenUrl { url in
-        if url.contains("/settings") {
-            selectedTab.value = 2
-        } else {
-            selectedTab.value = 0
-            router.open(url)
-        }
-    }
-```
-
-## Testing routes
-
-`open` is plain Vex, so you can check routing in a unit test with a [`ViewTester`](/docs/api/testing/view-tester):
+`tester.openLink("todo://tasks/42")` hands a link to the app as the platform would and runs the frame:
 
 ```vex
 test "task links open the task" {
-    let tester = ViewTester(RootView())
-    expect(router.open("todo://tasks/42"))
+    let stores = AppStores.make(services: fakeServices(tasks: samples))
+    let tester = ViewTester(App(stores: stores))
     run(tester.settle())
-    expect(tester.find(text: "Loading task").exists)
+    tester.openLink("todo://tasks/42")
+    expect(stores.router.tasks.value == [.detail(id: 42)])
 }
 ```
 
 ## See also
 
-- [Navigator](/docs/api/navigation/navigator)
+- [Router and routes](/docs/api/navigation/router)
 - [NavigationStack](/docs/api/navigation/navigation-stack)
 - [openUrl](/docs/api/platform/open-url)
 - [Deep links guide](/docs/platform/deep-links)

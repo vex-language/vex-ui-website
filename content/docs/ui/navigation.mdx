@@ -1,235 +1,294 @@
 ---
 title: Navigation
-description: Move between screens with navigation stacks and tabs, add toolbar buttons, and present sheets, alerts and toasts with the platform's own transitions.
+description: Move between screens with navigation stacks and tabs, add toolbar buttons, and present sheets, alerts and toasts, all driven by route values in a store.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
 </Callout>
 
-Vex UI uses each platform's own navigation: a `UINavigationController` and `UITabBarController` on iOS, and a fragment back stack with a Material toolbar and bottom navigation on Android. Screens slide in the way people expect, the back gesture and the Android back button work without any code, and titles, toolbars and sheets look native.
+Vex UI uses each platform's own navigation: a `UINavigationController` and `UITabBarController` on iOS, and on Android a stack of views in the app's activity with the platform's toolbar. Screens slide in the way people expect, the back gesture and the Android back button work without any code, and titles, toolbars and sheets look native.
 
-This page builds the navigation of the Todo app: a tab bar with Tasks and Settings, a task list that opens a detail screen, an add task sheet and a confirmation before deleting.
+Navigation is data. Where the user is, meaning the routes of each stack, the selected tab and the sheet or alert shown, is a set of plain values in a store, the app's router. Views show those values, and navigating is writing to them. A test can read and set them, a deep link and a restored app set them, and the platform's own changes, such as a swipe back, are written back to them in the same event.
+
+This page builds the navigation of the Todo app: a tab bar with Tasks and Settings, a task list that opens a detail screen, a new task sheet, a confirmation before deleting and a toast after archiving.
+
+## Routes and the router
+
+Declare each stack's destinations as an enum. A route carries ids, never objects, and the screen reads what it shows from stores:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+pub enum TasksRoute: Hashable, Codable {
+    detail(id: int)
+    edit(id: int?)
+}
+
+pub enum AppTab: Hashable, Codable { tasks, settings }
+pub enum Sheet: Hashable, Codable { newTask }
+pub enum Confirm: Hashable { delete(id: int), discard }
+pub enum Notice: Hashable { archived(id: int), unsupportedLink }
+```
+
+The [router](/docs/api/navigation/router) is a store you write, holding one value for each part of the app's navigation, and methods for the common moves:
+
+```vex
+pub struct Router: Store {
+    pub let tab = restorable("router.tab", AppTab.tasks)
+    pub let tasks = restorable("router.tasks", [TasksRoute]())
+    pub let sheet = restorable<Sheet?>("router.sheet", nil)
+    pub let confirm = Cell<Confirm?>(nil)
+    pub let notice = Cell<Notice?>(nil)
+
+    pub fn push(route: TasksRoute) { tasks.value = [...tasks.value, route] }
+
+    pub fn pop() {
+        if tasks.value.len > 0 { tasks.value = tasks.value[0..tasks.value.len - 1] }
+    }
+
+    operator ==(other: Router) -> bool => self === other
+}
+```
+
+`restorable` cells come back when the system ends the app in the background and the user returns, so the user lands on the same screens.
 
 ## Navigation stacks
 
-[`NavigationStack`](/docs/api/navigation/navigation-stack) shows one screen with a title bar and keeps a stack of screens pushed on top of it. Put it at the root of a flow:
+[`NavigationStack`](/docs/api/navigation/navigation-stack) shows a root screen and one screen for each route in its path above it. Its `destination` closure matches over the route enum, so a new case without a screen doesn't compile:
 
 ```vex
 struct TasksTab: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        TaskListScreen()
-    }
-}
-```
+    stores: AppStores
 
-[`NavigationLink`](/docs/api/navigation/navigator) pushes a screen when tapped. Its `destination` is a closure, so the screen is only created when the user opens it:
-
-```vex
-struct TaskListScreen: View {
-    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
-        NavigationLink(destination: fn() => TaskDetailScreen(task: task)) {
-            TaskRow(task: task)
-        }
-    }
-}
-```
-
-In a list, a navigation link gets the platform's disclosure indicator on iOS and a ripple on Android. The pushed screen sets its own title with `.navigationTitle`:
-
-```vex
-struct TaskDetailScreen: View {
-    task: Task
-
-    fn body() -> View => ScrollView {
-        Column(spacing: 12, alignment: .leading) {
-            Text(task.title).font(.title2)
-            if let due = task.due {
-                Label(Format.date(due, style: .long), icon: "calendar").color(.secondary)
+    fn body() -> View {
+        let r = stores.router
+        return NavigationStack(path: r.tasks, root: TaskListScreen(tasks: stores.tasks, router: r)) { route in
+            match route {
+                detail(id) => TaskDetailScreen(id: id, tasks: stores.tasks, router: r)
+                edit(id) => EditTaskScreen(id: id, tasks: stores.tasks, router: r)
             }
         }
-        .padding()
     }
-    .navigationTitle("Task")
-    .titleDisplayMode(.inline)
 }
 ```
 
-`.titleDisplayMode(.large)` shows the big title that shrinks as you scroll on iOS; `.inline` keeps it small. On Android, titles are always in the toolbar.
+The root screen sets its own title with `.navigationTitle`. A tap pushes a screen by calling the router:
 
-<Platforms ios="UINavigationController" android="Fragment back stack with MaterialToolbar" />
+```vex
+struct TaskListScreen: View, Pure {
+    tasks: TaskStore
+    router: Router
+
+    fn body() -> View => ScrollView {
+        Column {
+            ForEach(tasks.open.value, id: fn(task) => task.id) { task in
+                TaskRow(task: task).onTap { router.push(.detail(id: task.id)) }
+            }
+        }
+    }
+    .navigationTitle("Tasks")
+}
+```
+
+The pushed screen reads its data by id, and sets its own title:
+
+```vex
+struct TaskDetailScreen: View, Pure {
+    id: int
+    tasks: TaskStore
+    router: Router
+
+    fn body() -> View => match tasks.details[id].value {
+        loading => ProgressView()
+        failed(error) => RetryView(message: error.message) { await tasks.details[id].refresh() }
+        loaded(d) => ScrollView {
+            Column(spacing: 8) {
+                Text(d.title).font(.title)
+                Text(d.notes)
+            }
+        }
+        .navigationTitle(d.title)
+        .titleDisplay(.inline)
+    }
+}
+```
+
+`.titleDisplay(.large)` shows the big title that shrinks as you scroll on iOS; `.inline` keeps it small; `.automatic`, the default, is large at the root and inline above it. On Android, titles are always in the toolbar.
+
+Pushing mounts the new screen and runs no `body` in the screens below it. Covered screens keep their state and tasks; a popped screen is unmounted and its tasks cancelled.
+
+<Platforms ios="UINavigationController" android="A stack of views in the activity, with a platform Toolbar" />
 
 ## Navigating from code
 
-Not every navigation starts from a tap on a link. After saving, after signing in or from a notification, use the [`Navigator`](/docs/api/navigation/navigator) helpers. `navigate(to:)` pushes a screen and `back()` pops the top one:
+Every move is a write to the router, from a button, after a save or from a store method:
 
 ```vex
-fn save() {
-    addTask(title.value.trim())
-    back()
-}
-
-Button("Edit") { navigate(to: EditTaskScreen(task: task)) }
+router.push(.detail(id: 7))                          // push
+router.pop()                                         // pop
+router.tasks.value = []                              // pop to the root
+router.tasks.value = [.detail(id: 7), .edit(id: 7)]  // replace the whole stack
 ```
 
-They act on the nearest navigation stack. For more control, `Navigator.current` offers `push`, `pop`, `popToRoot` and `replace`. `replace` swaps the top screen without a back step, which suits a sign-in screen that should not come back when the user presses back:
+A sign-in flow that shouldn't come back when the user presses back replaces the path instead of pushing onto it.
+
+To stop the user leaving a screen with unsaved work, `.onBack` catches every way of going back, from the back button to the Android back gesture, and runs its action instead:
 
 ```vex
-fn signedIn() {
-    Navigator.current.replace(TaskListScreen())
-}
+EditTaskScreen(id: id, tasks: tasks, router: router)
+    .onBack(enabled: form.isDirty.value) { router.confirm.value = .discard }
 ```
 
 ## Tabs
 
-[`TabView`](/docs/api/navigation/tab-view) switches between top-level sections with a tab bar. Each [`Tab`](/docs/api/navigation/tab-view) has a title, an icon and a closure that builds its content. Give each tab its own `NavigationStack`, so each keeps its own history:
+[`TabView`](/docs/api/navigation/tab-view) switches between top-level sections with a tab bar. Its selection is a binding of your tab enum, and each [`Tab`](/docs/api/navigation/tab-view) names the value that selects it. Give each tab its own `NavigationStack` with its own path, so each keeps its own history:
 
 ```vex
-struct RootView: View {
-    selectedTab = State(0)
+pub struct App: View {
+    stores: AppStores
 
     fn body() -> View {
-        let open = tasks.value.filter { !it.done }.len
-
-        return TabView(selection: selectedTab) {
-            Tab("Tasks", icon: "checkmark.circle", badge: if open > 0 { "{open}" } else { nil }) {
-                NavigationStack(title: "Tasks") { TaskListScreen() }
+        let r = stores.router
+        return TabView(selection: r.tab) {
+            Tab("Tasks", icon: .checkCircle, value: .tasks, badge: .count(stores.tasks.openCount.value)) {
+                TasksTab(stores: stores)
             }
-            Tab("Settings", icon: "gear") {
-                NavigationStack(title: "Settings") { SettingsScreen() }
+            Tab("Settings", icon: .settings, value: .settings) {
+                SettingsTab(stores: stores)
             }
         }
     }
 }
 ```
 
-The badge shows the number of open tasks on the Tasks tab. The `selection` binding is optional; pass it when you want to read or change the current tab from code, for example `selectedTab.value = 0` to go back to Tasks.
+The badge shows the number of open tasks; `.count(0)` shows none, and `.dot` shows a dot. `router.tab.value = .tasks` switches tab from code. Tapping the shown tab again pops its stack to the root.
 
-<Platforms ios="UITabBarController" android="BottomNavigationView" />
+<Platforms ios="UITabBarController" android="A bottom bar of tab buttons drawn by Vex UI" />
 
 ## Toolbar buttons
 
-[`.toolbar`](/docs/api/navigation/toolbar) adds buttons to the navigation bar. Attach it to the screen, not to the stack, so each screen has its own buttons:
+[`.toolbar`](/docs/api/navigation/toolbar) adds items to the bar of the screen it is in. Items are `Button`s and `Menu`s, which the platform shows as its own bar buttons:
 
 ```vex
-struct TaskListScreen: View {
-    showNewTask = State(false)
-
-    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
-        NavigationLink(destination: fn() => TaskDetailScreen(task: task)) {
-            TaskRow(task: task)
-        }
-    }
+TaskListScreen(tasks: stores.tasks, router: r)
+    .navigationTitle("Tasks")
     .toolbar {
-        ToolbarItem {
-            Button.content(action: fn() { showNewTask.value = true }) {
-                Icon("plus")
-            }.style(.text)
-            .accessibilityLabel("New task")
-        }
+        Button("New task", icon: .add) { r.sheet.value = .newTask }
     }
-    .sheet(isPresented: showNewTask) {
-        NavigationStack { NewTaskScreen() }
-    }
-}
 ```
 
-`placement` puts an item on the `.leading` or `.trailing` side of the bar, or in a `.bottom` bar. Trailing is the default.
+`.toolbar(.leading)` puts items on the leading side and `.toolbar(.bottom)` in a bar at the bottom of the screen; trailing is the default.
 
 ## Sheets
 
-A [sheet](/docs/api/navigation/sheet) shows a screen over the current one for a short, self-contained task such as adding a task. It is driven by a `Binding<bool>`: set it to `true` to show the sheet, and to `false` to dismiss it. The user can also swipe it away, which sets the binding back to `false`.
-
-The example above presents `NewTaskScreen` in a sheet with its own navigation stack, so it gets a title bar for **Cancel** and **Save**:
+A [sheet](/docs/api/navigation/sheet) shows a screen over the current one for a short task. It is driven by a `Binding<T?>`: a value presents the sheet with the content for it, and nil dismisses it. When the user pulls the sheet down, nil is written for you:
 
 ```vex
-struct NewTaskScreen: View {
-    title = State("")
-
-    fn body() -> View => Form {
-        TextField("Title", text: title).onSubmit { save() }
-    }
-    .navigationTitle("New task")
-    .toolbar {
-        ToolbarItem(placement: .leading) {
-            Button("Cancel") { back() }.role(.cancel).style(.text)
-        }
-        ToolbarItem {
-            Button("Save") { save() }.style(.text).disabled(title.value.trim().isEmpty)
+App(stores: stores)
+    .sheet(item: r.sheet) { sheet in
+        match sheet {
+            newTask => EditTaskScreen(id: nil, tasks: stores.tasks, router: r)
         }
     }
-
-    fn save() {
-        addTask(title.value.trim())
-        back()
-    }
-}
 ```
 
-`back()` dismisses the sheet when its stack has only one screen. `detents` sets the heights a sheet can rest at, such as `[.medium, .large]` for a half-height sheet the user can pull up. Use `.fullScreenCover` for flows that should take over the whole screen, such as onboarding.
+The sheet's content is a screen, so it gets a bar from its own title and toolbar. Its buttons dismiss it by writing nil:
 
-<Platforms ios="UISheetPresentationController" android="BottomSheetDialog" />
+```vex
+EditTaskScreen(id: nil, tasks: tasks, router: router)
+    .navigationTitle("New task")
+    .toolbar(.leading) {
+        Button("Cancel") { router.sheet.value = nil }.role(.cancel)
+    }
+    .toolbar {
+        Button("Save") { if await form.save() { router.sheet.value = nil } }
+            .style(.filled)
+            .disabled(!form.canSave.value)
+    }
+```
+
+`detents` sets the heights a sheet can rest at, such as `[.medium, .large]` for a half-height sheet the user can pull up. Use `.fullScreenCover(item:)` for flows that take over the whole screen, such as onboarding.
+
+<Platforms ios="UISheetPresentationController" android="A bottom sheet layer in the activity's window" />
 
 ## Alerts and confirmation
 
-An [alert](/docs/api/navigation/alert) asks the user to confirm or acknowledge something. Like a sheet, it is shown by a `Binding<bool>`. Mark the dangerous action as `.destructive` and include a `.cancel` action:
+An [alert](/docs/api/navigation/alert) asks the user to decide. Like a sheet, it is shown by a `Binding<T?>`, and builds a `Dialog` whose actions are `Button`s. Mark the dangerous one `.destructive` and include a `.cancel` button:
 
 ```vex
-struct TaskDetailActions: View {
-    task: Task
-    confirmDelete = State(false)
-
-    fn body() -> View => Button("Delete task") {
-        confirmDelete.value = true
-    }
-    .role(.destructive)
-    .style(.text)
-    .alert("Delete this task?", isPresented: confirmDelete, message: "This can't be undone.") {
-        AlertAction("Delete", role: .destructive) {
-            removeTask(task)
-            back()
+TaskDetailScreen(id: id, tasks: tasks, router: router)
+    .alert(item: router.confirm) { confirm in
+        match confirm {
+            delete(id) => Dialog("Delete this task?", message: "This can't be undone.") {
+                Button("Delete") { await tasks.remove(id); router.pop() }.role(.destructive)
+                Button("Cancel") { }.role(.cancel)
+            }
+            discard => Dialog("Discard your changes?") {
+                Button("Discard") { router.pop() }.role(.destructive)
+                Button("Keep editing") { }.role(.cancel)
+            }
         }
-        AlertAction("Cancel", role: .cancel)
     }
-}
 ```
 
-Each platform orders the actions in its own way. For a choice between several actions, `.confirmationDialog` takes the same arguments and shows an action sheet on iOS and a bottom sheet on Android.
+Choosing a button sets the binding to nil and runs its action. Each platform orders the buttons in its own way. For a choice between several actions, `.confirmationDialog(item:)` takes the same `Dialog` and shows an action sheet on iOS and a bottom sheet on Android.
 
-<Platforms ios="UIAlertController" android="MaterialAlertDialog" />
+<Platforms ios="UIAlertController" android="AlertDialog" />
 
 ## Toasts
 
-A [toast](/docs/api/navigation/toast) is a short message that needs no answer, such as confirming that a task was archived:
+A [toast](/docs/api/navigation/toast) is a short message that needs no answer, with at most one action. It is shown while a value isn't nil, and clears the value itself when its time is up:
 
 ```vex
-fn archive(task: Task) {
-    removeTask(task)
-    showToast("Task archived")
-}
+App(stores: stores)
+    .toast(item: r.notice) { notice in
+        match notice {
+            archived(id) => Toast("Task archived", action: Button("Undo") { await stores.tasks.unarchive(id) })
+            unsupportedLink => Toast("That link can't be opened here")
+        }
+    }
 ```
 
-On Android it is the system `Toast`. On iOS, which has no toast, it is a small native banner near the bottom of the screen.
+A store method shows it with `router.notice.value = .archived(id: id)`. Neither platform has a toast that fits, so Vex UI draws its own on both.
 
 ## Deep links
 
-URLs such as `todo://tasks/42` open a specific screen. A [`Router`](/docs/api/navigation/deep-link-routing) maps URL patterns to screens:
+URLs such as `todo://tasks/42` open a specific place in the app. [`Links`](/docs/api/navigation/deep-link-routing) in `AppConfig.links` matches each URL to a destination value of your own, with typed and bounded parameters, and `onOpen` applies it to the router:
 
 ```vex
-let router = Router(routes: [
-    Route("/tasks") { params in TaskListScreen() },
-    Route("/tasks/:id") { params in
-        let found = tasks.value.find { it.id == params.get("id") }
-        if let task = found {
-            TaskDetailScreen(task: task)
-        } else {
-            TaskListScreen()
-        }
-    },
-])
+let links = Links<Place>(
+    schemes: ["todo"],
+    hosts: ["todo.example.com"],
+    onOpen: fn(place) { stores.router.show(place) },
+    onUnknownLink: fn(url) { stores.router.notice.value = .unsupportedLink },
+) {
+    UrlPattern("/tasks/:id") { p in
+        Place(tab: .tasks, tasks: [.detail(id: try p.integer("id", range: 1..=int.max))])
+    }
+    UrlPattern("/settings") { _ in Place(tab: .settings) }
+}
 ```
 
-[Deep links](/docs/platform/deep-links) shows how to register the URL scheme and universal links in the manifest and connect the router to the app.
+[Deep links](/docs/platform/deep-links) shows how to register the URL scheme and verified links in the native projects.
+
+## Testing navigation
+
+Because navigation is data, a [view test](/docs/api/testing/view-tester) drives it through the router and checks what the user sees, or acts as the user and checks the router:
+
+```vex
+test "a swipe back pops the store's path" {
+    let stores = AppStores.make(services: fakeServices(tasks: samples))
+    let tester = ViewTester(App(stores: stores))
+    stores.router.push(.detail(id: 1))
+    run(tester.settle())
+    tester.swipeBack()
+    expect(stores.router.tasks.value == [])
+}
+```
+
+The tester also has `back`, `selectTab`, `dismissSheet`, `tapBarItem`, `chooseDialogButton`, `dismissDialog`, `tapToastAction` and `openLink`.
 
 ## Behaviour on each platform
 
@@ -238,16 +297,16 @@ let router = Router(routes: [
 Pushed screens slide in from the trailing edge, and swiping from the leading edge goes back. Large titles collapse into the bar as content scrolls. Sheets stack as cards with the screen behind them shrinking slightly.
 </Tab>
 <Tab value="Android">
-Pushed screens use the Material shared axis transition. The system back gesture and back button pop the stack, dismiss sheets and close dialogs, and on Android 14 and later they show the predictive back preview. The toolbar shows an up arrow on pushed screens.
+Screens are plain views in a stack inside the app's one activity, not fragments, so the router stays the only owner of the history. Pushed screens slide with a fade. The system back gesture and back button pop the stack, dismiss sheets and close dialogs, and on Android 14 and later they show the predictive back preview. The toolbar shows an up arrow on pushed screens. Sheets are layers in the app's window rather than dialog windows.
 </Tab>
 </Tabs>
 
 ## See also
 
 - [`NavigationStack`](/docs/api/navigation/navigation-stack)
-- [`Navigator` and `NavigationLink`](/docs/api/navigation/navigator)
+- [Router and routes](/docs/api/navigation/router)
 - [`TabView`](/docs/api/navigation/tab-view)
 - [Toolbar](/docs/api/navigation/toolbar)
 - [Sheet](/docs/api/navigation/sheet), [Alert](/docs/api/navigation/alert), [Toast](/docs/api/navigation/toast)
 - [Routes and deep links](/docs/api/navigation/deep-link-routing)
-- [Lists](/docs/ui/lists)
+- [Shared state](/docs/state/shared-state)

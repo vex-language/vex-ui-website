@@ -1,28 +1,37 @@
 ---
 title: NavigationStack
-description: Hosts a stack of screens with a navigation bar and a back button.
+description: Hosts a stack of screens with a navigation bar and a back button, driven by a list of routes.
 ---
 
-<Platforms ios="UINavigationController" android="Fragment back stack with MaterialToolbar" />
+<Platforms ios="UINavigationController" android="A stack of views in the activity, with a platform Toolbar" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
 </Callout>
 
+`NavigationStack` is the container for drill-down navigation. It shows a root screen, and one screen for each route in its `path` above it. The last one is on top. Each screen gets the platform's bar with its title and a back button, and the back gesture and the Android back button pop it.
 
-`NavigationStack` is the container for drill-down navigation. Its children form the root screen. When you push a screen with [`navigate(to:)`](/docs/api/navigation/navigator) or a [`NavigationLink`](/docs/api/navigation/navigator#navigationlink), it slides in on top, the bar shows a back button, and the system back gesture returns to the previous screen.
+The path is a `Binding<[R]>` of your own route values, usually a `Cell` in a [router store](/docs/api/navigation/router). The binding is the stack's only owner: pushing, popping and replacing screens are writes to it. When the platform pops a screen on its own, through the back button or a swipe, it writes the shorter path back in the same event, so the store and the screen never disagree.
 
-Put one `NavigationStack` at the root of each independent flow: once for a single-screen-flow app, or once inside each tab of a [`TabView`](/docs/api/navigation/tab-view). Screens you push don't need their own stack; they set their title with `.navigationTitle`.
+Put one `NavigationStack` at the root of each independent flow: once in a single-flow app, or once inside each tab of a [`TabView`](/docs/api/navigation/tab-view), each with its own path. A sheet can hold a stack of its own.
 
 ## Declaration
 
-```vex
-pub struct NavigationStack: View {
-    pub title: string? = nil
-    pub children: [View]
+```vex declaration
+pub struct NavigationStack<R: Hashable>: Primitive {
+    pub path: Binding<[R]>
+    pub root: View
+    pub destination: fn(R) -> View
 }
 
-pub enum TitleDisplayMode {
+pub extension View {
+    fn navigationTitle(title: string) -> View
+    fn titleDisplay(mode: TitleDisplay) -> View
+    fn navigationBarHidden(hidden: bool = true) -> View
+}
+
+pub enum TitleDisplay {
+    automatic
     large
     inline
 }
@@ -32,14 +41,19 @@ pub enum TitleDisplayMode {
 
 <TypeTable
   type={{
-    title: {
-      description: 'The title of the root screen, shown in the navigation bar. Same as calling .navigationTitle on the root content.',
-      type: 'string?',
-      default: 'nil',
+    path: {
+      description: 'The routes of the screens above the root, bottom first. Empty shows the root alone.',
+      type: 'Binding<[R]>',
+      required: true,
     },
-    children: {
-      description: 'The root screen, written as a builder block.',
-      type: '[View]',
+    root: {
+      description: 'The screen shown when the path is empty.',
+      type: 'View',
+      required: true,
+    },
+    destination: {
+      description: 'Returns the screen for a route. Usually a match over the route enum, written as a trailing closure.',
+      type: 'fn(R) -> View',
       required: true,
     },
   }}
@@ -47,94 +61,155 @@ pub enum TitleDisplayMode {
 
 ## Example
 
-The Todo app's main screen lists tasks and opens a detail screen when a row is tapped:
+The Todo app's Tasks tab lists tasks and opens a detail screen when a row is tapped. Routes are an enum of the app's own, and they carry ids, never objects:
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
-struct TasksScreen: View {
-    tasks: State<[Task]> = State([])
-
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        List(tasks.value, id: fn(task) => task.id) { task in
-            NavigationLink.content(destination: fn() => TaskDetail(task: task)) {
-                TaskRow(task: task)
-            }
-        }
-    }
+pub enum TasksRoute: Hashable, Codable {
+    detail(id: int)
+    edit(id: int?)
 }
 
-struct TaskDetail: View {
-    let task: Task
+struct TasksTab: View {
+    stores: AppStores
 
-    fn body() -> View => ScrollView {
-        Column(spacing: 12, alignment: .leading) {
-            Text(task.title).font(.title2)
-            if let due = task.due {
-                Label(Format.date(due, style: .long), icon: "calendar")
+    fn body() -> View {
+        let r = stores.router
+        return NavigationStack(path: r.tasks, root: TaskListScreen(tasks: stores.tasks, router: r)) { route in
+            match route {
+                detail(id) => TaskDetailScreen(id: id, tasks: stores.tasks, router: r)
+                edit(id) => EditTaskScreen(id: id, tasks: stores.tasks, router: r)
             }
         }
-        .padding(16)
     }
-    .navigationTitle("Task")
-    .titleDisplayMode(.inline)
 }
 ```
+
+The `match` covers every route, so a new case without a screen doesn't compile. A row pushes its screen by calling the router:
+
+```vex
+Button("Open") { router.push(.detail(id: task.id)) }
+```
+
+The detail screen reads its data from a store by id and sets its own title:
+
+```vex
+struct TaskDetailScreen: View, Pure {
+    id: int
+    tasks: TaskStore
+    router: Router
+
+    fn body() -> View => match tasks.details[id].value {
+        loading => ProgressView()
+        failed(error) => RetryView(message: error.message) { await tasks.details[id].refresh() }
+        loaded(d) => ScrollView {
+            Column(spacing: 8) {
+                Text(d.title).font(.title)
+                Text(d.notes)
+            }
+        }
+        .navigationTitle(d.title)
+        .titleDisplay(.inline)
+    }
+}
+```
+
+## Changing the path
+
+Every change is a write to the path:
+
+```vex
+router.push(.detail(id: 7))                          // push
+router.pop()                                         // pop
+router.tasks.value = []                              // pop to the root
+router.tasks.value = [.detail(id: 7), .edit(id: 7)]  // replace the whole stack
+```
+
+A change the user can see animates: one route added is a push, routes removed are a pop to the new top. Nothing animates in the first frame or for a restored or launch-link path.
+
+## Screens
+
+The root and each destination is a screen, sized by the platform and given its own safe area below the bar.
+
+- **Identity.** A screen keeps its state, its `Owned` stores and its tasks for as long as the routes from the bottom up to it are unchanged. Replacing the route at one depth replaces that screen. The same route pushed at two depths gives two screens.
+- **Covered screens wait.** A covered screen stays mounted, and its tasks and stores keep running, but its `body` doesn't run while it is covered. It catches up just before it shows again: on a pop, on a switch to its tab, or at the start of a back gesture.
+- **Popped screens go.** A popped screen is unmounted: its tasks are cancelled and its `Owned` stores released. Pushing the same route again starts afresh.
+- **Pushing is cheap.** The stack reads its path itself, so a push mounts the new screen and runs no `body` in the screens below it.
+- `.onAppear` runs each time a screen becomes the top one, and `.onDisappear` each time it is covered or popped. Refresh data on return in `.onAppear`.
+
+A stack inside a screen of another stack is an error in debug builds. A stack inside a tab or a sheet is the normal case.
 
 ## Modifiers
 
+Title and bar modifiers apply to the screen they are in, wherever they sit in its tree. If two conflict, the outermost wins and debug builds warn.
+
 ### `navigationTitle(title: string)`
 
-Sets the title shown in the bar while this screen is on top. Apply it to the screen's outermost view.
+Sets the title shown in the bar while this screen is on top. The root screen sets its own title too:
 
 ```vex
-SettingsForm().navigationTitle("Settings")
+TaskListScreen(tasks: stores.tasks, router: r).navigationTitle("Tasks")
 ```
 
-### `titleDisplayMode(mode: TitleDisplayMode)`
+### `titleDisplay(mode: TitleDisplay)`
 
-Chooses between a large title that collapses into the bar as the content scrolls, and a small title that stays in the bar. Root screens usually use `.large`; detail screens use `.inline`.
+Chooses how the title is shown.
 
 ```vex
-TaskList().navigationTitle("Today").titleDisplayMode(.large)
+TaskListScreen(tasks: tasks, router: router).navigationTitle("Today").titleDisplay(.large)
 ```
 
 | Case | Meaning |
 | --- | --- |
-| `large` | A large title below the bar that shrinks into it on scroll. |
-| `inline` | A standard-size title inside the bar. |
+| `automatic` | Large at the root of a stack, inline above it, as the platform does. The default. |
+| `large` | A large title that shrinks into the bar as the content scrolls. |
+| `inline` | A standard-size title in the bar. |
 
-### `navigationBarHidden(hidden: bool)`
+### `navigationBarHidden(hidden: bool = true)`
 
 Hides the bar for this screen, for example on a full-bleed photo viewer. The back gesture still works; give the user another visible way back.
 
 ```vex
 Stack(alignment: .topLeading) {
     PhotoViewer(photo: photo)
-    Button.content(action: fn() { back() }) {
-        Icon("xmark")
-    }.style(.text)
-    .padding(16)
+    Button("Close", icon: .close) { router.pop() }.iconOnly().padding(16)
 }
-.navigationBarHidden(true)
+.navigationBarHidden()
 ```
 
-To add buttons to the bar, use [`.toolbar`](/docs/api/navigation/toolbar).
+To add buttons to the bar, use [`.toolbar`](/docs/api/navigation/toolbar). To stop the user leaving a screen with unsaved work, use [`.onBack`](/docs/api/navigation/router#going-back).
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    The stack is a `UINavigationController`. `.large` maps to large titles that collapse on scroll, and the edge swipe from the leading side pops the top screen.
+    The stack is a `UINavigationController` and each screen a view controller. The bar's back button and the edge swipe pop the top screen natively, and the shorter path is written back to the binding. `large` uses large titles that collapse on scroll.
   </Tab>
   <Tab value="Android">
-    Each screen is a fragment on the back stack, with a `MaterialToolbar` at the top. `.large` uses a collapsing large top app bar. The system back gesture and back button pop the top screen; on the root screen they leave the app as usual.
+    The stack is a stack of plain views inside the app's one activity, not fragments, so changes land in the same frame and the store stays the only owner of the history. Each screen has a platform `Toolbar` (the small top app bar) with an up button above the root. Titles are always in the toolbar, so `titleDisplay` has no effect for now. Screens slide with a fade, and the system back button and gesture pop the top screen, with the predictive back preview on Android 14 and later.
   </Tab>
 </Tabs>
 
+## Testing
+
+In a [view test](/docs/api/testing/view-tester), push by calling the store and check the printout; `tester.back()` and `tester.swipeBack()` go back as the user would:
+
+```vex
+test "a swipe back pops the store's path" {
+    let stores = AppStores.make(services: fakeServices(tasks: samples))
+    let tester = ViewTester(App(stores: stores))
+    stores.router.push(.detail(id: 1))
+    run(tester.settle())
+    tester.swipeBack()
+    expect(stores.router.tasks.value == [])
+}
+```
+
 ## See also
 
-- [Navigator and NavigationLink](/docs/api/navigation/navigator)
+- [Router and routes](/docs/api/navigation/router)
 - [TabView](/docs/api/navigation/tab-view)
 - [Toolbar](/docs/api/navigation/toolbar)
 - [Routes and deep links](/docs/api/navigation/deep-link-routing)
