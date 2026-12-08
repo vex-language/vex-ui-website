@@ -214,7 +214,7 @@ On iOS, changing a permission in Settings while the app runs ends the app, so it
 
 Two permissions can be granted partly:
 
-- **Photos.** On iOS 14 and later, and on Android 14 and later, the user can share only selected photos. `request()` returns `limited`, and the library shows only those photos. If you only need the user to pick one image, use the system photo picker instead, which needs no permission at all.
+- **Photos.** On iOS, and on Android 14 and later, the user can share only selected photos. `request()` returns `limited`, and the library shows only those photos. If you only need the user to pick one image, use the system photo picker instead, which needs no permission at all.
 - **Location.** Both platforms let the user share approximate location only. `request()` returns `limited`. Approximate location is accurate to a few kilometres, which is enough for weather but not for "remind me at the shop".
 
 ## Location in the background

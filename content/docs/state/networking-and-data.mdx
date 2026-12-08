@@ -280,7 +280,7 @@ Network failures are normal on phones. A few habits make the app robust:
 - **Always handle the error.** Every request can throw. Use `try?` with a fallback, or show an error state with a retry button as above.
 - **Time out.** `time.timeout(api.tasks(), 15000)` gives `nil` after 15 seconds instead of waiting forever.
 - **Keep the last good data.** Save the task list locally after each successful load and show it at launch while the fresh copy loads. See [Persistence](/docs/state/persistence).
-- **Use HTTPS.** iOS blocks plain HTTP by default through App Transport Security, and Android blocks cleartext traffic from API level 28. Both are right to.
+- **Use HTTPS.** iOS blocks plain HTTP by default through App Transport Security, and Android blocks cleartext traffic by default. Both are right to.
 
 ## Parsing large responses off the UI
 
