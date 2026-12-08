@@ -104,7 +104,7 @@ struct TaskListScreen: View {
     }
     .toolbar(items: [
         ToolbarItem {
-            Button("Clear done") { confirmClear.value = true }.buttonStyle(.plain)
+            Button("Clear done") { confirmClear.value = true }.style(.text)
         },
     ])
     .alert("Clear completed tasks?", isPresented: confirmClear,

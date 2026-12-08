@@ -51,7 +51,7 @@ struct TasksScreen: View {
         }
         Button.content(action: fn() { showAdd.value = true }) {
             Icon("plus", size: 24)
-        }.buttonStyle(.filled)
+        }.style(.filled)
         .frame(width: 56, height: 56)
         .clip(Circle())
         .shadow()

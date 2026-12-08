@@ -125,7 +125,7 @@ Each returns a [`Finder`](/docs/api/testing/finder) with `exists`, `count`, `tex
 Add test ids to the views your tests rely on:
 
 ```vex
-TextField("New task", text: draft, onSubmit: add).testId("new-task")
+TextField("New task", text: draft).onSubmit { add() }.testId("new-task")
 ```
 
 A test id only names the view for tests. It is not the same as `.id(value)`, which keys a view and resets its state when the value changes.
@@ -202,7 +202,7 @@ test "task row in dark mode" {
 ```
 
 ```text title="task-row-dark.snap"
-Checkbox "Call Sam" checked=true
+toggle (Toggle) "Call Sam" isOn=true toggleStyle=checkbox traits=button,toggleButton on=valueChange 16,12 101x24
 ```
 
 Snapshots are text, not images, so they diff cleanly in code review and don't break when fonts render slightly differently between machines. When a change is intended, rewrite the stored files and commit them with the change:

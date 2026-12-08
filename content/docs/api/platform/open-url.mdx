@@ -50,13 +50,13 @@ struct HelpScreen: View {
     }
 
     fn body() -> View => List(style: .grouped) {
-        Section(header: "Contact") {
-            Button("Email support") { emailSupport() }.buttonStyle(.plain)
+        Section("Contact") {
+            Button("Email support") { emailSupport() }.style(.text)
             if canOpenUrl("tel:+15550100") {
-                Button("Call us") { openUrl("tel:+15550100") }.buttonStyle(.plain)
+                Button("Call us") { openUrl("tel:+15550100") }.style(.text)
             }
         }
-        Section(header: "Legal") {
+        Section("Legal") {
             Link("Privacy policy", url: "https://todo.example.com/privacy")
         }
     }

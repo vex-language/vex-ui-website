@@ -57,7 +57,7 @@ struct TaskRow: View {
     fn body() -> View => Row(spacing: 12) {
         Button.content(action: fn() => toggle(task)) {
             Icon(if task.done { "checkmark" } else { "circle" })
-        }.buttonStyle(.plain)
+        }.style(.text)
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Column(alignment: .leading) {
             Text(task.title)
@@ -83,7 +83,7 @@ struct TaskRow: View {
 Replaces what the screen reader says for the view. Every icon-only button and image that carries meaning needs one. Describe the purpose, not the appearance: "Add task", not "Plus".
 
 ```vex
-Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.buttonStyle(.plain)
+Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.style(.text)
     .accessibilityLabel("Add task")
 ```
 
@@ -94,7 +94,7 @@ Don't include the role in the label. The screen reader already says "button".
 A short sentence read after a pause, describing what happens when the user activates the view. Use it only when the label alone leaves the result unclear.
 
 ```vex
-Button("Archive", action: archive).buttonStyle(.tonal)
+Button("Archive", action: archive).style(.tinted)
     .accessibilityHint("Moves completed tasks out of this list.")
 ```
 

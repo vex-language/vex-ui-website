@@ -134,7 +134,7 @@ struct UpdateBanner: View {
             optional(latest) => Row(spacing: 12) {
                 Icon("arrow.down.circle").foregroundColor(.accent)
                 Text("Todo {latest} is available.").flex()
-                Button("Update") { openStore() }.buttonStyle(.tonal)
+                Button("Update") { openStore() }.style(.tinted)
             }
             .padding(12)
             .background(.surface)

@@ -105,7 +105,7 @@ struct TaskListScreen: View {
             }
             .toolbar(items: [
                 ToolbarItem {
-                    Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.buttonStyle(.plain)
+                    Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.style(.text)
                         .accessibilityLabel(tr("tasks.add"))
                 },
             ])

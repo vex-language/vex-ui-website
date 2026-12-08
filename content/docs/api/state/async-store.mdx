@@ -80,7 +80,7 @@ let projects = AsyncStore { try await api.projects() }
 struct ProjectListScreen: View {
     fn body() -> View => NavigationStack(title: "Projects") {
         match projects.value {
-            loading => ProgressView(label: "Loading projects")
+            loading => Progress("Loading projects")
             loaded(list) => List(list, id: fn(p) => p.id) { p in
                 Row(spacing: 12) {
                     Text(p.name)
@@ -145,7 +145,7 @@ You can use `Loadable` in your own state too, for example in a [`KeyedStore`](/d
 
 ```vex
 Watch {
-    if projects.isRefreshing { ProgressView(label: "Updating") } else { EmptyView() }
+    if projects.isRefreshing { Progress("Updating") } else { EmptyView() }
 }
 ```
 

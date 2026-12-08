@@ -59,7 +59,7 @@ Row(spacing: 8) {
         Button(tag) {
             filter.value = tag
         }
-            .buttonStyle(if tag == filter.value { .filled } else { .outlined })
+            .style(if tag == filter.value { .filled } else { .outlined })
     }
 }
 ```
@@ -87,7 +87,7 @@ TaskEditor(task: task).id(task.id)
 ```vex
 fn quickActions() -> [View] => [
     Button("Add task") { showNew.value = true },
-    Button("Clear done", role: .destructive) { clearDone() },
+    Button("Clear done") { clearDone() }.role(.destructive),
 ]
 
 Column(spacing: 8) {

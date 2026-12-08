@@ -85,7 +85,7 @@ struct TaskListScreen: View {
                         tasks.update { it.push(task) }
                         deleted.value = nil
                     }
-                }.buttonStyle(.plain)
+                }.style(.text)
             }
             .padding(16)
             .background(.surface)

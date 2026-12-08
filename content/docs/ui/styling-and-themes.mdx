@@ -83,10 +83,12 @@ As with all modifiers, order matters: `.padding` before `.background` puts the c
 `.tint` sets the accent colour for the controls inside a view, such as the switches and buttons of one section:
 
 ```vex
-Section(header: "Danger zone") {
-    Button("Delete all completed tasks", role: .destructive) {
+Section("Danger zone") {
+    Button("Delete all completed tasks") {
         tasks.value = tasks.value.filter { !it.done }
-    }.buttonStyle(.plain)
+    }
+    .role(.destructive)
+    .style(.text)
 }
 .tint(.error)
 ```
@@ -195,14 +197,15 @@ struct RootView: View {
 
 struct AppearanceSettings: View {
     fn body() -> View => Form {
-        Section(header: "Appearance") {
-            Picker("Theme", selection: appearance, options: [.system, .light, .dark], style: .segmented) { s in
+        Section("Appearance") {
+            Picker("Theme", selection: appearance, options: [.system, .light, .dark]) { s in
                 match s {
                     system => "Automatic"
                     light => "Light"
                     dark => "Dark"
                 }
             }
+            .style(.segmented)
         }
     }
 }

@@ -187,12 +187,12 @@ struct TaskListScreen: View {
 
     fn body() -> View => NavigationStack(title: "Tasks") {
         if loading.value {
-            ProgressView(label: "Loading tasks")
+            Progress("Loading tasks")
         } else if let message = error.value {
             Column(spacing: 12) {
                 Icon("wifi.slash", size: 32).color(.secondary)
                 Text(message).align(.center).color(.secondary)
-                Button("Try again") { load() }.buttonStyle(.tonal)
+                Button("Try again") { load() }.style(.tinted)
             }
             .padding(32)
         } else {

@@ -77,7 +77,7 @@ struct TodoApp: View {
         if loaded.value {
             TaskListScreen()
         } else {
-            ProgressView(label: "Loading tasks")
+            Progress("Loading tasks")
         }
     }
     .task {

@@ -76,13 +76,13 @@ struct TaskListScreen: View {
         let open = tasks.value.filter { !it.done }
         let done = tasks.value.filter { it.done }
         return List.content(style: .inset) {
-            Section(header: "To do") {
+            Section("To do") {
                 ForEach(open, id: fn(t) => t.id) { task in
                     TaskRow(task: task)
                 }
             }
             if !done.isEmpty {
-                Section(header: "Completed") {
+                Section("Completed") {
                     ForEach(done, id: fn(t) => t.id) { task in
                         TaskRow(task: task).opacity(0.5)
                     }
@@ -95,7 +95,7 @@ struct TaskListScreen: View {
 struct TaskRow: View {
     let task: Task
 
-    fn body() -> View => Checkbox(task.title, checked: constant(task.done))
+    fn body() -> View => Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
         .onTap {
             animate(.spring(response: 0.5, damping: 0.8)) { toggle(task) }
         }

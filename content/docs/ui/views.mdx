@@ -138,7 +138,7 @@ struct NewTaskBar: View {
     draft = State("")
 
     fn body() -> View => Row(spacing: 8) {
-        TextField("New task", text: draft, onSubmit: submit).flex()
+        TextField("New task", text: draft).onSubmit { submit() }.flex()
         Button("Add", action: submit).disabled(draft.value.trim().isEmpty)
     }
     .padding(16)

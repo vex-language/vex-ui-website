@@ -85,7 +85,7 @@ struct ChecklistRow: View {
     let done: Binding<bool>
 
     fn body() -> View => Row(spacing: 12) {
-        Checkbox(title, checked: done)
+        Toggle(title, isOn: done).style(.checkbox)
         Spacer()
         if done.value {
             Icon("checkmark", size: 16).color(.success).testId("done-mark")

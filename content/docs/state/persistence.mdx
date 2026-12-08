@@ -45,7 +45,7 @@ let showDone = Store(Preferences.getBool("showDone") ?? true)
 
 struct SettingsScreen: View {
     fn body() -> View => Form {
-        Section(header: "Lists") {
+        Section("Lists") {
             Toggle("Show finished tasks", isOn: showDone)
         }
     }

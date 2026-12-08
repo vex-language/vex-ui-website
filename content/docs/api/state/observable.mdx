@@ -106,26 +106,29 @@ struct TaskListScreen: View {
 
     fn body() -> View => NavigationStack(title: "Tasks ({todo.openCount})") {
         Column(spacing: 8) {
-            Picker("Show", selection: constant(todo.filter), options: [.all, .open, .done], style: .segmented) { f in
+            Picker("Show", selection: constant(todo.filter), options: [.all, .open, .done]) { f in
                 match f {
                     all => "All"
                     open => "Open"
                     done => "Done"
                 }
             }
+            .style(.segmented)
             .onChange(of: todo.filter) { _, f in todo.show(f) }
             .paddingAxes(horizontal: 16)
 
             List(todo.visible, id: fn(task) => task.id) { task in
-                Checkbox(task.title, checked: constant(task.done))
+                Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
                     .onTap { todo.toggle(task.id) }
             }
             .onDelete { index in todo.remove(at: index) }
 
-            TextField("New task", text: newTitle, submitLabel: .done) {
-                todo.add(newTitle.value)
-                newTitle.value = ""
-            }
+            TextField("New task", text: newTitle)
+                .submitLabel(.done)
+                .onSubmit {
+                    todo.add(newTitle.value)
+                    newTitle.value = ""
+                }
             .padding(16)
         }
     }
@@ -146,9 +149,10 @@ struct FilterBinding: Binding<TaskFilter> {
 ```
 
 ```vex
-Picker("Show", selection: FilterBinding(), options: [.all, .open, .done], style: .segmented) { f in
+Picker("Show", selection: FilterBinding(), options: [.all, .open, .done]) { f in
     "{f}"
 }
+.style(.segmented)
 ```
 
 ## Rules

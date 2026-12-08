@@ -68,7 +68,7 @@ struct TaskDetail: View {
         Button("Copy link") {
             Clipboard.copy("https://todo.example.com/tasks/{task.id}")
             showToast("Link copied")
-        }.buttonStyle(.tonal)
+        }.style(.tinted)
     }
     .padding(16)
 }

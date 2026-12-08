@@ -105,7 +105,7 @@ struct TaskDetail: View {
     let task: Task
 
     fn body() -> View => Form {
-        Section(header: "Due") {
+        Section("Due") {
             if let due = task.due {
                 Text(Format.date(due, style: .full))
             } else {

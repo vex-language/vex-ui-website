@@ -138,12 +138,12 @@ struct TaskListScreen: View {
     fn body() -> View => NavigationStack(title: "Tasks") {
         List(tasks.value, id: fn(task) => task.id) { task in
             Row(spacing: 12) {
-                Checkbox(task.title, checked: constant(task.done))
+                Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
                     .onTap { toggle(task) }
             }
         }
         .toolbar(items: [
-            ToolbarItem { Button("Clear done", action: clearDone).buttonStyle(.plain) },
+            ToolbarItem { Button("Clear done", action: clearDone).style(.text) },
         ])
     }
 }

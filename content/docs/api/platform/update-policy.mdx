@@ -115,7 +115,7 @@ struct UpdateRow: View {
             })
             .color(.secondary)
         } else {
-            ProgressView()
+            Progress()
         }
     }
     .task { await check() }

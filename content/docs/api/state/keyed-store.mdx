@@ -92,7 +92,7 @@ struct TaskDetailScreen: View {
 
     fn body() -> View => NavigationStack(title: "Task") {
         match taskDetail[id].value {
-            loading => ProgressView(label: "Loading task")
+            loading => Progress("Loading task")
             loaded(detail) => TaskDetailView(detail: detail)
             failed(message) => Text(message).color(.secondary)
         }

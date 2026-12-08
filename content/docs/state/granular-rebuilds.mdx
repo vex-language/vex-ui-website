@@ -80,7 +80,7 @@ Watch { Text("{openCount.value} open").font(.headline) }
 
 ## Live: update one native view
 
-For values that change many times a second, `Live { }` skips the view tree entirely. Its block returns a single view such as `Text`, `Image`, `Icon`, `ProgressView` or `Toggle`. When a value it read changes, the block runs again and the framework calls the native setters only for the properties that differ: no `body`, no diff, no child matching.
+For values that change many times a second, `Live { }` skips the view tree entirely. Its block returns a single view such as `Text`, `Image`, `Icon`, `Progress` or `Toggle`. When a value it read changes, the block runs again and the framework calls the native setters only for the properties that differ: no `body`, no diff, no child matching.
 
 ```vex
 struct DownloadRow: View {
@@ -91,7 +91,7 @@ struct DownloadRow: View {
         Text(file.name)
         Spacer()
         Live { Text("{Format.number(file.progress.value * 100.0, decimals: 0)}%") }
-        Live { ProgressView(value: file.progress.value).frame(width: 80) }
+        Live { Progress(value: file.progress.value).frame(width: 80) }
     }
 }
 ```

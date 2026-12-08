@@ -36,7 +36,7 @@ struct TaskRow: View, Pure {
     let onToggle: fn(Task)
 
     fn body() -> View => Row(spacing: 12) {
-        Checkbox(task.title, checked: constant(task.done))
+        Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
             .onTap { onToggle(task) }
         Spacer()
         if let due = task.due {

@@ -53,7 +53,7 @@ struct StatsScreen: View {
         let done = tasks.value.filter { it.done }.len
         return Column(spacing: 8) {
             Text("{done} of {tasks.value.len} done").font(.title)
-            ProgressView(value: if tasks.value.isEmpty { 0.0 } else { float(done) / float(tasks.value.len) })
+            Progress(value: if tasks.value.isEmpty { 0.0 } else { float(done) / float(tasks.value.len) })
         }
         .padding()
     }
@@ -161,13 +161,14 @@ struct TaskListScreen: View {
     draft = State("")
 
     fn body() -> View => NavigationStack(title: "Tasks") {
-        Picker("Show", selection: todo.filterBinding(), options: [.all, .open, .done], style: .segmented) { f in
+        Picker("Show", selection: todo.filterBinding(), options: [.all, .open, .done]) { f in
             match f {
                 all => "All"
                 open => "Open"
                 done => "Done"
             }
         }
+        .style(.segmented)
         .paddingAxes(horizontal: 16)
 
         TextField("New task", text: draft) {
@@ -177,7 +178,7 @@ struct TaskListScreen: View {
         .paddingAxes(horizontal: 16)
 
         List(todo.visible(), id: fn(task) => task.id) { task in
-            Checkbox(task.title, checked: constant(task.done))
+            Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
                 .onTap { todo.toggle(task.id) }
                 .swipeActions {
                     SwipeAction("Delete", icon: "trash", role: .destructive) { todo.remove(task.id) }
@@ -203,7 +204,7 @@ let profile = AsyncStore { try await api.profile() }
 ```vex
 struct ProfileHeader: View {
     fn body() -> View => match profile.value {
-        loading => ProgressView()
+        loading => Progress()
         loaded(p) => Text("Hello, {p.name}").font(.title)
         failed(message) => Button("Retry: {message}") { profile.refresh() }
     }

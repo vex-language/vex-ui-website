@@ -74,7 +74,7 @@ A custom bar at the bottom of the screen keeps its controls inside the safe area
 
 ```vex
 Row(spacing: 12) {
-    TextField("New task", text: title, onSubmit: add).flex()
+    TextField("New task", text: title).onSubmit { add() }.flex()
     Button("Add", action: add)
 }
 .paddingAxes(horizontal: 16, vertical: 8)
