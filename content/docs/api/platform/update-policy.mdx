@@ -3,7 +3,7 @@ title: UpdatePolicy
 description: Prompts users to update, or blocks old versions, based on a remote config file.
 ---
 
-<Platforms ios="UIAlertController and the App Store page" android="MaterialAlertDialog and the Google Play page" />
+<Platforms ios="UIAlertController and the App Store page" android="AlertDialog and the Google Play page" />
 
 <Callout type="warn" title="Preview">
   This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
@@ -137,7 +137,7 @@ struct UpdateRow: View {
     The prompt is a `UIAlertController`. "Update" opens the App Store page from `storeUrl.ios`. The blocking prompt has no cancel action and reappears when the user returns to the app.
   </Tab>
   <Tab value="Android">
-    The prompt is a `MaterialAlertDialog` that can't be dismissed by tapping outside or pressing back when the update is required. "Update" opens the Google Play page from `storeUrl.android`.
+    The prompt is the platform's `AlertDialog`, which can't be dismissed by tapping outside or pressing back when the update is required. "Update" opens the Google Play page from `storeUrl.android`.
   </Tab>
 </Tabs>
 

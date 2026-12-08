@@ -240,7 +240,7 @@ A template for native packages is planned. Until then, start from `vex new --lib
   </Folder>
 </Files>
 
-The `example/` folder is a complete app, with its own `ios/` and `android/` projects, that depends on the package by path. Create it with `tools/create-app.sh example` from the vex-ui repository until `vex new --app` lands, and point its `[dependencies]` at `..`. Open `example/ios/Runner.xcodeproj` in Xcode to try the package on a simulator or device while you write it; `vex run` from that folder will do the same once it handles apps.
+The `example/` folder is a complete app, with its own `ios/` and `android/` projects, that depends on the package by path. Create it with `vex new --app example` once that lands, or today with **Vex UI: New App…** in the VS Code extension, and point its `[dependencies]` at `..`. Open `example/ios/Runner.xcodeproj` in Xcode to try the package on a simulator or device while you write it; `vex run` from that folder will do the same once it handles apps.
 
 ### Declaring native sources
 

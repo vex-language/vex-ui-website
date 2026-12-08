@@ -1,14 +1,9 @@
 ---
 title: The state package
-description: Shared stores, derived values, async data, event-driven models and granular rebuilds, from the package:ui/state package that will ship with Vex UI.
-badge: Planned
+description: Stores, cells, derived values and granular updates from package:ui/state, which ships inside the Vex UI SDK.
 ---
 
-<Callout type="warn" title="Planned">
-  `package:ui/state` isn't built yet. It is planned for Phase 7 of Vex UI, and its API may change before it lands.
-</Callout>
-
-[`State`](/docs/state/state) covers a value that one view owns. As soon as an app has data that several screens share, values derived from other values, data loaded from a server, or a screen that updates many times a second, it needs more. Vex UI will ship one package for all of that:
+[`State`](/docs/state/state) covers a value that one view owns. As soon as an app has data that several screens share, values worked out from other values, or a screen that updates many times a second, it needs more. Vex UI ships one package for all of that:
 
 ```vex
 import "package:ui"
@@ -19,72 +14,88 @@ import "package:ui/state"
 
 ## What's in the package
 
-| Tool | Use it for |
-|---|---|
-| [`Store`](/docs/api/state/store) | One value shared by the whole app: the task list, the signed-in user, a setting |
-| [`Computed`](/docs/api/state/computed) | A value derived from other values, cached until they change |
-| [`Observable`](/docs/api/state/observable) | A model struct with methods and rules, such as a cart or a form |
-| [`KeyedStore`](/docs/api/state/keyed-store) | One store per key, such as a task's details by id, freed when no longer shown |
-| [`AsyncStore`](/docs/api/state/async-store) | A value loaded by an async function, shared, cached and refreshable |
-| [`EventStore`](/docs/api/state/event-store) | State that changes only through named events, with a log you can step through |
-| [`Watch`](/docs/api/state/watch) and `.select` | Rebuilding one block of `body`, or only when one part of a value changes |
-| [`Live`](/docs/api/state/live) | Updating one native view directly, without running `body` or diffing |
-| [`Pure`](/docs/api/state/pure) | Skipping a child view whose inputs didn't change |
-| [`batch`](/docs/api/state/batch) | Grouping writes made outside an event handler into one update |
+| Tool | Use it for | Status |
+|---|---|---|
+| [`Store`](/docs/api/state/store) | A struct that holds shared state, with methods that change it | Available |
+| [`Cell`](/docs/api/state/cell) and [`ReadCell`](/docs/api/state/cell#readcell) | One tracked value of a store, and its read-only form | Available |
+| [`Derived`](/docs/api/state/derived) | A value worked out from others, cached until they change | Available |
+| [`Watch`](/docs/api/state/watch) | Updating one block of `body` on its own | Available |
+| [`Live`](/docs/api/state/live) | Updating one native view directly, without running `body` or diffing | Available |
+| [`Pure`](/docs/api/state/pure) | Skipping a child view whose fields didn't change | Available |
+| [`Rows`](/docs/api/state/rows) | A keyed collection, each item tracked on its own | Planned |
+| [`AsyncCell`](/docs/api/state/async-cell) | A value loaded by an async function, as a `Loadable` | Planned |
+| [`Keyed`](/docs/api/state/keyed) | A value or store per key, released when no view reads it | Planned |
+| [`Owned`](/docs/api/state/owned) | A store that belongs to one screen | Planned |
+| [`EventCell`](/docs/api/state/event-cell) | A value changed only through named events, with a history | Planned |
 
-Stores also save themselves between launches with `persist:`, and any store can be replaced for a test, a preview or one part of the screen with `override`.
+Cells saved between launches come from a separate module, `package:ui/persist`, which is planned; see [Persistence](/docs/state/persistence).
+
+## One way to share state
+
+A store is a struct. Its tracked values are `let` fields, and its methods are the only code that changes them:
+
+```vex
+pub struct CounterStore: Store {
+    pub let count = Cell(0)
+
+    pub fn add() {
+        count.value += 1
+    }
+
+    pub fn reset() {
+        count.value = 0
+    }
+}
+```
+
+Stores are given, never found. `main` creates them and passes them down as fields, so there are no global stores, no provider to wrap the app in and no lookup at run time. Tests and previews build the same stores with fake services. [Shared state](/docs/state/shared-state) walks through it.
 
 ## Granular by design
 
-`State` rebuilds the view that read it and the views it creates. The tools in this package update the smallest piece of UI that read a value:
+A read in `body` updates the view that read it, as for `State`. Three tools narrow that further, and they work with `State` too:
 
 ```vex
 struct TimerScreen: View {
     elapsed = State(0.0)
 
     fn body() -> View => Column(spacing: 16) {
-        Header()                                              // never rebuilds for elapsed
-        Live { Text("{Format.number(elapsed.value, decimals: 1)} s").font(.largeTitle) }
+        Header()                                              // doesn't run for elapsed
+        Live { Text("{elapsed.value} s").font(.largeTitle) }
         Watch { Progress(value: elapsed.value / 60.0) }
-        Button("Reset") { elapsed.value = 0 }
+        Button("Reset") { elapsed.value = 0.0 }
     }
 }
 ```
 
-When `elapsed` changes, `TimerScreen.body` doesn't run. The `Watch` block runs and its result is diffed on its own. The `Live` block runs and the label's text is set directly, with no tree and no diff at all. Reads inside `Watch`, `Live` and `.select` are tracked for `State` too, so you can narrow updates without moving state anywhere.
-
-From coarsest to finest:
+When `elapsed` changes, `TimerScreen.body` doesn't run. The `Watch` block runs and its result is diffed on its own. The `Live` block runs and the label's text is set directly, with no diff at all.
 
 | Level | What runs on a change |
 |---|---|
-| `State`, read in `body` | The view's `body` and the views it creates |
+| A read in `body` | The view's `body`, with its children matched |
 | `Watch { }` | Only the block, diffed on its own |
-| `Watch` with `.select { }` | Only the block, and only when the selected part changed |
-| `Live { }` | Only the native setters of one view, with no `body` and no diff |
+| `Live { }` | Only the changed properties of one native view |
+| `Pure` | Nothing, when the parent runs again and the view's fields are unchanged |
 
 [Granular rebuilds](/docs/state/granular-rebuilds) shows when to use each.
 
 ## Fast by construction
 
-- **Nothing runs for a change nobody sees.** A write marks the scopes that read the value; they run once, on the next frame. A [`Computed`](/docs/api/state/computed) that nobody reads is never recomputed.
-- **Equal values stop the update.** Assigning a store a value equal to its current one, a `Computed` whose result didn't change, a `.select` whose slice didn't change and a [`Pure`](/docs/api/state/pure) view whose fields didn't change all stop there.
-- **One update per frame.** Writes in an event handler, an async task or a [`batch`](/docs/api/state/batch) are merged into one pass, run from the top of the tree down, so a view that is about to be removed never rebuilds.
-- **No listeners to manage.** Subscriptions are recorded while code runs and dropped when a view leaves the screen. There is no `dispose` and no provider to wrap your app in.
-- **No code generation, no annotations.** Every tool is a plain Vex struct or function.
+- **Nothing runs for a change nobody sees.** A write marks the scopes that read the value; they run once, in the next frame. A [`Derived`](/docs/api/state/derived) that nobody reads is never worked out.
+- **Equal values stop the update.** A cell given a value equal to its current one, a `Derived` whose result didn't change and a [`Pure`](/docs/api/state/pure) view whose fields didn't change all stop there.
+- **One update per frame.** Writes wait for the frame and run from the top of the tree down, so a view about to be removed never runs. There is no `batch` call to remember.
+- **No listeners to manage.** What a scope reads is recorded while it runs and dropped when its view leaves the screen. There is no `dispose`.
+- **No code generation, no annotations.** Stores are structs, actions are methods, and the compiler lists a store's tracked values for the framework's tools.
+- **No debug cost in release.** The checks for writes during `body` or from another isolate are compiled only into debug builds.
 
 ## Choosing a tool
 
 | You have | Use |
 |---|---|
 | A value one view owns | `State` (core) |
-| A value several screens share | `Store` |
-| A number or list computed from shared values | `Computed` |
-| A model with operations and rules | `Observable` |
-| Server data used by several screens | `AsyncStore` |
-| One item per id, such as detail screens | `KeyedStore` |
-| A flow where every change must be named and logged, such as checkout | `EventStore` |
+| A value several screens share | A `Cell` in a store |
+| A number or list worked out from shared values | `Derived` |
 | A label, progress bar or value that changes many times a second | `Live` |
-| A large view where only part depends on a value | `Watch`, with `.select` for part of a model |
+| A large view where only part depends on a value | `Watch` |
 | A list of rows that rarely change | `Pure` rows |
 
 Coming from another framework? [Coming from other frameworks](/docs/get-started/coming-from-other-frameworks) maps its state tools to these.
@@ -92,7 +103,7 @@ Coming from another framework? [Coming from other frameworks](/docs/get-started/
 ## See also
 
 - [Managing state](/docs/state/state) for `State` and `Binding`
-- [Shared state](/docs/state/shared-state) for stores, models, async data and events
-- [Granular rebuilds](/docs/state/granular-rebuilds) for `Watch`, `Live`, `.select` and `Pure`
-- [Persistence](/docs/state/persistence) for `persist:` and other storage
-- [Testing](/docs/testing/testing) for overriding stores in tests
+- [Shared state](/docs/state/shared-state) for stores, cells and derived values
+- [Granular rebuilds](/docs/state/granular-rebuilds) for `Watch`, `Live` and `Pure`
+- [Persistence](/docs/state/persistence) for saving state between launches
+- [Testing](/docs/testing/testing) for testing stores and screens

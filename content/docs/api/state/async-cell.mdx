@@ -1,0 +1,75 @@
+---
+title: AsyncCell
+description: A tracked value loaded by an async function, shared by every view that reads it, as a Loadable that is loading, loaded or failed.
+badge: Planned
+---
+
+<Callout type="warn" title="Planned">
+  `AsyncCell` and `Loadable` aren't built yet. They are part of the approved design of `package:ui/state`, and their API may change before they land. Until then, load data in a view's [`.task`](/docs/api/state/effects) and write the result to a cell or `State`.
+</Callout>
+
+An `AsyncCell<T>` holds the result of an async function: the signed-in user's profile, today's tasks from the server. Its `value` is a [`Loadable<T>`](#loadable), which is `loading` while the function runs, `loaded` when it returns and `failed` when it throws. Views `match` on it to show a spinner, the data or an error.
+
+The load starts the first time something reads the cell. Every reader shares the same load, which belongs to the cell, not to the view that read it first.
+
+`AsyncCell` and `Loadable` will come from `package:ui/state`.
+
+## Declaration
+
+```vex declaration
+pub struct AsyncCell<T: Equatable>: ReadCell<Loadable<T>>, AnySource {
+    pub load: async fn() throws -> T
+
+    get value -> Loadable<T>
+    pub get isRefreshing -> bool
+    pub async fn refresh()
+}
+
+pub enum Loadable<T: Equatable>: Equatable {
+    loading
+    loaded(value: T)
+    failed(error: Error)
+
+    pub get isLoading -> bool
+    pub fn valueOr(fallback: T) -> T
+}
+```
+
+## Example
+
+```vex
+pub struct ProfileStore: Store {
+    pub let profile: AsyncCell<Profile>
+
+    pub static fn make(api: Api) -> ProfileStore => ProfileStore(profile: AsyncCell { try await api.profile() })
+}
+
+struct ProfileHeader: View {
+    store: ProfileStore
+
+    fn body() -> View => match store.profile.value {
+        loading => Progress()
+        loaded(p) => Text("Hello, {p.name}").font(.title)
+        failed(error) => Button("Retry: {error.message}") { await store.profile.refresh() }
+    }
+}
+```
+
+## Loading and refreshing
+
+- The load starts on first read. Readers that arrive while it runs share it.
+- `refresh()` loads again and resolves when the new value is in, so a pull-to-refresh can wait on it. The previous value stays shown, and `isRefreshing` is true until the refresh ends, whatever the outcome.
+- Tracked values read inside `load` before its first `await` are followed: when one changes, the cell loads again and cancels the load in flight.
+- The load is cancelled when the cell is released, for example by [`Keyed`](/docs/api/state/keyed) when no screen shows it.
+
+## Loadable
+
+`Loadable<T>` is the one loading enum; apps don't write their own. Two `failed` values are never equal, so a retry that fails again still updates the view. `failed` holds the built-in `Error`; a typed error thrown inside `load` arrives as an `Error` whose message names the case.
+
+## See also
+
+- [Keyed](/docs/api/state/keyed)
+- [Cell](/docs/api/state/cell)
+- [Effects](/docs/api/state/effects)
+- [Networking and data](/docs/state/networking-and-data)
+- [Shared state guide](/docs/state/shared-state)

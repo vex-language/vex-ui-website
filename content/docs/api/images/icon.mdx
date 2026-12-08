@@ -111,7 +111,7 @@ Icon.platform(ios: "square.and.arrow.up", android: "share")
 Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 24)
 ```
 
-The iOS name must be an SF Symbol available on the app's minimum iOS version. The Android name must be a Material Symbol; it is bundled into the app at build time, so only the symbols you use add to its size.
+The iOS name must be an SF Symbol available on the app's minimum iOS version. The Android name must be a Material Symbol. For now the whole shared set ships with every Android app as vector drawables, about 21 KB; bundling only the symbols an app uses is planned.
 
 ## Modifiers
 

@@ -178,7 +178,7 @@ A "Check for updates" row in Settings is a good use too: it gives users a way to
     The prompt is a `UIAlertController` titled "Update available" or "Update required", with your `message` below. "Update" opens the App Store page from `storeUrl.ios`. The optional prompt also has "Not now". The required prompt has no other action and returns as soon as the app becomes active again.
   </Tab>
   <Tab value="Android">
-    The prompt is a `MaterialAlertDialog` with the same title and message. "Update" opens the Google Play page from `storeUrl.android`. When the update is required, the dialog can't be dismissed with the back button or by tapping outside it.
+    The prompt is the platform's `AlertDialog` with the same title and message. "Update" opens the Google Play page from `storeUrl.android`. When the update is required, the dialog can't be dismissed with the back button or by tapping outside it.
   </Tab>
 </Tabs>
 

@@ -1,0 +1,79 @@
+---
+title: Keyed
+description: A value or store per key, created the first time it is read and released when no view reads it.
+badge: Planned
+---
+
+<Callout type="warn" title="Planned">
+  `Keyed` isn't built yet. It is part of the approved design of `package:ui/state`, and its API may change before it lands.
+</Callout>
+
+A detail screen shows one task, project or user, chosen by id. A `Keyed<K, V>` in a [store](/docs/api/state/store) gives each key its own value, created the first time it is read and released when no view has read it for a frame. Opening a second task's details doesn't update the first, because each screen reads a different entry.
+
+`Keyed` will come from `package:ui/state`.
+
+## Declaration
+
+```vex declaration
+pub struct Keyed<K: Hashable, V> {
+    pub keepFor: Duration = .zero
+    pub make: fn(K) -> V
+
+    pub operator [](key: K) -> V
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    keepFor: {
+      description: 'How long an entry no view reads is kept before it is released, for a detail screen the user leaves and comes back to.',
+      type: 'Duration',
+      default: '.zero',
+    },
+    make: {
+      description: 'Creates the entry for a key, on its first read.',
+      type: 'fn(K) -> V',
+      required: true,
+    },
+  }}
+/>
+
+## Example
+
+```vex
+pub struct TaskStore: Store {
+    pub let details: Keyed<int, AsyncCell<TaskDetail>>
+
+    pub static fn make(api: Api) -> TaskStore {
+        let details = Keyed(keepFor: 30.seconds) { id in AsyncCell { try await api.detail(id) } }
+        return TaskStore(details: details)
+    }
+}
+
+struct TaskDetailScreen: View {
+    id: int
+    tasks: TaskStore
+
+    fn body() -> View => match tasks.details[id].value {
+        loading => Progress()
+        loaded(d) => Text(d.notes)
+        failed(error) => Text(error.message)
+    }
+}
+```
+
+## Lifetimes
+
+- Indexing creates the entry on first read and records the reading scope.
+- An entry no scope read during a frame is released at the end of it, or after `keepFor`. If the entry has a `release()`, it runs; an [`AsyncCell`](/docs/api/state/async-cell)'s load is cancelled.
+- An entry created outside a view, such as by a prefetch in a store method, lives for `keepFor`, or until at least one frame after a view first reads it, whichever is longer.
+- `V` may be any tracked value or a store; a `Keyed` of a store gives each key its own store.
+
+## See also
+
+- [Owned](/docs/api/state/owned)
+- [AsyncCell](/docs/api/state/async-cell)
+- [Store](/docs/api/state/store)
+- [Shared state guide](/docs/state/shared-state)

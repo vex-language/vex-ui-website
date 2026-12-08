@@ -85,7 +85,7 @@ As with all modifiers, order matters: `.padding` before `.background` puts the c
 ```vex
 Section("Danger zone") {
     Button("Delete all completed tasks") {
-        tasks.value = tasks.value.filter { !it.done }
+        tasks.removeDone()
     }
     .role(.destructive)
     .style(.text)
@@ -128,8 +128,8 @@ extension View {
 
 struct TodaySummary: View {
     fn body() -> View {
-        let all = tasks.value.len
-        let done = tasks.value.filter { it.done }.len
+        let all = tasks.items.value.len
+        let done = tasks.items.value.filter { it.done }.len
 
         return Row(spacing: 16) {
             Column(spacing: 4, alignment: .leading) {
@@ -182,23 +182,29 @@ OnboardingScreen().theme(Theme(accent: Color.hex(0xEA580C), cornerRadius: 24))
 
 Apps follow the system's light or dark setting by default. Semantic colours, `Color.dynamic` colours and native controls all switch when the user changes it, while the app is open.
 
-To let people choose, keep the choice in a [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) and apply it with [`.preferredColorScheme`](/docs/api/styling/color-scheme) at the root:
+To let people choose, keep the choice in a [`Cell`](/docs/api/state/cell) of a [store](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) and apply it with [`.preferredColorScheme`](/docs/api/styling/color-scheme) at the root:
 
 ```vex
-let appearance = Store(ColorScheme.system)
+pub struct AppearanceStore: Store {
+    pub let appearance = Cell(ColorScheme.system)
+}
 
 struct RootView: View {
+    settings: AppearanceStore
+
     fn body() -> View => TabView {
         Tab("Tasks", icon: "checkmark.circle") { NavigationStack(title: "Tasks") { TaskListScreen() } }
-        Tab("Settings", icon: "gear") { NavigationStack(title: "Settings") { AppearanceSettings() } }
+        Tab("Settings", icon: "gear") { NavigationStack(title: "Settings") { AppearanceSettings(settings: settings) } }
     }
-    .preferredColorScheme(appearance.value)
+    .preferredColorScheme(settings.appearance.value)
 }
 
 struct AppearanceSettings: View {
+    settings: AppearanceStore
+
     fn body() -> View => Form {
         Section("Appearance") {
-            Picker("Theme", selection: appearance, options: [.system, .light, .dark]) { s in
+            Picker("Theme", selection: settings.appearance, options: [.system, .light, .dark]) { s in
                 match s {
                     system => "Automatic"
                     light => "Light"

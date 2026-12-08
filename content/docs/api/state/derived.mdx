@@ -1,0 +1,93 @@
+---
+title: Derived
+description: A value worked out from other tracked values, cached until one of them changes, that leaves its readers alone when its result is unchanged.
+---
+
+A `Derived<T>` is a value computed from other tracked values: the number of open tasks, the tasks due today, the total of a cart. It records what its function reads, so there is no list of dependencies to keep up to date. It is worked out the first time it is read and again only after something it read has changed. When the new result `==` the previous one, nothing that read it updates: renaming a task changes the task list but not the open count, so the "3 open" label is left alone.
+
+`Derived` comes from `package:ui/state`.
+
+## Declaration
+
+```vex declaration
+pub struct Derived<T: Equatable>: ReadCell<T>, AnySource {
+    pub let compute: fn() -> T
+
+    get value -> T
+    pub get version -> int
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    compute: {
+      description: 'Works out the value from other tracked values. It runs when value is read, the first time and after something it read last time changed. It must not change state.',
+      type: 'fn() -> T',
+      required: true,
+    },
+    value: {
+      description: 'The current result, worked out again first if something it read changed. Reading it makes the current scope a reader.',
+      type: 'T',
+    },
+    version: {
+      description: 'The number of times the result has changed, counted up to the last time it was worked out. Reading it isn\'t tracked and doesn\'t bring the value up to date.',
+      type: 'int',
+    },
+  }}
+/>
+
+## Example
+
+A derived value that reads the store's own cell is a `lazy let` field, so it can use `self`. A lazy field writes its type:
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+pub struct TaskStore: Store {
+    pub let items = Cell<[Task]>([])
+    pub let showDone = Cell(true)
+
+    /// The number of tasks not yet done.
+    pub lazy let openCount: Derived<int> = Derived { self.items.value.filter { !it.done }.len }
+
+    /// The tasks the list shows.
+    pub lazy let visible: Derived<[Task]> = Derived {
+        if self.showDone.value { self.items.value } else { self.items.value.filter { !it.done } }
+    }
+}
+
+struct TaskHeader: View {
+    tasks: TaskStore
+
+    fn body() -> View => Text("{tasks.openCount.value} open").font(.headline)
+}
+```
+
+Ticking a task changes `items`, so `openCount` is worked out again and the header updates. Renaming a task also changes `items`, but the count is the same, so the header doesn't update. Turning off `showDone` works out `visible` again and leaves `openCount` alone, since it never read `showDone`.
+
+## How it updates
+
+- **Lazy.** Nothing is computed until something reads `value`. A derived value nobody reads costs nothing, however often its inputs change.
+- **Marked, then pulled.** A write to something it read marks it stale and marks its readers as possibly changed. It is worked out again only when a reader runs in the next frame and asks for it.
+- **Cut off.** A result equal to the previous one stops there; its readers don't run.
+- **Consistent.** Within one frame, derived values are brought up to date in the order they were read, so a reader never sees a mix of old and new inputs.
+- **Dependencies are what it read last time.** A branch not taken isn't tracked, so `if showDone.value { ... }` stops following the list's done flags while `showDone` is off.
+
+## Rules
+
+- `compute` must not change state. A write inside it stops the program in debug builds.
+- A derived value that reads its own value stops the program, naming it.
+- `T` must be `Equatable`, so the result can be compared with the previous one.
+- `Derived` is a [`ReadCell`](/docs/api/state/cell#readcell), so a view that takes a `ReadCell<T>` accepts a cell or a derived value.
+- Use a `Derived` when several views need the same value, or when it is costly to work out. A cheap expression used in one place can stay in `body`.
+
+## See also
+
+- [Cell](/docs/api/state/cell)
+- [Store](/docs/api/state/store)
+- [Watch](/docs/api/state/watch)
+- [Shared state guide](/docs/state/shared-state)
+- [Granular rebuilds](/docs/state/granular-rebuilds)

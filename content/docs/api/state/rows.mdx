@@ -1,0 +1,77 @@
+---
+title: Rows
+description: An ordered, keyed collection in a store, with each item tracked on its own, so editing one item updates only the views that read it.
+badge: Planned
+---
+
+<Callout type="warn" title="Planned">
+  `Rows` isn't built yet. It is part of the approved design of `package:ui/state`, and its API may change before it lands. Until then, hold a collection in a [`Cell`](/docs/api/state/cell) of a list.
+</Callout>
+
+`Rows<K, T>` holds an ordered collection, such as a task list, in a [store](/docs/api/state/store). Each item is tracked on its own, and so is the order. A list shows the ids, and each row reads its own item, so editing one item runs one row and nothing else, however long the list is.
+
+A `Cell<[Task]>` works too, but every change runs the list's `body` and compares every row. `Rows` is the collection to start with, so an app doesn't change pattern as it grows.
+
+`Rows` will come from `package:ui/state`.
+
+## Declaration
+
+```vex declaration
+pub struct Rows<K: Hashable, T: Equatable>: AnySource {
+    pub id: fn(T) -> K
+
+    pub get ids -> [K]
+    pub get all -> [T]
+    pub operator [](key: K) -> T?
+
+    pub fn put(item: T)
+    pub fn insert(item: T, at: int)
+    pub fn remove(key: K)
+    pub fn move(key: K, to: int)
+    pub fn replaceAll(items: [T])
+}
+```
+
+## Reads and writes
+
+| Member | Does | A reader is updated when |
+|---|---|---|
+| `ids` | The keys, in order | The order changes |
+| `rows[key]` | One item, or `nil` | That item changes |
+| `all` | Every item, in order; cached | The order or any item changes |
+| `put(item)` | Replaces the item with the same key, or appends it | |
+| `insert`, `remove`, `move` | Change the collection and its order | |
+| `replaceAll(items)` | Matches the new items by key | Only changed items, and the order if it changed |
+
+Each write compares the new item with the one held under the same key; an equal item marks nothing. A refresh that returns the same data marks nothing at all.
+
+## Example
+
+```vex
+pub struct TaskStore: Store {
+    pub let items = Rows<int, Task>(id: fn(t) => t.id)
+
+    pub fn rename(id: int, title: string) {
+        if let t = items[id] {
+            items.put(t.copy(title: title))
+        }
+    }
+}
+
+struct TaskList: View {
+    tasks: TaskStore
+
+    fn body() -> View => Column(spacing: 4) {
+        ForEach(tasks.items.ids, id: fn(i) => i) { i in TaskRow(id: i, tasks: tasks) }
+    }
+}
+```
+
+Each `TaskRow` is [`Pure`](/docs/api/state/pure) and reads `tasks.items[id]`. Renaming a task runs that row's `body` and no other, and the list's `body` doesn't run.
+
+## See also
+
+- [Cell](/docs/api/state/cell)
+- [Pure](/docs/api/state/pure)
+- [Store](/docs/api/state/store)
+- [Shared state guide](/docs/state/shared-state)

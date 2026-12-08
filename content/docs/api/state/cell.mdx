@@ -1,0 +1,126 @@
+---
+title: Cell
+description: A tracked value of a store that updates the views that read it, unless the new value equals the old, and ReadCell, its read-only form.
+---
+
+A `Cell<T>` holds one value of a [store](/docs/api/state/store): a filter, the signed-in user, the list of tasks. Reading `value` in a view's `body`, a [`Watch`](/docs/api/state/watch) block, a [`Live`](/docs/api/state/live) block or a [`Derived`](/docs/api/state/derived) makes that scope a reader. Assigning `value` updates the readers in the next frame, unless the new value `==` the old one, in which case nothing happens at all.
+
+`ReadCell<T>` is a tracked value that can be read and not written. A store that keeps a cell private exposes it as a `ReadCell`, so other code can show the value but only the store's methods can change it.
+
+`Cell` and `ReadCell` come from `package:ui/state`.
+
+## Declaration
+
+```vex declaration
+pub interface ReadCell<T> {
+    get value -> T
+}
+
+pub struct Cell<T: Equatable>: Binding<T>, ReadCell<T>, AnySource {
+    pub let initial: T
+
+    get value -> T
+    set value(v: T)
+    pub get reader -> ReadCell<T>
+    pub get version -> int
+}
+```
+
+## Parameters
+
+<TypeTable
+  type={{
+    initial: {
+      description: 'The value the cell starts with.',
+      type: 'T',
+      required: true,
+    },
+    value: {
+      description: 'The current value. Reading it makes the current scope a reader. Assigning a value that != the current one updates the readers in the next frame.',
+      type: 'T',
+    },
+    reader: {
+      description: 'The cell seen as a ReadCell, without its setter. It allocates nothing.',
+      type: 'ReadCell<T>',
+    },
+    version: {
+      description: 'The number of times the value has changed. Reading it isn\'t tracked.',
+      type: 'int',
+    },
+  }}
+/>
+
+## Example
+
+```vex
+import "package:ui"
+import "package:ui/state"
+
+enum Filter { all, open, done }
+
+pub struct FilterStore: Store {
+    pub let filter = Cell(Filter.all)
+
+    pub fn show(f: Filter) {
+        filter.value = f
+    }
+}
+
+struct FilterBar: View {
+    store: FilterStore
+
+    fn body() -> View => Row(spacing: 8) {
+        Button("All") { store.show(.all) }
+        Button("Open") { store.show(.open) }
+        Button("Done") { store.show(.done) }
+        Text("Showing {store.filter.value}").color(.secondary)
+    }
+}
+```
+
+Tapping "Open" twice updates the label once: the second write is equal to the value already held, so it stops at the cell.
+
+## ReadCell
+
+Keep a cell private and expose its `reader` through a getter. Other modules can read the value and can't assign it:
+
+```vex
+pub struct CounterStore: Store {
+    _count = Cell(0)
+
+    pub get count -> ReadCell<int> => _count.reader
+
+    pub fn add() {
+        _count.value += 1
+    }
+}
+```
+
+Reading `count.value` is tracked exactly like reading the cell. The private cell is still listed by the store's `fields()`, so the framework's tools see it. A [`Derived`](/docs/api/state/derived) is a `ReadCell` too, so a view that takes a `ReadCell<int>` accepts either.
+
+## Replace the value, don't change it
+
+A cell's value is replaced, never changed in place. Pushing to a list held by a cell changes the list but not the cell, so nothing updates. Assign a new value instead:
+
+```vex
+items.value = [...items.value, task]                // a new list
+draft.value = draft.value.copy(title: newTitle)     // a new struct
+```
+
+There is no `update { }` on a cell: a value changed in place can't be compared with its old self, so the equality check would be wrong.
+
+## Rules
+
+- `T` must be `Equatable`. Value structs, enums, and lists and maps of them derive `==`.
+- A cell is a [`Binding`](/docs/api/state/binding), so it drives a control directly: `Toggle("Wi-Fi", isOn: settings.wifi)`. `field(get:set:)` gives a binding to part of the value.
+- Two cells are `==` only when they are the same cell. A [`Pure`](/docs/api/state/pure) view that holds a cell is skipped when it is given the same cell again.
+- Writes happen on the main isolate and outside `body`. Debug builds stop the program on a write during `body`, naming the cell and the line that created it, and on a write from another isolate.
+- Any number of writes in one handler update each reader once, in the next frame. There is nothing to batch by hand.
+
+## See also
+
+- [Store](/docs/api/state/store)
+- [Derived](/docs/api/state/derived)
+- [Binding](/docs/api/state/binding)
+- [State](/docs/api/state/state)
+- [Shared state guide](/docs/state/shared-state)

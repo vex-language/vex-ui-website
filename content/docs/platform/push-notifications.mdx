@@ -234,15 +234,8 @@ As with launch links, a notification that starts the app is delivered after the 
 When the app is in the foreground, the system doesn't show the notification by default; your app receives it through `Messaging.onMessage` instead. Update the screen, and show something small if the message matters right now:
 
 ```vex
-async fn reloadTasks() {
-    if let tasks = try? await api.tasks() {
-        todo.tasks = tasks
-        todo.notify()
-    }
-}
-
 Messaging.onMessage { message in
-    reloadTasks()
+    stores.tasks.reload()
     if let title = message.title {
         showToast(title)
     }

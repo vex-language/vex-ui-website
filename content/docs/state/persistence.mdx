@@ -37,33 +37,45 @@ Each getter returns an optional, `nil` when the key was never set, so a default 
 
 ### Connecting a preference to a store
 
-A setting the UI reads should live in a [store](/docs/state/shared-state) so views rebuild when it changes. Load it once at start-up and write it back on every change:
+A setting the UI reads should live in a [store](/docs/state/shared-state) so views update when it changes. Load it when the store is made and save it in the method that changes it:
 
 ```vex
-/// Whether finished tasks are shown, saved between launches.
-let showDone = Store(Preferences.getBool("showDone") ?? true)
+pub struct SettingsStore: Store {
+    _showDone = Cell(Preferences.getBool("showDone") ?? true)
+
+    /// Whether finished tasks are shown, saved between launches.
+    pub get showDone -> ReadCell<bool> => _showDone.reader
+
+    pub fn setShowDone(on: bool) {
+        _showDone.value = on
+        Preferences.setBool("showDone", on)
+    }
+}
 
 struct SettingsScreen: View {
+    settings: SettingsStore
+
     fn body() -> View => Form {
         Section("Lists") {
-            Toggle("Show finished tasks", isOn: showDone)
+            Button(if settings.showDone.value { "Hide finished tasks" } else { "Show finished tasks" }) {
+                settings.setShowDone(!settings.showDone.value)
+            }
         }
     }
-    .onChange(of: showDone.value) { old, new in Preferences.setBool("showDone", new) }
 }
 ```
 
-For a group of settings, a `Codable` struct can save itself. A [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) created with `persist:` loads from `Preferences` on first read and saves after every change, with no `onChange`:
+<Callout type="info" title="Planned: persisted cells">
+  A separate module, `package:ui/persist`, will add `persisted(key, initial)`, which returns a [`Cell`](/docs/api/state/cell) that reads its value from storage on first read and saves after each change, once per frame. It isn't built yet. It is kept out of `package:ui/state` so apps that don't persist don't link the storage engine.
 
-```vex
-struct Settings: Codable {
-    showDone: bool = true
-    sortByDue: bool = false
-}
+  ```vex
+  import "package:ui/persist"
 
-/// The user's settings, saved between launches under the key "settings".
-let settings = Store(Settings(), persist: "settings")
-```
+  pub struct SettingsStore: Store {
+      pub let settings = persisted("settings", Settings())
+  }
+  ```
+</Callout>
 
 ## Secrets with SecureStorage
 
@@ -83,7 +95,7 @@ SecureStorage.remove("token")      // on sign out
 
 ## Saving the task list
 
-The Todo app keeps its tasks in the [`TodoModel`](/docs/state/shared-state#observable-models). A few hundred tasks as JSON take a few tens of kilobytes, comfortably within what `Preferences` handles well. Larger data sets belong in SQLite, covered below.
+The Todo app keeps its tasks in the [`TaskStore`](/docs/state/shared-state#stores-and-cells). A few hundred tasks as JSON take a few tens of kilobytes, comfortably within what `Preferences` handles well. Larger data sets belong in SQLite, covered below.
 
 <Steps>
 <Step>
@@ -108,13 +120,12 @@ struct SavedTasks: Codable {
 ```vex
 import "vex:json"
 
-extension TodoModel {
-    /// Replaces [tasks] with the saved list, if there is one.
-    fn load() {
+extension TaskStore {
+    /// Replaces [items] with the saved list, if there is one.
+    pub fn load() {
         if let text = Preferences.getString("tasks") {
             if let saved = try? json.decode<SavedTasks>(text) {
-                tasks = saved.tasks.map { it.toTask() }
-                notify()
+                items.value = saved.tasks.map { it.toTask() }
             }
         }
     }
@@ -131,22 +142,24 @@ A saved list that can't be read, for example after a bug wrote bad data, is igno
 Write the list from one place: the end of every method that changes it. A `save()` helper keeps that to one line:
 
 ```vex
-extension TodoModel {
-    fn save() {
-        let saved = SavedTasks(tasks: tasks.map { TaskJson.from(it) })
+extension TaskStore {
+    pub fn save() {
+        let saved = SavedTasks(tasks: items.value.map { TaskJson.from(it) })
         Preferences.setString("tasks", json.encode(saved))
     }
 }
 ```
 
-Then call it next to `notify()`:
+Then call it after each write:
 
 ```vex
-fn add(title: string) {
+pub fn add(title: string) {
     let trimmed = title.trim()
-    if trimmed.isEmpty { return }
-    tasks.push(Task(title: trimmed))
-    notify()
+    if trimmed.isEmpty {
+        return
+    }
+    items.value = [...items.value, Task(id: _nextId, title: trimmed)]
+    _nextId += 1
     save()
 }
 ```
@@ -160,8 +173,9 @@ fn add(title: string) {
 import "package:ui"
 
 fn main() {
-    todo.load()
-    app(RootView(), config: AppConfig(name: "Todo"))
+    let stores = AppStores(tasks: TaskStore())
+    stores.tasks.load()
+    app(RootView(stores: stores), config: AppConfig(name: "Todo", stores: stores))
 }
 ```
 
@@ -175,7 +189,7 @@ Saving after every change is the safest choice for small data. If saving is expe
 ```vex
 RootView()
     .onPhaseChange { phase in
-        if phase == .background { todo.save() }
+        if phase == .background { stores.tasks.save() }
     }
 ```
 
@@ -194,13 +208,12 @@ fn load() {
 
     if version == 1 {
         if let old = try? json.decode<SavedTasksV1>(text) {
-            tasks = old.tasks.map { it.toTask() }
+            items.value = old.tasks.map { it.toTask() }
             save()                   // rewrite in the new format
         }
     } else if let saved = try? json.decode<SavedTasks>(text) {
-        tasks = saved.tasks.map { it.toTask() }
+        items.value = saved.tasks.map { it.toTask() }
     }
-    notify()
 }
 ```
 
@@ -298,5 +311,5 @@ Both platforms back up app data to the user's cloud account by default, so a use
 
 - [Secure storage and Preferences](/docs/api/platform/secure-storage) API reference
 - [Assets](/docs/api/images/assets)
-- [Shared state](/docs/state/shared-state) for the `TodoModel` used here
+- [Shared state](/docs/state/shared-state) for the `TaskStore` used here
 - [JSON](https://vexlang.org/docs/stdlib/json) in the Vex standard library docs

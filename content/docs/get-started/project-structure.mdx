@@ -41,7 +41,7 @@ Creating an app called `todo` writes:
   </Folder>
 </Files>
 
-Today `tools/create-app.sh todo` in the vex-ui repository creates it, with `--name` and `--id` to set the package name and the app id. `vex new --app todo` replaces the script later. Either way the new folder becomes a git repository with nothing committed: the first commit is yours.
+`vex new --app todo` will create it, with `--id` to set the app id; it is planned. Today **Vex UI: New App…** in the [VS Code extension](/docs/get-started/editor-setup#the-vex-ui-extension) creates the same project. Either way the new folder becomes a git repository with nothing committed: the first commit is yours.
 
 | Path | What it is for |
 |---|---|
@@ -89,7 +89,7 @@ android-min = 30
 ```
 
 <Callout type="info" title="Android">
-  On Android, `vex` writing the version and levels into `android/vex.properties` is planned, with the rest of the Android layer.
+  On Android, creating the app writes the version and API levels into `android/vex.properties`, where the framework's Gradle plugin reads them. Writing it again before every build comes with `vex run` and `vex build` for Android, which are planned.
 </Callout>
 
 Everything else about the app, such as its display name, identifier, icon, launch screen, permissions, signing and capabilities, is set in the native projects, the same way as in any iOS or Android app. [Native projects](#native-projects) shows where.
@@ -163,15 +163,17 @@ import "package:ui"
 
 /// The main screen, listing every task.
 pub struct TodoScreen: View {
+    tasks: TaskStore
+
     fn body() -> View => NavigationStack(title: "Todo") {
-        List(tasks.value, id: fn(task) => task.id) { task in
+        List(tasks.items.value, id: fn(task) => task.id) { task in
             TaskRow(task: task)
         }
     }
 }
 ```
 
-`TodoScreen` uses `TaskRow` and `tasks` without an import because they are in the same folder. `lib/app.vx` can use it because it is marked `pub`. `body` needs no `pub` of its own: a method that implements an interface is public whenever its struct is.
+`TodoScreen` uses `TaskRow` and `TaskStore` without an import because they are in the same folder. `lib/app.vx` can use it because it is marked `pub`. `body` needs no `pub` of its own: a method that implements an interface is public whenever its struct is.
 
 Modules that only the app's own code uses can go in `lib/src/`, the layout described in [Growing into lib/](/docs/packages/developing-packages#growing-into-lib).
 
@@ -181,29 +183,31 @@ Samples in the guides show the code of one module, such as `lib/todo`, and leave
 
 ## The Todo app used in the guides
 
-The guides build on the Todo app from [Your first app](/docs/get-started/first-app). From here on, the tasks live in a shared [`Store`](/docs/api/state/store) so that any screen can read and change them. Stores come from [`package:ui/state`](/docs/state/state-package), which ships with the SDK as a separate import:
+The guides build on the Todo app from [Your first app](/docs/get-started/first-app). From here on, the tasks live in a shared [store](/docs/api/state/store), created in `main` and passed to the screens that read and change them. Stores come from [`package:ui/state`](/docs/state/state-package), which ships with the SDK as a separate import:
 
 ```vex title="lib/todo/store.vx"
 import "package:ui"
 import "package:ui/state"
 
 /// Every task, shared by all screens.
-let tasks = Store<[Task]>([])
+pub struct TaskStore: Store {
+    pub let items = Cell<[Task]>([])
 
-fn addTask(title: string) {
-    tasks.update { it.push(Task(title: title)) }
-}
+    pub fn add(title: string) {
+        items.value = [...items.value, Task(title: title)]
+    }
 
-fn toggle(task: Task) {
-    tasks.value = tasks.value.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
-}
+    pub fn toggle(id: string) {
+        items.value = items.value.map { t in if t.id == id { t.copy(done: !t.done) } else { t } }
+    }
 
-fn removeTask(task: Task) {
-    tasks.value = tasks.value.filter { it.id != task.id }
+    pub fn remove(id: string) {
+        items.value = items.value.filter { it.id != id }
+    }
 }
 ```
 
-Any view that reads `tasks.value` rebuilds when one of these functions changes it. [Shared state](/docs/state/shared-state) explains stores and the other ways to share data.
+Any view that reads `tasks.items.value` updates when one of these methods changes it. [Shared state](/docs/state/shared-state) explains stores and the other ways to share data.
 
 ## Native projects
 
@@ -253,7 +257,7 @@ Tools never rewrite a committed file in `ios/` or `android/`. Values that depend
 | File | Holds |
 |---|---|
 | `ios/Vex/Generated.xcconfig` | The path to the SDK and to the package folders, the version and build number, and the link flags for the compiled Vex code |
-| `android/vex.properties` | The path to the SDK and to the package folders, and the version name and code |
+| `android/vex.properties` | The path to the SDK and to the package folders, the version name and code, and the API levels |
 
 No absolute path is committed, so the project builds on any machine and in CI once a `vex` command has written these files. `vex clean` removes them along with `build/`, and never touches a committed file.
 

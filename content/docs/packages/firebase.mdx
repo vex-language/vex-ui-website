@@ -113,17 +113,23 @@ Show the right screen for the signed-in state by observing `Auth.onChange` from 
 
 ```vex title="lib/session.vx"
 import "package:ui"
+import "package:ui/state"
 import "package:firebase"
 
-let session = Store<AuthUser?>(Auth.currentUser)
+/// The signed-in user, or nil.
+pub struct SessionStore: Store {
+    pub let user = Cell<AuthUser?>(Auth.currentUser)
 
-fn watchSession() {
-    Auth.onChange { user in session.value = user }
+    pub fn watch() {
+        Auth.onChange { u in user.value = u }
+    }
 }
 
 struct RootView: View {
+    session: SessionStore
+
     fn body() -> View {
-        if let user = session.value {
+        if let user = session.user.value {
             return TaskListScreen(ownerId: user.uid)
         }
         return SignInScreen()

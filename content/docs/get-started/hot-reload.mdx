@@ -4,7 +4,7 @@ description: See code changes in the running app in about a second, keep your st
 ---
 
 <Callout type="warn" title="Partly available">
-  Hot reload and hot restart work on iOS simulators today, from the Vex UI VS Code extension and the framework's `vex-ui run`. Android emulators and phones are planned, and so is the `vex run` command that will take over from `vex-ui run`.
+  Hot reload and hot restart work on iOS simulators today, from the Vex UI VS Code extension. Running apps from the terminal with `vex run`, with the same reload and restart, is planned and being built in the Vex toolchain. Android emulators and phones are planned.
 </Callout>
 
 While an app runs in debug mode on a simulator, saving a `.vx` file updates it in place. The app doesn't close: the code is swapped inside the running process in a second or two, the screen you are on stays open, and the values of your `State` fields are kept. You change a colour, a label or a layout and see the result without navigating back to where you were.
@@ -16,7 +16,7 @@ While an app runs in debug mode on a simulator, saving a `.vx` file updates it i
 | **Hot reload** | Loads the changed code and rebuilds the views. Saving a file does the same. | Kept, except for states whose type changed |
 | **Hot restart** | Loads the changed code and runs `main` again, in the same process. | Reset |
 
-<Tabs items={['VS Code', 'Terminal']}>
+<Tabs items={['VS Code', 'Terminal (planned)']}>
 <Tab value="VS Code">
 
 Run the app with **F5**, as [Run on iOS](/docs/get-started/run-on-ios#run-on-a-simulator-today) describes. Then:
@@ -28,9 +28,9 @@ Run the app with **F5**, as [Run on iOS](/docs/get-started/run-on-ios#run-on-a-s
 The status bar shows the result for a few seconds, such as `Hot reload in 0.9 s · kept 3`, with the number of states that were kept.
 
 </Tab>
-<Tab value="Terminal">
+<Tab value="Terminal (planned)">
 
-`vex-ui run`, in the SDK's `packages/ui/tools`, reads a line at a time while the app runs. Type a letter and press Return:
+`vex run` for apps isn't built yet. Once it lands, `vex run` in the app's folder will build the app, run it on a device and read a line at a time while it runs. Type a letter and press Return:
 
 | Input | Action |
 |---|---|
@@ -38,7 +38,7 @@ The status bar shows the result for a few seconds, such as `Hot reload in 0.9 s 
 | `R` | Hot restart |
 | `q` | Stop the app and quit |
 
-With `--json` it takes the same requests as JSON lines, `{"command":"reload"}`, `{"command":"restart"}` and `{"command":"stop"}`, and reports each result as a `reloaded` event, for editors and scripts. The run also ends when the simulator shuts down or Simulator quits.
+With `--json` it will take the same requests as JSON lines, `{"command":"reload"}`, `{"command":"restart"}` and `{"command":"stop"}`, and report each result as a `reloaded` event, for editors and scripts. The VS Code extension already drives reloads through these requests.
 
 </Tab>
 </Tabs>
@@ -75,9 +75,9 @@ A change to the native app around your code builds the app again, installs it an
 
 ## When a reload fails
 
-If the code doesn't compile, nothing is loaded and the app keeps running the last good version. The errors appear in the Problems view in VS Code, linked to their lines, and in the terminal running `vex-ui run`. Fix the error and save again.
+If the code doesn't compile, nothing is loaded and the app keeps running the last good version. The errors appear in the Problems view in VS Code, linked to their lines. Fix the error and save again.
 
-If your code throws an error after a reload, debug builds print it with its stack trace in the Debug Console or the terminal. Fix the code and save to reload again.
+If your code throws an error after a reload, debug builds print it with its stack trace in the Debug Console. Fix the code and save to reload again.
 
 ## Tips
 

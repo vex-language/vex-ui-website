@@ -82,11 +82,11 @@ The Todo app has three tabs, each with its own navigation stack. The Tasks tab s
 import "package:ui"
 import "package:ui/state"
 
-let tasks = Store<[Task]>([])
-
 struct RootView: View {
+    tasks: TaskStore
+
     fn body() -> View {
-        let open = tasks.value.filter { !it.done }.len
+        let open = tasks.items.value.filter { !it.done }.len
         return TabView(tabs: [
             Tab("Tasks", icon: "checkmark", badge: if open > 0 { "{open}" } else { nil }) {
                 NavigationStack(title: "Tasks") { TaskListScreen() }

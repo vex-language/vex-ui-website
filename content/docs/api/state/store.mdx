@@ -1,289 +1,147 @@
 ---
 title: Store
-description: Holds app-wide state that any view can read and change.
-badge: Planned
+description: A struct that holds state several views share, whose tracked values are cells and derived values and whose methods are the only code that changes them.
 ---
 
-<Callout type="warn" title="Planned">
-  `package:ui/state` isn't built yet. It is planned for Phase 7 of Vex UI, and its API may change before it lands.
-</Callout>
+A store holds state that doesn't belong to one view: the task list, the signed-in user, the app's settings. It is a plain struct that lists `Store`. Its tracked values, such as [`Cell`](/docs/api/state/cell) and [`Derived`](/docs/api/state/derived), are `let` fields, and its methods are the only code that changes them. A view that reads a tracked value updates when that value changes, and no other view does.
 
-A `Store<T>` is state that does not belong to a single view. You declare it once as a top-level `let`, and any view in the app can read `value` or change it. After a change, every scope that read the store rebuilds, wherever it sits in the tree: a view's `body`, or a smaller [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) scope inside it. See [Granular rebuilds](/docs/state/granular-rebuilds) for how scopes keep updates small.
+A store is given, never found. Code creates it, usually in `main`, and passes it to the screens that use it as a field. There are no global stores, no lookup by type and no provider to wrap the app in, so the compiler checks every connection and a test builds the same stores with fake services.
 
-Use a store for data several screens share: the Todo list itself, the signed-in user, settings. Keep state that only one view needs in a [`State`](/docs/api/state/state). A store needs no provider wrapped around your app: any view can read it, and only the views that read a value rebuild when it changes.
-
-<Callout type="info" title="package:ui/state">
-  `Store` comes from `package:ui/state`, which will ship with the Vex UI SDK. Add `import "package:ui/state"` next to `import "package:ui"`; there is nothing to download.
-</Callout>
+`Store` comes from `package:ui/state`, which ships inside the Vex UI SDK. Add `import "package:ui/state"` next to `import "package:ui"`; there is nothing to add to `package.toml`.
 
 ## Declaration
 
 ```vex declaration
-pub struct Store<T>: Binding<T> {
-    pub initial: T
-    pub persist: string? = nil
+pub interface Store: Fields<AnySource> {}
 
-    pub get value -> T
-    pub set value(v: T)
-    pub fn update(change: fn(T))
-    pub fn select<U>(slice: fn(T) -> U) -> U
-    pub fn override(value: T, body: fn())
-}
-
-extension View {
-    pub fn override<T>(store: Store<T>, with: T) -> View
+pub interface AnySource {
+    get version -> int
 }
 ```
 
-## Parameters
+`Store` has nothing to implement. The compiler derives `fields()`, the store's tracked values in declaration order, and `fieldNames()`, their names, in every build. Fields of other types, such as the services a store calls, are left out of the listing. DevTools and hot reload use the listing; nothing is registered by hand.
 
-<TypeTable
-  type={{
-    initial: {
-      description: 'The value the store holds when the app starts, or when nothing has been saved under the persist key yet.',
-      type: 'T',
-      required: true,
-    },
-    persist: {
-      description: 'A key under which the value is saved with Preferences and loaded on the next launch. T must be Codable. nil keeps the value in memory only.',
-      type: 'string?',
-      default: 'nil',
-    },
-    value: {
-      description: 'The current value. Reading it subscribes the reading scope; assigning it rebuilds every subscribed scope.',
-      type: 'T',
-    },
-  }}
-/>
-
-### `update`
-
-<TypeTable
-  type={{
-    change: {
-      description: 'Runs on the current value and may change it in place. The store then notifies its readers, whatever the closure changed.',
-      type: 'fn(T)',
-      required: true,
-    },
-  }}
-/>
-
-### `select`
-
-<TypeTable
-  type={{
-    slice: {
-      description: 'Picks part of the value. The reading scope rebuilds only when the result of slice changes, compared with ==.',
-      type: 'fn(T) -> U',
-      required: true,
-    },
-  }}
-/>
-
-Returns the current result of `slice`.
-
-### `override`
-
-<TypeTable
-  type={{
-    value: {
-      description: 'The value every read of the store sees while body runs. Writes inside body go to the override, never to the real store.',
-      type: 'T',
-      required: true,
-    },
-    body: {
-      description: 'The code that runs with the override in place, usually a test.',
-      type: 'fn()',
-      required: true,
-    },
-  }}
-/>
-
-The `.override(store, with:)` view modifier takes the same store and value, and applies the override to a view and everything inside it.
+`AnySource` is what every tracked value lists. Its `version` counts the times the value has changed. Reading it isn't tracked.
 
 ## Example
-
-The Todo app keeps its tasks in one store, defined in `lib/todo/store.vx` next to the `Task` struct from [project structure](/docs/get-started/project-structure#the-todo-app-used-in-the-guides):
-
-```vex
-import "package:ui/state"
-
-/// Every task, shared by all screens.
-let tasks = Store<[Task]>([])
-
-fn addTask(title: string) {
-    tasks.update { it.push(Task(title: title)) }
-}
-
-fn toggle(task: Task) {
-    tasks.value = tasks.value.map { t in if t.id == task.id { t.copy(done: !t.done) } else { t } }
-}
-
-fn removeTask(task: Task) {
-    tasks.value = tasks.value.filter { it.id != task.id }
-}
-
-fn clearDone() {
-    tasks.value = tasks.value.filter { !it.done }
-}
-```
-
-Any screen can now show or change the list. The badge on the tab bar and the list itself stay in sync because both read `tasks.value`:
 
 ```vex
 import "package:ui"
 import "package:ui/state"
 
-struct TaskListScreen: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        List(tasks.value, id: fn(task) => task.id) { task in
-            Row(spacing: 12) {
-                Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
-                    .onTap { toggle(task) }
-            }
+struct Task: Equatable {
+    id: int
+    title: string
+    done: bool = false
+}
+
+/// The user's tasks and the operations allowed on them.
+pub struct TaskStore: Store {
+    _items = Cell<[Task]>([])
+    _nextId = 1
+
+    /// The tasks, in the order they were added.
+    pub get items -> ReadCell<[Task]> => _items.reader
+
+    /// The number of tasks not yet done.
+    pub lazy let openCount: Derived<int> = Derived { self._items.value.filter { !it.done }.len }
+
+    pub fn add(title: string) {
+        let trimmed = title.trim()
+        if trimmed.isEmpty {
+            return
         }
-        .toolbar(items: [
-            ToolbarItem { Button("Clear done", action: clearDone).style(.text) },
-        ])
+        _items.value = [..._items.value, Task(id: _nextId, title: trimmed)]
+        _nextId += 1
     }
-}
 
-struct DoneScreen: View {
-    fn body() -> View => List(tasks.value.filter { it.done }, id: fn(task) => task.id) { task in
-        Text(task.title).color(.secondary)
-    }
-}
-
-struct RootView: View {
-    fn body() -> View {
-        let open = tasks.value.filter { !it.done }.len
-        return TabView(tabs: [
-            Tab("Tasks", icon: "checkmark", badge: if open > 0 { "{open}" } else { nil }) { TaskListScreen() },
-            Tab("Done", icon: "star") { DoneScreen() },
-        ])
+    pub fn toggle(id: int) {
+        _items.value = _items.value.map { t in if t.id == id { t.copy(done: !t.done) } else { t } }
     }
 }
 ```
 
-## `update` versus assigning `value`
-
-Both notify subscribers. Assign `value` when you build a new value; use `update` to change the current one in place:
+A screen takes the store as a field and calls its methods:
 
 ```vex
-tasks.value = tasks.value.filter { !it.done }   // assign a new value
-tasks.update { it.push(task) }                  // change it in place, then notify
-```
+struct TaskListScreen: View {
+    tasks: TaskStore
 
-As with `State`, changing the value in place outside `update` (`tasks.value.push(t)`) does not notify anyone.
-
-## Selecting part of a store
-
-Reading `value` subscribes the scope to every change of the store. In the example above, `RootView` rebuilds the whole tab bar when a task is renamed, although only the open count matters to it. Read through `select` instead, and the scope rebuilds only when the selected result changes:
-
-```vex
-struct RootView: View {
-    fn body() -> View {
-        let open = tasks.select { list in list.filter { !it.done }.len }
-        return TabView(tabs: [
-            Tab("Tasks", icon: "checkmark", badge: if open > 0 { "{open}" } else { nil }) { TaskListScreen() },
-            Tab("Done", icon: "star") { DoneScreen() },
-        ])
+    fn body() -> View => Column(spacing: 8) {
+        Text("{tasks.openCount.value} open").font(.headline)
+        ForEach(tasks.items.value, id: fn(t) => t.id) { task in
+            Button(task.title) { tasks.toggle(task.id) }
+        }
+        Button("Add") { tasks.add("New task") }
     }
 }
 ```
 
-Renaming a task now leaves `RootView` alone; ticking one off changes the count and rebuilds it. The slice is compared with `==`, so return values whose type has a meaningful `==`: numbers, strings, enums, or structs that list `Equatable`. When several views need the same derived value, put it in a [`Computed`](/docs/api/state/computed) so it is calculated once.
+`_nextId` is an ordinary field: it isn't a tracked value, so it isn't listed and changing it updates nothing.
 
-## Binding to a store
+## Where stores come from
 
-A store is a `Binding<T>`, so a control can edit it directly:
+App-wide stores are created once in `main`, gathered in a struct that lists `Fields<Store>`, and handed to the app's root view:
 
 ```vex
-let username = Store("")
+pub struct AppStores: Fields<Store> {
+    pub let tasks: TaskStore
+    pub let settings: SettingsStore
+}
 
-struct ProfileForm: View {
-    fn body() -> View => Form {
-        TextField("Name", text: username)
-    }
+fn main() {
+    let stores = AppStores(tasks: TaskStore(), settings: SettingsStore())
+    app(App(stores: stores), config: AppConfig(stores: stores))
 }
 ```
 
-To bind a control to one field of a store, derive a binding with [`field`](/docs/api/state/binding).
+The root view passes each screen the stores it uses: `TaskListScreen(tasks: stores.tasks)`. Reusable components get values and actions, not stores.
 
-## Saving between launches
+[`AppConfig.stores`](/docs/api/app/app-config) hands the same graph to the framework's tools. Only debug builds read it; views still get their stores as fields.
 
-Pass a key as `persist:` and the store keeps its value across launches. The value type must be `Codable`:
+## Rules
 
-```vex
-import "package:ui/state"
+- Tracked values are `let` fields. The cell is fixed for the store's life; its value changes.
+- Only the store's methods write its values. A view calls `tasks.add(...)`; it never assigns a store's cell. To have the compiler hold other code to that, keep the cell private and expose it as a [`ReadCell`](/docs/api/state/cell#readcell), as `items` does above.
+- Store values are immutable values: value structs, enums, and lists or maps of those. A change is a new value assigned through a method.
+- Writes happen on the main isolate, outside `body`. Debug builds stop the program on a write during `body` and on a write from another isolate.
+- A field whose `Derived` reads the store's own cells is a `lazy let` with its type written out, so it can use `self`.
+- Heavy work runs in `isolate.run` inside a service; a store method writes its copied result.
 
-enum TaskSort: Codable { byDue, byTitle, byCreated }
+## Status
 
-struct TaskSettings: Codable, Equatable {
-    showDone = true
-    sort = TaskSort.byDue
-}
+`Store`, [`Cell`](/docs/api/state/cell), [`ReadCell`](/docs/api/state/cell#readcell), [`Derived`](/docs/api/state/derived) and `AppConfig.stores` are available. These parts of the design are planned:
 
-/// The list settings, restored on the next launch.
-let taskSettings = Store(TaskSettings(), persist: "task-settings")
-```
-
-- The saved value is loaded from [`Preferences`](/docs/api/platform/secure-storage) on the first read, synchronously, so the first frame already shows it. If nothing is saved, or the saved data no longer decodes, the store starts from `initial`.
-- Each change is saved in the background. Several changes in one frame cause one write.
-- `Preferences` is meant for small values such as settings and drafts. Keep large data, like thousands of tasks, in a database (see [Persistence](/docs/state/persistence)), and keep tokens and passwords in [`SecureStorage`](/docs/api/platform/secure-storage).
-
-## Overriding in tests and previews
-
-An override replaces a store's value for one part of the app without touching the real store. Reads inside see the override; writes inside go to the override and are dropped with it.
-
-Use the `.override(store, with:)` modifier to show a screen with sample data, for example in a snapshot test or a design gallery screen:
-
-```vex
-TaskListScreen()
-    .override(tasks, with: [
-        Task(title: "Buy groceries"),
-        Task(title: "Pay rent", done: true),
-    ])
-```
-
-In a test, `override` runs a block with the value in place and restores the real store afterwards, so tests don't leak state into each other:
-
-```vex
-import "package:ui/state"
-
-test "empty list shows the placeholder" {
-    tasks.override([]) {
-        let tester = ViewTester(TaskListScreen())
-        expect(tester.find(text: "No tasks yet").exists)
-    }
-}
-```
-
-Overrides nest: an inner override of the same store wins inside its block or subtree.
+| Planned | What it adds |
+|---|---|
+| [`Rows`](/docs/api/state/rows) | A keyed collection with each item tracked on its own |
+| [`Owned`](/docs/api/state/owned) and [`Keyed`](/docs/api/state/keyed) | Stores for one screen, and entries created on first read and released when unread |
+| [`AsyncCell`](/docs/api/state/async-cell) | A value loaded by an async function, as a `Loadable` |
+| [`EventCell`](/docs/api/state/event-cell) | A value changed only by events through a reducer |
+| `persisted` | Cells saved between launches, from `package:ui/persist`; see [Persistence](/docs/state/persistence) |
+| Stores on hot reload and in DevTools | Each app-wide store kept across a reload, and listed with its values in DevTools |
 
 ## Testing
 
-Stores are plain values, so tests can set them up and check them without any view:
+A store is a struct, so a test builds one and drives it through its methods, with no view:
 
 ```vex
-test "clearDone removes finished tasks" {
-    tasks.override([Task(title: "A", done: true), Task(title: "B")]) {
-        clearDone()
-        expect(tasks.value.len == 1)
-        expect(tasks.value[0].title == "B")
-    }
+test "toggling a task updates the open count" {
+    let tasks = TaskStore()
+    tasks.add("Buy milk")
+    tasks.add("Call Sam")
+    tasks.toggle(1)
+    expect(tasks.openCount.value == 1)
 }
 ```
 
+For a screen, build it with the stores it takes; see [Testing](/docs/testing/testing).
+
 ## See also
 
+- [Cell](/docs/api/state/cell)
+- [Derived](/docs/api/state/derived)
+- [Pure](/docs/api/state/pure)
 - [State](/docs/api/state/state)
-- [Computed](/docs/api/state/computed)
-- [Observable](/docs/api/state/observable)
-- [KeyedStore](/docs/api/state/keyed-store)
-- [Watch](/docs/api/state/watch)
-- [Binding](/docs/api/state/binding)
 - [The state package](/docs/state/state-package)
 - [Shared state guide](/docs/state/shared-state)
-- [Granular rebuilds](/docs/state/granular-rebuilds)
-- [Persistence](/docs/state/persistence)

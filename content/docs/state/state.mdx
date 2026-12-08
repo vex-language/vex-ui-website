@@ -209,8 +209,8 @@ A second `State` holding the count would need updating by hand every time the li
 |---|---|
 | One view and its children | A `State` field on that view |
 | A child that edits it | The parent's `State`, passed down as a `Binding` |
-| Several screens, or the whole app | A [`Store`](/docs/api/state/store) or an [`Observable`](/docs/api/state/observable) model from `package:ui/state`; see [Shared state](/docs/state/shared-state) |
-| Saved between launches | A store with `persist:`; see [Persistence](/docs/state/persistence) |
+| Several screens, or the whole app | A [`Cell`](/docs/api/state/cell) in a [store](/docs/api/state/store) from `package:ui/state`, passed down from `main`; see [Shared state](/docs/state/shared-state) |
+| Saved between launches | A store that loads and saves its values; see [Persistence](/docs/state/persistence) |
 | A value that changes many times a second | A [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) block; see [Granular rebuilds](/docs/state/granular-rebuilds) |
 
 ## Next steps

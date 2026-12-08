@@ -229,7 +229,7 @@ The rest of the app calls `Speech` like any other Vex API:
 import "package:ui"
 
 struct TaskList: View {
-    tasks: Store<[Task]>
+    tasks: ReadCell<[Task]>
 
     fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         TaskRow(task: task)
@@ -245,34 +245,48 @@ struct TaskList: View {
 
 ## Reporting state back to the UI
 
-To show a different icon while speech plays, turn native callbacks into Vex state. A [`Store`](/docs/api/state/store) holds the value, and the delegate updates it:
+To show a different icon while speech plays, turn native callbacks into Vex state. A [store](/docs/api/state/store) holds the value in a [`Cell`](/docs/api/state/cell), and the delegate calls its methods:
 
 ```vex
-pub let isSpeaking = Store(false)
+import "package:ui/state"
+
+/// Whether speech is playing.
+pub struct SpeechStore: Store {
+    pub let isSpeaking = Cell(false)
+
+    pub fn started() {
+        isSpeaking.value = true
+    }
+
+    pub fn stopped() {
+        isSpeaking.value = false
+    }
+}
 
 struct IosSpeech {
     static let shared = IosSpeech()
     let synth = AVSpeechSynthesizer.create()
+    status: SpeechStore? = nil
 
     fn speak(text: string) {
         if synth.delegate == nil {
             synth.delegate = AVSpeechSynthesizerDelegateHandlers(
                 speechSynthesizerDidFinishSpeechUtterance: fn(s: AVSpeechSynthesizer, u: AVSpeechUtterance) {
-                    isSpeaking.value = false
+                    status?.stopped()
                 },
                 speechSynthesizerDidCancelSpeechUtterance: fn(s: AVSpeechSynthesizer, u: AVSpeechUtterance) {
-                    isSpeaking.value = false
+                    status?.stopped()
                 }
             )
         }
         synth.stopSpeakingAtBoundary(.immediate)
         synth.speakUtterance(AVSpeechUtterance.withString(text))
-        isSpeaking.value = true
+        status?.started()
     }
 }
 ```
 
-Every view that reads `isSpeaking.value` rebuilds when the delegate assigns it. Delegate methods run on the main thread, so assigning state from them is safe.
+`main` creates the `SpeechStore` with the app's other stores, hands it to the wrapper with `IosSpeech.shared.status = stores.speech`, and passes it to the views that show the icon. Every view that reads `isSpeaking.value` updates when the delegate changes it. Delegate methods run on the main thread, so assigning state from them is safe.
 
 ## Errors
 
@@ -326,7 +340,7 @@ struct RecordingSpeaker: Speaker {
 test "read aloud speaks the title" {
     let recorder = RecordingSpeaker()
     speaker = recorder
-    let tester = ViewTester(TaskList(tasks: Store([Task(title: "Buy milk")])))
+    let tester = ViewTester(TaskList(tasks: Cell([Task(title: "Buy milk")]).reader))
     tester.tap(tester.find(label: "Read aloud"))
     expect(recorder.spoken == ["Buy milk"])
 }

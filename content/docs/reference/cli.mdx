@@ -11,14 +11,14 @@ The `vex` command comes with the Vex UI SDK. Every command is a `vex` command: t
 
 Flags follow the language's spelling: single-dash `-filter` and `-timeout` for `vex test`, double-dash elsewhere.
 
-Most of the app commands are still being built. The language's commands work today, and so does `vex build --xcode`, the step Xcode's build phase runs. Commands and options that aren't built yet say so in their section; their details may change before they land. Until `vex run` handles apps, the framework's `packages/ui/tools/vex-ui` in the SDK runs them on iOS simulators with the same arguments as the planned commands (`vex-ui devices`, `vex-ui run --device <id or name>`), and the Vex UI VS Code extension runs them with **F5**; see [run on iOS](/docs/get-started/run-on-ios#run-on-a-simulator-today).
+Most of the app commands are still being built. The language's commands work today, and so does `vex build --xcode`, the step Xcode's build phase runs. Commands and options that aren't built yet say so in their section; their details may change before they land. `vex new --app` and `vex run` for apps are being built in the Vex toolchain. Until they land, the Vex UI VS Code extension creates apps with **Vex UI: New App…** and runs them on iOS simulators with **F5**, with hot reload; see [run on iOS](/docs/get-started/run-on-ios#run-on-a-simulator-today).
 
 ## Overview
 
 | Command | What it does | Status |
 |---|---|---|
 | [`vex new --app`](#vex-new) | Creates a new app. | Planned |
-| [`vex run`](#vex-run) | Builds the app in debug mode, runs it on a device and starts hot reload. | Planned for apps; iOS simulators, with hot reload, through `vex-ui run` |
+| [`vex run`](#vex-run) | Builds the app in debug mode, runs it on a device and starts hot reload. | Planned for apps; iOS simulators, with hot reload, from the VS Code extension today |
 | [`vex devices`](#vex-devices) | Lists and boots simulators, emulators and connected phones. | Planned |
 | [`vex logs`](#vex-logs) | Streams an app's logs from a device. | Planned |
 | [`vex build`](#vex-build) | Builds a release for the App Store, Google Play or a simulator. | `--xcode` available; app targets planned |
@@ -33,7 +33,7 @@ Most of the app commands are still being built. The language's commands work tod
 
 ## vex new
 
-`vex new --app` is planned. Until it lands, create an app with `tools/create-app.sh <dir> [--name <name>] [--id <app id>]` in the vex-ui repository, which writes the same project.
+`vex new --app` is planned. Until it lands, create an app with **Vex UI: New App…** in the [VS Code extension](/docs/get-started/editor-setup#the-vex-ui-extension), which writes the same project.
 
 Creates a project in a new folder named after the project. `--app` is short for `--template app`, and sits beside the language's `--lib`: `vex new todo` makes a program, `vex new --lib charts` a package, and `vex new --app todo` an app.
 
@@ -59,7 +59,7 @@ The name must be lowercase letters, digits and underscores, starting with a lett
 
 Builds the app in debug mode, installs it on a device, launches it, streams its logs and keeps a hot reload session open.
 
-`vex run` for apps is planned. In a program folder `vex run` works today. For apps on iOS simulators, use `vex-ui run --device <id or name>` from the SDK's `packages/ui/tools` until then: it takes the same `r`, `R` and `q` keys, typed with Return, and its hot reload and hot restart work today.
+`vex run` for apps is planned. In a program folder `vex run` works today. Until it handles apps, run them on iOS simulators from the VS Code extension with **F5**, where hot reload and hot restart work today; see [hot reload](/docs/get-started/hot-reload).
 
 ```sh
 vex run [--device <id or name>] [--target ios|android] [--release] [--machine]

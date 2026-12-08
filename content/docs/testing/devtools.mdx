@@ -51,11 +51,11 @@ For a view in a `Row` or `Column`, the panel also shows its flex grow value, min
 
 ## State
 
-The **State** tab lists every `State` that is alive, grouped by the view that owns it, and every `Store`, `Computed`, `Observable` model and `EventStore` from [`package:ui/state`](/docs/state/state-package). Values update live as you use the app, and each `Computed` shows the values it depends on.
+The **State** tab lists every `State` that is alive, grouped by the view that owns it. Values update live as you use the app. Listing the stores from [`package:ui/state`](/docs/state/state-package), each with its cells and derived values, is planned.
 
 Edit a value in place to see the screen react: tick a task's `done` flag, empty the task list to check the empty state, or put a very long title in a text field. The change goes through the normal setter, so it schedules a re-render exactly as your code would.
 
-Select an `EventStore` to see its **Events** list: every event sent to it, with the state before and after. In debug builds you can step back through the list to return the app to an earlier state, and step forward again.
+With the planned [`EventCell`](/docs/api/state/event-cell), selecting one will show its **Events** list: every event sent to it, with the state after each, and stepping back through them in debug builds.
 
 ## Rebuilds
 

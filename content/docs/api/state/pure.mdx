@@ -1,79 +1,78 @@
 ---
 title: Pure
-description: Marks a view whose body depends only on its fields, so it is skipped when they have not changed.
+description: Marks a view whose body depends only on its fields and what it reads, so it is skipped when its parent runs again and every field is unchanged.
 ---
 
-When a view rebuilds, the views it returns rebuild with it, each running its own `body`. That is usually cheap, but in a list of a thousand task rows it adds up: ticking one task would run a thousand row bodies to change one. Adding `Pure` to a view's interfaces tells the framework that its `body` depends only on its fields and the values it reads itself. Before running it as part of a parent's rebuild, the framework compares the new fields with the previous ones and skips the view when they are all equal.
+When a view's `body` runs, the views it returns are updated with it, each running its own `body`. That is usually cheap, but in a list of a thousand task rows it adds up: ticking one task would run a thousand row bodies to change one. Listing `Pure` on a view tells the framework that its `body` depends only on its fields and the values it reads. When its parent runs again, the framework compares the new view with the previous one and skips it when every field `==` the one before.
 
-A `Pure` view still rebuilds on its own when a value it read in `body` changes. It is skipped only when the rebuild comes from its parent and nothing it receives is different.
+A `Pure` view still updates on its own when a value it read in `body` changes. It is skipped only when the update comes from its parent and nothing it is given is different.
 
 `Pure` comes from `package:ui/state`.
 
 ## Declaration
 
-```vex
-pub interface Pure { }
+```vex declaration
+pub interface Pure: Equatable {}
 ```
 
-`Pure` has no requirements. Listing it after `View` is all a view needs:
-
-```vex
-struct TaskRow: View, Pure {
-    let task: Task
-}
-```
+`Pure` extends `Equatable`, so its fields must be `Equatable` and the compiler derives `==` over them. Listing it after `View` is all most views need.
 
 ## Example
 
-A task row that receives its task and an action from the list:
+Each row takes its task, a value struct, and the store whose methods it calls:
 
 ```vex
 import "package:ui"
 import "package:ui/state"
 
 struct TaskRow: View, Pure {
-    let task: Task
-    let onToggle: fn(Task)
+    task: Task
+    tasks: TaskStore
 
     fn body() -> View => Row(spacing: 12) {
-        Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
-            .onTap { onToggle(task) }
+        Text(task.title)
         Spacer()
-        if let due = task.due {
-            Text(Format.relative(due)).font(.caption).color(.secondary)
-        }
+        Button(if task.done { "Undo" } else { "Done" }) { tasks.toggle(task.id) }
     }
 }
 
-struct TaskListScreen: View {
-    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
-        TaskRow(task: task, onToggle: toggle)
+struct TaskList: View {
+    tasks: TaskStore
+
+    fn body() -> View => Column(spacing: 4) {
+        ForEach(tasks.items.value, id: fn(t) => t.id) { task in TaskRow(task: task, tasks: tasks) }
     }
 }
 ```
 
-When one task is ticked, `toggle` writes a new list to `tasks` and `TaskListScreen` rebuilds. Each row gets a `Task`; all but one are equal to the previous ones, and `onToggle` is the same function every time, so only the changed row runs its `body`.
+When one task is ticked, the list's `body` runs again. Every other row is given an equal task and the same store, so it is skipped, and only the changed row runs its `body`. The button's closure is made inside the row's own `body`, not passed in by the parent, so it doesn't stop the row from being skipped.
 
 ## How fields are compared
 
-- Each field is compared with `==`, the same comparison a struct gets by listing `Equatable`: numbers, strings and enums by value, and structs, lists, maps and records field by field and element by element.
-- Closures and functions compare by identity. A top-level function such as `toggle`, or a method torn off a value such as `todo.toggle`, is the same function on every rebuild. A closure written inside the parent's `body`, such as `onToggle: fn(task) { toggle(task) }`, is a new closure each time, so the view is never skipped.
-- `State`, `Store` and other reactive values passed as fields compare by identity, which is what you want: the view reads their `value` itself and rebuilds when it changes.
+- Numbers, strings, enums, value structs and lists compare by value.
+- [Cells](/docs/api/state/cell) and [derived values](/docs/api/state/derived) compare by identity: the same cell is equal, two cells never are. The view reads their `value` itself and updates when it changes.
+- A store compares by identity once it says so. Until the language derives that, a store passed to `Pure` views writes the operator:
+
+  ```vex
+  pub struct TaskStore: Store {
+      pub operator ==(other: TaskStore) -> bool => self === other
+  }
+  ```
+
+- A closure made in the parent's `body` is new on each run, so a view that holds one is never skipped. Pass ids and stores, and call store methods from inside the view.
+- `State` and `Binding` have no `==`. A view with such a field writes its own `pub operator ==` over the fields it is given. A skipped view keeps its state.
 
 ## Rules
 
-- Mark views that are repeated or expensive: rows and cards in long lists, charts, large forms. A small view that appears once gains nothing from the check.
-- Pass a closure through a field of the parent, or as a tear-off, rather than writing it inline in `body`.
-- Don't pass a model that is changed in place and expect the row to notice. An `Observable` or a struct changed without building a new value compares equal to itself; read the model inside the `Pure` view instead, so the view subscribes to it, or pass the values it needs.
-- A `Pure` view's `body` must depend only on its fields, values it reads, and the environment. Reading a global that isn't reactive, such as a plain `var`, can leave it showing a stale value.
-- Rebuilds the view causes itself are not affected. Combine `Pure` with [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) inside it to narrow those too.
+- Mark views that are repeated or costly: rows and cards in long lists, charts, large forms. A small view that appears once gains nothing from the check.
+- A list changed in place is `==` to itself, so pass a new one.
+- A `Pure` view's `body` must depend only on its fields, values it reads, and the environment. Reading a plain global `var` can leave it showing a stale value.
+- Updates the view causes itself are not affected. Combine `Pure` with [`Watch`](/docs/api/state/watch) or [`Live`](/docs/api/state/live) inside it to narrow those too.
 
 ## See also
 
 - [Watch](/docs/api/state/watch)
 - [Live](/docs/api/state/live)
+- [Store](/docs/api/state/store)
 - [View](/docs/api/views/view)
-- [List](/docs/api/lists/list)
-- [The state package](/docs/state/state-package)
-- [Shared state guide](/docs/state/shared-state)
 - [Granular rebuilds](/docs/state/granular-rebuilds)

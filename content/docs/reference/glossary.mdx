@@ -19,7 +19,7 @@ The `vex bind` command, which reads native API definitions and generates [native
 
 ## Binding
 
-A read-write reference to a value that lives somewhere else. Controls such as [`Toggle`](/docs/api/controls/toggle) and [`TextField`](/docs/api/input/text-field) take a `Binding<T>`, so they can show a value and change it. Every `State<T>` and `Store<T>` is a binding. See [Binding](/docs/api/state/binding). For calling native APIs, see [binding (native)](#binding-native).
+A read-write reference to a value that lives somewhere else. Controls such as [`Toggle`](/docs/api/controls/toggle) and [`TextField`](/docs/api/input/text-field) take a `Binding<T>`, so they can show a value and change it. Every `State<T>` and every store's [`Cell<T>`](/docs/api/state/cell) is a binding. See [Binding](/docs/api/state/binding). For calling native APIs, see [binding (native)](#binding-native).
 
 ## Binding (native)
 
@@ -42,13 +42,17 @@ Column(spacing: 8) {
 }
 ```
 
+## Cell
+
+A tracked value of a [store](#store). Assigning its `value` updates the views that read it, unless the new value equals the old. Part of the [state package](#state-package). See [Cell](/docs/api/state/cell).
+
 ## Colour scheme
 
 Light or dark appearance. Semantic colours such as `.primary` and `.background` adapt to it automatically. See [color scheme](/docs/api/styling/color-scheme).
 
-## Computed
+## Derived
 
-A value derived from other state, declared as a top-level `let` with `Computed { ... }`. It is cached, recomputed only when something it reads changes, and its readers rebuild only when the result is different. Part of the [state package](#state-package). See [Computed](/docs/api/state/computed).
+A value worked out from other tracked values, cached until one of them changes. Its readers update only when its result is different. Part of the [state package](#state-package). See [Derived](/docs/api/state/derived).
 
 ## Detent
 
@@ -106,10 +110,6 @@ The app's own Xcode project in `ios/` and Gradle project in `android/`. Creating
 
 A widget of the platform's own toolkit: a `UIView` on iOS or an Android `View`. Vex UI creates one native view for each control, such as a `Text` or a `Button`. Layout containers such as `Column`, `Row` and `Stack` create none; a plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group. You can embed your own with [`PlatformView`](/docs/api/platform/platform-view).
 
-## Observable
-
-An interface for model structs with methods, from the [state package](#state-package). A view that reads an observable model rebuilds after the model calls `notify()`, and `.select` narrows that to one slice of the model. See [Observable](/docs/api/state/observable).
-
 ## Patch
 
 One change the [diff](#diff) produces, such as setting a label's text, inserting a row or removing a view. The platform layer applies patches to the native views in one batch per frame.
@@ -144,7 +144,7 @@ A value owned by a view that can change over time, declared as `State<T>`. Assig
 
 ## Store
 
-App-wide state declared as a top-level `let`, so any view can read and change it. Every view that reads a store rebuilds when it changes. Part of the [state package](#state-package). See [Store](/docs/api/state/store).
+A struct that holds state several views share. Its tracked values are [cells](#cell) and [derived values](#derived), and its methods are the only code that changes them. Stores are created in `main` and passed to views as fields. Part of the [state package](#state-package). See [Store](/docs/api/state/store).
 
 ## Test ID
 

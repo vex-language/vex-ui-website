@@ -79,16 +79,18 @@ Turn on **Highlight rebuilds** in DevTools and use the app. Anything that flashe
 When splitting views isn't enough, [`package:ui/state`](/docs/state/state-package) narrows a rebuild below the view:
 
 - **[`Watch`](/docs/api/state/watch)** runs only its block again, not the rest of `body`.
-- **[`.select`](/docs/api/state/watch)** rebuilds a reader only when the slice it picks changes.
+- **[`Derived`](/docs/api/state/derived)** works a value out once per change and updates its readers only when the result changes.
 - **[`Live`](/docs/api/state/live)** wraps a single leaf view and sets its changed native properties directly, with no `body` run and no diff.
 - **[`Pure`](/docs/api/state/pure)** skips a view's `body` when its fields equal the previous ones, which keeps unchanged rows still when their list rebuilds.
 
 ```vex
 struct TaskListScreen: View {
+    tasks: TaskStore
+
     fn body() -> View => Column {
-        Live { Text("{tasks.value.filter { !it.done }.len} open") }
+        Live { Text("{tasks.openCount.value} open") }
         Watch {
-            List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
+            List(tasks.items.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
         }
     }
 }
@@ -159,6 +161,8 @@ Users notice start-up time more than anything else. Measure it from tapping the 
 ## App size
 
 A release build contains your compiled Vex code, `package:ui`, the packages you use and your assets. Assets are usually the largest part.
+
+The framework adds little on its own. On Android it uses only the platform's widgets, with no Material Components or AndroidX library: the template app's signed release APK for one ARM64 device is about 590 KB, of which about 440 KB is the compiled Vex code and the rest the host and its resources.
 
 - Compress images, and remove assets the app no longer uses.
 - Bundle only the font weights you use in `[fonts]`.
