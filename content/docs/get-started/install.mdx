@@ -104,11 +104,22 @@ The SDK goes in `~/sdk/vex-sdk`, and the script adds its `bin` folder to your `P
 | `VEX_HOME` | The folder that receives `vex-sdk` (default: `~/sdk`) |
 | `VEX_NO_PATH` | `1` leaves your shell startup files alone |
 
-```sh
-curl -fsSL https://ui.vexlang.org/install.sh | VEX_UI_VERSION=1.0.0 sh
-```
+<Tabs items={['macOS and Linux', 'Windows']}>
+  <Tab value="macOS and Linux">
+    ```sh
+    curl -fsSL https://ui.vexlang.org/install.sh | VEX_UI_VERSION=1.0.0 sh
+    ```
+  </Tab>
+  <Tab value="Windows">
+    ```powershell
+    $env:VEX_UI_VERSION = "1.0.0"; irm https://ui.vexlang.org/install.ps1 | iex
+    ```
+  </Tab>
+</Tabs>
 
-The script checks each download against the release's SHA-256 checksums. To update, run the command again. To uninstall, delete the `vex-sdk` folder and the `PATH` line the script added.
+The script checks each download against the release's SHA-256 checksums. To update, run the command again.
+
+To uninstall, delete the `vex-sdk` folder, then remove its `bin` folder from your `PATH`. On macOS and Linux, that's the line the script added to your shell's startup file. On Windows, the script added `vex-sdk\bin` to your user `PATH`: remove it under **Settings → System → About → Advanced system settings → Environment Variables**.
 
 ## Other ways to install
 
