@@ -102,7 +102,7 @@ Stack(alignment: .bottomLeading) {
 
 ## Stacking order
 
-Children later in the builder block draw above earlier ones. To change the order without moving code, use `.zIndex(float)`: a child with a higher value draws above children with lower values. Taps go to the frontmost child that handles them.
+Children later in the builder block draw above earlier ones, so to bring a child forward, move it later in the block. Taps go to the frontmost child that handles them.
 
 ## Backgrounds and overlays
 
