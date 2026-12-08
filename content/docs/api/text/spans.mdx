@@ -1,0 +1,135 @@
+---
+title: Text spans
+description: Text made of spans, each with its own font, colour, underline or strikethrough, and links that open a URL or run an action.
+---
+
+<Platforms ios="UILabel with an attributed string" android="TextView with spans" />
+
+`Text.spans` shows a paragraph whose parts look different: a bold word, a coloured date, a tappable link. You build it from `Span` values, written one per line in a builder block. The spans flow together and wrap as one piece of text, which separate `Text` views in a `Row` can't do.
+
+`Text.spans` is a second way to make a [`Text`](/docs/api/text/text), so every method of `Text`, such as `.lineLimit` and `.alignment`, works on it. For text in a single style, use `Text` directly.
+
+## Declaration
+
+```vex declaration
+extension Text {
+    pub static fn spans(spans: [Span]) -> Text
+}
+
+struct Span {
+    pub let content: string
+
+    pub fn font(font: Font) -> Span
+    pub fn foregroundColor(color: Color) -> Span
+    pub fn underline(on: bool = true) -> Span
+    pub fn strikethrough(on: bool = true) -> Span
+    pub fn link(url: string) -> Span
+    pub fn onTap(action: async fn() throws) -> Span
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  spans: { description: "The runs of text, in order. Usually written as a trailing builder block.", type: "[Span]", required: true },
+}} />
+
+### Span
+
+<TypeTable type={{
+  content: { description: "The text of this run. Written first, without a label.", type: "string", required: true },
+}} />
+
+A span takes the text's font and colour from the environment for anything it doesn't set.
+
+## Example
+
+The Todo app highlights an overdue date inside a sentence:
+
+```vex
+struct DueLine: View {
+    task: Task
+    due: DateTime
+
+    fn body() -> View {
+        let overdue = !task.done && due < datetime.now()
+        return Text.spans {
+            Span("Due ")
+            Span(Format.relative(due))
+                .font(Font.footnote.copy(weight: .semibold))
+                .foregroundColor(if overdue { .error } else { .primary })
+            Span(if overdue { " (overdue)" } else { "" }).foregroundColor(.error)
+        }
+        .font(.footnote)
+    }
+}
+```
+
+A sign-up footer with links to legal pages:
+
+```vex
+Text.spans {
+    Span("I agree to the ")
+    Span("terms").link("https://example.com/terms")
+    Span(" and the ")
+    Span("privacy policy").onTap { showPolicy.value = true }
+}
+.alignment(.center)
+.font(.footnote)
+.foregroundColor(.secondary)
+```
+
+## Methods of Span
+
+### `font(font:)`
+
+Draws the run in `font`. A span in a larger font is measured as drawn, so lines make room for it.
+
+### `foregroundColor(color:)`
+
+Draws the run in `color`.
+
+### `underline(on:)` and `strikethrough(on:)`
+
+Underlines the run, or strikes it through.
+
+```vex
+Text.spans {
+    Span("Was ")
+    Span("$12").strikethrough()
+    Span(" now $9")
+}
+```
+
+### `link(url:)`
+
+Makes the run a link that opens `url` when tapped. Links are drawn in the [tint](/docs/api/styling/visual-modifiers#tintcolor) colour unless the span sets a colour. The URL opens through the environment's URL opener, so an app can handle its own links with `.urlOpener`, and tests see the URL.
+
+### `onTap(action:)`
+
+Makes the run a link that runs `action` when tapped, in place of opening a URL. A span with both `link` and `onTap` runs the action. An action that waits becomes a task of the view, cancelled when the view goes.
+
+## Testing links
+
+[`ViewTester.tapLink`](/docs/api/testing/view-tester) taps the link span showing a given text inside the text a finder finds:
+
+```vex
+test "the terms link opens the terms" {
+    var opened = ""
+    let tester = ViewTester(SignUpFooter().urlOpener(UrlOpener(open: fn(url) { opened = url })))
+    tester.tapLink("terms", within: tester.find(type: "Text"))
+    expect(opened == "https://example.com/terms")
+}
+```
+
+## Accessibility
+
+Screen readers read the spans as one sentence. On iOS each link is also exposed as an element of its own with the link trait, listed in the rotor; on Android link spans are exposed as links by the system.
+
+## See also
+
+- [Text](/docs/api/text/text)
+- [Font](/docs/api/text/font)
+- [Link](/docs/api/controls/link)
+- [Open URL](/docs/api/platform/open-url)
+- [Text and fonts guide](/docs/ui/text-and-fonts)

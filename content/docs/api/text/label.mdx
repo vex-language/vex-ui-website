@@ -42,9 +42,9 @@ struct TaskMeta: View {
             Label(Format.date(due, style: .medium), icon: "bell")
         }
         if task.done {
-            Label("Completed", icon: "checkmark").color(.success)
+            Label("Completed", icon: "checkmark").foregroundColor(.success)
         } else {
-            Label("Open", icon: "star").color(.secondary)
+            Label("Open", icon: "star").foregroundColor(.secondary)
         }
     }
 }

@@ -11,7 +11,7 @@ description: Opens a URL when tapped.
 
 `Link` is a button that opens a URL. It is drawn as a `text` button in the tint colour. Web addresses open in the user's default browser; other schemes such as `mailto:` and `tel:`, or another app's link, open the app that handles them.
 
-To put a link inside a sentence, use a span with `.link(url)` in [styled text](/docs/api/text/styled-text). Links and link spans open URLs through the environment's `UrlOpener`, which you can replace with `.urlOpener(...)` to keep links inside the app or to test them.
+To put a link inside a sentence, use a span with `.link(url)` in [`Text.spans`](/docs/api/text/spans). Links and link spans open URLs through the environment's `UrlOpener`, which you can replace with `.urlOpener(...)` to keep links inside the app or to test them.
 
 ## Declaration
 
@@ -97,6 +97,6 @@ expect(tester.openedUrls == ["https://example.com/privacy"])
 ## See also
 
 - [Button](/docs/api/controls/button)
-- [Styled text](/docs/api/text/styled-text)
+- [Text spans](/docs/api/text/spans)
 - [openUrl](/docs/api/platform/open-url)
 - [Deep links](/docs/platform/deep-links)
