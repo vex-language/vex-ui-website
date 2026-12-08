@@ -178,7 +178,7 @@ Nothing about the theme crosses to the platform on its own. Vex UI resolves it i
 Default palette entries are the UIKit system colours. `Color.accent` defaults to the `AccentColor` in the app's asset catalogue.
 </Tab>
 <Tab value="Android">
-Default palette entries resolve through the app theme's colour attributes. `Color.accent` defaults to the theme's `colorPrimary`.
+Default palette entries resolve through the platform's `DeviceDefault` theme, so they follow the device maker's colours. `Color.accent` defaults to the system's dynamic accent colour on Android 12 and later, and to the device's `colorAccent` before that.
 </Tab>
 </Tabs>
 

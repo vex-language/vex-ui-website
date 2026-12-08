@@ -188,7 +188,7 @@ To add buttons to the bar, use [`.toolbar`](/docs/api/navigation/toolbar). To st
     The stack is a `UINavigationController` and each screen a view controller. The bar's back button and the edge swipe pop the top screen natively, and the shorter path is written back to the binding. `large` uses large titles that collapse on scroll.
   </Tab>
   <Tab value="Android">
-    The stack is a stack of plain views inside the app's one activity, not fragments, so changes land in the same frame and the store stays the only owner of the history. Each screen has a platform `Toolbar` (the small top app bar) with an up button above the root. Titles are always in the toolbar, so `titleDisplay` has no effect for now. Screens slide with a fade, and the system back button and gesture pop the top screen, with the predictive back preview on Android 14 and later.
+    The stack is a stack of plain views inside the app's one activity, not fragments, so changes land in the same frame and the store stays the only owner of the history. Each screen has an `android.widget.Toolbar` (the small top app bar) with an up button above the root. Titles are always in the toolbar, so `titleDisplay` has no effect for now. Screens slide with a fade, and the system back button and gesture pop the top screen, with the predictive back preview on Android 14 and later.
   </Tab>
 </Tabs>
 

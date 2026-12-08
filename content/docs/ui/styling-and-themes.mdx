@@ -41,7 +41,7 @@ struct TaskRow: View {
 | `.accent`, `.onAccent` | Controls, links and selection, and text drawn on them |
 | `.error`, `.success`, `.warning` | Status and validation |
 
-On iOS these are the UIKit system colours such as `label` and `systemBackground`, and on Android the app theme's colour attributes. A screen built only from semantic colours needs no extra work for dark mode.
+On iOS these are the UIKit system colours such as `label` and `systemBackground`, and on Android the colours of the platform's `DeviceDefault` theme, such as `textColorPrimary` and `colorBackground`, so they follow the device maker's choices. A screen built only from semantic colours needs no extra work for dark mode.
 
 ## Your own colours
 
@@ -191,7 +191,7 @@ Forcing light or dark mode for the app or one screen isn't available yet; see [C
 
 ## Behaviour on each platform
 
-Styling is the same on both platforms: a view with `.background(.surface).clipShape(.roundedRectangle(12))` has the same size, colour and corners on iOS and Android. What differs is the native look of the controls themselves: a filled button is a `UIButton` on iOS and a Material button on Android, and both take the theme's accent colour. Shadows are layer shadows on iOS and elevation on Android, which has no blur radius or offset to set, so they look softer there.
+Styling is the same on both platforms: a view with `.background(.surface).clipShape(.roundedRectangle(12))` has the same size, colour and corners on iOS and Android. What differs is the native look of the controls themselves: a filled button is a `UIButton` on iOS and a platform button drawn by Vex UI on Android, and both take the theme's accent colour. Shadows are layer shadows on iOS and elevation on Android, which has no blur radius or offset to set, so they look softer there.
 
 ## See also
 

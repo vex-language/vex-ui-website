@@ -138,7 +138,7 @@ Semantic colours follow the theme's palette, the colour scheme and high contrast
 | `.success` | Confirmations and completed states. |
 | `.warning` | States that need attention but aren't errors. |
 
-On iOS the defaults are the matching UIKit system colours, such as `label`, `secondaryLabel`, `systemBackground` and `systemFill`; `.accent` is the app's `AccentColor`. On Android they resolve through the app theme's colour attributes, and `.accent` is the theme's `colorPrimary`. A [theme](/docs/api/styling/theme) replaces any of them on both platforms.
+On iOS the defaults are the matching UIKit system colours, such as `label`, `secondaryLabel`, `systemBackground` and `systemFill`; `.accent` is the app's `AccentColor`. On Android they resolve through the platform's `DeviceDefault` theme in light and dark, such as `textColorPrimary` and `colorBackground`; `.accent` is the system's dynamic accent colour on Android 12 and later, and the device's `colorAccent` before that. `.success` and `.warning` are fixed light and dark pairs, since Android has no such colours. A [theme](/docs/api/styling/theme) replaces any of them on both platforms.
 
 ## Fixed colours
 

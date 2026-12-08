@@ -153,7 +153,7 @@ Every font scales with the user's text size setting unless it is fixed with `rel
 Text styles map to `largeTitle`, `title1`, `title2`, `headline`, `body`, `callout`, `subheadline`, `footnote` and `caption1`, sized with `UIFontMetrics` for the current content size category. Fonts are system fonts with the weight, italic and design traits added.
 </Tab>
 <Tab value="Android">
-Text styles map to the Material type scale (`displaySmall`, `headlineSmall`, `titleLarge`, `titleMedium`, `bodyLarge`, `bodyMedium`, `labelLarge`, `bodySmall`, `labelSmall`) in sp, which applies the system's non-linear font scale. Designs use the `sans-serif`, `serif` and `monospace` families.
+Each text style's default size is converted from sp, which applies the system's non-linear font scale, and set on the platform `TextView` in pixels. Designs use the `sans-serif`, `serif` and `monospace` families.
 </Tab>
 </Tabs>
 

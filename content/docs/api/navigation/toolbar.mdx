@@ -3,7 +3,7 @@ title: Toolbar
 description: Adds buttons and menus to the navigation bar or a bottom bar of a screen.
 ---
 
-<Platforms ios="UIBarButtonItem in the navigation bar and toolbar" android="Toolbar menu items and a BottomAppBar" />
+<Platforms ios="UIBarButtonItem in the navigation bar and toolbar" android="android.widget.Toolbar menu items and a bottom bar" />
 
 <Callout type="warn" title="Planned">
   Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
@@ -107,7 +107,7 @@ EditTaskScreen(id: id, tasks: tasks, router: router)
     Leading and trailing items are `UIBarButtonItem`s with their title or symbol image. Bottom items go in the navigation controller's toolbar. A menu is a bar button item with a menu, a destructive item is drawn in the error colour, and `.style(.filled)` uses the prominent bar button style.
   </Tab>
   <Tab value="Android">
-    Items are menu items of the screen's `Toolbar`, shown with their icons while there is room and moved to the overflow menu after that; leading items come first. A leading `cancel` item on a sheet's root screen becomes the navigation icon, a close mark. Bottom items go in a `BottomAppBar`.
+    Items are menu items of the screen's `Toolbar`, shown with their icons while there is room and moved to the overflow menu after that; leading items come first. A leading `cancel` item on a sheet's root screen becomes the navigation icon, a close mark. Bottom items go in a bar at the bottom of the screen, drawn with platform widgets.
   </Tab>
 </Tabs>
 

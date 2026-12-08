@@ -138,7 +138,7 @@ When the view that declared the dialog goes, a shown dialog is dismissed and its
     An alert is a `UIAlertController` in the alert style, each action's style taken from its role. A confirmation dialog is an action sheet; on iPad it is a popover anchored to the view that declared it.
   </Tab>
   <Tab value="Android">
-    An alert is an `AlertDialog`: the `cancel` button as the negative button, the first other as the positive one and a second as the neutral one. A confirmation dialog is a bottom sheet in the app's window listing the actions as rows; the `cancel` button isn't listed, since back and a tap outside cancel.
+    An alert is a platform `android.app.AlertDialog` in the device's own theme: the `cancel` button as the negative button, the first other as the positive one and a second as the neutral one. A confirmation dialog is a bottom sheet in the app's window listing the actions as rows; the `cancel` button isn't listed, since back and a tap outside cancel.
   </Tab>
 </Tabs>
 
