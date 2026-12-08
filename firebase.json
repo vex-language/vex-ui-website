@@ -2,6 +2,7 @@
   "hosting": {
     "site": "vex-ui-framework",
     "public": "out",
+    "predeploy": ["sh scripts/installers.sh out"],
     "cleanUrls": true,
     "trailingSlash": false,
     "redirects": [
@@ -17,6 +18,13 @@
       { "regex": "^/((?:docs|blog)/.+)\\.md$", "destination": "/md/:1.md", "type": 302 }
     ],
     "headers": [
+      {
+        "source": "/install.@(sh|ps1)",
+        "headers": [
+          { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
       {
         "source": "**",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
