@@ -1,23 +1,60 @@
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/json-ld';
-import { siteDescription, siteUrl } from '@/lib/site';
+import { siteDescription, siteName, siteTagline, siteUrl } from '@/lib/site';
+import { publisher, social } from '@/lib/seo';
+import { githubOrg } from '@/lib/links';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { Community, Ecosystem, GetStartedBand, Hero, LatestNews, Pillars, Platforms, ProductionReady, Showcase, Workflow } from '@/components/home/sections';
 
-export const metadata: Metadata = { alternates: { canonical: '/' } };
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+  ...social({ title: siteTagline, description: siteDescription, url: '/' }),
+};
+
+const vex = { '@type': 'ComputerLanguage', name: 'Vex', url: 'https://vexlang.org' };
 
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', name: 'Vex UI', url: siteUrl, description: siteDescription },
     {
-      '@type': 'SoftwareSourceCode',
-      name: 'Vex UI',
+      '@type': 'WebSite',
+      '@id': `${siteUrl}/#website`,
+      name: siteName,
+      alternateName: 'Vex UI framework',
+      url: siteUrl,
+      description: siteDescription,
+      inLanguage: 'en',
+      publisher: { '@id': publisher['@id'] },
+    },
+    publisher,
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${siteUrl}/#software`,
+      name: siteName,
+      alternateName: ['Vex UI framework', 'VexUI'],
       description: siteDescription,
       url: siteUrl,
-      codeRepository: 'https://github.com/vex-language/vex-ui',
-      programmingLanguage: { '@type': 'ComputerLanguage', name: 'Vex', url: 'https://vexlang.org' },
+      applicationCategory: 'DeveloperApplication',
+      applicationSubCategory: 'UI framework',
+      operatingSystem: 'iOS, Android',
+      keywords: 'Vex, UI framework, native apps, iOS, Android, cross-platform, mobile',
+      image: `${siteUrl}/og.png`,
+      downloadUrl: `${siteUrl}/docs/get-started/install`,
+      softwareHelp: `${siteUrl}/docs`,
+      license: 'https://www.apache.org/licenses/LICENSE-2.0',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@id': publisher['@id'] },
+    },
+    {
+      '@type': 'SoftwareSourceCode',
+      name: siteName,
+      description: siteDescription,
+      url: siteUrl,
+      codeRepository: `${githubOrg}/vex-ui`,
+      programmingLanguage: vex,
+      targetProduct: { '@id': `${siteUrl}/#software` },
       license: 'https://www.apache.org/licenses/LICENSE-2.0',
     },
   ],

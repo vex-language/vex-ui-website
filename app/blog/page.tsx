@@ -5,11 +5,15 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { posts } from '@/components/home/sections';
 import { blog } from '@/lib/source';
+import { ogImageUrl, social } from '@/lib/seo';
+
+const description = 'Release announcements, engineering deep dives and roadmap updates from the Vex UI team.';
 
 export const metadata: Metadata = {
   title: 'Blog',
-  description: 'Release announcements, engineering deep dives and roadmap updates from the Vex UI team.',
+  description,
   alternates: { canonical: '/blog' },
+  ...social({ title: 'Vex UI blog', description, url: '/blog', image: ogImageUrl('/blog') }),
 };
 
 export default function BlogIndex() {
