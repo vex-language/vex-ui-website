@@ -1,0 +1,92 @@
+---
+title: Style
+description: Sets the look of buttons, toggles, pickers, date pickers, progress indicators and text fields.
+---
+
+<Platforms ios="none (environment value)" android="none (environment value)" />
+
+<Callout type="info" title="Available">
+  `.style(...)` works on iOS and Android, and in headless tests.
+</Callout>
+
+`.style(...)` sets the look of a control. Called on a control, it styles that control; called on a container, it styles every control below it that has that look. The nearest `.style` wins.
+
+Every look is a case of one enum, `Style`. Each case belongs to the families of controls that have it, and setting it changes only those families, so a container can set a button look and a toggle look without one replacing the other. A case that belongs to no control below it does nothing.
+
+With no `.style` anywhere, each control draws the platform's default look.
+
+## Declaration
+
+```vex declaration
+extension View {
+    fn style(style: Style) -> View
+}
+
+pub enum Style {
+    // Buttons
+    text
+    tinted
+    filled
+    outlined
+    plain
+    // Toggles
+    switch
+    checkbox
+    // Pickers; wheel also for date pickers
+    menu
+    segmented
+    wheel
+    // Date pickers
+    compact
+    inline
+    // Progress
+    spinner
+    bar
+    // Text fields
+    bordered
+    borderless
+    // Lists; plain also for buttons
+    inset
+    grouped
+}
+```
+
+## Looks by control
+
+| Control | Cases | Default with none set |
+| --- | --- | --- |
+| [`Button`](/docs/api/controls/button) | `text`, `tinted`, `filled`, `outlined`, `plain` | `text` on iOS, a `filled` capsule on Android |
+| [`Toggle`](/docs/api/controls/toggle) | `switch`, `checkbox` | `switch` |
+| [`Picker`](/docs/api/controls/picker) | `menu`, `segmented`, `wheel` | `menu` |
+| [`DatePicker`](/docs/api/controls/date-picker) | `compact`, `inline`, `wheel` | `compact` |
+| [`Progress`](/docs/api/controls/progress) | `spinner`, `bar` | a spinner without a value, a bar with one |
+| [`TextField`](/docs/api/input/text-field) | `bordered`, `borderless` | a rounded field on iOS, a filled box on Android |
+
+`.wheel` applies to pickers and date pickers alike.
+
+## Example
+
+One modifier on a settings column styles its buttons and its toggles separately:
+
+```vex
+Column(spacing: 12, alignment: .leading) {
+    Toggle("Remember me", isOn: remember)
+    Toggle("Send a summary", isOn: summary)
+    Row(spacing: 8) {
+        Button("Cancel") { back() }
+        Button("Save") { await save() }.style(.filled)
+    }
+}
+.style(.checkbox)
+.style(.outlined)
+```
+
+Both toggles are checkboxes. **Cancel** is outlined, and **Save** is filled, because its own `.style` is nearer.
+
+## See also
+
+- [Button](/docs/api/controls/button)
+- [Toggle](/docs/api/controls/toggle)
+- [Picker](/docs/api/controls/picker)
+- [Theme](/docs/api/styling/theme)
+- [Controls guide](/docs/ui/controls)

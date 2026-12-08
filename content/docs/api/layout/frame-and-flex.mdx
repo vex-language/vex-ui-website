@@ -166,7 +166,7 @@ Inside a `Row` or `Column`, `.flex` makes a child take a share of the free space
 
 ```vex
 Row(spacing: 8) {
-    TextField("New task", text: title, onSubmit: add).flex()
+    TextField("New task", text: title).onSubmit { add() }.flex()
     Button("Add", action: add).disabled(title.value.isEmpty)
 }
 .padding(16)

@@ -1,85 +1,102 @@
 ---
 title: Link
-description: Opens a URL when the user taps it.
+description: Opens a URL when tapped.
 ---
 
-<Platforms ios="UIButton opening URL" android="TextView with link span" />
+<Platforms ios="UIButton" android="Button" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `Link` and `.urlOpener` work on iOS and Android, and in headless tests.
 </Callout>
 
-`Link` shows a piece of text in the accent colour that opens a URL when tapped. Web addresses open in the user's default browser; other schemes such as `mailto:` and `tel:`, or another app's deep link, open the app that handles them.
+`Link` is a button that opens a URL. It is drawn as a `text` button in the tint colour. Web addresses open in the user's default browser; other schemes such as `mailto:` and `tel:`, or another app's link, open the app that handles them.
 
-To put a link inside a sentence, use a [`Span`](/docs/api/text/styled-text) with a `link` in `StyledText`. To open a URL from code, call [`openUrl`](/docs/api/platform/open-url).
+To put a link inside a sentence, use a span with `.link(url)` in [styled text](/docs/api/text/styled-text). Links and link spans open URLs through the environment's `UrlOpener`, which you can replace with `.urlOpener(...)` to keep links inside the app or to test them.
 
 ## Declaration
 
-```vex
-struct Link: View {
+```vex declaration
+pub struct Link: View {
     pub title: string
     pub url: string
+}
+
+pub struct UrlOpener: Equatable {
+    pub open: fn(string)
+}
+
+extension View {
+    fn urlOpener(opener: UrlOpener) -> View
 }
 ```
 
 ## Parameters
 
 <TypeTable type={{
-  title: { description: "The text shown. Also used as the accessibility label.", type: "string", required: true },
+  title: { description: "The text shown. Also the accessibility label.", type: "string", required: true },
   url: { description: "The address opened on tap. Any scheme the system can open is allowed.", type: "string", required: true },
 }} />
 
 ## Example
 
-The Todo app's about screen links to help, support email and the privacy policy:
+An about screen links to help, support email and the privacy policy:
 
 ```vex
 struct AboutScreen: View {
     fn body() -> View => Form {
-        Section(header: "Todo {AppInfo.version} ({AppInfo.build})") {
-            Link("Help centre", url: "https://example.com/todo/help")
-            Link("Email support", url: "mailto:support@example.com?subject=Todo%20feedback")
+        Section("Support") {
+            Link("Help centre", url: "https://example.com/help")
+            Link("Email support", url: "mailto:support@example.com")
             Link("Privacy policy", url: "https://example.com/privacy")
         }
     }
 }
 ```
 
-A link styled as a footnote:
+In a form row of its own, a link drops its leading and trailing insets, so its title lines up with the text of the other rows.
+
+## Opening URLs in the app
+
+`.urlOpener(...)` sets how links below a view open their URLs. The nearest one wins. Without one, the platform opens them:
 
 ```vex
-Link("Forgot password?", url: "https://example.com/reset")
-    .font(.footnote)
+HelpArticle(article: a)
+    .urlOpener(UrlOpener(open: fn(url: string) { webPage.value = url }))
 ```
 
 ## Modifiers
 
-`Link` accepts the text modifiers from [Text](/docs/api/text/text), such as `.font`, `.weight` and `.color`.
+### `disabled(on: bool = true)`
 
-### `disabled(isDisabled: bool = true)`
+Dims the link and ignores taps.
 
-Shows the link dimmed and ignores taps.
+### `tint(color: Color)`
 
-```vex
-Link("Open dashboard", url: dashboardUrl).disabled(!isOnline.value)
-```
+Changes the colour of the link's title.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Opens the URL with `UIApplication.open`. Universal links to installed apps open that app. Schemes other than `http` and `https` must be listed in the manifest's iOS settings if you also check them with `canOpenUrl`.
+The default opener calls `UIApplication.open(_:options:completionHandler:)`. VoiceOver reads the link with the link trait.
 </Tab>
 <Tab value="Android">
-Opens the URL with an `ACTION_VIEW` intent. If no app can handle the URL, the tap does nothing and a message is written to the log.
+The default opener starts an `ACTION_VIEW` intent. TalkBack reads the role as "Link".
 </Tab>
 </Tabs>
 
-VoiceOver and TalkBack announce the view as a link.
+## Testing
+
+In tests, links don't leave the app: `tester.openedUrls` lists the URLs the default test opener received.
+
+```vex
+tester.tap(tester.find(text: "Privacy policy"))
+expect(tester.openedUrls == ["https://example.com/privacy"])
+```
 
 ## See also
 
-- [Open URL](/docs/api/platform/open-url)
-- [StyledText](/docs/api/text/styled-text)
 - [Button](/docs/api/controls/button)
+- [Styled text](/docs/api/text/styled-text)
+- [openUrl](/docs/api/platform/open-url)
 - [Deep links](/docs/platform/deep-links)

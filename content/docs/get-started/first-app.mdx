@@ -179,7 +179,7 @@ Because the root view changed, press `R` in the terminal for a hot restart this 
 
 ### Tick tasks off
 
-Make each row a [`Checkbox`](/docs/api/controls/checkbox) bound to the task's `done` field. Add a small binding that reads and writes `done` for one task, and a method that makes one:
+Make each row a [`Toggle`](/docs/api/controls/toggle) in the checkbox style, bound to the task's `done` field. Add a small binding that reads and writes `done` for one task, and a method that makes one:
 
 ```vex title="lib/screens/home.vx"
 struct DoneBinding: Binding<bool> {
@@ -203,7 +203,7 @@ pub struct TodoScreen: View {
 
     fn body() -> View => NavigationStack(title: "Todo") {
         List(tasks.value, id: fn(task) => task.id) { task in
-            Checkbox(task.title, checked: doneBinding(task))
+            Toggle(task.title, isOn: doneBinding(task)).style(.checkbox)
         }
     }
 }
@@ -235,7 +235,7 @@ pub struct TodoScreen: View {
     fn body() -> View => NavigationStack(title: "Todo") {
         Column {
             Row(spacing: 8) {
-                TextField("New task", text: draft, submitLabel: .done, onSubmit: add)
+                TextField("New task", text: draft).submitLabel(.done).onSubmit { add() }
                     .flex()
                 Button("Add", action: add)
                     .disabled(draft.value.trim().isEmpty)
@@ -243,7 +243,7 @@ pub struct TodoScreen: View {
             .padding(16)
 
             List(tasks.value, id: fn(task) => task.id) { task in
-                Checkbox(task.title, checked: doneBinding(task))
+                Toggle(task.title, isOn: doneBinding(task)).style(.checkbox)
             }
         }
     }
@@ -266,13 +266,13 @@ fn body() -> View {
     return NavigationStack(title: "Todo") {
         Column {
             Row(spacing: 8) {
-                TextField("New task", text: draft, onSubmit: add).flex()
+                TextField("New task", text: draft).onSubmit { add() }.flex()
                 Button("Add", action: add).disabled(draft.value.trim().isEmpty)
             }
             .padding(16)
 
             List(tasks.value, id: fn(task) => task.id) { task in
-                Checkbox(task.title, checked: doneBinding(task))
+                Toggle(task.title, isOn: doneBinding(task)).style(.checkbox)
             }
 
             Text("{remaining} left")
@@ -284,7 +284,7 @@ fn body() -> View {
             ToolbarItem {
                 Button("Clear done") {
                     tasks.value = tasks.value.filter { !it.done }
-                }.buttonStyle(.plain)
+                }.style(.text)
             }
         }
     }

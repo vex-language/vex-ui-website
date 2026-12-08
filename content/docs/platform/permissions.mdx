@@ -128,7 +128,7 @@ struct ScanButton: View {
         }
     }
 
-    fn body() -> View => Button("Scan document") { scan() }.buttonStyle(.tonal)
+    fn body() -> View => Button("Scan document") { scan() }.style(.tinted)
         .alert("Camera access is off", isPresented: showDenied,
             message: "Turn on camera access for Todo in Settings to scan documents.") {
             AlertAction("Not now", role: .cancel)
@@ -159,7 +159,7 @@ struct RemindersIntro: View {
             .align(.center)
             .color(.secondary)
         Button("Turn on location") { enable() }
-        Button("Not now", action: onDone).buttonStyle(.plain)
+        Button("Not now", action: onDone).style(.text)
     }
     .padding(24)
 }
@@ -198,7 +198,7 @@ struct CameraOffNotice: View {
         Text("Scanning needs the camera. You can turn it on for Todo in Settings.")
             .align(.center)
             .color(.secondary)
-        Button("Open Settings") { openSettings() }.buttonStyle(.tonal)
+        Button("Open Settings") { openSettings() }.style(.tinted)
     }
     .padding(24)
 }

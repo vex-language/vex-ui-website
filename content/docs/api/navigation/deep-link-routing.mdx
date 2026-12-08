@@ -126,7 +126,7 @@ struct TaskDetailLoader: View {
         if let loaded = task.value {
             TaskDetail(task: loaded)
         } else {
-            ProgressView(label: "Loading task")
+            Progress("Loading task")
         }
     }
     .task {

@@ -155,7 +155,7 @@ struct NearbyScreen: View {
         MapView.camera(camera)
             .showsUserLocation()
             .fill()
-        Button.content(action: fn() { recenter() }) { Icon("location") }.buttonStyle(.filled)
+        Button.content(action: fn() { recenter() }) { Icon("location") }.style(.filled)
             .padding(16)
     }
 

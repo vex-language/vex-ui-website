@@ -1,147 +1,118 @@
 ---
 title: Focus
-description: Tracks which input has keyboard focus and moves focus between fields from code.
+description: Tracks which text input has the keyboard, moves focus between fields and hides the keyboard.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Platforms ios="becomeFirstResponder, resignFirstResponder" android="requestFocus, InputMethodManager" />
+
+<Callout type="info" title="Available">
+  Focus works on iOS and Android, and in headless tests.
 </Callout>
 
-`FocusState` records which text input has keyboard focus. You link each field to a value with the `.focused` modifier; when the user taps a field, the state's value becomes that field's value, and when you set the value from code, the matching field gains focus and the keyboard appears. Setting it to `nil` hides the keyboard.
+One binding tracks focus for a group of inputs. Link each input to a value with `.focused(binding, equals: value)`. When the user taps an input, the binding becomes its value; when it loses focus, the binding becomes `nil`. Setting the binding from code moves the focus to the input with that value, and setting it to `nil` hides the keyboard.
 
-The values are usually cases of a small enum, one per field. Together with `onSubmit`, this moves the user through a form with the keyboard's return key.
+The values are usually cases of a small enum, one per field, held in a `State` of an optional. A single field uses `State<bool?>` with `equals: true`.
 
 ## Declaration
 
 ```vex declaration
-struct FocusState<T: Hashable>: Binding<T?> {
-    pub value: T? = nil
+extension View {
+    fn focused<T: Hashable>(binding: Binding<T?>, equals: T) -> View
 }
 
-extension View {
-    fn focused<T: Hashable>(state: FocusState<T>, equals: T) -> View
-    fn onSubmit(action: fn()) -> View
-}
+pub fn dismissKeyboard()
+
+// Environment
+pub get keyboardHeight -> float
 ```
 
 ## Parameters
 
-### FocusState
-
 <TypeTable type={{
-  value: { description: "The value of the focused field, or nil when no linked field has focus. Assigning it moves focus.", type: "T?", default: "nil" },
-}} />
-
-### focused
-
-<TypeTable type={{
-  state: { description: "The focus state this field reports to.", type: "FocusState<T>", required: true },
-  equals: { description: "The value that stands for this field.", type: "T", required: true },
+  binding: { description: "The focus binding this input reports to and follows.", type: "Binding<T?>", required: true },
+  equals: { description: "The value that stands for this input.", type: "T", required: true },
 }} />
 
 ## Example
 
-The Todo app's task form moves from the title to the notes with the return key, focuses the title when the screen opens, and hides the keyboard on save:
+A sign-in screen that focuses the email field when it opens, moves to the password with the return key, and signs in from there:
 
 ```vex
-enum TaskField { title, notes }
+enum Field { email, password }
 
-struct NewTaskForm: View {
-    title: State<string> = State("")
-    notes: State<string> = State("")
-    focus: FocusState<TaskField> = FocusState()
+struct SignIn: View {
+    email = State("")
+    password = State("")
+    focus = State<Field?>(nil)
 
-    fn body() -> View => Form {
-        Section {
-            TextField("Title", text: title, submitLabel: .next) {
-                focus.value = .notes
-            }
-            .focused(focus, equals: .title)
-
-            TextEditor(text: notes, placeholder: "Notes")
-                .frameLimits(minHeight: 100)
-                .focused(focus, equals: .notes)
-        }
-        Button("Save") { save() }
-            .disabled(title.value.trim().isEmpty)
+    fn body() -> View => Column(spacing: 12) {
+        TextField("Email", text: email)
+            .focused(focus, equals: .email)
+            .submitLabel(.next)
+            .onSubmit { focus.value = .password }
+        TextField.secure("Password", text: password)
+            .focused(focus, equals: .password)
+            .submitLabel(.go)
+            .onSubmit { await signIn() }
     }
-    .onAppear { focus.value = .title }
-
-    fn save() {
-        focus.value = nil
-        addTask(title.value.trim())
-        back()
-    }
+    .onAppear { focus.value = .email }
 }
 ```
+
+A binding that names a value no input on screen has is kept. The input that appears with that value takes the focus when it is mounted, which is why setting it in `onAppear` works.
 
 Showing a hint only while a field is focused:
 
 ```vex
-if focus.value == .title {
-    Text("Keep titles short; add details in notes.").font(.caption).color(.secondary)
-}
-```
-
-## Modifiers
-
-### `focused(state:equals:)`
-
-Links a `TextField`, `SecureField` or `TextEditor` to a focus state. Each value should be used by one field on screen at a time.
-
-```vex
-TextField("Email", text: email).focused(focus, equals: .email)
-```
-
-### `onSubmit(action:)`
-
-Runs a closure when the user presses the return key in any text field inside the modified view. Use it on a container to handle every field in one place; the `onSubmit` parameter of a single field runs first.
-
-```vex
-Form {
-    TextField("Email", text: email, submitLabel: .next).focused(focus, equals: .email)
-    SecureField("Password", text: password).focused(focus, equals: .password)
-}
-.onSubmit {
-    if focus.value == .email {
-        focus.value = .password
-    } else {
-        signIn()
-    }
+if focus.value == .password {
+    Text("At least 12 characters.").font(.caption).foregroundColor(.secondary)
 }
 ```
 
 ## Hiding the keyboard
 
-Set the focus state to `nil` to hide the keyboard, for example after submitting or when the user taps outside the fields:
+Set the focus binding to `nil`, or call `dismissKeyboard()` from an action with no binding at hand, such as a tap on the background. Either takes the focus away from any text input, and the focused input's binding becomes `nil`:
 
 ```vex
 Column(spacing: 12) {
-    TextField("Title", text: title).focused(focus, equals: .title)
-    TextEditor(text: notes).focused(focus, equals: .notes)
+    TextField("Title", text: title)
     Spacer()
 }
 .padding(16)
-.onTap { focus.value = nil }
+.onTap { dismissKeyboard() }
 ```
 
-Lists and scroll views also hide the keyboard when the user drags their content.
+A scroll view can also hide it while the user scrolls, with [`.dismissesKeyboard(...)`](/docs/api/layout/scroll-view#dismissing-the-keyboard).
+
+## The keyboard's height
+
+`Environment.current().keyboardHeight` is how far the keyboard overlaps the window from the bottom, 0 while it is hidden, for views that place themselves above it. Layout already keeps content above the keyboard, and scroll views scroll the focused field into view, so most screens never read it.
+
+## Order
+
+With a hardware keyboard, the tab key moves focus in reading order, as each platform does for its own views.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Focus changes call `becomeFirstResponder` and `resignFirstResponder`. When a focused field would be covered, the enclosing scroll view or form scrolls it above the keyboard.
+Moving focus calls `becomeFirstResponder` and `resignFirstResponder`; `dismissKeyboard` ends editing in the window. VoiceOver announces the newly focused field.
 </Tab>
 <Tab value="Android">
-Focus changes call `requestFocus` and show or hide the soft keyboard through the input method manager. The window resizes for the keyboard so focused fields stay visible.
+Moving focus calls `requestFocus` and shows the soft keyboard through `InputMethodManager`; hiding it clears the focus and hides the keyboard. TalkBack announces the newly focused field.
 </Tab>
 </Tabs>
+
+Moving focus moves the keyboard only, not the screen reader's cursor.
+
+## Testing
+
+`tester.focus(finder)` focuses an input as a tap would, `tester.isFocused(finder)` checks it, and `tester.showKeyboard(height: 336)` shows a keyboard of that height. The focused input prints `focused=true`.
 
 ## See also
 
 - [TextField](/docs/api/input/text-field)
-- [SecureField](/docs/api/input/secure-field)
 - [TextEditor](/docs/api/input/text-editor)
-- [Form](/docs/api/input/form)
+- [Keyboard and autofill](/docs/api/input/keyboard)
+- [ScrollView](/docs/api/layout/scroll-view)
 - [Input and forms guide](/docs/ui/input-and-forms)

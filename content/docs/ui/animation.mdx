@@ -144,8 +144,8 @@ struct QuickAddPanel: View {
     title = State("")
 
     fn body() -> View => Row(spacing: 8) {
-        TextField("New task", text: title, onSubmit: add).flex()
-        Button("Close") { close() }.buttonStyle(.plain)
+        TextField("New task", text: title).onSubmit { add() }.flex()
+        Button("Close") { close() }.style(.text)
     }
     .padding(16)
     .background(.surface)
@@ -191,7 +191,7 @@ struct TaskListWithUndo: View {
             Row(spacing: 12) {
                 Text("Deleted “{task.title}”").lineLimit(1)
                 Spacer()
-                Button("Undo") { undo(task) }.buttonStyle(.plain)
+                Button("Undo") { undo(task) }.style(.text)
             }
             .padding(16)
             .background(.surface)

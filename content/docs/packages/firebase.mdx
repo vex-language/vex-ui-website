@@ -95,15 +95,15 @@ struct SignInScreen: View {
 
     fn body() -> View => Form {
         Section {
-            TextField("Email", text: email, keyboard: .email).contentType(.email)
-            SecureField("Password", text: password)
+            TextField("Email", text: email).keyboard(.email).contentType(.email)
+            TextField.secure("Password", text: password)
         }
         if let message = error.value {
             Text(message).color(.error)
         }
         Button("Sign in") { signIn() }.disabled(busy.value)
-        Button("Continue with Apple") { signInWithApple() }.buttonStyle(.outlined)
-        Button("Continue with Google") { signInWithGoogle() }.buttonStyle(.outlined)
+        Button("Continue with Apple") { signInWithApple() }.style(.outlined)
+        Button("Continue with Google") { signInWithGoogle() }.style(.outlined)
     }
     .navigationTitle("Sign in")
 }

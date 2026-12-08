@@ -1,4 +1,4 @@
 {
   "title": "Input",
-  "pages": ["text-field", "secure-field", "text-editor", "focus", "form"]
+  "pages": ["text-field", "text-editor", "keyboard", "focus", "form"]
 }

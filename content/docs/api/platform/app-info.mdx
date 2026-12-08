@@ -47,7 +47,7 @@ struct AboutSection: View {
     fn body() -> View {
         let details = "{AppInfo.name} {AppInfo.version} ({AppInfo.build})"
 
-        return Section(header: "About", footer: AppInfo.bundleId) {
+        return Section("About", footer: AppInfo.bundleId) {
             Row {
                 Text("Version")
                 Spacer()
@@ -56,7 +56,7 @@ struct AboutSection: View {
             Button("Copy details") {
                 Clipboard.copy("{details}, {Platform.deviceModel}, system {Platform.osVersion}")
                 showToast("Copied")
-            }.buttonStyle(.plain)
+            }.style(.text)
         }
     }
 }

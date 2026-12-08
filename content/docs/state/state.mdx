@@ -118,7 +118,7 @@ struct TaskListScreen: View {
 
     fn body() -> View => NavigationStack(title: "Tasks") {
         Row(spacing: 8) {
-            TextField("New task", text: draft, submitLabel: .done, onSubmit: add)
+            TextField("New task", text: draft).submitLabel(.done).onSubmit { add() }
             Button("Add", action: add).disabled(draft.value.trim().isEmpty)
         }
         .paddingAxes(horizontal: 16)
@@ -146,7 +146,7 @@ The methods `add`, `toggle` and `delete` are ordinary methods of the view. Keepi
 
 ## Passing state down with bindings
 
-Controls such as `TextField`, `Toggle` and `Checkbox` don't own the values they edit. They take a `Binding<T>`, a reference to a value that lives somewhere else. Every `State<T>` is a `Binding<T>`, so you pass the state itself:
+Controls such as `TextField`, `Toggle` and `Slider` don't own the values they edit. They take a `Binding<T>`, a reference to a value that lives somewhere else. Every `State<T>` is a `Binding<T>`, so you pass the state itself:
 
 ```vex
 TextField("New task", text: draft)     // draft is a State<string>
@@ -159,7 +159,7 @@ struct TaskRow: View {
     title: string
     done: Binding<bool>
 
-    fn body() -> View => Checkbox(title, checked: done)
+    fn body() -> View => Toggle(title, isOn: done).style(.checkbox)
 }
 ```
 

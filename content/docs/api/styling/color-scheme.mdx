@@ -57,14 +57,15 @@ let appearance = Store(ColorScheme.system)
 
 struct AppearanceSettings: View {
     fn body() -> View => Form {
-        Section(header: "Appearance") {
-            Picker("Theme", selection: appearance, options: [.system, .light, .dark], style: .segmented) { s in
+        Section("Appearance") {
+            Picker("Theme", selection: appearance, options: [.system, .light, .dark]) { s in
                 match s {
                     system => "Automatic"
                     light => "Light"
                     dark => "Dark"
                 }
             }
+            .style(.segmented)
         }
     }
 }

@@ -189,7 +189,7 @@ struct TaskDetailLoader: View {
 
     fn body() -> View => Group {
         match state.value {
-            loading => ProgressView(label: "Loading task")
+            loading => Progress("Loading task")
             loaded(task) => TaskDetail(task: task)
             failed(message) => Text(message).color(.secondary)
         }
@@ -252,7 +252,7 @@ Use your web domain in links you share, so they work for people without the app.
 ```vex
 Button("Share") {
     share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
-}.buttonStyle(.plain)
+}.style(.text)
 ```
 
 Your website should serve a page at the same path, at least with a short description and store links, for people who open the link on a computer or without the app.

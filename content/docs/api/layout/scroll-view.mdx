@@ -5,18 +5,34 @@ description: Makes its content scrollable when it is larger than the screen.
 
 <Platforms ios="UIScrollView" android="ScrollView or HorizontalScrollView" />
 
+<Callout type="info" title="Available">
+  `ScrollView` and `ScrollPosition` work on iOS and Android, and in headless tests.
+</Callout>
+
 `ScrollView` wraps content that may not fit on screen and lets the user scroll it. The content is laid out at its ideal size along the scrolling axes, and the native scroll view handles the gestures, momentum, bounce on iOS and overscroll glow on Android.
 
 A scroll view fills the space it is offered. It stacks its children along the scrolling axis with no spacing. For more control, put a single column or row inside and set its spacing and alignment.
 
 ## Declaration
 
-```vex
+```vex declaration
 pub struct ScrollView: View {
     pub axes: Axes = .vertical
     pub showsIndicators: bool = true
+    pub position: ScrollPosition? = nil
     pub children: [View]
+
+    pub fn dismissesKeyboard(mode: KeyboardDismissMode) -> ScrollView
 }
+
+pub struct ScrollPosition: AnyState {
+    pub get offset -> Point
+
+    pub fn scrollTo(id: AnyHashable, anchor: Alignment = .top, animated: bool = true)
+    pub fn scrollToEdge(edge: Edge, animated: bool = true)
+}
+
+pub enum KeyboardDismissMode { never, onDrag, interactive }
 ```
 
 ## Parameters
@@ -33,6 +49,11 @@ pub struct ScrollView: View {
       type: 'bool',
       default: 'true',
     },
+    position: {
+      description: 'The position of this scroll view, for reading its offset and scrolling it from actions; nil when nothing needs either.',
+      type: 'ScrollPosition?',
+      default: 'nil',
+    },
     children: {
       description: 'The content to scroll, written as a builder block.',
       type: '[View]',
@@ -43,70 +64,81 @@ pub struct ScrollView: View {
 
 ## Example
 
-The Todo app's task detail screen scrolls when the notes are long:
+A task detail screen that scrolls when the notes are long:
 
 ```vex
-import "package:ui"
-
 struct TaskDetail: View {
     task: Task
-    notes: State<string> = State("")
+    notes = State("")
 
     fn body() -> View => ScrollView {
         Column(spacing: 16, alignment: .leading) {
             TaskHeader(task: task)
             Divider()
             Text("Notes").font(.headline)
-            TextEditor(text: notes, placeholder: "Add notes")
-                .frameLimits(minHeight: 200)
+            TextEditor("Add notes", text: notes).frameLimits(minHeight: 200)
         }
         .padding(16)
     }
-    .navigationTitle("Task")
 }
 ```
 
-A horizontal scroll view for a strip of filter chips:
+A horizontal scroll view for a strip of filter buttons:
 
 ```vex
 ScrollView(axes: .horizontal, showsIndicators: false) {
     Row(spacing: 8) {
         ForEach(["All", "Today", "Upcoming", "Done"], id: fn(f) => f) { filter in
-            Button(filter) { selected.value = filter }.buttonStyle(.tonal)
+            Button(filter) { selected.value = filter }
         }
     }
     .paddingAxes(horizontal: 16)
 }
+.style(.tinted)
 ```
 
-## Modifiers
+## Scrolling from code
 
-### `.scrollPosition(Binding<string?>)`
-
-Connects the scroll position to a binding. Setting the binding to the ID of a child scrolls that child into view, with the native scrolling animation. When the user scrolls, the binding updates to the ID of the topmost (or leading) child that has an ID. Set it to `nil` to leave the position unchanged.
-
-### `.id(string)`
-
-Gives a view a key that `.scrollPosition` can scroll to. Changing the value replaces the view and resets its state. The same modifier is used by tests to find views; see [Finder](/docs/api/testing/finder).
+A `ScrollPosition` reads where a scroll view is and scrolls it from actions. Keep it in a field of the view that owns the scroll view, like a `State`, so it lasts across rebuilds, and pass it as `position`:
 
 ```vex
-struct MonthView: View {
-    days: [Day]
-    position: State<string?> = State(nil)
+struct Chat: View {
+    messages: [Message]
+    scroll = ScrollPosition()
 
-    fn body() -> View => Column {
-        Button("Jump to today") { position.value = "today" }.buttonStyle(.plain)
-        ScrollView {
-            Column(spacing: 12) {
-                ForEach(days, id: fn(day) => day.key) { day in
-                    DaySection(day: day).id(if day.isToday { "today" } else { day.key })
-                }
-            }
+    fn body() -> View => ScrollView(position: scroll) {
+        Column(spacing: 8) {
+            ForEach(messages, id: fn(m) => m.id) { m in Bubble(m) }
         }
-        .scrollPosition(position)
     }
+    .dismissesKeyboard(.interactive)
+    .onChange(of: messages.len) { _, _ in scroll.scrollToEdge(.bottom) }
 }
 ```
+
+- `scrollTo(id:anchor:animated:)` scrolls until the view keyed `id`, by `.id(...)` or a `ForEach` key, is visible, placed by `anchor` and kept within the content.
+- `scrollToEdge(edge:animated:)` scrolls to the top, bottom, leading or trailing edge of the content.
+- `offset` is how far the content's top leading corner has moved from where it rests, in points. It grows as the content moves up and towards the leading edge, and it is `0,0` at rest whatever the insets.
+
+Reading `offset` is opt-in. Only views that read it in `body` rebuild while scrolling, at most once a frame. With no reader, a scroll or fling never calls into Vex until it comes to rest. In right-to-left layouts, horizontal offsets count from the physical left for now.
+
+```vex
+struct Header: View {
+    scroll: ScrollPosition
+
+    fn body() -> View => Text("Today").font(.title).opacity(if scroll.offset.y > 40 { 0 } else { 1 })
+}
+```
+
+## Dismissing the keyboard
+
+`.dismissesKeyboard(...)` sets when scrolling hides the keyboard:
+
+| Case | Meaning |
+| --- | --- |
+| `never` | Scrolling leaves the keyboard up. The default, as on both platforms. |
+| `onDrag` | The keyboard hides when a drag starts. |
+| `interactive` | The keyboard follows the finger down and hides when dragged off. On Android, where there is no interactive dismissal, it hides when a drag starts. |
 
 ## Scroll views and lists
 
@@ -114,14 +146,24 @@ struct MonthView: View {
 
 ## Keyboard and safe area
 
-A scroll view that touches a safe edge on its scrolling axis extends under the bars and passes the inset to its content as a content inset, so content scrolls under the status bar and home indicator but rests inside the safe area. The keyboard's overlap is added the same way, and the focused field is scrolled into view. See [Safe area](/docs/api/layout/safe-area).
+A scroll view that touches a safe edge on its scrolling axis extends under the bars and passes the inset to its content as a content inset, so content scrolls under the status bar and home indicator but rests inside the safe area. See [Safe area](/docs/api/layout/safe-area).
+
+A scroll view that reaches the bottom of the safe area adds the keyboard's overlap to its bottom inset, so its content can scroll above the keyboard. When a text input inside it gains focus behind the keyboard, it scrolls the input into view, 16 points above the keyboard, in the same frame as the keyboard moves. On iOS this moves with the keyboard's own animation.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">A vertical scroll view bounces at the ends, and tapping the status bar scrolls back to the top. Both are native `UIScrollView` behaviour.</Tab>
-  <Tab value="Android">A vertical scroll view uses `ScrollView` and a horizontal one uses `HorizontalScrollView`. Both show the platform overscroll effect at the ends.</Tab>
+  <Tab value="Android">A vertical scroll view uses `ScrollView` and a horizontal one uses `HorizontalScrollView`; one scrolling both ways nests one inside the other. Both show the platform overscroll effect at the ends.</Tab>
 </Tabs>
+
+## Testing
+
+`tester.scroll(finder, to: Point(x: 0, y: 640))` moves a scroll view's offset as a drag does. A headless printout shows the content size, the insets and the offset when it isn't `0,0`:
+
+```
+scroll (ScrollView) contentInset=47,0,336,0 contentSize=390x1480 offset=0,640 on=scroll,scrollEnd 0,0 390x844
+```
 
 ## See also
 

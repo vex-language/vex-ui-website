@@ -1,105 +1,89 @@
 ---
 title: TextEditor
-description: Lets the user enter and edit several lines of text.
+description: Lets the user enter text over many lines.
 ---
 
-<Platforms ios="UITextView" android="multi-line TextInputEditText" />
+<Platforms ios="UITextView" android="EditText (multi-line)" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `TextEditor` works on iOS and Android, and in headless tests.
 </Callout>
 
-`TextEditor` is a multi-line text input bound to a `string`. The return key inserts a new line instead of submitting, and the editor scrolls when the text is taller than its frame. Use it for notes, descriptions, comments and messages.
+`TextEditor` edits the text of a binding over many lines. The return key always inserts a new line, never submits. Use it for notes, descriptions and messages.
 
-By default the editor grows with its content. Give it a fixed height with [`.frame`](/docs/api/layout/frame-and-flex), or a minimum with `.frameLimits`, to control how much space it takes.
+The editor grows with its text, at least one line tall. Limit it with [`.frameLimits`](/docs/api/layout/frame-and-flex) or a fixed `.frame`; once the frame is shorter than the text, the editor scrolls inside it.
+
+The [keyboard and autofill](/docs/api/input/keyboard) settings apply to it as they do to text fields, but `submitLabel` and `onSubmit`, since it never submits.
 
 ## Declaration
 
-```vex
-struct TextEditor: View {
+```vex declaration
+pub struct TextEditor: View {
+    pub placeholder: string
     pub text: Binding<string>
-    pub placeholder: string? = nil
 }
 ```
 
 ## Parameters
 
 <TypeTable type={{
+  placeholder: { description: "Hint text shown while the editor is empty. Also the accessibility label.", type: "string", required: true },
   text: { description: "The text the editor reads and writes. Line breaks are kept as newline characters.", type: "Binding<string>", required: true },
-  placeholder: { description: "Hint text shown while the editor is empty.", type: "string?", default: "nil" },
 }} />
 
 ## Example
 
-The Todo app's task detail screen has a notes editor that saves when the user leaves the screen:
+A notes editor between a minimum and a maximum height, with a character count:
 
 ```vex
 struct TaskNotes: View {
-    taskId: int
-    notes: State<string> = State("")
+    notes = State("")
 
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
         Text("Notes").font(.headline)
-        TextEditor(text: notes, placeholder: "Add details, links or a checklist")
+        TextEditor("Add details, links or a checklist", text: notes)
             .frameLimits(minHeight: 120, maxHeight: 320)
             .maxLength(5000)
-        Text("{notes.value.len} / 5000")
-            .font(.caption)
-            .color(.tertiary)
+        Text("{notes.value.len} / 5000").font(.caption).foregroundColor(.tertiary)
     }
     .padding(16)
-    .onAppear { notes.value = NotesRepository.load(taskId) }
-    .onDisappear { NotesRepository.save(taskId, notes.value) }
 }
 ```
 
 A fixed-height feedback box:
 
 ```vex
-TextEditor(text: feedback, placeholder: "Tell us what you think")
-    .frame(height: 160)
+TextEditor("Tell us what you think", text: feedback).frame(height: 160)
 ```
 
 ## Modifiers
 
-`TextEditor` accepts `.autocapitalize`, `.autocorrect`, `.maxLength`, `.focused` and `.disabled`, which behave as described for [TextField](/docs/api/input/text-field). Text styling uses `.font` and `.color` from [Text](/docs/api/text/text).
+### `focused(binding:equals:)`
 
-### `font(font: Font)`
+Links the editor to a focus binding. See [Focus](/docs/api/input/focus).
 
-Sets the font of the edited text. The default is `.body`.
+### `disabled(on: bool = true)`
 
-```vex
-TextEditor(text: code).font(.monospaced(size: 14)).autocorrect(false)
-```
-
-### `scrollDismissesKeyboard(enabled: bool = true)`
-
-Hides the keyboard when the user scrolls the editor's content downwards.
-
-```vex declaration
-extension View {
-    fn scrollDismissesKeyboard(enabled: bool = true) -> View
-}
-```
-
-```vex
-TextEditor(text: notes).scrollDismissesKeyboard()
-```
+Dims the editor and stops editing.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Uses `UITextView`. `UITextView` has no placeholder of its own, so Vex UI shows the placeholder in a label behind the text that hides when typing starts.
+A `UITextView` with no insets, scrolling only when its text is taller than its frame, with a label as its placeholder, since `UITextView` has none. VoiceOver reads it as a multi-line text field.
 </Tab>
 <Tab value="Android">
-Uses a `TextInputEditText` with multi-line input inside a `TextInputLayout`, with the placeholder as its hint. The editor's own scrolling hands off to an enclosing scroll view at the edges.
+An `EditText` with the multi-line flag, its text at the top and start. TalkBack reads it as a multi-line text field.
 </Tab>
 </Tabs>
+
+## Testing
+
+A return in an editor is a `"\n"` typed with `tester.enterText` or `tester.typeText`; `tester.submit` is for single-line fields.
 
 ## See also
 
 - [TextField](/docs/api/input/text-field)
+- [Keyboard and autofill](/docs/api/input/keyboard)
 - [Focus](/docs/api/input/focus)
-- [Size and flex](/docs/api/layout/frame-and-flex)
 - [Input and forms guide](/docs/ui/input-and-forms)

@@ -181,7 +181,7 @@ struct BottomBar: View {
         return Row {
             Button("Clear completed") {
                 tasks.value = tasks.value.filter { !it.done }
-            }.buttonStyle(.plain)
+            }.style(.text)
             Spacer()
             Text("{left} left").color(.secondary)
         }
@@ -208,7 +208,7 @@ struct TaskActionsButton: View {
 
     fn body() -> View => Button.content(action: fn() { showActions.value = true }) {
         Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 22)
-    }.buttonStyle(.plain)
+    }.style(.text)
     .accessibilityLabel("More actions")
     .paddingAxes(horizontal: if Platform.isIos { 8 } else { 12 })
 }

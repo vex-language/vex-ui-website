@@ -99,12 +99,12 @@ struct TaskListScreen: View {
 ```vex
 extension TaskListScreen {
     fn content() -> View => match state.value {
-        loading => ProgressView(label: "Loading")
+        loading => Progress("Loading")
         loaded(tasks) => List(tasks, id: fn(task) => task.id) { task in TaskRow(task: task) }
             .onRefresh { await load() }
         failed(message) => Column(spacing: 12) {
             Text(message).color(.secondary)
-            Button("Try again") { load() }.buttonStyle(.tonal)
+            Button("Try again") { load() }.style(.tinted)
         }
     }
 }
@@ -122,7 +122,7 @@ Button actions are plain closures. To run async work from one, start it without 
 ```vex
 Button("Try again") {
     load()          // starts the load and returns at once
-}.buttonStyle(.tonal)
+}.style(.tinted)
 ```
 
 The work runs on the same event loop as the UI, so assigning state from it is safe. Unlike a `.task` block, a future started this way isn't tied to the view. If the screen can disappear while it runs, keep the future in a field and cancel it in `onDisappear`:
@@ -168,7 +168,7 @@ struct SearchScreen: View {
     results = State<[Task]>([])
 
     fn body() -> View => Column {
-        TextField("Search", text: query, keyboard: .text, submitLabel: .search)
+        TextField("Search", text: query).keyboard(.text).submitLabel(.search)
             .paddingAxes(horizontal: 16)
         List(results.value, id: fn(task) => task.id) { task in Text(task.title) }
     }

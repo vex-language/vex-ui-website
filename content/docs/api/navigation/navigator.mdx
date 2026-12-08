@@ -80,7 +80,7 @@ struct TaskEditor: View {
             Button("Save") {
                 saveTask(task.copy(title: title.value))
                 back()
-            }.buttonStyle(.plain)
+            }.style(.text)
             .disabled(title.value.isEmpty)
         },
     ])
@@ -181,7 +181,7 @@ struct ListPicker: View {
 ```vex
 Button("Move to list") {
     navigate(to: ListPicker(lists: lists.value, onPick: fn(list) { move(task, to: list) }))
-}.buttonStyle(.plain)
+}.style(.text)
 ```
 
 ## State of pushed screens

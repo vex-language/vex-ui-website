@@ -1,0 +1,91 @@
+---
+title: Progress
+description: Shows that work is going on, and how much of it is done when known.
+---
+
+<Platforms ios="UIActivityIndicatorView or UIProgressView" android="ProgressBar" />
+
+<Callout type="info" title="Available">
+  `Progress` works on iOS and Android, and in headless tests.
+</Callout>
+
+`Progress` shows work going on. Without a value it is a spinner that says the work is under way. With a value from 0 to 1 it is a bar that shows how much is done. Values outside 0 to 1 are clamped.
+
+## Declaration
+
+```vex declaration
+pub struct Progress: View {
+    pub title: string = ""
+    pub value: float? = nil
+}
+```
+
+## Parameters
+
+<TypeTable type={{
+  title: { description: "What is in progress. Read by screen readers but not drawn.", type: "string", default: "\"\"" },
+  value: { description: "The fraction done, from 0 to 1, or nil when unknown.", type: "float?", default: "nil" },
+}} />
+
+## Example
+
+```vex
+Progress()                                     // a spinner
+Progress("Uploading", value: upload.fraction)  // a bar
+Progress(value: 0.3).style(.spinner)           // a ring filling up
+```
+
+A screen that shows a spinner while it loads:
+
+```vex
+struct TasksScreen: View {
+    loaded = State(false)
+
+    fn body() -> View => Column {
+        if loaded.value {
+            TaskList()
+        } else {
+            Progress("Loading tasks")
+        }
+    }
+}
+```
+
+## Progress styles
+
+Set with [`.style(...)`](/docs/api/controls/style). With none set, a progress view is a spinner without a value and a bar with one.
+
+| Style | Look |
+| --- | --- |
+| `spinner` | A spinner, or a ring filling up when it has a value. |
+| `bar` | A bar filling the width offered, or an animated moving segment when it has no value. |
+
+## Modifiers
+
+### `tint(color: Color)`
+
+Sets the colour of the spinner or the filled part of the bar.
+
+```vex
+Progress(value: 0.9).style(.bar).tint(.warning)
+```
+
+## Accessibility
+
+A progress view is labelled with its title. Its value is read as a percentage, or as "in progress" without one. Spinners keep spinning with Reduce Motion on, as on both platforms.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+A spinner is a medium `UIActivityIndicatorView`, a bar a `UIProgressView`. A ring with a value is drawn by Vex UI with a shape layer, since UIKit has no determinate spinner.
+</Tab>
+<Tab value="Android">
+A spinner is an indeterminate `ProgressBar`, a bar a horizontal `ProgressBar`. A ring with a value is drawn by Vex UI, since the platform has no determinate spinner.
+</Tab>
+</Tabs>
+
+## See also
+
+- [Style](/docs/api/controls/style)
+- [Controls guide](/docs/ui/controls)

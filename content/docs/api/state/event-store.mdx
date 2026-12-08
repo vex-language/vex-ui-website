@@ -118,14 +118,16 @@ struct TaskListScreen: View {
     let draft = State("")
 
     fn body() -> View => NavigationStack(title: "Tasks") {
-        TextField("New task", text: draft, submitLabel: .done) {
-            taskList.send(.add(title: draft.value))
-            draft.value = ""
-        }
+        TextField("New task", text: draft)
+            .submitLabel(.done)
+            .onSubmit {
+                taskList.send(.add(title: draft.value))
+                draft.value = ""
+            }
         .paddingAxes(horizontal: 16)
 
         List(taskList.value.tasks, id: fn(task) => task.id) { task in
-            Checkbox(task.title, checked: constant(task.done))
+            Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
                 .onTap { taskList.send(.toggle(id: task.id)) }
                 .swipeActions(actions: [
                     SwipeAction("Delete", icon: "trash", role: .destructive) {
@@ -134,7 +136,7 @@ struct TaskListScreen: View {
                 ])
         }
         .toolbar(items: [
-            ToolbarItem { Button("Clear done") { taskList.send(.clearDone) }.buttonStyle(.plain) },
+            ToolbarItem { Button("Clear done") { taskList.send(.clearDone) }.style(.text) },
         ])
     }
 }

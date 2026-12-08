@@ -53,7 +53,7 @@ struct DoneCounter: View {
     fn body() -> View => Column(spacing: 12) {
         Text("{done.value} tasks done today").font(.headline)
         Row(spacing: 8) {
-            Button("Undo") { done.value -= 1 }.buttonStyle(.outlined)
+            Button("Undo") { done.value -= 1 }.style(.outlined)
                 .disabled(done.value == 0)
             Button("Done") { done.value += 1 }
         }
@@ -95,16 +95,16 @@ struct NewTaskForm: View {
     }
 
     fn body() -> View => Form {
-        Section(header: "New task") {
-            TextField("Title", text: title, submitLabel: .done, onSubmit: add)
+        Section("New task") {
+            TextField("Title", text: title).submitLabel(.done).onSubmit { add() }
             Toggle("Due date", isOn: hasDue)
             if hasDue.value {
-                DatePicker("Due", selection: due, mode: .dateAndTime)
+                DatePicker("Due", selection: due, components: .dateAndTime)
             }
             Button("Add task", action: add)
                 .disabled(title.value.trim().len == 0)
         }
-        Section(header: "{tasks.value.len} tasks") {
+        Section("{tasks.value.len} tasks") {
             ForEach(tasks.value, id: fn(t) => t.id) { task in
                 Text(task.title)
             }

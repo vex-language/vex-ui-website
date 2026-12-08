@@ -3,7 +3,7 @@ title: Live
 description: Updates a single native view directly when its values change, without running body or diffing.
 ---
 
-`Live { }` is the finest rebuild scope in Vex UI. Its block returns one leaf view, such as a `Text`, `Image`, `Icon`, `ProgressView` or `Toggle`. When a value read in the block changes, the block runs again and the framework compares the new view's properties with the previous ones, then calls the native setters for those that differ. No `body` runs, no tree is built and nothing is diffed. A countdown label updated sixty times a second costs one native setter call per frame, however large the screen is.
+`Live { }` is the finest rebuild scope in Vex UI. Its block returns one leaf view, such as a `Text`, `Image`, `Icon`, `Progress` or `Toggle`. When a value read in the block changes, the block runs again and the framework compares the new view's properties with the previous ones, then calls the native setters for those that differ. No `body` runs, no tree is built and nothing is diffed. A countdown label updated sixty times a second costs one native setter call per frame, however large the screen is.
 
 Use `Live` for values that change often and only alter properties of one view: elapsed time, download progress, a live price, a level meter. When a change adds, removes or reorders views, use [`Watch`](/docs/api/state/watch).
 
@@ -46,7 +46,7 @@ struct FocusScreen: View {
     fn body() -> View => Column(spacing: 16) {
         Text(task.title).font(.headline)
         Live { Text("{elapsed.value / 60} min {elapsed.value % 60} s").font(.largeTitle) }
-        Live { ProgressView(value: float(elapsed.value) / float(goal)).frame(width: 240) }
+        Live { Progress(value: float(elapsed.value) / float(goal)).frame(width: 240) }
         Button("Done") { toggle(task) }
     }
     .task {
@@ -62,7 +62,7 @@ struct FocusScreen: View {
 
 ## What a Live block can return
 
-The block must return a single leaf view: a view that maps to one native view and has no children, with any modifiers applied to it. `Text`, `Image`, `Icon`, `ProgressView`, `Toggle`, `Slider` and `Checkbox` are leaf views. `Column`, `Row`, `Stack`, `List`, `Group` and your own views with a `body` are not.
+The block must return a single leaf view: a view that maps to one native view and has no children, with any modifiers applied to it. `Text`, `Image`, `Icon`, `Progress`, `Toggle` and `Slider` are leaf views. `Column`, `Row`, `Stack`, `List`, `Group` and your own views with a `body` are not.
 
 Returning anything else is a mistake that the framework catches at run time:
 
@@ -84,7 +84,7 @@ Modifiers are fine. Changing `.color(...)`, `.opacity(...)` or `.font(...)` from
 - [Watch](/docs/api/state/watch)
 - [Pure](/docs/api/state/pure)
 - [State](/docs/api/state/state)
-- [ProgressView](/docs/api/controls/progress-view)
+- [Progress](/docs/api/controls/progress)
 - [The state package](/docs/state/state-package)
 - [Shared state guide](/docs/state/shared-state)
 - [Granular rebuilds](/docs/state/granular-rebuilds)

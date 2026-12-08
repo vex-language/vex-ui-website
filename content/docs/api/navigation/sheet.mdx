@@ -86,7 +86,7 @@ struct TaskListScreen: View {
     .navigationTitle("Tasks")
     .toolbar(items: [
         ToolbarItem {
-            Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.buttonStyle(.plain)
+            Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.style(.text)
         },
     ])
     .sheet(isPresented: showAdd) {
@@ -100,14 +100,14 @@ struct AddTaskView: View {
 
     fn body() -> View => NavigationStack(title: "New task") {
         Form {
-            TextField("Title", text: title, submitLabel: .done, onSubmit: save)
+            TextField("Title", text: title).submitLabel(.done).onSubmit { save() }
         }
         .toolbar(items: [
             ToolbarItem(placement: .leading) {
-                Button("Cancel") { isPresented.value = false }.buttonStyle(.plain)
+                Button("Cancel") { isPresented.value = false }.style(.text)
             },
             ToolbarItem {
-                Button("Add", action: save).buttonStyle(.plain).disabled(title.value.isEmpty)
+                Button("Add", action: save).style(.text).disabled(title.value.isEmpty)
             },
         ])
     }

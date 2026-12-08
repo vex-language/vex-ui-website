@@ -179,7 +179,7 @@ Some ideas have different symbols by convention. The "more" button is a horizont
 ```vex
 Button.content(action: fn() { showActions.value = true }) {
     Icon.platform(ios: "ellipsis.circle", android: "more_vert", size: 24)
-}.buttonStyle(.plain)
+}.style(.text)
 .accessibilityLabel("More actions")
 ```
 

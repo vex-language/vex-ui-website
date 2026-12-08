@@ -112,7 +112,7 @@ struct CheckoutScreen: View {
         Button("Pay by card") {
             navigate(to: CardPaymentScreen(cart: cart))
         }
-            .buttonStyle(if canPay.value { .outlined } else { .filled })
+            .style(if canPay.value { .outlined } else { .filled })
         if let message = status.value {
             Text(message).font(.footnote).color(.secondary)
         }

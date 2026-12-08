@@ -1,105 +1,99 @@
 ---
 title: Slider
-description: Selects a value from a continuous or stepped range by dragging a thumb.
+description: Picks a value between a minimum and a maximum by dragging.
 ---
 
-<Platforms ios="UISlider" android="Slider (Material)" />
+<Platforms ios="UISlider" android="SeekBar" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `Slider` works on iOS and Android, and in headless tests.
 </Callout>
 
-`Slider` lets the user pick a number by dragging along a track. It suits values where the exact number matters less than the feel, such as volume, brightness or a reminder lead time. For exact whole numbers, use a [`Stepper`](/docs/api/controls/stepper).
+`Slider` lets the user pick a number by dragging along a track. It suits values where the feel matters more than the exact number, such as volume or a font size. For exact whole numbers, use a [`Stepper`](/docs/api/controls/stepper).
 
-The slider updates its binding continuously while the user drags. Use `onEditingEnd` for work that should happen only once the user lets go, such as saving.
+The slider writes its binding continuously while dragged. `.onRelease` runs once the drag ends, for work that should wait for the final value, such as saving. A value outside the bounds, or between steps, is snapped before it is written, and the slider shows the snapped value.
 
 ## Declaration
 
-```vex
-struct Slider: View {
+```vex declaration
+pub struct Slider: View {
+    pub title: string
     pub value: Binding<float>
-    pub range: Range<float> = 0.0..=1.0
+    pub min: float = 0
+    pub max: float = 1
     pub step: float? = nil
-    pub onEditingEnd: fn()? = nil
+
+    pub fn onRelease(action: fn()) -> Slider
 }
 ```
 
 ## Parameters
 
 <TypeTable type={{
-  value: { description: "The value the slider reads and writes. Values outside the range are clamped.", type: "Binding<float>", required: true },
-  range: { description: "The lowest and highest values.", type: "Range<float>", default: "0.0..=1.0" },
-  step: { description: "The distance between allowed values. When nil, any value in the range is allowed.", type: "float?", default: "nil" },
-  onEditingEnd: { description: "Called when the user lifts their finger after dragging.", type: "fn()?", default: "nil" },
+  title: { description: "What the slider sets. Read by screen readers but not drawn.", type: "string", required: true },
+  value: { description: "The value the slider reads and writes.", type: "Binding<float>", required: true },
+  min: { description: "The lowest value.", type: "float", default: "0" },
+  max: { description: "The highest value.", type: "float", default: "1" },
+  step: { description: "The distance between allowed values, or nil for any value.", type: "float?", default: "nil" },
 }} />
 
 ## Example
 
-The Todo app's settings let the user choose how many minutes before a due date to send a reminder:
+A text size setting that saves once the user lets go:
 
 ```vex
-struct ReminderSettings: View {
-    leadMinutes: State<float> = State(15.0)
+struct TextSizeSetting: View {
+    size = State(17.0)
 
-    fn body() -> View => Section(header: "Reminder") {
-        Column(spacing: 8, alignment: .leading) {
-            Text("{int(leadMinutes.value)} minutes before due")
-            Slider(value: leadMinutes, range: 5.0..=120.0, step: 5.0) {
-                Preferences.setInt("reminderLead", int(leadMinutes.value))
-            }
-        }
+    fn body() -> View => Column(spacing: 8, alignment: .leading) {
+        Text("Font size: {size.value}")
+        Slider("Font size", value: size, min: 12, max: 32, step: 1)
+            .onRelease { prefs.save(size.value) }
     }
 }
 ```
 
-A plain 0 to 1 slider for opacity:
+A plain 0 to 1 slider:
 
 ```vex
-Slider(value: opacity)
-Text("Preview").opacity(opacity.value)
+Slider("Volume", value: volume)
 ```
 
 ## Modifiers
 
-### `disabled(isDisabled: bool = true)`
+### `onRelease(action: fn())`
 
-Shows the slider dimmed and ignores drags.
+Runs `action` once when the user lets go of the slider.
 
-```vex
-Slider(value: volume).disabled(muted.value)
-```
+### `disabled(on: bool = true)`
+
+Dims the slider and ignores drags.
 
 ### `tint(color: Color)`
 
-Sets the colour of the filled part of the track.
+Sets the colour of the filled part of the track and the thumb.
 
-```vex
-Slider(value: progress).tint(.success)
-```
+## Accessibility
 
-### `accessibilityValue(value: string)`
-
-Screen readers announce the slider's value as a percentage by default. Give a clearer description when the number has a unit.
-
-```vex
-Slider(value: leadMinutes, range: 5.0..=120.0, step: 5.0)
-    .accessibilityValue("{int(leadMinutes.value)} minutes")
-```
+The slider's title is its label, and its value is read as a percentage of its range. It is adjustable: swiping up and down on iOS, or the scroll actions on Android, move it by one step, or by a tenth of the range when it has no step.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-With a `step`, the thumb snaps to the nearest allowed value as the user drags. VoiceOver users adjust the value by swiping up and down.
+A `UISlider` with its minimum track in the tint colour. The release comes from the touch ending inside or outside the slider.
 </Tab>
 <Tab value="Android">
-With a `step`, the Material slider shows tick marks on the track and a value label above the thumb while dragging. TalkBack users adjust the value with the volume keys or by swiping up and down.
+A `SeekBar`, the range mapped onto its integer steps, its progress and thumb in the tint colour. The release comes from `onStopTrackingTouch`.
 </Tab>
 </Tabs>
+
+## Testing
+
+`tester.slide(finder, to: 0.8)` drags a slider to a value and lets go.
 
 ## See also
 
 - [Stepper](/docs/api/controls/stepper)
 - [Binding](/docs/api/state/binding)
-- [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)
 - [Controls guide](/docs/ui/controls)

@@ -62,7 +62,7 @@ struct TaskListScreen: View {
 
     fn body() -> View => Stack(alignment: .bottom) {
         List(tasks.value, id: fn(task) => task.id) { task in
-            Checkbox(task.title, checked: constant(task.done))
+            Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
                 .onTap {
                     animate(.spring(response: 0.35, damping: 0.7)) { toggle(task) }
                 }

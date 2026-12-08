@@ -55,7 +55,7 @@ A label as the content of a button:
 ```vex
 Button.content(action: fn() { showAdd.value = true }) {
     Label("New task", icon: "plus")
-}.buttonStyle(.tonal)
+}.style(.tinted)
 ```
 
 ## Modifiers
@@ -77,7 +77,7 @@ enum LabelStyle { titleAndIcon, titleOnly, iconOnly }
 ```vex
 Button.content(action: share) {
     Label("Share", icon: "share").labelStyle(.iconOnly)
-}.buttonStyle(.plain)
+}.style(.text)
 ```
 
 | Case | Meaning |

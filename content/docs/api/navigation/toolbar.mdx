@@ -77,15 +77,16 @@ struct TaskListScreen: View {
     .navigationTitle("Tasks")
     .toolbar(items: [
         ToolbarItem {
-            Menu("Sort", icon: "arrow.up.arrow.down", items: [
-                MenuItem("Due date") { sort.value = .due },
-                MenuItem("Title") { sort.value = .title },
-            ])
+            Menu("Sort", icon: .sort) {
+                MenuItem("Due date") { sort.value = .due }.checked(sort.value == .due)
+                MenuItem("Title") { sort.value = .title }.checked(sort.value == .title)
+            }
+            .iconOnly()
         },
         ToolbarItem {
             Button.content(action: fn() { showAdd.value = true }) {
                 Icon("plus")
-            }.buttonStyle(.plain)
+            }.style(.text)
             .accessibilityLabel("Add task")
         },
     ])
@@ -105,13 +106,13 @@ struct SelectTasksScreen: View {
     .navigationTitle("{selected.value.len} selected")
     .toolbar(items: [
         ToolbarItem(placement: .leading) {
-            Button("Cancel") { back() }.buttonStyle(.plain)
+            Button("Cancel") { back() }.style(.text)
         },
         ToolbarItem(placement: .bottom) {
-            Button("Mark done") { markDone(selected.value) }.buttonStyle(.plain)
+            Button("Mark done") { markDone(selected.value) }.style(.text)
         },
         ToolbarItem(placement: .bottom) {
-            Button("Delete", role: .destructive) { deleteTasks(selected.value) }.buttonStyle(.plain)
+            Button("Delete") { deleteTasks(selected.value) }.role(.destructive).style(.text)
         },
     ])
 }

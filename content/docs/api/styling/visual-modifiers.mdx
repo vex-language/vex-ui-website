@@ -225,8 +225,8 @@ Stack {
 Sets the accent colour for controls inside the view, overriding `Theme.accent` for that part of the tree. Toggles, sliders, checkboxes, filled buttons and links pick it up.
 
 ```vex
-Section(header: "Danger zone") {
-    Button("Delete all tasks", role: .destructive) { showConfirm.value = true }
+Section("Danger zone") {
+    Button("Delete all tasks") { showConfirm.value = true }.role(.destructive)
 }
 .tint(.error)
 ```

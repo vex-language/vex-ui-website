@@ -51,7 +51,7 @@ A [`Spacer`](/docs/api/layout/spacer) takes all the free space along its contain
 
 ```vex
 Row {
-    Button("Cancel") { dismiss() }.buttonStyle(.plain)
+    Button("Cancel") { dismiss() }.style(.text)
     Spacer()
     Button("Save") { save() }
 }
@@ -189,7 +189,7 @@ struct TaskRow: View {
     fn body() -> View => Row(spacing: 12) {
         Button.content(action: fn() => toggle(task)) {
             Icon(if task.done { "checkmark.circle" } else { "circle" })
-        }.buttonStyle(.plain)
+        }.style(.text)
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
 
         Column(spacing: 2, alignment: .leading) {

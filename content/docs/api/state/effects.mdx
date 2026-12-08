@@ -65,7 +65,7 @@ struct TaskListScreen: View {
 
     fn body() -> View => NavigationStack(title: "Tasks") {
         if loading.value {
-            ProgressView(label: "Loading tasks")
+            Progress("Loading tasks")
         } else if failed.value {
             Column(spacing: 12) {
                 Text("Couldn't load your tasks.").color(.secondary)

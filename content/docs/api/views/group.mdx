@@ -59,14 +59,14 @@ struct TaskFields: View {
 
     fn body() -> View => Group {
         TextField("Title", text: title)
-        TextEditor(text: notes, placeholder: "Notes")
+        TextEditor("Notes", text: notes)
     }
 }
 ```
 
 ```vex
 Form {
-    Section(header: "Details") {
+    Section("Details") {
         TaskFields(title: title, notes: notes)
     }
 }

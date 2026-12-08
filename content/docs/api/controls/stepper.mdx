@@ -1,25 +1,23 @@
 ---
 title: Stepper
-description: Increases or decreases a whole number with plus and minus buttons.
+description: Moves a whole number up or down by a fixed step with two buttons.
 ---
 
-<Platforms ios="UIStepper" android="two MaterialButtons with a TextView" />
+<Platforms ios="UIStepper" android="composed: two outlined buttons" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `Stepper` works on iOS and Android, and in headless tests.
 </Callout>
 
-`Stepper` changes an integer by a fixed step each time the user taps plus or minus. Use it for small, exact counts such as a quantity, a number of repeats or a priority level. The buttons disable themselves at the ends of the range.
-
-The label is shown before the buttons. Include the current value in it so the user sees what they are changing.
+`Stepper` changes an `int` by a fixed step with minus and plus buttons. It suits small, exact counts such as guests or copies. Its title is drawn, usually showing the value. The buttons stop at the ends of the range and are disabled there.
 
 ## Declaration
 
-```vex
-struct Stepper: View {
-    pub label: string
+```vex declaration
+pub struct Stepper: View {
+    pub title: string
     pub value: Binding<int>
-    pub range: Range<int> = 0..=100
+    pub range: Range = 0..=100
     pub step: int = 1
 }
 ```
@@ -27,69 +25,59 @@ struct Stepper: View {
 ## Parameters
 
 <TypeTable type={{
-  label: { description: "The text shown before the buttons. Also used as the accessibility label.", type: "string", required: true },
+  title: { description: "The text shown before the buttons. Also the accessibility label.", type: "string", required: true },
   value: { description: "The value the stepper reads and writes.", type: "Binding<int>", required: true },
-  range: { description: "The lowest and highest allowed values, inclusive.", type: "Range<int>", default: "0..=100" },
-  step: { description: "The amount added or removed by each tap.", type: "int", default: "1" },
+  range: { description: "The lowest and highest values.", type: "Range", default: "0..=100" },
+  step: { description: "How much one tap adds or takes away.", type: "int", default: "1" },
 }} />
 
 ## Example
 
-A recurring task in the Todo app repeats every few days:
-
 ```vex
-struct RepeatPicker: View {
-    everyDays: State<int> = State(1)
+struct BookingForm: View {
+    guests = State(2)
+    reminder = State(15)
 
-    fn body() -> View => Stepper(
-        "Repeat every {everyDays.value} {if everyDays.value == 1 { "day" } else { "days" }}",
-        value: everyDays,
-        range: 1..=30,
-    )
+    fn body() -> View => Form {
+        Section("Booking") {
+            Stepper("Guests: {guests.value}", value: guests, range: 1..=12)
+            Stepper("Remind {reminder.value} minutes before", value: reminder, range: 5..=120, step: 5)
+        }
+    }
 }
-```
-
-A shopping list quantity that moves in steps of two:
-
-```vex
-Stepper("Eggs: {eggs.value}", value: eggs, range: 0..=24, step: 2)
 ```
 
 ## Modifiers
 
-### `disabled(isDisabled: bool = true)`
+### `disabled(on: bool = true)`
 
-Disables both buttons.
+Dims both buttons and ignores taps.
 
-```vex
-Stepper("Seats: {seats.value}", value: seats, range: 1..=8).disabled(isBooked.value)
-```
+### `tint(color: Color)`
 
-### `onChange(of:action:)`
+Sets the colour of the buttons.
 
-Runs code when the value changes, for example to save it. The closure receives the old and new values.
+## Accessibility
 
-```vex
-Stepper("Daily goal: {goal.value}", value: goal, range: 1..=20)
-    .onChange(of: goal.value) { old, new in
-        Preferences.setInt("dailyGoal", new)
-    }
-```
+On iOS the stepper is one adjustable element, read with its title and value, moved by swiping up and down. On Android its two buttons are read as "Decrease" and "Increase" with the title.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Uses the system `UIStepper` with the label in a `UILabel` beside it. Holding a button repeats the step. VoiceOver treats the stepper as an adjustable element.
+A `UILabel` and a `UIStepper`, the title on the leading side and the stepper at the trailing edge.
 </Tab>
 <Tab value="Android">
-Android has no stepper widget, so Vex UI shows the label in a `TextView` followed by two icon `MaterialButton`s for minus and plus. Holding a button repeats the step. TalkBack announces each button with the current value.
+Android has no stepper, so it is a container holding the title and two outlined capsule buttons showing remove and add icons.
 </Tab>
 </Tabs>
+
+## Testing
+
+`tester.increment(finder)` and `tester.decrement(finder)` tap the buttons. At the end of the range they do nothing.
 
 ## See also
 
 - [Slider](/docs/api/controls/slider)
-- [Picker](/docs/api/controls/picker)
-- [Effects](/docs/api/state/effects)
+- [Binding](/docs/api/state/binding)
 - [Controls guide](/docs/ui/controls)

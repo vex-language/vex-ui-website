@@ -123,10 +123,10 @@ struct ProfileCard: View {
             Text(name).font(.headline)
             Spacer()
         }
-        Button(if following.value { "Following" } else { "Follow" },
-               style: if following.value { .tonal } else { .filled }) {
+        Button(if following.value { "Following" } else { "Follow" }) {
             following.value = !following.value
         }
+        .style(if following.value { .tinted } else { .filled })
     }
     .padding(16)
     .background(.surface)
