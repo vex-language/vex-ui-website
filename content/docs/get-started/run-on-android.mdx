@@ -1,14 +1,34 @@
 ---
 title: Run on Android
 description: Run your app on an Android emulator or phone from macOS, Windows or Linux, and choose which device to use.
-badge: Planned
 ---
 
-<Callout type="warn" title="Planned">
-  Android support is Phase 4 of Vex UI and isn't built yet: the app's `android/` project doesn't build until the Android layer and its Gradle plugin exist. Its details may change before it lands.
+<Callout type="warn" title="Partly available">
+  The Android layer runs your views as the platform's own widgets, and the app's `android/` project builds and runs from Android Studio, as [Run from Android Studio today](#run-from-android-studio-today) describes. The `vex run` and `vex devices` commands that the rest of this page shows, and hot reload on Android, are planned; their details may change before they land.
 </Callout>
 
 `vex run --target android` builds your app for Android, installs it on an emulator or a connected phone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). Android builds work on macOS, Windows and Linux, with Android Studio's SDK and NDK installed; see [Install](/docs/get-started/install).
+
+Vex UI uses only the platform's own widgets on Android, with no Material Components or AndroidX library. A new app has no library dependencies, and its release APK for one ARM64 phone is about 590 KB.
+
+## Run from Android Studio today
+
+<Steps>
+<Step>
+
+### Open the project
+
+In Android Studio, choose **Open** and pick the app's `android/` folder. Creating the app wrote `android/vex.properties`, which tells the build where the SDK and `package:ui` are.
+
+</Step>
+<Step>
+
+### Pick a device and press Run
+
+Choose an emulator or a connected phone in the toolbar and press **Run**. The framework's Gradle plugin compiles your Vex code for each ABI, and Android Studio installs the app and starts it. `./gradlew assembleDebug` in `android/` builds the same APK from the terminal.
+
+</Step>
+</Steps>
 
 ## Run on an emulator
 
@@ -104,7 +124,7 @@ Debug and release builds both compile your Vex code to native machine code for t
 
 `android/` is your app's own Gradle project, committed with the rest of the code. Open it in Android Studio for its tools, such as Logcat filters, the Layout Inspector or the profilers, and to change the app's native settings: its name in `res/values/strings.xml`, the application id and `minSdk` in `app/build.gradle.kts`, permissions in `AndroidManifest.xml`, and the icon and theme under `res/`. Tools never rewrite it, so your changes stay.
 
-`vex run` and `vex build` write `android/vex.properties`, a git-ignored file with the SDK path, the package folders and the version, and then run the project's pinned Gradle wrapper. A Gradle plugin from `package:ui` builds the Vex code for each ABI and sets `compileSdk` and `targetSdk`. Once `vex.properties` exists, `./gradlew assembleDebug` in `android/` builds the same way. The wrapper scripts, `gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar`, will be committed with the Android template; until then, `gradle wrapper` in `android/` writes them. [Project structure](/docs/get-started/project-structure#native-projects) lists what lives where.
+`android/vex.properties` is a git-ignored file with the SDK path, the package folders, the version and the API levels; creating the app writes it, and `vex run` and `vex build` will write it again before each build. A Gradle plugin from `package:ui` builds the Vex code for each ABI, adds the framework's host activity and sets `compileSdk` and `targetSdk`. It adds no library dependencies. Once `vex.properties` exists, `./gradlew assembleDebug` in `android/` builds the same way. `gradle/wrapper/gradle-wrapper.properties`, which pins the Gradle version and its checksum, is committed; the wrapper scripts and jar are written from `package:ui` and kept out of the repository. [Project structure](/docs/get-started/project-structure#native-projects) lists what lives where.
 
 ## Troubleshooting
 

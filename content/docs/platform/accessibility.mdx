@@ -7,7 +7,7 @@ description: Make every screen usable with VoiceOver, TalkBack, larger text and 
   This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
 </Callout>
 
-Vex UI draws real platform widgets, so a `Button` is a `UIButton` on iOS and a `MaterialButton` on Android, and screen readers already know how to describe and activate it. Most of an app is accessible without extra work. What the framework can't know is what your custom views mean: that an icon on its own marks a task as done, that a row of three texts is one task, or that a heading starts a new part of the screen.
+Vex UI draws real platform widgets, so a `Button` is a `UIButton` on iOS and a platform `Button` on Android, and screen readers already know how to describe and activate it. Most of an app is accessible without extra work. What the framework can't know is what your custom views mean: that an icon on its own marks a task as done, that a row of three texts is one task, or that a heading starts a new part of the screen.
 
 This guide covers the gaps you fill yourself: labels for icons and images, grouping, headings, custom actions, announcements, text size and motion. It uses the task row of the Todo app throughout.
 

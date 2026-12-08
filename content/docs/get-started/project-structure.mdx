@@ -89,7 +89,7 @@ android-min = 30
 ```
 
 <Callout type="info" title="Android">
-  On Android, `vex` writing the version and levels into `android/vex.properties` is planned, with the rest of the Android layer.
+  On Android, creating the app writes the version and API levels into `android/vex.properties`, where the framework's Gradle plugin reads them. Writing it again before every build comes with `vex run` and `vex build` for Android, which are planned.
 </Callout>
 
 Everything else about the app, such as its display name, identifier, icon, launch screen, permissions, signing and capabilities, is set in the native projects, the same way as in any iOS or Android app. [Native projects](#native-projects) shows where.
@@ -257,7 +257,7 @@ Tools never rewrite a committed file in `ios/` or `android/`. Values that depend
 | File | Holds |
 |---|---|
 | `ios/Vex/Generated.xcconfig` | The path to the SDK and to the package folders, the version and build number, and the link flags for the compiled Vex code |
-| `android/vex.properties` | The path to the SDK and to the package folders, and the version name and code |
+| `android/vex.properties` | The path to the SDK and to the package folders, the version name and code, and the API levels |
 
 No absolute path is committed, so the project builds on any machine and in CI once a `vex` command has written these files. `vex clean` removes them along with `build/`, and never touches a committed file.
 

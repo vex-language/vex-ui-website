@@ -18,7 +18,7 @@ Vex UI isn't released yet, and there is no preview build to install. Where the f
 - **Design:** done. The view model, state, layout, rendering, errors, testing and app commands are settled.
 - **Core:** in progress. Views, state and layout are being built and tested on your computer, without a phone.
 - **iOS:** in progress. Rendering, the native host and text input run on the iOS Simulator; apps run on simulators from the Vex UI VS Code extension, with hot reload; running on devices, and `vex new --app` and `vex run` for apps, are planned.
-- **Android:** not started.
+- **Android:** in progress. The host, the views and their events run on phones with the platform's own widgets, and the app's `android/` project builds from Android Studio; `vex run` for Android and hot reload there are planned.
 
 ## Choose your starting point
 
@@ -76,7 +76,7 @@ fn main() {
 }
 ```
 
-`Counter` is a view because it conforms to `View` and returns its content from `body`. Tapping **Add** assigns a new value to `count`, and Vex UI shows the new number. On iOS the text is a `UILabel` and the button a `UIButton`; on Android they are a `TextView` and a `MaterialButton`.
+`Counter` is a view because it conforms to `View` and returns its content from `body`. Tapping **Add** assigns a new value to `count`, and Vex UI shows the new number. On iOS the text is a `UILabel` and the button a `UIButton`; on Android they are a `TextView` and a platform `Button`.
 
 ## How it works
 

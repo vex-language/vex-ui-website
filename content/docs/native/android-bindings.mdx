@@ -216,9 +216,9 @@ Both broadcasts are system broadcasts, so the receiver needs no export flag on A
 
 ## AndroidX and other libraries
 
-The AndroidX libraries Vex UI itself uses, including `androidx.core`, `androidx.appcompat`, `androidx.fragment` and Material Components, are always in the app and can be bound like SDK classes.
+Vex UI itself uses no AndroidX or Material Components library: its Android host and views use only the platform's own classes, so a new app has no library dependencies. Any library you call, AndroidX included, is one you add. An app that adds AndroidX libraries also sets `android.useAndroidX=true` in `android/gradle.properties`.
 
-For any other library, add its `.aar` or `.jar` file to your project and list it in `[c.android]`. The build adds it to the app's classpath, and `vex bind android` reads its classes, here `CustomTabsIntent` and `CustomTabsIntent$Builder`:
+Add the library's `.aar` or `.jar` file to your project and list it in `[c.android]`. The build adds it to the app's classpath, and `vex bind android` reads its classes, here `CustomTabsIntent` and `CustomTabsIntent$Builder`:
 
 ```toml title="package.toml"
 [c.android]

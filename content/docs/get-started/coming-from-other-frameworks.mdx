@@ -14,7 +14,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
 
 ## What is different
 
-- **Real native widgets.** A Vex UI `Button` is a `UIButton` on iOS and a `MaterialButton` on Android. There is no drawing engine, so text, scrolling, accessibility and input behave exactly like other apps on each platform. This is closest to React Native's model, without a JavaScript runtime or a bridge.
+- **Real native widgets.** A Vex UI `Button` is a `UIButton` on iOS and the platform's own `Button` on Android. There is no drawing engine, so text, scrolling, accessibility and input behave exactly like other apps on each platform. This is closest to React Native's model, without a JavaScript runtime or a bridge.
 - **One language, compiled ahead of time.** Your views, state and business logic are Vex code compiled to machine code. There is no separate markup, styling language or build-time code generator.
 - **One layout model on both platforms.** Layout is computed in Vex with a flex-style model, so a screen has the same size and position on iOS and Android, even though each widget looks native.
 - **State is an explicit value.** `State` holds a view's own data, and stores of cells from [`package:ui/state`](/docs/state/state-package) hold shared data. Reading `count.value` registers the dependency, and assigning to it schedules the update, with no annotations or wrappers.
@@ -60,7 +60,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `animate*AsState` | [`.animation(curve, value:)`](/docs/api/animation/animate) |
     | `MaterialTheme` | [`Theme`](/docs/api/styling/theme) |
 
-    On Android, Vex UI uses Material Components views, so your app keeps the Material look of the platform. By default, a change to a `State` runs the `body` of the view that read it again, and its children rebuild with it. For recomposition-scope granularity, [`Watch`](/docs/api/state/watch) and [`Live`](/docs/api/state/live) from [`package:ui/state`](/docs/state/state-package) re-run only a block or a single native view.
+    On Android, Vex UI uses the platform's own widgets, with no Material Components or AndroidX library, and draws their looks from your theme. By default, a change to a `State` runs the `body` of the view that read it again, and its children rebuild with it. For recomposition-scope granularity, [`Watch`](/docs/api/state/watch) and [`Live`](/docs/api/state/live) from [`package:ui/state`](/docs/state/state-package) re-run only a block or a single native view.
   </Tab>
   <Tab value="Flutter">
     | Flutter | Vex UI |
