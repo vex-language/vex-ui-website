@@ -12,7 +12,7 @@ const description = 'Release announcements, engineering deep dives and roadmap u
 export const metadata: Metadata = {
   title: 'Blog',
   description,
-  alternates: { canonical: '/blog' },
+  alternates: { canonical: '/blog', types: { 'application/rss+xml': '/blog/rss.xml' } },
   ...social({ title: 'Vex UI blog', description, url: '/blog', image: ogImageUrl('/blog') }),
 };
 
