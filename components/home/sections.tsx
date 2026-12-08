@@ -149,7 +149,9 @@ export function Pillars() {
               <h3 className="font-display text-[26px]">{p.title}</h3>
               <p className="text-[15px] leading-6 text-muted">{p.body}</p>
               <div className="mt-1">
-                <ArrowLink href={p.href}>Learn more</ArrowLink>
+                <ArrowLink href={p.href}>
+                  Learn more<span className="sr-only">: {p.title}</span>
+                </ArrowLink>
               </div>
             </div>
           </Card>
