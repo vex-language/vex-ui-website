@@ -128,12 +128,13 @@ The work runs on the same event loop as the UI, so assigning state from it is sa
 
 ```vex
 struct SyncButton: View {
+    tasks: TaskStore
     syncing = State(false)
     running = State<Future<void>?>(nil)
 
     async fn runSync() {
         syncing.value = true
-        await todo.sync()
+        await tasks.sync()
         syncing.value = false
     }
 
@@ -163,6 +164,7 @@ Cancelling a task also cancels the tasks it started. If `load()` starts two requ
 
 ```vex
 struct SearchScreen: View {
+    tasks: TaskStore
     query = State("")
     results = State<[Task]>([])
 
@@ -172,7 +174,7 @@ struct SearchScreen: View {
         List(results.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
     .onChange(of: query.value) { old, new in
-        results.value = todo.tasks.filter { it.title.lower().contains(new.lower()) }
+        results.value = tasks.items.value.filter { it.title.lower().contains(new.lower()) }
     }
 }
 ```
@@ -283,7 +285,7 @@ async fn importTasks(csv: string) -> [Task] {
 async fn runImport(csv: string) {
     let imported = await importTasks(csv)
     for task in imported {
-        todo.add(task.title)
+        tasks.add(task.title)
     }
 }
 ```

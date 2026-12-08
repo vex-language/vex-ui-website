@@ -69,9 +69,11 @@ Pass an `UpdatePolicy` in [`AppConfig`](/docs/api/app/app-config):
 import "package:ui"
 
 fn main() {
-    todo.load()
-    app(RootView(), config: AppConfig(
+    let stores = AppStores(tasks: TaskStore())
+    stores.tasks.load()
+    app(RootView(stores: stores), config: AppConfig(
         name: "Todo",
+        stores: stores,
         update: UpdatePolicy(
             configUrl: "https://todo.example.com/app-version.json",
             storeUrl: StoreUrls(

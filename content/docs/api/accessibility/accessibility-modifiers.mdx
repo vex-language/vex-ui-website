@@ -183,11 +183,13 @@ Row(spacing: 8) {
 
 ```vex
 fn clearDone() {
-    let count = tasks.value.filter { it.done }.len
-    tasks.value = tasks.value.filter { !it.done }
+    let count = tasks.items.value.filter { it.done }.len
+    tasks.removeDone()
     announce("Removed {count} completed tasks")
 }
 ```
+
+`removeDone` is a method of the Todo app's task store.
 
 A [toast](/docs/api/navigation/toast) already announces its message, so don't call both.
 

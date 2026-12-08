@@ -135,11 +135,12 @@ import "package:ui"
 import "vex:datetime"
 
 struct DayScreen: View {
+    tasks: TaskStore
     day = State(datetime.now())
 
     fn body() -> View {
         let rtl = Environment.current.layoutDirection == .rightToLeft
-        let dayTasks = tasks.value.filter { t in
+        let dayTasks = tasks.items.value.filter { t in
             if let due = t.due { due.day == day.value.day && due.month == day.value.month } else { false }
         }
 

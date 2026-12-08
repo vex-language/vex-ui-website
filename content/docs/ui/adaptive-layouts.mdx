@@ -173,14 +173,14 @@ Rotating a phone moves the notch or camera cut-out to the side. Content inside t
 
 ```vex
 struct BottomBar: View {
+    tasks: TaskStore
+
     fn body() -> View {
         let insets = Environment.current.safeArea
-        let left = tasks.value.filter { !it.done }.len
+        let left = tasks.items.value.filter { !it.done }.len
 
         return Row {
-            Button("Clear completed") {
-                tasks.value = tasks.value.filter { !it.done }
-            }.style(.text)
+            Button("Clear completed") { tasks.removeDone() }.style(.text)
             Spacer()
             Text("{left} left").foregroundColor(.secondary)
         }

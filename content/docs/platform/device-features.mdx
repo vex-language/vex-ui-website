@@ -34,16 +34,17 @@ Confirm what the user did with a short vibration. Match the feedback to the even
 import "package:ui"
 
 struct TaskRow: View {
+    tasks: TaskStore
     task: Task
 
     fn body() -> View => Toggle(task.title, isOn: constant(task.done)).style(.checkbox)
         .onTap {
-            todo.toggle(task.id)
+            tasks.toggle(task.id)
             Haptics.impact(.light)
         }
         .swipeActions {
             SwipeAction("Delete", icon: "trash", role: .destructive) {
-                todo.remove(task.id)
+                tasks.remove(task.id)
                 Haptics.notify(.warning)
             }
         }
@@ -222,7 +223,7 @@ The system moves your app between active, inactive and background as the user sw
 ```vex
 RootView()
     .onPhaseChange { phase in
-        if phase == .background { todo.save() }
+        if phase == .background { tasks.save() }
     }
 ```
 

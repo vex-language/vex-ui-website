@@ -64,9 +64,9 @@ When `reduceMotion` is on, replace movement with a fade or skip the animation:
 ```vex
 fn complete(task: Task) {
     if Environment.current.reduceMotion {
-        todo.toggle(task.id)
+        tasks.toggle(task.id)
     } else {
-        animate(.spring(response: 0.4, damping: 0.8)) { todo.toggle(task.id) }
+        animate(.spring(response: 0.4, damping: 0.8)) { tasks.toggle(task.id) }
     }
 }
 ```
