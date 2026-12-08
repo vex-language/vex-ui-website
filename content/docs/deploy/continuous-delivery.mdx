@@ -58,13 +58,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install the Vex UI SDK
+      - name: Install Vex UI
         run: |
-          curl -fsSL -o sdk.tar.xz \
-            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-linux-x64.tar.xz"
-          mkdir -p "$HOME/sdk"
-          tar -xJf sdk.tar.xz -C "$HOME/sdk"
-          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://ui.vexlang.org/install.sh | VEX_NO_PATH=1 sh
+          echo "$HOME/sdk/vex-sdk/bin" >> "$GITHUB_PATH"
 
       - run: vex get
       - run: vex fmt --check
@@ -83,13 +80,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install the Vex UI SDK
+      - name: Install Vex UI
         run: |
-          curl -fsSL -o sdk.tar.xz \
-            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-linux-x64.tar.xz"
-          mkdir -p "$HOME/sdk"
-          tar -xJf sdk.tar.xz -C "$HOME/sdk"
-          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://ui.vexlang.org/install.sh | VEX_NO_PATH=1 sh
+          echo "$HOME/sdk/vex-sdk/bin" >> "$GITHUB_PATH"
 
       - name: Restore the upload key
         env:
@@ -133,13 +127,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install the Vex UI SDK
+      - name: Install Vex UI
         run: |
-          curl -fsSL -o sdk.tar.xz \
-            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-macos-arm64.tar.xz"
-          mkdir -p "$HOME/sdk"
-          tar -xJf sdk.tar.xz -C "$HOME/sdk"
-          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://ui.vexlang.org/install.sh | VEX_NO_PATH=1 sh
+          echo "$HOME/sdk/vex-sdk/bin" >> "$GITHUB_PATH"
 
       - name: Install the App Store Connect API key
         env:
@@ -186,7 +177,7 @@ The check job runs first. When it passes, the Android and iOS jobs run side by s
 
 ### Installing the SDK
 
-The SDK is one archive with no installer, so each job downloads it from the releases page, unpacks it and adds `bin` to the `PATH`, exactly as in [Install](/docs/get-started/install). Pin `VEX_UI_VERSION` so every build uses the same SDK, and raise it deliberately. One framework version always comes with one Vex version, so this pins the whole toolchain. To be sure of the download, check its SHA-256 as well.
+Each job installs Vex UI with the same command as [Install](/docs/get-started/install). `VEX_NO_PATH=1` leaves shell startup files alone, and the next line adds the SDK's `bin` folder to the job's `PATH` instead. The script installs the version in `VEX_UI_VERSION`, so pin it to make every build use the same SDK, and raise it deliberately. One framework version always comes with one Vex version, so this pins the whole toolchain. The script checks each download against the release's SHA-256 checksums.
 
 GitHub's Ubuntu runners come with the Android SDK and NDK, and set `ANDROID_HOME`, so `vex` finds them without further setup. `vex doctor` in each build job prints the versions in use, which helps when a build that worked locally fails on CI.
 
@@ -228,13 +219,10 @@ View tests in the check job cover most of the app. To also run the [integration 
           distribution: temurin
           java-version: "17"
 
-      - name: Install the Vex UI SDK
+      - name: Install Vex UI
         run: |
-          curl -fsSL -o sdk.tar.xz \
-            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-linux-x64.tar.xz"
-          mkdir -p "$HOME/sdk"
-          tar -xJf sdk.tar.xz -C "$HOME/sdk"
-          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://ui.vexlang.org/install.sh | VEX_NO_PATH=1 sh
+          echo "$HOME/sdk/vex-sdk/bin" >> "$GITHUB_PATH"
 
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -256,7 +244,7 @@ Screenshots taken with `screenshot` in the tests are kept as an artefact, so you
 
 The steps translate directly to GitLab CI, Bitrise, CircleCI, Codemagic or a machine of your own:
 
-1. Download the SDK archive for the runner's system and add `bin` to the `PATH`.
+1. Install Vex UI with the install command, setting `VEX_UI_VERSION`, and add `~/sdk/vex-sdk/bin` to the `PATH`.
 2. Run `vex get`, `vex fmt --check`, `vex check` and `vex test`. Each exits with 1 on failure.
 3. Restore the upload keystore from the service's secret storage, and set the `VEX_ANDROID_*` signing variables.
 4. Run `vex build --target android` on Linux or macOS, and `vex build --target ios` on macOS.

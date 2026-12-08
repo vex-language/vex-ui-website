@@ -123,13 +123,10 @@ jobs:
       VEX_UI_VERSION: "1.0.0"
     steps:
       - uses: actions/checkout@v4
-      - name: Install the Vex UI SDK
+      - name: Install Vex UI
         run: |
-          curl -fsSL -o sdk.tar.xz \
-            "https://github.com/vex-language/vex-ui/releases/download/v${VEX_UI_VERSION}/vex-ui-sdk-${VEX_UI_VERSION}-macos-arm64.tar.xz"
-          mkdir -p "$HOME/sdk"
-          tar -xJf sdk.tar.xz -C "$HOME/sdk"
-          echo "$HOME/sdk/vex-ui-sdk/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://ui.vexlang.org/install.sh | VEX_NO_PATH=1 sh
+          echo "$HOME/sdk/vex-sdk/bin" >> "$GITHUB_PATH"
       - name: Check the tag matches the manifest
         run: grep -q "version = \"${GITHUB_REF_NAME#v}\"" package.toml
       - run: vex fmt --check
