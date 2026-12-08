@@ -133,36 +133,9 @@ vex build --print-app-info --json
 
 The tools never rewrite these files. Values that depend on your machine or the build go into the git-ignored `ios/Vex/Generated.xcconfig` and `android/vex.properties`, which every `vex run` and `vex build` writes again. See [project structure](/docs/get-started/project-structure).
 
-## [app.links]
+## Links
 
-<Callout type="info" title="Planned">
-`[app.links]` is planned, and its fields may change.
-</Callout>
-
-The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. The [`Links`](/docs/api/navigation/deep-link-routing) in `AppConfig.links` match them and turn them into destinations; see the [deep links guide](/docs/platform/deep-links).
-
-```toml
-[app.links]
-schemes = ["todo"]
-domains = ["todo.example.com"]
-paths = ["/tasks/*", "/lists/*", "/settings"]
-```
-
-| Field | Type | Default | Meaning |
-|---|---|---|---|
-| `schemes` | [string] | `[]` | Custom URL schemes the app opens, without `://`, such as `todo` for `todo://tasks/42`. |
-| `domains` | [string] | `[]` | Web domains whose links open the app. Each domain must serve the verification files described in [proving you own the domain](/docs/platform/deep-links#proving-you-own-the-domain). |
-| `paths` | [string] | every path | The paths on those domains that open the app; other paths stay in the browser. `*` matches the rest of a path. |
-
-How the table reaches the committed native projects isn't settled yet. Until it lands, add links in the native projects yourself: URL schemes under `CFBundleURLTypes` in `Info.plist` and the `applinks:` domains under Associated Domains in Xcode on iOS, and intent filters in `AndroidManifest.xml` on Android.
-
-Once flavors are available, a flavor installed next to the production app shouldn't claim the same links. Give it its own in a `[flavors.<name>.links]` table. It takes the same fields, and each field it sets overrides the one in `[app.links]` for that flavor:
-
-```toml
-[flavors.staging.links]
-schemes = ["todo-staging"]
-domains = ["staging.todo.example.com"]
-```
+`package.toml` has no table for the links that open the app. Register them in the native projects, the same way as in any iOS or Android app: universal links under Associated Domains in Xcode and URL schemes under `CFBundleURLTypes` in `Info.plist` on iOS, and intent filters on `MainActivity` in `AndroidManifest.xml`, with `android:autoVerify="true"` for App Links, on Android. Prefer universal links and App Links; use a custom scheme only for returning to the app from a flow it started. The [`Links`](/docs/api/navigation/deep-link-routing) in `AppConfig.links` match incoming links in code; see the [deep links guide](/docs/platform/deep-links).
 
 ## [firebase]
 

@@ -157,7 +157,6 @@ pub struct TodoScreen: View {
     fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         Text(task.title)
     }
-    .navigationTitle("Todo")
 }
 ```
 
@@ -169,7 +168,7 @@ pub struct App: View {
 }
 ```
 
-`List` takes the items, a way to identify each one, and a trailing block that builds a row. The `id:` closure lets Vex UI tell rows apart when the list changes, so it can animate insertions and keep each native cell matched to the right task. [`.navigationTitle`](/docs/api/navigation/navigation-stack) gives the screen a title in its native navigation bar.
+`List` takes the items, a way to identify each one, and a trailing block that builds a row. The `id:` closure lets Vex UI tell rows apart when the list changes, so it can animate insertions and keep each native cell matched to the right task. The screen has no navigation bar yet: titles and back buttons come from a [`NavigationStack`](/docs/api/navigation/navigation-stack), which [Navigation](/docs/ui/navigation) adds when the app has more than one screen.
 
 Because the root view changed, press `R` in the terminal for a hot restart this time.
 
@@ -203,7 +202,6 @@ pub struct TodoScreen: View {
     fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
         Toggle(task.title, isOn: doneBinding(task)).style(.checkbox)
     }
-    .navigationTitle("Todo")
 }
 ```
 
@@ -243,7 +241,6 @@ pub struct TodoScreen: View {
             Toggle(task.title, isOn: doneBinding(task)).style(.checkbox)
         }
     }
-    .navigationTitle("Todo")
 }
 ```
 
@@ -276,7 +273,6 @@ fn body() -> View {
             .foregroundColor(.secondary)
             .padding(12)
     }
-    .navigationTitle("Todo")
     .toolbar {
         Button("Clear done") {
             tasks.value = tasks.value.filter { !it.done }
