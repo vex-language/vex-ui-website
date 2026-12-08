@@ -22,7 +22,7 @@ This guide tours those features using the Todo app, then shows where to go for f
 | Device and system information | [`Platform`](/docs/api/platform/platform) | `UIDevice` | `Build` |
 | App version and identity | [`AppInfo`](/docs/api/platform/app-info) | `Bundle.main` | `PackageManager` |
 | Secrets and settings | [`SecureStorage` and `Preferences`](/docs/api/platform/secure-storage) | Keychain, `UserDefaults` | Keystore, `SharedPreferences` |
-| Toasts | [`showToast`](/docs/api/navigation/toast) | Native banner | `Toast` |
+| Toasts | [`.toast`](/docs/api/navigation/toast) | A capsule banner drawn by Vex UI | A view in the app's window |
 
 None of these needs a permission or a manifest entry, except `canOpenUrl` for custom schemes, covered below.
 
@@ -68,9 +68,11 @@ Copy text with one call. Pair it with a toast or a haptic so the user knows it w
 ```vex
 Button("Copy link") {
     Clipboard.copy("https://todo.example.com/lists/{list.id}")
-    showToast("Link copied")
+    router.notice.value = .linkCopied
 }.style(.text)
 ```
+
+`.linkCopied` is a case of the router's `Notice` enum, which the app shows with [`.toast`](/docs/api/navigation/toast).
 
 Read the clipboard only when the user asks, for example from a "Paste" button. iOS shows a paste notice, or asks for consent, every time an app reads the clipboard without a user action:
 
@@ -96,12 +98,8 @@ struct TaskDetail: View {
     }
     .padding(16)
     .toolbar {
-        ToolbarItem {
-            Button.content(action: fn() {
-                share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
-            }) {
-                Icon("share").accessibilityLabel("Share task")
-            }.style(.text)
+        Button("Share task", icon: .share) {
+            share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
         }
     }
 }
@@ -117,12 +115,14 @@ Share a link to your own app's content, and the [deep links guide](/docs/platfor
 import "vex:http"
 
 struct SupportSection: View {
+    router: Router
+
     async fn emailSupport() {
         let subject = "Todo {AppInfo.version} on {Platform.deviceModel}"
         let opened = await openUrl("mailto:help@todo.example.com?subject={http.encodeQuery(subject)}")
         if !opened {
             Clipboard.copy("help@todo.example.com")
-            showToast("No mail app. Address copied.")
+            router.notice.value = .addressCopied
         }
     }
 

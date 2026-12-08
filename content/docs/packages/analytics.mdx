@@ -108,7 +108,7 @@ With a crash-reporting provider configured, crashes are reported automatically. 
 ```vex
 try await sync() catch e {
     Analytics.recordError(e, context: "sync")
-    showToast("Couldn't sync. Your changes are saved on this phone.")
+    router.notice.value = .syncFailed
 }
 
 Analytics.breadcrumb("Opened shared list")

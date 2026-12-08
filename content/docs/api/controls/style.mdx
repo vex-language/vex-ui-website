@@ -73,7 +73,7 @@ Column(spacing: 12, alignment: .leading) {
     Toggle("Remember me", isOn: remember)
     Toggle("Send a summary", isOn: summary)
     Row(spacing: 8) {
-        Button("Cancel") { back() }
+        Button("Cancel") { router.pop() }
         Button("Save") { await save() }.style(.filled)
     }
 }

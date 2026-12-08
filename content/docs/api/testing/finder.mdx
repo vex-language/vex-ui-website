@@ -50,6 +50,7 @@ import "package:ui"
 import "vex:datetime"
 
 struct TaskEditor: View {
+    let onSaved: fn()
     let title = State("")
     let due = State(datetime.now())
     let error = State<string?>(nil)
@@ -59,7 +60,7 @@ struct TaskEditor: View {
             error.value = "Title is required"
             return
         }
-        back()
+        onSaved()
     }
 
     fn body() -> View => Form {
@@ -75,7 +76,7 @@ struct TaskEditor: View {
 
 ```vex
 test "save asks for a title" {
-    let tester = ViewTester(TaskEditor())
+    let tester = ViewTester(TaskEditor(onSaved: fn() {}))
     tester.tap(tester.find(testId: "task-save"))
     expect(tester.find(text: "Title is required").exists)
 }

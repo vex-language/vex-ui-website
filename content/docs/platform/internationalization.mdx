@@ -68,7 +68,7 @@ import "package:ui"
 struct TaskListScreen: View {
     draft = State("")
 
-    fn body() -> View => NavigationStack(title: tr("tasks.title")) {
+    fn body() -> View => Column {
         Row(spacing: 8) {
             TextField(tr("tasks.placeholder"), text: draft)
             Button(tr("tasks.add")) {
@@ -82,6 +82,7 @@ struct TaskListScreen: View {
             Text(tr("tasks.empty")).foregroundColor(.secondary)
         }
     }
+    .navigationTitle(tr("tasks.title"))
 }
 ```
 

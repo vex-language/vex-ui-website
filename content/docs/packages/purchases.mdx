@@ -110,7 +110,7 @@ async fn buy(product: Product) {
         purchased(transaction) => {
             try? await api.verify(transaction.signedData)
             await Purchases.finish(transaction)
-            back()
+            router.pop()
         }
         pending => message.value = "Your purchase is waiting for approval."
         cancelled => {}

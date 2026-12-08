@@ -44,40 +44,39 @@ The Todo app shows the list and the selected task side by side when there is roo
 import "package:ui"
 
 struct TasksHome: View {
-    selected = State<Task?>(nil)
+    tasks: TaskStore
+    router: Router
+    selected = State<int?>(nil)
 
     fn body() -> View => SizeReader { size in
         return if size.width >= 700 {
             Row {
-                TaskListPane(selected: selected, pushes: false).frame(width: 340)
+                TaskListPane(tasks: tasks) { id in selected.value = id }.frame(width: 340)
                 Divider()
-                if let task = selected.value {
-                    TaskDetailScreen(task: task).flex()
+                if let id = selected.value {
+                    TaskDetailScreen(id: id, tasks: tasks, router: router).flex()
                 } else {
                     Text("Select a task").foregroundColor(.secondary).fill()
                 }
             }
         } else {
-            NavigationStack(title: "Tasks") {
-                TaskListPane(selected: selected, pushes: true)
+            NavigationStack(path: router.tasks, root: TaskListPane(tasks: tasks) { id in router.push(.detail(id: id)) }) { route in
+                match route {
+                    detail(id) => TaskDetailScreen(id: id, tasks: tasks, router: router)
+                    edit(id) => EditTaskScreen(id: id, tasks: tasks, router: router)
+                }
             }
+            .navigationTitle("Tasks")
         }
     }
 }
 
 struct TaskListPane: View {
-    selected: Binding<Task?>
-    pushes: bool
+    tasks: TaskStore
+    open: fn(int)
 
-    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
-        TaskRow(task: task).onTap { open(task) }
-    }
-
-    fn open(task: Task) {
-        selected.value = task
-        if pushes {
-            navigate(to: TaskDetailScreen(task: task))
-        }
+    fn body() -> View => List(tasks.items.value, id: fn(task) => task.id) { task in
+        TaskRow(task: task).onTap { open(task.id) }
     }
 }
 ```

@@ -41,11 +41,13 @@ A help screen with contact options:
 import "package:ui"
 
 struct HelpScreen: View {
+    router: Router
+
     async fn emailSupport() {
         let opened = await openUrl("mailto:help@todo.example.com?subject=Todo%20feedback")
         if !opened {
             Clipboard.copy("help@todo.example.com")
-            showToast("Address copied")
+            router.notice.value = .addressCopied
         }
     }
 

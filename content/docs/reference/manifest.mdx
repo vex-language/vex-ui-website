@@ -139,7 +139,7 @@ The tools never rewrite these files. Values that depend on your machine or the b
 `[app.links]` is planned, and its fields may change.
 </Callout>
 
-The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. `.onOpenUrl` receives them and a [`Router`](/docs/api/navigation/deep-link-routing) turns them into screens; see the [deep links guide](/docs/platform/deep-links).
+The links that open the app: custom URL schemes, and web domains for universal links on iOS and App Links on Android. The [`Links`](/docs/api/navigation/deep-link-routing) in `AppConfig.links` match them and turn them into destinations; see the [deep links guide](/docs/platform/deep-links).
 
 ```toml
 [app.links]

@@ -68,6 +68,7 @@ import "package:ui"
 import "package:camera"
 
 struct ReceiptCamera: View {
+    let onPhoto: fn(Photo)
     let camera = Camera(position: .back)
     flash = State(FlashMode.auto)
     busy = State(false)
@@ -75,7 +76,7 @@ struct ReceiptCamera: View {
     async fn capture() {
         busy.value = true
         if let photo = try? await camera.takePhoto(flash: flash.value) {
-            navigate(to: AttachPhotoScreen(photo: photo))
+            onPhoto(photo)
         }
         busy.value = false
     }
@@ -104,7 +105,7 @@ struct ReceiptCamera: View {
 
 The camera starts when `CameraPreview` appears and stops when it leaves the screen or the app goes to the background, so it never runs unseen. Call `stop()` to release it early.
 
-`takePhoto` returns a `Photo` with the JPEG data, already rotated to match how the user held the phone:
+The screen hands the photo to `onPhoto`, so the screen that showed the camera decides what happens next. `takePhoto` returns a `Photo` with the JPEG data, already rotated to match how the user held the phone:
 
 ```vex
 struct AttachPhotoScreen: View {
@@ -126,13 +127,14 @@ Keep a `recording` state next to the camera, and start and stop recording from a
 
 ```vex
 struct VideoCamera: View {
+    onVideo: fn(Video)
     camera = Camera(position: .back)
     recording = State(false)
 
     async fn toggleRecording() {
         if recording.value {
             if let video = try? await camera.stopRecording() {
-                navigate(to: AttachVideoScreen(path: video.path, duration: video.duration))
+                onVideo(video)
             }
             recording.value = false
         } else {
@@ -160,14 +162,16 @@ import "package:ui"
 import "package:camera"
 
 struct JoinListScreen: View {
+    router: Router
     handled = State(false)
 
     fn body() -> View => BarcodeScanner(formats: [.qr]) { code in
+        let prefix = "todo://lists/"
         if handled.value { return }
-        if code.value.startsWith("todo://lists/") {
+        if code.value.startsWith(prefix) {
             handled.value = true
             Haptics.notify(.success)
-            router.open(code.value)
+            router.push(.list(id: code.value[prefix.len..]))
         }
     }
     .ignoresSafeArea()

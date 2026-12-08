@@ -50,14 +50,17 @@ import "package:ui"
 
 struct ShareListButton: View {
     listId: string
+    router: Router
 
     fn body() -> View => Button("Copy link") {
         Clipboard.copy("https://todo.example.com/lists/{listId}")
         Haptics.notify(.success)
-        showToast("Link copied")
+        router.notice.value = .linkCopied
     }.style(.tinted)
 }
 ```
+
+`.linkCopied` is a case of the router's `Notice` enum, which the app shows with [`.toast`](/docs/api/navigation/toast).
 
 Offer to paste a verification code:
 

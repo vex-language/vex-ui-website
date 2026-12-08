@@ -92,25 +92,28 @@ Scan a document, explaining what to do when access was denied:
 ```vex
 import "package:ui"
 
+enum ScanAlert: Hashable { cameraOff }
+
 struct ScanButton: View {
-    let showDenied = State(false)
+    let router: Router
+    let alert = State<ScanAlert?>(nil)
 
     async fn scan() {
         let status = await Permission.camera.request()
         if status == .granted || status == .limited {
-            navigate(to: ScannerScreen())
+            router.push(.scanner)
         } else {
-            showDenied.value = true
+            alert.value = .cameraOff
         }
     }
 
     fn body() -> View => Button("Scan document") { scan() }.style(.filled)
-        .alert("Camera access needed", isPresented: showDenied,
-            message: "Turn on camera access in Settings to scan documents.",
-            actions: [
-                AlertAction("Not now", role: .cancel),
-                AlertAction("Open Settings") { openSettings() },
-            ])
+        .alert(item: alert) { _ in
+            Dialog("Camera access needed", message: "Turn on camera access in Settings to scan documents.") {
+                Button("Not now") { }.role(.cancel)
+                Button("Open Settings") { openSettings() }
+            }
+        }
 }
 ```
 

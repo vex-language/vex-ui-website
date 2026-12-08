@@ -50,9 +50,7 @@ The Todo app used throughout these docs passes a configuration that names the ap
 import "package:ui"
 
 struct TodoApp: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        TaskListScreen()
-    }
+    fn body() -> View => TaskListScreen().navigationTitle("Tasks")
 }
 
 fn main() {
@@ -72,13 +70,14 @@ fn main() {
 struct TodoApp: View {
     loaded: State<bool> = State(false)
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
+    fn body() -> View => Column {
         if loaded.value {
             TaskListScreen()
         } else {
             Progress("Loading tasks")
         }
     }
+    .navigationTitle("Tasks")
     .task {
         if let list = try? await api.tasks() {
             tasks.value = list

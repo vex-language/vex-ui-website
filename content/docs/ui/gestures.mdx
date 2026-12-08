@@ -44,7 +44,7 @@ TaskRow(task: task)
         Haptics.selection()
         toggle(task)
     }
-    .onTap { navigate(to: TaskDetailScreen(task: task)) }
+    .onTap { router.push(.detail(id: task.id)) }
 ```
 
 The single tap then waits a moment to make sure no second tap follows. Without a double-tap handler, single taps run straight away, so only add one where it earns that small delay.
@@ -56,17 +56,21 @@ The single tap then waits a moment to make sure no second tap follows. Without a
 ```vex
 struct TaskRowWithActions: View {
     task: Task
-    showActions = State(false)
+    tasks: TaskStore
+    router: Router
+    actionsFor = State<int?>(nil)
 
     fn body() -> View => TaskRow(task: task)
         .onLongPress {
             Haptics.impact(.medium)
-            showActions.value = true
+            actionsFor.value = task.id
         }
-        .confirmationDialog(task.title, isPresented: showActions) {
-            AlertAction("Edit") { navigate(to: EditTaskScreen(task: task)) }
-            AlertAction("Delete", role: .destructive) { removeTask(task) }
-            AlertAction("Cancel", role: .cancel)
+        .confirmationDialog(item: actionsFor) { id in
+            Dialog(task.title) {
+                Button("Edit") { router.push(.edit(id: id)) }
+                Button("Delete") { await tasks.remove(id) }.role(.destructive)
+                Button("Cancel") { }.role(.cancel)
+            }
         }
 }
 ```

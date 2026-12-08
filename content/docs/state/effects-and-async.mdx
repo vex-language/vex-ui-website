@@ -82,10 +82,9 @@ struct TaskListScreen: View {
         }
     }
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        content()
-    }
-    .task { await load() }
+    fn body() -> View => content()
+        .navigationTitle("Tasks")
+        .task { await load() }
 }
 ```
 
@@ -244,17 +243,19 @@ Text(status.value)
 
 ## The app's phase
 
-`.onPhaseChange` tells you when the app moves between active, inactive and background. Apply it near the root of the app. A common use is refreshing data when the user comes back to the app. Here `refresh()` is an async method on the model that reloads the tasks from the server; calling it without `await` starts it in the background:
+`.onPhaseChange` tells you when the app moves between active, inactive and background. Apply it near the root of the app. A common use is refreshing data when the user comes back to the app. Here `refresh()` is an async method on the task store that reloads the tasks from the server; calling it without `await` starts it in the background:
 
 ```vex
-struct RootView: View {
-    fn body() -> View => TabView {
-        Tab("Tasks", icon: "checkmark") { TaskListScreen() }
-        Tab("Stats", icon: "chart.bar") { StatsScreen() }
+struct App: View {
+    stores: AppStores
+
+    fn body() -> View => TabView(selection: stores.router.tab) {
+        Tab("Tasks", icon: .checkCircle, value: .tasks) { TasksTab(stores: stores) }
+        Tab("Settings", icon: .settings, value: .settings) { SettingsTab(stores: stores) }
     }
     .onPhaseChange { phase in
         if phase == .active {
-            todo.refresh()
+            stores.tasks.refresh()
         }
     }
 }

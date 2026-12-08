@@ -90,11 +90,12 @@ struct ListTile: View {
 
 struct ListsScreen: View {
     lists: [TaskList]
+    router: Router
 
     fn body() -> View => ScrollView {
         Grid(columns: .fixed(2), spacing: 12) {
             for list in lists {
-                ListTile(list: list).onTap { navigate(to: TaskListScreen(list: list)) }
+                ListTile(list: list).onTap { router.push(.list(id: list.id)) }
             }
         }
         .padding(16)

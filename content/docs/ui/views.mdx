@@ -125,13 +125,12 @@ Splitting a screen into small views keeps each one easy to read, and it also mak
 
 ```vex
 struct TodoScreen: View {
-    fn body() -> View => NavigationStack(title: "Todo") {
-        Column {
-            NewTaskBar()
-            TaskList()
-            SummaryFooter()
-        }
+    fn body() -> View => Column {
+        NewTaskBar()
+        TaskList()
+        SummaryFooter()
     }
+    .navigationTitle("Todo")
 }
 
 struct NewTaskBar: View {

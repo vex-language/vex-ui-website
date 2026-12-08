@@ -63,7 +63,7 @@ struct TaskListScreen: View {
     let loading = State(true)
     let failed = State(false)
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
+    fn body() -> View => Column {
         if loading.value {
             Progress("Loading tasks")
         } else if failed.value {
@@ -75,6 +75,7 @@ struct TaskListScreen: View {
             List(tasks.value, id: fn(task) => task.id) { task in Text(task.title) }
         }
     }
+    .navigationTitle("Tasks")
     .task {
         let loaded = try? await api.tasks()
         if let list = loaded {

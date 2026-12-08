@@ -91,25 +91,21 @@ Plural categories follow the Unicode CLDR rules for each language, so Arabic, Po
 import "package:ui"
 
 struct TaskListScreen: View {
-    showAdd: State<bool> = State(false)
+    tasks: TaskStore
+    router: Router
 
     fn body() -> View {
-        let open = tasks.value.filter { !it.done }.len
-        return NavigationStack(title: tr("tasks.title")) {
-            List {
-                Section(footer: tr("tasks.left", values: ["count": "{open}"])) {
-                    ForEach(tasks.value, id: fn(task) => task.id) { task in
-                        TaskRow(task: task)
-                    }
+        let open = tasks.items.value.filter { !it.done }.len
+        return List {
+            Section(footer: tr("tasks.left", values: ["count": "{open}"])) {
+                ForEach(tasks.items.value, id: fn(task) => task.id) { task in
+                    TaskRow(task: task)
                 }
             }
-            .toolbar(items: [
-                ToolbarItem {
-                    Button.content(action: fn() { showAdd.value = true }) { Icon("plus") }.style(.text)
-                        .accessibilityLabel(tr("tasks.add"))
-                },
-            ])
-            .sheet(isPresented: showAdd) { AddTaskView(isPresented: showAdd) }
+        }
+        .navigationTitle(tr("tasks.title"))
+        .toolbar {
+            Button(tr("tasks.add"), icon: .add) { router.sheet.value = .newTask }
         }
     }
 }

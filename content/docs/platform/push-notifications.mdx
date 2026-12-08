@@ -127,13 +127,14 @@ import "package:ui"
 
 struct JoinListButton: View {
     list: SharedList
+    router: Router
 
     async fn join() {
         try? await api.joinList(list.id)
         if Permission.notifications.status() == .notDetermined {
             await Permission.notifications.request()
         }
-        navigate(to: TaskListScreen(listId: list.id, filter: nil))
+        router.push(.list(id: list.id))
     }
 
     fn body() -> View => Button("Join {list.name}") { join() }
@@ -206,28 +207,9 @@ Keep the `data` values small. The total message size is limited to 4 KB, and the
 
 ## Opening the right screen
 
-`Messaging.onOpen` is called when the user taps a notification, both when the app was running and when the tap launched it. Hand the URL to the router:
+When the user taps a notification, both when the app was running and when the tap launched it, its `data.url` goes through the [`Links`](/docs/api/navigation/deep-link-routing) in `AppConfig.links`, like any other link. Their `onOpen` receives the destination and calls the router, so there is no navigation code to write for notifications.
 
-```vex title="lib/root_view.vx"
-import "package:ui"
-import "package:firebase"
-
-struct RootView: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        TaskListScreen()
-    }
-    .onOpenUrl { url in router.open(url) }
-    .onAppear {
-        Messaging.onOpen { message in
-            if let url = message.data["url"] {
-                router.open(url)
-            }
-        }
-    }
-}
-```
-
-As with launch links, a notification that starts the app is delivered after the first screen appears, so the back button leads to the task list.
+A notification that launches the app is applied before the first frame, with the screens below the destination in place, so the back button leads to the task list. Use `Messaging.onOpen` only for work beyond navigating, such as marking the message as read.
 
 ## Messages while the app is open
 
@@ -237,12 +219,12 @@ When the app is in the foreground, the system doesn't show the notification by d
 Messaging.onMessage { message in
     stores.tasks.reload()
     if let title = message.title {
-        showToast(title)
+        stores.router.notice.value = .message(title)
     }
 }
 ```
 
-A message handled here isn't shown in the notification shade later. A toast can't be tapped, so when the message should lead somewhere, show a banner in your UI with a button that calls `router.open` with the message's URL.
+`.message` is a case you add to the router's `Notice` enum, shown by the app's [`.toast`](/docs/api/navigation/toast). A message handled here isn't shown in the notification shade later. When the message should lead somewhere, give the toast an action that calls `router.show` with the place it names.
 
 ## Badges
 

@@ -62,7 +62,7 @@ Five styles set how much weight a button carries. With none set, buttons are tin
 
 ```vex
 Row(spacing: 8) {
-    Button("Cancel") { back() }.style(.outlined)
+    Button("Cancel") { router.pop() }.style(.outlined)
     Button("Save") { await save() }.style(.filled)
 }
 ```

@@ -44,6 +44,8 @@ An About section that users can copy into a bug report:
 import "package:ui"
 
 struct AboutSection: View {
+    router: Router
+
     fn body() -> View {
         let details = "{AppInfo.name} {AppInfo.version} ({AppInfo.build})"
 
@@ -55,7 +57,7 @@ struct AboutSection: View {
             }
             Button("Copy details") {
                 Clipboard.copy("{details}, {Platform.deviceModel}, system {Platform.osVersion}")
-                showToast("Copied")
+                router.notice.value = .copied
             }.style(.text)
         }
     }

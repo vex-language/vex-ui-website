@@ -171,6 +171,7 @@ Load the tasks when the screen appears with `.task`, and model the three states 
 
 ```vex
 struct TaskListScreen: View {
+    router: Router
     tasks = State<[Task]>([])
     loading = State(true)
     error = State<string?>(nil)
@@ -185,7 +186,7 @@ struct TaskListScreen: View {
         loading.value = false
     }
 
-    fn body() -> View => NavigationStack(title: "Tasks") {
+    fn body() -> View => Column {
         if loading.value {
             Progress("Loading tasks")
         } else if let message = error.value {
@@ -200,6 +201,7 @@ struct TaskListScreen: View {
                 .onRefresh { await load() }
         }
     }
+    .navigationTitle("Tasks")
     .task { await load() }
 }
 ```
@@ -217,13 +219,13 @@ extension TaskListScreen {
 
         if (try? await api.update(changed)) == nil {
             tasks.value = before
-            showToast("Couldn't save. Your change was undone.")
+            router.notice.value = .saveFailed
         }
     }
 }
 ```
 
-`showToast` displays a short native message; see [Toast](/docs/api/navigation/toast).
+Setting `router.notice` shows a short message at the bottom of the screen. `.saveFailed` is a case of the router's `Notice` enum, which the app shows with [`.toast`](/docs/api/navigation/toast).
 
 ## Loading more
 
