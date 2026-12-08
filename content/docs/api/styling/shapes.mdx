@@ -72,8 +72,8 @@ struct ListTag: View {
 
 struct TodaySummary: View {
     fn body() -> View {
-        let all = tasks.value.len
-        let done = tasks.value.filter { it.done }.len
+        let all = tasks.items.value.len
+        let done = tasks.items.value.filter { it.done }.len
         return Row(spacing: 16) {
             Stack {
                 Shape(.circle).stroke(.separator, width: 6)
