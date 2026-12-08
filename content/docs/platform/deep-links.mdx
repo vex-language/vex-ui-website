@@ -7,7 +7,7 @@ description: Open a specific screen of your app from a web link, a custom URL sc
   Links are part of navigation, which isn't built yet. The Vex code on this page shows its approved design, which may still change in detail before it lands. The platform set-up is the usual one for each platform.
 </Callout>
 
-A deep link opens your app at a particular screen instead of its start screen. A teammate shares `https://todo.example.com/tasks/42` and the task opens in the app; a reminder notification carries `todo://tasks/42` and tapping it shows the task; a web page offers "Open in app".
+A deep link opens your app at a particular screen instead of its start screen. A teammate shares `https://todo.example.com/tasks/42` and the task opens in the app; a reminder notification carries the same link and tapping it shows the task; a web page offers "Open in app".
 
 Deep links have two halves. The platform half registers which links belong to your app, so the system hands them to you: that is configuration in the app's Xcode and Gradle projects, `ios/` and `android/`, and, for web links, two small files on your website. The app half decides where a URL takes the user: that is a [`Links`](/docs/api/navigation/deep-link-routing) value with a list of URL patterns, each turning a link into a destination of your own. This guide sets up both for the Todo app.
 
@@ -18,9 +18,9 @@ Deep links have two halves. The platform half registers which links belong to yo
 | Looks like | `todo://tasks/42` | `https://todo.example.com/tasks/42` |
 | Works when the app isn't installed | No, nothing happens | Yes, the website opens |
 | Proof of ownership | None: any app can claim a scheme | A file on your domain names your app |
-| Good for | Notifications, links between your own apps, sign-in redirects | Links people share, emails, web pages |
+| Good for | Returning to the app from a flow it started, such as a sign-in redirect | Links people share, emails, web pages, notifications |
 
-Use web links for anything a person might share, and a custom scheme for links that only your own code produces. Most apps register both, and one set of routes handles both.
+Prefer universal links and App Links. Use a custom scheme only to come back to the app from a flow it started, such as a sign-in page in the browser. One set of routes handles both.
 
 ## Registering links in the native projects
 
@@ -187,7 +187,7 @@ pub fn show(place: Place) {
 
 Patterns match the path of a web link, and everything after `://` in a custom scheme link, so `https://todo.example.com/tasks/42` and `todo://tasks/42` both reach the first pattern. A segment starting with a colon captures a value. Parameters are read with their types and limits: `integer` with a range, `text` with a maximum length, `choice` from a fixed list. A link that matches no pattern, or whose parameters don't parse, goes to `onUnknownLink` and opens nothing.
 
-Links that arrive while the app runs and the link that launched it go through the same `Links`. A launch link is applied before the first frame, so the first frame already shows the task on top of the task list, and the back button returns to the list. Notifications the user taps reach the same patterns.
+Links that arrive while the app runs and the link that launched it go through the same `Links`. A launch link is applied before the first frame, so the first frame already shows the task on top of the task list, and the back button returns to the list. Notifications the user taps will reach the same patterns once notifications land (planned).
 
 ### Destinations take identifiers, not models
 
