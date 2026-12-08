@@ -169,7 +169,7 @@ A release build contains your compiled Vex code, `package:ui`, the packages you 
 The framework adds little on its own. On Android it uses only the platform's widgets, with no Material Components or AndroidX library: the template app's signed release APK for one ARM64 device is about 590 KB, of which about 440 KB is the compiled Vex code and the rest the host and its resources.
 
 - Compress images, and remove assets the app no longer uses.
-- Bundle only the font weights you use in `[fonts]`.
+- Bundle only the font weights you use in `assets/fonts/`.
 - Upload an App Bundle to Google Play, which delivers only the code and resources each device needs. See [Build for Android](/docs/deploy/build-for-android).
 
 Check the size of each release in App Store Connect and the Play Console, which show the download size per device.
