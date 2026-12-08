@@ -110,7 +110,7 @@ struct TaskDetails: View {
     done = State(false)
 
     fn body() -> View => Column(spacing: 16, alignment: .leading) {
-        Text(task.title).font(.title2)
+        Text(task.title).font(.title)
         Toggle("Completed", isOn: done).style(.checkbox)
     }
     .padding()

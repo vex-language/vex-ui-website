@@ -54,7 +54,7 @@ struct TasksHome: View {
                 if let task = selected.value {
                     TaskDetailScreen(task: task).flex()
                 } else {
-                    Text("Select a task").color(.secondary).fill()
+                    Text("Select a task").foregroundColor(.secondary).fill()
                 }
             }
         } else {
@@ -137,7 +137,7 @@ struct TaskRow: View {
             Column(spacing: 4, alignment: .leading) {
                 Text(task.title)
                 if let due = task.due {
-                    Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
+                    Text(Format.date(due, style: .short)).font(.caption).foregroundColor(.secondary)
                 }
             }
             .paddingAxes(vertical: 8)
@@ -145,7 +145,7 @@ struct TaskRow: View {
             Row(spacing: 12) {
                 Text(task.title).flex()
                 if let due = task.due {
-                    Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
+                    Text(Format.date(due, style: .short)).font(.caption).foregroundColor(.secondary)
                 }
             }
             .paddingAxes(vertical: 8)
@@ -183,7 +183,7 @@ struct BottomBar: View {
                 tasks.value = tasks.value.filter { !it.done }
             }.style(.text)
             Spacer()
-            Text("{left} left").color(.secondary)
+            Text("{left} left").foregroundColor(.secondary)
         }
         .paddingEdges(top: 12, leading: 16, bottom: 12 + insets.bottom, trailing: 16)
         .background(.surface)

@@ -192,7 +192,7 @@ Images with `@2x` and `@3x` variants next to them are bundled as one asset, and 
 Custom fonts are planned, and the table's name and fields may change.
 </Callout>
 
-Custom fonts, by family name. Each key is the family name you pass to [`Font.custom`](/docs/api/text/font), and its value lists the font files of that family. Weights are read from the files.
+Custom fonts, by family name. Each key is the family name you pass to [`Font(family:)`](/docs/api/text/font#custom-families), and its value lists the font files of that family. Weights are read from the files.
 
 ```toml
 [fonts]
@@ -201,7 +201,7 @@ Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
 ```
 
 ```vex
-Text("Today").font(.custom("Inter", size: 28)).weight(.semibold)
+Text("Today").font(Font(size: 28, weight: .semibold, family: "Inter"))
 ```
 
 ## [dependencies]

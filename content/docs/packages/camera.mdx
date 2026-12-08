@@ -50,7 +50,7 @@ struct CaptureScreen: View {
             return ReceiptCamera()
         }
         return Column(spacing: 12) {
-            Text("Todo needs the camera to photograph receipts.").align(.center)
+            Text("Todo needs the camera to photograph receipts.").alignment(.center)
             Button("Open Settings") { openSettings() }.style(.tinted)
         }
         .padding(24)

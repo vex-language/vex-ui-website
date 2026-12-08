@@ -61,7 +61,7 @@ struct SecuritySettings: View {
                     }
             } else {
                 Text("Set up Face ID, Touch ID or a fingerprint in Settings to lock Todo.")
-                    .color(.secondary)
+                    .foregroundColor(.secondary)
             }
         }
     }
@@ -102,9 +102,9 @@ struct LockScreen: View {
 
     fn body() -> View => Column(spacing: 16) {
         Icon("lock", size: 48)
-        Text("Todo is locked").font(.title2)
+        Text("Todo is locked").font(.title)
         if let text = message.value {
-            Text(text).color(.secondary).align(.center)
+            Text(text).alignment(.center).foregroundColor(.secondary)
         }
         Button("Unlock") { unlock() }
     }

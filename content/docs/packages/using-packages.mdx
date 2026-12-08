@@ -256,16 +256,16 @@ struct TaskDetail: View {
 
     fn body() -> View => ScrollView {
         Column(spacing: 16, alignment: .leading) {
-            Text(task.title).font(.title2)
+            Text(task.title).font(.title)
             DueLabel(due: task.due)
             if let place = task.place {
                 MapView(center: place.coordinate, zoom: 15, markers: [
                     Marker(id: place.id, coordinate: place.coordinate, title: place.name)
                 ])
                 .frame(height: 220)
-                .cornerRadius(12)
+                .clipShape(.roundedRectangle(12))
             }
-            Text("Shared by {task.ownerName}").font(.footnote).color(.secondary)
+            Text("Shared by {task.ownerName}").font(.footnote).foregroundColor(.secondary)
         }
         .padding(16)
     }

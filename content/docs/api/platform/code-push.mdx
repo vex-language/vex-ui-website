@@ -78,7 +78,7 @@ struct UpdateBanner: View {
             }
             .padding(12)
             .background(.surface)
-            .cornerRadius(12)
+            .clipShape(.roundedRectangle(12))
         }
         return EmptyView().task { try? await fetchPatch() }
     }
@@ -99,7 +99,7 @@ struct VersionRow: View {
         return Row {
             Text("Version")
             Spacer()
-            Text(version).color(.secondary)
+            Text(version).foregroundColor(.secondary)
         }
     }
 }

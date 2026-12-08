@@ -75,7 +75,7 @@ Vex UI is declarative in the same way as SwiftUI, Jetpack Compose, Flutter and R
     | `ChangeNotifier`, Provider, Riverpod | [`package:ui/state`](/docs/state/state-package): [`Store`](/docs/api/state/store), [`Cell`](/docs/api/state/cell), [`Derived`](/docs/api/state/derived) |
     | BLoC, Cubit | [`EventCell`](/docs/api/state/event-cell) (planned) |
     | `Consumer`, `Selector`, `BlocSelector` | [`Watch`](/docs/api/state/watch), [`Derived`](/docs/api/state/derived) |
-    | `InheritedWidget`, `Theme.of(context)` | [`Environment.current`](/docs/api/app/environment), [`Theme.current`](/docs/api/styling/theme) |
+    | `InheritedWidget`, `Theme.of(context)` | [`Environment.current()`](/docs/api/app/environment), [`Environment.current().theme`](/docs/api/styling/theme) |
     | `Navigator.push` | a write to the [router](/docs/api/navigation/router) |
     | `showModalBottomSheet` | [`.sheet`](/docs/api/navigation/sheet) |
     | `GestureDetector` | [`.onTap`](/docs/api/gestures/tap), [`.onDrag`](/docs/api/gestures/drag) |
@@ -120,7 +120,7 @@ struct ProfileCard: View {
     fn body() -> View => Column(spacing: 12, alignment: .leading) {
         Row(spacing: 12) {
             Icon("person", size: 32)
-            Text(name).font(.headline)
+            Text(name).font(.subtitle)
             Spacer()
         }
         Button(if following.value { "Following" } else { "Follow" }) {
@@ -130,7 +130,7 @@ struct ProfileCard: View {
     }
     .padding(16)
     .background(.surface)
-    .cornerRadius(12)
+    .clipShape(.roundedRectangle(12))
 }
 ```
 

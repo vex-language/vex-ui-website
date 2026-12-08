@@ -37,14 +37,14 @@ struct TaskSummary: View {
         }.len
 
         return Column(spacing: 4, alignment: .leading) {
-            Text("Today").font(.headline)
+            Text("Today").font(.subtitle)
             Group {
                 Text("{tasks.len} tasks")
                 Text("{done} done")
                 Text("{overdue} overdue")
             }
             .font(.footnote)
-            .color(.secondary)
+            .foregroundColor(.secondary)
         }
     }
 }

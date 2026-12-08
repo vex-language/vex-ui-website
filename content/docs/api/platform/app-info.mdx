@@ -51,7 +51,7 @@ struct AboutSection: View {
             Row {
                 Text("Version")
                 Spacer()
-                Text(details).color(.secondary).selectable()
+                Text(details).selectable().foregroundColor(.secondary)
             }
             Button("Copy details") {
                 Clipboard.copy("{details}, {Platform.deviceModel}, system {Platform.osVersion}")

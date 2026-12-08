@@ -87,9 +87,9 @@ struct EmptyTasks: View {
     fn body() -> View => Stack(alignment: .bottomTrailing) {
         Column(spacing: 12, alignment: .center) {
             Icon("checkmark", size: 48).foregroundColor(.secondary)
-            Text("No tasks").font(.headline)
+            Text("No tasks").font(.subtitle)
             Text("Tap + to add your first task.")
-                .color(.secondary)
+                .foregroundColor(.secondary)
                 .frameLimits(maxWidth: 260, alignment: .leading)
         }
         .fill()

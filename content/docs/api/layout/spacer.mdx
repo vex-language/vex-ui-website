@@ -41,7 +41,7 @@ struct AddTaskBar: View {
     onSave: fn()
 
     fn body() -> View => Row {
-        Text("{title.value.len}/80").font(.caption).color(.secondary)
+        Text("{title.value.len}/80").font(.caption).foregroundColor(.secondary)
         Spacer()
         Button("Save", action: onSave).disabled(title.value.isEmpty)
     }
@@ -57,7 +57,7 @@ A spacer before and after a view centres it along the axis:
 Column {
     Spacer()
     Icon("checkmark", size: 48).foregroundColor(.success)
-    Text("All tasks done").font(.headline)
+    Text("All tasks done").font(.subtitle)
     Spacer()
 }
 .fill()
@@ -71,7 +71,7 @@ Column {
 Row {
     Text(task.title).lineLimit(1)
     Spacer(minLength: 12)
-    Text("Overdue").font(.caption).color(.error)
+    Text("Overdue").font(.caption).foregroundColor(.error)
 }
 ```
 

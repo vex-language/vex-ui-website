@@ -83,9 +83,9 @@ struct DayView: View {
             if let due = t.due { due.day == day.value.day && due.month == day.value.month } else { false }
         }
         return Column(spacing: 12) {
-            Text(Format.date(day.value, style: .full)).font(.headline)
+            Text(Format.date(day.value, style: .full)).font(.subtitle)
             if dayTasks.isEmpty {
-                Text("Nothing due").color(.secondary)
+                Text("Nothing due").foregroundColor(.secondary)
             }
             ForEach(dayTasks, id: fn(t) => t.id) { task in
                 Text(task.title)

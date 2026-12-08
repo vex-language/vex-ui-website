@@ -79,7 +79,7 @@ struct TaskListScreen: View {
         .paddingAxes(horizontal: 16)
 
         if todo.tasks.isEmpty {
-            Text(tr("tasks.empty")).color(.secondary)
+            Text(tr("tasks.empty")).foregroundColor(.secondary)
         }
     }
 }
@@ -110,7 +110,7 @@ Plural rules differ widely: English has two forms, Polish has four, Arabic has s
 
 ```vex
 let remaining = todo.tasks.filter { !it.done }.len
-Text(tr("tasks.left", values: ["count": "{remaining}"])).font(.headline)
+Text(tr("tasks.left", values: ["count": "{remaining}"])).font(.subtitle)
 ```
 
 The `select` form handles other variations, such as grammatical gender:

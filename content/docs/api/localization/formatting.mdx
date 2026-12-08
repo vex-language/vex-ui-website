@@ -96,7 +96,7 @@ struct TaskRow: View {
         Text(task.title)
         Spacer()
         if let due = task.due {
-            Text(Format.relative(due)).font(.caption).color(.secondary)
+            Text(Format.relative(due)).font(.caption).foregroundColor(.secondary)
         }
     }
 }
@@ -109,7 +109,7 @@ struct TaskDetail: View {
             if let due = task.due {
                 Text(Format.date(due, style: .full))
             } else {
-                Text("No due date").color(.secondary)
+                Text("No due date").foregroundColor(.secondary)
             }
         }
     }

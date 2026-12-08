@@ -77,15 +77,15 @@ struct ListTile: View {
 
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
         Icon(list.icon, size: 24).foregroundColor(.accent)
-        Text(list.name).font(.headline)
+        Text(list.name).font(.subtitle)
         Text("{list.tasks.filter { !it.done }.len} open")
             .font(.caption)
-            .color(.secondary)
+            .foregroundColor(.secondary)
     }
     .fill(.horizontal, alignment: .leading)
     .padding(16)
     .background(.surface)
-    .cornerRadius(12)
+    .clipShape(.roundedRectangle(12))
 }
 
 struct ListsScreen: View {

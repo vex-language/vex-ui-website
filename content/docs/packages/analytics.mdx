@@ -134,9 +134,9 @@ struct ConsentSheet: View {
     }
 
     fn body() -> View => Column(spacing: 16) {
-        Text("Help improve Todo").font(.title2)
+        Text("Help improve Todo").font(.title)
         Text("Share anonymous usage data and crash reports. You can change this at any time in Settings.")
-            .color(.secondary)
+            .foregroundColor(.secondary)
         Button("Share usage data") { choose(true) }
         Button("Don't share") { choose(false) }.style(.outlined)
     }

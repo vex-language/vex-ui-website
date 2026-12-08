@@ -56,13 +56,13 @@ struct TaskRow: View {
             .foregroundColor(if task.done { .success } else { .secondary })
             .onTap { toggle(task) }
         Text(task.title)
-            .color(if task.done { .secondary } else { .primary })
             .lineLimit(1)
+            .foregroundColor(if task.done { .secondary } else { .primary })
         Spacer()
         if let due = task.due {
             Text(Format.date(due, style: .short))
                 .font(.caption)
-                .color(.secondary)
+                .foregroundColor(.secondary)
         }
     }
     .paddingAxes(horizontal: 16, vertical: 12)
@@ -75,8 +75,8 @@ When a row mixes text of different sizes, `.center` places their boxes on the sa
 
 ```vex
 Row(spacing: 6, alignment: .firstBaseline) {
-    Text("12").font(.largeTitle)
-    Text("tasks left").font(.subheadline).color(.secondary)
+    Text("12").font(.display)
+    Text("tasks left").font(.callout).foregroundColor(.secondary)
 }
 ```
 
@@ -104,7 +104,7 @@ ScrollView(axes: .horizontal, showsIndicators: false) {
             Text(tag)
                 .paddingAxes(horizontal: 12, vertical: 6)
                 .background(.surface)
-                .cornerRadius(16)
+                .clipShape(.roundedRectangle(16))
         }
     }
     .paddingAxes(horizontal: 16)

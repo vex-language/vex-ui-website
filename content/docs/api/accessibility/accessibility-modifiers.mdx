@@ -62,11 +62,11 @@ struct TaskRow: View {
         Column(alignment: .leading) {
             Text(task.title)
             if let due = task.due {
-                Text(Format.relative(due)).font(.caption).color(.secondary)
+                Text(Format.relative(due)).font(.caption).foregroundColor(.secondary)
             }
         }
         Spacer()
-        Icon("chevron.right", size: 14).color(.tertiary).accessibilityHidden()
+        Icon("chevron.right", size: 14).foregroundColor(.tertiary).accessibilityHidden()
     }
     .paddingAxes(horizontal: 16, vertical: 12)
     .accessibilityElement(children: .combine)
@@ -121,7 +121,7 @@ Image("illustrations/empty").accessibilityHidden()
 Tells the screen reader what kind of element a custom view is. Built-in controls already have the right role; set it on views you make interactive with `onTap`, or on text that acts as a section heading.
 
 ```vex
-Text("Overdue").font(.headline).accessibilityRole(.header)
+Text("Overdue").font(.subtitle).accessibilityRole(.header)
 ```
 
 | Case | Meaning |

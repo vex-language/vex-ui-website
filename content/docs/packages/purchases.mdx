@@ -71,17 +71,17 @@ struct PaywallScreen: View {
     message = State<string?>(nil)
 
     fn body() -> View => Column(spacing: 16) {
-        Text("Todo Pro").font(.largeTitle)
+        Text("Todo Pro").font(.display)
         Text("Shared lists, reminders by place and unlimited attachments.")
-            .color(.secondary)
-            .align(.center)
+            .alignment(.center)
+            .foregroundColor(.secondary)
         ForEach(products.value, id: fn(p) => p.id) { product in
             Button("{product.title}: {product.displayPrice}") { buy(product) }.style(.tinted)
                 .disabled(busy.value)
                 .fill(.horizontal)
         }
         if let text = message.value {
-            Text(text).font(.footnote).color(.secondary)
+            Text(text).font(.footnote).foregroundColor(.secondary)
         }
         Button("Restore purchases") { restore() }.style(.text)
     }

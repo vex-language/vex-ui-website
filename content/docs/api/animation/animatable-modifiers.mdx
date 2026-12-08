@@ -58,7 +58,7 @@ extension View {
 | Rotation | `.rotation` | Around the centre; layout is unchanged. |
 | Frame | `.frame`, `.frameLimits`, `.padding`, `.fill`, `.flex`, layout changes | Size and position from layout. Neighbours move along with it. |
 | Background colour | `.background(Color)` | Interpolated in the sRGB colour space. |
-| Corner radius | `.cornerRadius` | Also on `RoundedRectangle`. |
+| Corner radius | `.clipShape(.roundedRectangle(r))` | Also on `Shape(.roundedRectangle(r))`. |
 | Border | `.border` | Colour and width. |
 | Shadow | `.shadow` | Colour, radius and offset. |
 | Text colour | `.color`, `.foregroundColor` | Cross-fades on Android. |
@@ -80,8 +80,8 @@ struct AddButton: View {
         .foregroundColor(.white)
         .rotation(degrees: if isOpen.value { 45.0 } else { 0.0 })
         .frame(width: 56, height: 56)
-        .background(if isOpen.value { .gray } else { .accent })
-        .clip(Circle())
+        .background(if isOpen.value { .tertiary } else { .accent })
+        .clipShape(.circle)
         .shadow(radius: if isOpen.value { 4.0 } else { 10.0 }, y: if isOpen.value { 1.0 } else { 4.0 })
         .offset(y: if isOpen.value { -8.0 } else { 0.0 })
         .onTap {
@@ -121,7 +121,7 @@ struct CheckMark: View {
     let done: bool
 
     fn body() -> View => Icon(if done { "checkmark" } else { "circle" })
-        .color(if done { .success } else { .tertiary })
+        .foregroundColor(if done { .success } else { .tertiary })
         .scale(if done { 1.0 } else { 0.85 })
         .animation(.spring(response: 0.3, damping: 0.5), value: done)
 }
@@ -133,7 +133,7 @@ Rotates the view around its centre. Use it for disclosure chevrons, refresh icon
 
 ```vex
 Row {
-    Text("Completed ({doneCount})").font(.headline)
+    Text("Completed ({doneCount})").font(.subtitle)
     Spacer()
     Icon("chevron.right", size: 14)
         .rotation(degrees: if expanded.value { 90.0 } else { 0.0 })

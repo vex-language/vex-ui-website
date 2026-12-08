@@ -115,10 +115,10 @@ Custom fonts are planned, and the table's name and fields may change. Put font f
 Inter = ["assets/fonts/Inter-Regular.ttf", "assets/fonts/Inter-SemiBold.ttf"]
 ```
 
-Then use the family with [`Font.custom`](/docs/api/text/font):
+Then use the family with [`Font(family:)`](/docs/api/text/font#custom-families):
 
 ```vex
-Text("Tasks").font(.custom("Inter", size: 28)).weight(.semibold)
+Text("Tasks").font(Font(size: 28, weight: .semibold, family: "Inter"))
 ```
 
 The build registers the fonts with the platform: in the iOS `Info.plist`, and as font resources on Android. The weight you ask for picks the matching file in the family. Custom fonts still scale with the user's text size setting.

@@ -44,8 +44,8 @@ struct FocusScreen: View {
     goal = 25 * 60
 
     fn body() -> View => Column(spacing: 16) {
-        Text(title).font(.headline)
-        Live { Text("{elapsed.value / 60} min {elapsed.value % 60} s").font(.largeTitle) }
+        Text(title).font(.subtitle)
+        Live { Text("{elapsed.value / 60} min {elapsed.value % 60} s").font(.display) }
         Live { Progress(value: float(elapsed.value) / float(goal)) }
     }
     .task {

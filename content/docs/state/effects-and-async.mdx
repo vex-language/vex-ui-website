@@ -34,7 +34,7 @@ struct TaskDetail: View {
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
         Text(task.title).font(.title)
         if let due = task.due {
-            Text("Due {Format.date(due)}").color(.secondary)
+            Text("Due {Format.date(due)}").foregroundColor(.secondary)
         }
     }
     .padding()
@@ -103,7 +103,7 @@ extension TaskListScreen {
         loaded(tasks) => List(tasks, id: fn(task) => task.id) { task in TaskRow(task: task) }
             .onRefresh { await load() }
         failed(message) => Column(spacing: 12) {
-            Text(message).color(.secondary)
+            Text(message).foregroundColor(.secondary)
             Button("Try again") { load() }.style(.tinted)
         }
     }

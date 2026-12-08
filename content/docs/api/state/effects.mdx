@@ -68,7 +68,7 @@ struct TaskListScreen: View {
             Progress("Loading tasks")
         } else if failed.value {
             Column(spacing: 12) {
-                Text("Couldn't load your tasks.").color(.secondary)
+                Text("Couldn't load your tasks.").foregroundColor(.secondary)
                 Button("Try again") { loading.value = true }
             }
         } else {
@@ -130,7 +130,7 @@ struct SyncStatus: View {
 
     fn body() -> View => Text(if let t = lastSync.value { "Synced {Format.relative(t)}" } else { "Not synced yet" })
         .font(.footnote)
-        .color(.secondary)
+        .foregroundColor(.secondary)
         .task {
             while true {
                 try? await api.sync(tasks.value)
@@ -155,7 +155,7 @@ struct TaskEditor: View {
     fn body() -> View => Form {
         TextField("Title", text: title)
         if !saved.value {
-            Text("Saving…").font(.caption).color(.secondary)
+            Text("Saving…").font(.caption).foregroundColor(.secondary)
         }
     }
     .onChange(of: title.value) { old, new in

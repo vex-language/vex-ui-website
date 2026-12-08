@@ -53,7 +53,7 @@ struct TasksScreen: View {
             Icon("plus", size: 24)
         }.style(.filled)
         .frame(width: 56, height: 56)
-        .clip(Circle())
+        .clipShape(.circle)
         .shadow()
         .padding(24)
     }
@@ -76,10 +76,10 @@ struct BellBadge: View {
         if count > 0 {
             Text("{count}")
                 .font(.caption)
-                .color(.white)
+                .foregroundColor(.white)
                 .paddingAxes(horizontal: 5, vertical: 1)
                 .background(.error)
-                .clip(Capsule())
+                .clipShape(.capsule)
                 .offset(x: 8, y: -6)
         }
     }
@@ -92,12 +92,12 @@ struct BellBadge: View {
 Stack(alignment: .bottomLeading) {
     Image("covers/groceries").resizable().contentMode(.fill)
     Text("Groceries")
-        .font(.title2)
-        .color(.white)
+        .font(.title)
+        .foregroundColor(.white)
         .padding(16)
 }
 .frame(height: 180)
-.cornerRadius(12)
+.clipShape(.roundedRectangle(12))
 ```
 
 ## Stacking order

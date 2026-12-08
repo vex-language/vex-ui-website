@@ -126,7 +126,7 @@ struct TaskListScreen: View {
         List(tasks.value, id: fn(task) => task.id) { task in
             Row(spacing: 12) {
                 Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
-                Text(task.title).color(if task.done { .secondary } else { .primary })
+                Text(task.title).foregroundColor(if task.done { .secondary } else { .primary })
                 Spacer()
             }
             .onTap { toggle(task) }
@@ -195,7 +195,7 @@ Don't store what you can compute. If the screen shows how many tasks are left, c
 fn body() -> View {
     let remaining = tasks.value.filter { !it.done }.len
     return Column(spacing: 8) {
-        Text("{remaining} left").font(.headline)
+        Text("{remaining} left").font(.subtitle)
         List(tasks.value, id: fn(task) => task.id) { task in Text(task.title) }
     }
 }

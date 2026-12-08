@@ -48,14 +48,14 @@ Image("empty-tasks")
 | `.fit` | The whole image is visible, scaled down to fit inside the frame. Empty space may remain on two sides. |
 | `.fill` | The image covers the whole frame, scaled up as needed. Parts outside the frame are cropped. |
 
-A `.fill` image can draw outside its frame. Clip it to the frame, or to a shape, with [`.clip`](/docs/api/styling/visual-modifiers) or `.cornerRadius`:
+A `.fill` image can draw outside its frame. Clip it to the frame, or to a shape, with [`.clipShape`](/docs/api/styling/visual-modifiers#clipshapeoutline):
 
 ```vex
 Image("covers/groceries")
     .resizable()
     .contentMode(.fill)
     .frame(height: 140)
-    .cornerRadius(12)
+    .clipShape(.roundedRectangle(12))
 ```
 
 Without `.resizable()`, a `.frame` only changes the space around the image, not the image itself.
@@ -73,8 +73,8 @@ struct EmptyTasks: View {
             .frame(width: 180)
             .tint(.accent)
             .accessibilityHidden()
-        Text("No tasks yet").font(.title2)
-        Text("Tap + to add your first task.").color(.secondary)
+        Text("No tasks yet").font(.title)
+        Text("Tap + to add your first task.").foregroundColor(.secondary)
     }
     .padding(32)
 }
@@ -103,9 +103,8 @@ struct Avatar: View {
 
     fn body() -> View {
         let initials = Text(person.initials())
-            .font(.caption)
-            .weight(.semibold)
-            .color(.white)
+            .font(Font.caption.copy(weight: .semibold))
+            .foregroundColor(.white)
             .frame(width: size, height: size)
             .background(.accent)
 
@@ -114,10 +113,10 @@ struct Avatar: View {
                 .resizable()
                 .contentMode(.fill)
                 .frame(width: size, height: size)
-                .clip(Circle())
+                .clipShape(.circle)
                 .accessibilityLabel(person.name)
         }
-        return initials.clip(Circle()).accessibilityLabel(person.name)
+        return initials.clipShape(.circle).accessibilityLabel(person.name)
     }
 }
 ```
@@ -138,7 +137,7 @@ struct AttachmentPreview: View {
         .resizable()
         .contentMode(.fit)
         .frameLimits(maxHeight: 240)
-        .cornerRadius(12)
+        .clipShape(.roundedRectangle(12))
 }
 ```
 
@@ -200,7 +199,7 @@ struct TaskRow: View {
             .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Text(task.title).flex()
         if task.due != nil {
-            Label("Due", icon: "calendar").font(.caption).color(.secondary)
+            Label("Due", icon: "calendar").font(.caption).foregroundColor(.secondary)
         }
     }
     .paddingAxes(vertical: 8)

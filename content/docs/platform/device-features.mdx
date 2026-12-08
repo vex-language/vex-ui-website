@@ -91,7 +91,7 @@ struct TaskDetail: View {
     fn body() -> View => Column(spacing: 16, alignment: .leading) {
         Text(task.title).font(.title)
         if let due = task.due {
-            Text("Due {Format.date(due)}").color(.secondary)
+            Text("Due {Format.date(due)}").foregroundColor(.secondary)
         }
     }
     .padding(16)

@@ -113,7 +113,7 @@ struct UpdateRow: View {
                 optional(latest) => "{latest} available"
                 required(minimum) => "Update required"
             })
-            .color(.secondary)
+            .foregroundColor(.secondary)
         } else {
             Progress()
         }

@@ -72,7 +72,7 @@ struct TaskRow: View {
         Column(spacing: 2, alignment: .leading) {
             Text(task.title)
             if let due = task.due {
-                Text("Due {Format.relative(due)}").font(.caption).color(.secondary)
+                Text("Due {Format.relative(due)}").font(.caption).foregroundColor(.secondary)
             }
         }
         Spacer()
@@ -97,7 +97,7 @@ Use `.ignore` with your own label when the joined text reads badly, for example 
 Screen reader users jump between headings to skim a screen. Mark section titles that you build from plain text:
 
 ```vex
-Text("Today").font(.title2).accessibilityRole(.header)
+Text("Today").font(.title).accessibilityRole(.header)
 ```
 
 `Section(header:)`, navigation titles and alert titles are headings already.
@@ -124,8 +124,7 @@ struct PriorityDots: View {
 
     fn body() -> View => Row(spacing: 4) {
         for i in 1..=5 {
-            Circle()
-                .filled(if i <= priority.value { .accent } else { .separator })
+            Shape(.circle, fill: if i <= priority.value { .accent } else { .separator })
                 .frame(width: 10, height: 10)
                 .onTap { priority.value = i }
         }

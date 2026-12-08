@@ -30,7 +30,7 @@ struct DueBadge: View {
             .font(.caption)
             .paddingAxes(horizontal: 6, vertical: 2)
             .background(.surface)
-            .cornerRadius(4)
+            .clipShape(.roundedRectangle(4))
     } else {
         EmptyView()
     }

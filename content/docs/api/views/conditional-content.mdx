@@ -33,12 +33,12 @@ struct TaskDetail: View {
     task: Task
 
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
-        Text(task.title).font(.title2)
+        Text(task.title).font(.title)
         if let due = task.due {
             Label(Format.date(due, style: .medium), icon: "bell")
         }
         if task.done {
-            Label("Completed", icon: "checkmark").color(.success)
+            Label("Completed", icon: "checkmark").foregroundColor(.success)
         } else {
             Button("Mark as done") { complete(task) }
         }
@@ -91,7 +91,7 @@ fn quickActions() -> [View] => [
 ]
 
 Column(spacing: 8) {
-    Text("Actions").font(.headline)
+    Text("Actions").font(.subtitle)
     ...quickActions()
 }
 ```
@@ -124,7 +124,7 @@ Outside builder blocks, `if` with an `else` is an expression, so a `body` can pi
 
 ```vex
 fn body() -> View => if tasks.value.isEmpty {
-    Text("No tasks yet").color(.secondary)
+    Text("No tasks yet").foregroundColor(.secondary)
 } else {
     TaskList(tasks: tasks.value)
 }

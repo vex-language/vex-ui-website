@@ -26,7 +26,7 @@ struct TaskListScreen: View {
         let open = all.filter { !it.done }.len
         let shown = all.filter { it.title.contains(query.value) }
         return Column(spacing: 8) {
-            Text("{open} open").font(.headline)
+            Text("{open} open").font(.subtitle)
             TextField("Search", text: query)
             ForEach(shown, id: fn(task) => task.id) { task in TaskRow(task: task) }
         }
@@ -42,7 +42,7 @@ struct TaskListScreen: View {
 
 ```vex
 fn body() -> View => Column(spacing: 8) {
-    Watch { Text("{tasks.items.value.filter { !it.done }.len} open").font(.headline) }
+    Watch { Text("{tasks.items.value.filter { !it.done }.len} open").font(.subtitle) }
     TextField("Search", text: query)
     Watch {
         Column(spacing: 4) {
@@ -70,7 +70,7 @@ pub struct TaskStore: Store {
 ```
 
 ```vex
-Watch { Text("{tasks.openCount.value} open").font(.headline) }
+Watch { Text("{tasks.openCount.value} open").font(.subtitle) }
 ```
 
 Editing a title gives the same count, so the header block doesn't run. The count is worked out once per change and shared by every view that shows it.

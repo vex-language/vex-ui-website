@@ -119,7 +119,7 @@ struct PlacesMap: View {
                     coordinate: place.coordinate,
                     title: task.title,
                     subtitle: place.name,
-                    tint: if task.done { .gray } else { .accent }
+                    tint: if task.done { .tertiary } else { .accent }
                 ))
             }
         }

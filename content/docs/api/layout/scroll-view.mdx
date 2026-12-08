@@ -75,7 +75,7 @@ struct TaskDetail: View {
         Column(spacing: 16, alignment: .leading) {
             TaskHeader(task: task)
             Divider()
-            Text("Notes").font(.headline)
+            Text("Notes").font(.subtitle)
             TextEditor("Add notes", text: notes).frameLimits(minHeight: 200)
         }
         .padding(16)

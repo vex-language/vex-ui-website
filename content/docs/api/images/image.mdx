@@ -74,9 +74,8 @@ struct Avatar: View {
 
     fn body() -> View {
         let initials = Text(person.initials())
-            .font(.caption)
-            .weight(.semibold)
-            .color(.white)
+            .font(Font.caption.copy(weight: .semibold))
+            .foregroundColor(.white)
             .frame(width: size, height: size)
             .background(.accent)
         if let url = person.avatarUrl {
@@ -84,9 +83,9 @@ struct Avatar: View {
                 .resizable()
                 .contentMode(.fill)
                 .frame(width: size, height: size)
-                .clip(Circle())
+                .clipShape(.circle)
         }
-        return initials.clip(Circle())
+        return initials.clipShape(.circle)
     }
 }
 ```
@@ -115,7 +114,7 @@ Image("logo").resizable().frame(width: 64, height: 64)
 Chooses how a resizable image fills a frame with a different aspect ratio. See [ContentMode](#contentmode).
 
 ```vex
-Image.url(list.coverUrl).resizable().contentMode(.fill).frame(height: 140).clip(Rectangle())
+Image.url(list.coverUrl).resizable().contentMode(.fill).frame(height: 140).clipShape(.rectangle)
 ```
 
 ### `.tint(Color)`
@@ -126,12 +125,12 @@ Draws every opaque pixel of the image in one colour. Use it for single-colour im
 Image("brand-mark").tint(.accent)
 ```
 
-### `.cornerRadius(float)`
+### `.clipShape(Outline)`
 
-Rounds the corners of the image. It clips the image content, so it works with `.contentMode(.fill)`.
+Clips the image to an outline, such as rounded corners or a circle. It clips the image content, so it works with `.contentMode(.fill)`. See [visual modifiers](/docs/api/styling/visual-modifiers#clipshapeoutline).
 
 ```vex
-Image.url(photo.url).resizable().contentMode(.fill).frame(width: 120, height: 90).cornerRadius(8)
+Image.url(photo.url).resizable().contentMode(.fill).frame(width: 120, height: 90).clipShape(.roundedRectangle(8))
 ```
 
 ## ContentMode
@@ -164,7 +163,7 @@ struct AttachmentPreview: View {
         .resizable()
         .contentMode(.fit)
         .frameLimits(maxHeight: 240)
-        .cornerRadius(12)
+        .clipShape(.roundedRectangle(12))
 }
 ```
 
