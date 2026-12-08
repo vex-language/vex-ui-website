@@ -2,14 +2,20 @@ import type { InferPageType } from 'fumadocs-core/source';
 import { flattenTree } from 'fumadocs-core/page-tree';
 import { blog, source } from '@/lib/source';
 import { siteUrl } from '@/lib/site';
+import { githubOrg, vexSite } from '@/lib/links';
 
 type Page = InferPageType<typeof source> | InferPageType<typeof blog>;
 
 export const intro = `# Vex UI
 
-> Vex UI is an open-source framework for building iOS and Android apps from a single codebase in the Vex language, drawn with each platform's own widgets and compiled to machine code.
+> Vex UI is the open-source, declarative UI framework for the Vex programming language. One Vex codebase builds native iOS and Android apps: views are drawn with each platform's own widgets (UIKit on iOS, Android Views on Android) and the app is compiled to machine code.
 
-The 1.0 API is in preview. The Vex language itself is documented at https://vexlang.org.
+Key facts:
+
+- Website: ${siteUrl}. Source: ${githubOrg}/vex-ui. The Vex language: ${vexSite}.
+- Status: in preview and not yet released. The docs describe the 1.0 API; current progress per platform is at ${siteUrl}/docs#status.
+- Screens are plain Vex structs with a \`body\`, state is a value you read and assign, and there is no markup or separate layout language.
+- Install: ${siteUrl}/docs/get-started/install. First app: ${siteUrl}/docs/get-started/first-app.
 
 Every page below is also available as Markdown: add \`.md\` to its URL.`;
 

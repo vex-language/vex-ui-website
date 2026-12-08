@@ -7,6 +7,8 @@ import { SiteFooter } from '@/components/site-footer';
 import { posts } from '@/components/home/sections';
 import { getMDXComponents } from '@/components/mdx';
 import { blog } from '@/lib/source';
+import { JsonLd } from '@/components/json-ld';
+import { blogStructuredData, isoDate, markdownUrl, ogImageUrl, social } from '@/lib/seo';
 
 export default async function Post(props: PageProps<'/blog/[slug]'>) {
   const { slug } = await props.params;
@@ -18,6 +20,7 @@ export default async function Post(props: PageProps<'/blog/[slug]'>) {
 
   return (
     <>
+      <JsonLd data={blogStructuredData(page, isoDate(post.date))} />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="outline-none mx-auto max-w-[720px] px-4 py-16 md:px-0 md:py-20">
         <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-text">
@@ -44,6 +47,20 @@ export function generateStaticParams() {
 export async function generateMetadata(props: PageProps<'/blog/[slug]'>): Promise<Metadata> {
   const { slug } = await props.params;
   const page = blog.getPage([slug]);
-  if (!page) notFound();
-  return { title: page.data.title, description: page.data.description, alternates: { canonical: page.url } };
+  const post = posts.find((p) => p.slug === slug);
+  if (!page || !post) notFound();
+  const { title, description } = page.data;
+  return {
+    title,
+    description,
+    alternates: { canonical: page.url, types: { 'text/markdown': markdownUrl(page.url) } },
+    ...social({
+      title,
+      description,
+      url: page.url,
+      image: ogImageUrl(page.url),
+      type: 'article',
+      publishedTime: isoDate(post.date),
+    }),
+  };
 }
