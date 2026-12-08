@@ -200,7 +200,7 @@ Your server sends messages with the [FCM HTTP v1 API](https://firebase.google.co
 }
 ```
 
-Put a deep link in `data.url`. The app then opens notifications with the same [router](/docs/platform/deep-links#routing-links-to-screens) it uses for links, and you never write notification-specific navigation code.
+Put a deep link in `data.url`. The app then opens notifications with the same [`Links`](/docs/platform/deep-links#matching-links-to-destinations) it uses for deep links, and you never write notification-specific navigation code.
 
 Keep the `data` values small. The total message size is limited to 4 KB, and the message may be stored on the device's lock screen, so never put secrets in it.
 

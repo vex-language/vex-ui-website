@@ -3,13 +3,13 @@ title: Deep links
 description: Open a specific screen of your app from a web link, a custom URL scheme, a notification or another app.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Links are part of navigation, which isn't built yet. The Vex code on this page shows its approved design, which may still change in detail before it lands. The platform set-up is the usual one for each platform.
 </Callout>
 
 A deep link opens your app at a particular screen instead of its start screen. A teammate shares `https://todo.example.com/tasks/42` and the task opens in the app; a reminder notification carries `todo://tasks/42` and tapping it shows the task; a web page offers "Open in app".
 
-Deep links have two halves. The platform half registers which links belong to your app, so the system hands them to you: that is configuration in the app's Xcode and Gradle projects, `ios/` and `android/`, and, for web links, two small files on your website. The app half decides which screen to show for a URL: that is a [`Router`](/docs/api/navigation/deep-link-routing) with a list of routes. This guide sets up both for the Todo app.
+Deep links have two halves. The platform half registers which links belong to your app, so the system hands them to you: that is configuration in the app's Xcode and Gradle projects, `ios/` and `android/`, and, for web links, two small files on your website. The app half decides where a URL takes the user: that is a [`Links`](/docs/api/navigation/deep-link-routing) value with a list of URL patterns, each turning a link into a destination of your own. This guide sets up both for the Todo app.
 
 ## Two kinds of links
 
@@ -24,7 +24,7 @@ Use web links for anything a person might share, and a custom scheme for links t
 
 ## Registering links in the native projects
 
-Each platform registers links in its own project, which you edit and commit with the app. Builds never rewrite these files. The examples register the scheme `todo` and the domain `todo.example.com`, and open the app only for paths under `/tasks/` and `/lists/` and for `/settings`.
+Each platform registers links in its own project, which you edit and commit with the app. Builds never rewrite these files. The examples register the scheme `todo` and the domain `todo.example.com`, and open the app only for `/tasks`, paths under `/tasks/`, and `/settings`.
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
@@ -75,7 +75,7 @@ Add intent filters to the `MainActivity` entry in `android/app/src/main/AndroidM
   <category android:name="android.intent.category.BROWSABLE" />
   <data android:scheme="https" android:host="todo.example.com" />
   <data android:pathPattern="/tasks/.*" />
-  <data android:pathPattern="/lists/.*" />
+  <data android:path="/tasks" />
   <data android:path="/settings" />
 </intent-filter>
 ```
@@ -102,7 +102,7 @@ Serve `https://todo.example.com/.well-known/apple-app-site-association`, with no
         "appIDs": ["ABCDE12345.com.example.todo"],
         "components": [
           { "/": "/tasks/*" },
-          { "/": "/lists/*" },
+          { "/": "/tasks" },
           { "/": "/settings" }
         ]
       }
@@ -143,106 +143,88 @@ keytool -list -v -keystore ~/.android/debug.keystore \
   </Tab>
 </Tabs>
 
-## Routing links to screens
+## Matching links to destinations
 
-With the links registered, the app receives them through `.onOpenUrl`. A `Router` turns each URL into a screen and pushes it onto the navigation stack:
+With the links registered, the app receives them through the `Links` value in [`AppConfig.links`](/docs/api/app/app-config). Each `UrlPattern` turns a link into a destination, a value of a type you declare, and `onOpen` applies the destination to the app's stores. The Todo app's destination is a place: a tab and the routes of its stack.
 
-```vex title="lib/routes.vx"
+```vex title="lib/main.vx"
 import "package:ui"
+import "package:ui/state"
 
-let router = Router(routes: [
-    Route("/tasks/:id") { params in
-        TaskDetailLoader(id: params.get("id") ?? "")
-    },
-    Route("/lists/:listId") { params in
-        TaskListScreen(listId: params.get("listId"), filter: params.get("filter"))
-    },
-    Route("/settings") { _ in SettingsScreen() },
-])
-```
+/// Where a link takes the user.
+pub struct Place: Equatable {
+    pub let tab: AppTab
+    pub let tasks: [TasksRoute] = []
+}
 
-```vex title="lib/root_view.vx"
-struct RootView: View {
-    fn body() -> View => NavigationStack(title: "Tasks") {
-        TaskListScreen()
-    }
-    .onOpenUrl { url in
-        if !router.open(url) {
-            showToast("That link isn't supported")
+fn main() throws {
+    let stores = AppStores.make(services: try Services.live())
+    let links = Links<Place>(
+        schemes: ["todo"],
+        hosts: ["todo.example.com"],
+        onOpen: fn(place) { stores.router.show(place) },
+        onUnknownLink: fn(url) { stores.router.notice.value = .unsupportedLink },
+    ) {
+        UrlPattern("/tasks/:id") { p in
+            Place(tab: .tasks, tasks: [.detail(id: try p.integer("id", range: 1..=int.max))])
         }
+        UrlPattern("/tasks") { _ in Place(tab: .tasks) }
+        UrlPattern("/settings") { _ in Place(tab: .settings) }
     }
+    app(App(stores: stores), config: AppConfig(stores: stores, links: links))
 }
 ```
 
-Patterns match the path of a web link, and everything after `://` in a custom scheme link, so `https://todo.example.com/tasks/42` and `todo://tasks/42` both reach the first route. Segments starting with a colon capture a value, and query parameters such as `?filter=open` are available through `params.get` as well.
-
-`.onOpenUrl` is called for links that arrive while the app runs and for the link that launched it. For a launch link it is called after the first screen appears, so the task is pushed on top of the task list and the back button returns there.
-
-### Routes take identifiers, not models
-
-A link carries an ID, and the task it names may not be loaded yet, or may have been deleted. Give each route a screen that loads its own data and handles the missing case:
+The [router](/docs/api/navigation/router)'s `show` method closes any sheet, selects the tab and sets its path:
 
 ```vex
-struct TaskDetailLoader: View {
-    id: string
-    state = State<Loadable<Task>>(.loading)
+pub fn show(place: Place) {
+    sheet.value = nil
+    tab.value = place.tab
+    tasks.value = place.tasks
+}
+```
 
-    fn body() -> View => Group {
-        match state.value {
-            loading => Progress("Loading task")
-            loaded(task) => TaskDetail(task: task)
-            failed(message) => Text(message).color(.secondary)
-        }
+Patterns match the path of a web link, and everything after `://` in a custom scheme link, so `https://todo.example.com/tasks/42` and `todo://tasks/42` both reach the first pattern. A segment starting with a colon captures a value. Parameters are read with their types and limits: `integer` with a range, `text` with a maximum length, `choice` from a fixed list. A link that matches no pattern, or whose parameters don't parse, goes to `onUnknownLink` and opens nothing.
+
+Links that arrive while the app runs and the link that launched it go through the same `Links`. A launch link is applied before the first frame, so the first frame already shows the task on top of the task list, and the back button returns to the list. Notifications the user taps reach the same patterns.
+
+### Destinations take identifiers, not models
+
+A link carries an id, and the task it names may not be loaded yet, or may have been deleted. The destination carries only the id, and the detail screen loads the task from a `Keyed` `AsyncCell` in a store:
+
+```vex
+pub struct TaskStore: Store {
+    pub let details = Keyed<int, AsyncCell<TaskDetail>> { id in
+        AsyncCell { try await repo.detail(id) }
     }
-    .task {
-        if let task = try? await api.task(id: id) {
-            state.value = .loaded(task)
-        } else {
-            state.value = .failed("This task is no longer available.")
-        }
+}
+
+struct TaskDetailScreen: View, Pure {
+    id: int
+    tasks: TaskStore
+    router: Router
+
+    fn body() -> View => match tasks.details[id].value {
+        loading => ProgressView()
+        failed(error) => RetryView(message: error.message) { await tasks.details[id].refresh() }
+        loaded(d) => TaskDetailView(detail: d).navigationTitle(d.title)
     }
 }
 ```
 
-`Loadable` is the loading-state enum from [Effects and async work](/docs/state/effects-and-async#loading-data-with-task).
+`failed` holds the `Error` the load threw, so the screen shows its message and offers a retry. See [Keyed store](/docs/api/state/keyed-store) and [Async store](/docs/api/state/async-store).
 
 ### Apps with tabs
 
-In a [`TabView`](/docs/api/navigation/tab-view), switch to the tab that owns the screen first, so the route is pushed onto that tab's stack:
-
-```vex
-TabsRoot(selection: selectedTab)
-    .onOpenUrl { url in
-        if url.contains("/settings") {
-            selectedTab.value = 2
-        } else {
-            selectedTab.value = 0
-            router.open(url)
-        }
-    }
-```
-
-## Handling URLs yourself
-
-Not every URL is a screen. A sign-in provider that redirects to `todo://auth/callback?code=...` needs your code to finish signing in. Check for it before handing the URL to the router:
-
-```vex
-RootView()
-    .onOpenUrl { url in
-        if url.startsWith("todo://auth/callback") {
-            session.finishSignIn(url)
-            return
-        }
-        router.open(url)
-    }
-```
+A link to a screen in a tab is a destination that names the tab: `Place(tab: .settings)` above. `show` selects the tab and sets that tab's path in one step, so there is no need to inspect the URL yourself.
 
 ## Links are input
 
 Anyone can create a link to your app and send it to your users, so treat the URL as untrusted input:
 
-- Check that IDs have the format you expect before using them in a request.
-- Never perform an action from a link alone. A link to `/tasks/42/delete` should open the task and ask for confirmation, not delete it.
+- Read parameters with their types and limits, as `LinkParams` makes you, rather than passing raw text on.
+- `onOpen` should only navigate. Never perform an action from a link alone. A link to `/tasks/42/delete` should open the task and ask for confirmation, not delete it.
 - Don't put secrets or tokens in links. They end up in browser history, logs and screenshots.
 
 ## Sharing links to your content
@@ -252,7 +234,7 @@ Use your web domain in links you share, so they work for people without the app.
 ```vex
 Button("Share") {
     share(text: task.title, url: "https://todo.example.com/tasks/{task.id}")
-}.style(.text)
+}
 ```
 
 Your website should serve a page at the same path, at least with a short description and store links, for people who open the link on a computer or without the app.
@@ -286,16 +268,18 @@ When a web link opens the browser instead of the app, the domain isn't verified 
   </Tab>
 </Tabs>
 
-Routes themselves are plain Vex, so test them without a device:
+Links are plain Vex, so test them without a device. `tester.openLink` hands a link to the app as the platform would:
 
-```vex title="test/routes_test.vx"
+```vex title="test/links_test.vx"
 import "package:ui"
 import "package:ui/testing"
 
 test "task links open the task" {
-    let tester = ViewTester(RootView())
-    expect(router.open("todo://tasks/42"))
-    expect(!router.open("todo://unknown"))
+    let stores = AppStores.make(services: fakeServices(tasks: samples))
+    let tester = ViewTester(App(stores: stores))
+    run(tester.settle())
+    tester.openLink("todo://tasks/42")
+    expect(stores.router.tasks.value == [.detail(id: 42)])
 }
 ```
 

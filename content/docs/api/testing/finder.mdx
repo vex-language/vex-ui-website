@@ -66,7 +66,7 @@ struct TaskEditor: View {
         TextField("Title", text: title).testId("task-title")
         DatePicker("Due", selection: due).testId("task-due")
         if let message = error.value {
-            Text(message).color(.error)
+            Text(message).foregroundColor(.error)
         }
         Button("Save") { save() }.testId("task-save")
     }

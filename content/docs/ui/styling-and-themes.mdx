@@ -1,15 +1,11 @@
 ---
 title: Styling and themes
-description: Colour, shape and decorate views with semantic colours and visual modifiers, support light and dark mode, and give the whole app a consistent look with a theme.
+description: Colour, shape and decorate views with semantic colours, visual modifiers and shapes, support light and dark mode, and give the whole app a consistent look with a theme.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
-</Callout>
+Vex UI views start out looking like the platform: system fonts, system colours and native controls. You style them with modifiers such as `.foregroundColor`, `.background` and `.clipShape`, and you set the app-wide look, such as the accent colour, fonts, corner radii and spacing, once in a [`Theme`](/docs/api/styling/theme).
 
-Vex UI views start out looking like the platform: system fonts, system colours and native controls. You style them with modifiers such as `.color`, `.background` and `.cornerRadius`, and you set the app-wide look, such as the accent colour, fonts, corner radius and spacing, once in a [`Theme`](/docs/api/styling/theme).
-
-This page styles the Todo app: semantic colours that work in light and dark mode, a card style for the summary at the top of the list, and a theme with the app's own accent colour and font.
+This page styles the Todo app: semantic colours that work in light and dark mode, a card style for the summary at the top of the list, and a theme with the app's own accent colour.
 
 ## Semantic colours
 
@@ -20,12 +16,12 @@ struct TaskRow: View {
     task: Task
 
     fn body() -> View => Row(spacing: 12) {
-        Icon(if task.done { "checkmark.circle.fill" } else { "circle" })
+        Icon(if task.done { .checkCircleFill } else { .checkCircle })
             .foregroundColor(if task.done { .success } else { .tertiary })
         Column(spacing: 2, alignment: .leading) {
-            Text(task.title).color(if task.done { .secondary } else { .primary })
+            Text(task.title).foregroundColor(if task.done { .secondary } else { .primary })
             if let due = task.due {
-                Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
+                Text(Format.date(due, style: .short)).font(.caption).foregroundColor(.secondary)
             }
         }
         Spacer()
@@ -38,25 +34,26 @@ struct TaskRow: View {
 | Colour | Use it for |
 |---|---|
 | `.primary`, `.secondary`, `.tertiary` | Text and icons, from most to least prominent |
-| `.background` | The screen behind everything |
-| `.surface` | Cards, rows and sheets on top of the background |
+| `.background`, `.surface` | The screen, and cards, rows and sheets on it |
+| `.groupedBackground`, `.groupedSurface` | Grouped lists and forms, and their rows |
+| `.fill` | Fills behind controls, such as a search field |
 | `.separator` | Dividers and hairline borders |
-| `.accent` | Buttons, links and selected controls |
+| `.accent`, `.onAccent` | Controls, links and selection, and text drawn on them |
 | `.error`, `.success`, `.warning` | Status and validation |
 
-On iOS these map to the UIKit system colours such as `label` and `systemBackground`, and on Android to the Material 3 colour roles such as `onSurface` and `surface`. A screen built only from semantic colours needs no extra work for dark mode.
+On iOS these are the UIKit system colours such as `label` and `systemBackground`, and on Android the colours of the platform's `DeviceDefault` theme, such as `textColorPrimary` and `colorBackground`, so they follow the device maker's choices. A screen built only from semantic colours needs no extra work for dark mode.
 
 ## Your own colours
 
-When you need a specific colour, create it from a hex value or RGB components. Use `Color.dynamic` to give it a light and a dark variant, so it stays readable in both:
+When you need a specific colour, make it from a hex value or RGB components. Use `Color.dynamic` to give it a light and a dark variant, so it stays readable in both:
 
 ```vex
-let overdueRed = Color.dynamic(light: Color.hex(0xC62828), dark: Color.hex(0xFF8A80))
+let overdueRed = Color.dynamic(light: .hex(0xC62828), dark: .hex(0xFF8A80))
 
-Text("Overdue").font(.caption).weight(.semibold).color(overdueRed)
+Text("Overdue").font(Font.caption.copy(weight: .semibold)).foregroundColor(overdueRed)
 ```
 
-Fixed colours such as `.white`, `.black` and `.orange` stay the same in both modes. They are fine on top of a coloured background you control, such as white text on the accent colour, but avoid them for text on `.background` or `.surface`. `.opacity` makes a lighter tint of any colour: `Color.orange.opacity(0.15)`.
+`.white` and `.black` stay the same in both modes. They are fine on a coloured background you control, but for text on the accent colour prefer `.onAccent`, and avoid fixed colours for text on `.background` or `.surface`. `.opacity` makes a lighter tint of any colour, semantic ones included: `Color.accent.opacity(0.15)`.
 
 ## Visual modifiers
 
@@ -66,11 +63,10 @@ Fixed colours such as `.white`, `.black` and `.orange` stay the same in both mod
 Text("Personal")
     .font(.caption)
     .paddingAxes(horizontal: 10, vertical: 4)
-    .background(Color.orange.opacity(0.15))
-    .cornerRadius(6)
+    .background(Color.accent.opacity(0.15))
+    .clipShape(.roundedRectangle(6))
 
 Image("covers/groceries")
-    .resizable()
     .frame(height: 140)
     .border(.separator, width: 1)
     .shadow(radius: 6, y: 2)
@@ -78,24 +74,35 @@ Image("covers/groceries")
 TaskRow(task: task).opacity(if task.done { 0.6 } else { 1.0 })
 ```
 
-As with all modifiers, order matters: `.padding` before `.background` puts the colour behind the padding, and `.cornerRadius` after `.background` rounds the coloured area. [Views](/docs/ui/views#modifiers) explains why.
+As with all modifiers, order matters: `.padding` before `.background` puts the colour behind the padding, and `.clipShape` after `.background` rounds the coloured area. [Views](/docs/ui/views#modifiers) explains why.
 
-`.tint` sets the accent colour for the controls inside a view, such as the switches and buttons of one section:
+`.clipShape` is the one way to round corners. It takes an outline: `.roundedRectangle(12)`, `.circle`, `.capsule` or `.rectangle`. A border drawn after it follows the same outline, and a shadow drawn after it isn't clipped away.
+
+`.overlay` and `.backgroundContent` put views in front of or behind another view, at exactly its size. Use them for badges and decoration that shouldn't change the layout:
+
+```vex
+Icon(.bell)
+    .font(.title)
+    .overlay(alignment: .topTrailing) {
+        Shape(.circle, fill: .error).frame(width: 8, height: 8)
+    }
+```
+
+`.tint` sets the colour of the controls, links and selection inside a view, such as the buttons of one section, and `.disabled` turns its controls off:
 
 ```vex
 Section("Danger zone") {
     Button("Delete all completed tasks") {
         tasks.removeDone()
-    }
-    .role(.destructive)
-    .style(.text)
+    }.role(.destructive)
 }
 .tint(.error)
+.disabled(saving.value)
 ```
 
 ## Shapes
 
-[Shapes](/docs/api/styling/shapes) draw simple geometry: `Rectangle`, `RoundedRectangle`, `Circle` and `Capsule`. Fill them, stroke them, or use them to clip another view:
+[`Shape`](/docs/api/styling/shapes) draws an outline: `.rectangle`, `.roundedRectangle(radius)`, `.circle` or `.capsule`. Give it a `fill`, outline it with `.stroke`, and size it with a frame or by placing it behind a view:
 
 ```vex
 struct ListTag: View {
@@ -103,15 +110,15 @@ struct ListTag: View {
     color: Color
 
     fn body() -> View => Row(spacing: 6) {
-        Circle().filled(color).frame(width: 8, height: 8)
-        Text(name).font(.caption).weight(.medium)
+        Shape(.circle, fill: color).frame(width: 8, height: 8)
+        Text(name).font(Font.caption.copy(weight: .medium))
     }
     .paddingAxes(horizontal: 10, vertical: 4)
-    .backgroundContent { Capsule().filled(color.opacity(0.15)) }
+    .backgroundContent { Shape(.capsule, fill: color.opacity(0.15)) }
 }
 ```
 
-`.clip(Circle())` crops an avatar to a circle, and `.backgroundContent { RoundedRectangle(radius: 16).filled(.surface) }` draws a card behind its content. Shapes take the size their parent offers, so a shape in a background takes the size of the view it decorates.
+`.clipShape(.circle)` crops an avatar to a circle with the same outline values. Shapes take the size their parent offers, so a shape in `.backgroundContent` takes the size of the view it decorates.
 
 ## Reusable styles
 
@@ -120,10 +127,13 @@ When the same chain of modifiers appears in many places, give it a name with an 
 ```vex
 extension View {
     /// Returns this view styled as a card on the surface colour.
-    fn card() -> View => padding(Theme.current.spacing * 2)
-        .background(.surface)
-        .cornerRadius(Theme.current.cornerRadius)
-        .shadow(radius: 4, y: 1)
+    fn card() -> View {
+        let theme = Environment.current().theme
+        return padding(theme.spacing.medium)
+            .background(.surface)
+            .clipShape(.roundedRectangle(theme.radius.medium ?? 12))
+            .shadow(radius: 4, y: 1)
+    }
 }
 
 struct TodaySummary: View {
@@ -133,11 +143,11 @@ struct TodaySummary: View {
 
         return Row(spacing: 16) {
             Column(spacing: 4, alignment: .leading) {
-                Text("Today").font(.title2)
-                Text("{done} of {all} done").color(.secondary)
+                Text("Today").font(.title)
+                Text("{done} of {all} done").foregroundColor(.secondary)
             }
             Spacer()
-            ListTag(name: "Personal", color: .orange)
+            ListTag(name: "Personal", color: .accent)
         }
         .card()
     }
@@ -148,80 +158,40 @@ The card reads its padding and corner radius from the theme, so it changes along
 
 ## Themes
 
-A [`Theme`](/docs/api/styling/theme) holds the app-wide design tokens: the accent colour, the colour roles, the fonts for each text style, the corner radius and the base spacing. Build one and pass it to [`AppConfig`](/docs/api/app/app-config):
+A [`Theme`](/docs/api/styling/theme) holds the app-wide design tokens: a `Palette` with the colour of each semantic role, a `Typography` with the font of each text style, corner radii and spacing steps. Build one and set it on the root view with `.theme`:
 
 ```vex
 import "package:ui"
 
-let todoTheme = Theme(
-    accent: Color.hex(0xEA580C),
-    fonts: FontTokens(
-        largeTitle: Font.custom("Inter", size: 34),
-        title: Font.custom("Inter", size: 28),
-        headline: Font.custom("Inter", size: 17),
-        body: Font.custom("Inter", size: 17),
-        caption: Font.custom("Inter", size: 12),
-    ),
-    cornerRadius: 14,
+let brand = Theme(
+    colors: Palette(accent: .hex(0xEA580C)),
+    typography: Typography(headline: Font(weight: .bold, textStyle: .headline)),
+    radius: Radii(medium: 14),
 )
 
 fn main() {
-    app(RootView(), config: AppConfig(name: "Todo", theme: todoTheme))
+    app(TodoApp().theme(brand))
 }
 ```
 
-Fields you leave out keep the values of `Theme.standard`. Buttons, toggles, sliders and links now use the orange accent, every `Text` with a text style uses Inter, and the custom font still scales with the user's text size. [Text and fonts](/docs/ui/text-and-fonts#custom-fonts) shows how to bundle the font.
+Fields you leave out keep their defaults, which are the platform's. Buttons, toggles, sliders and links now use the orange accent, so does every `.foregroundColor(.accent)`, and every `.font(.headline)` is bold. Fonts with a text style still scale with the user's text size.
 
-Read the active theme in your own views with `Theme.current`, as the `card` modifier does. Use `.theme` to give one part of the app a different theme, such as an onboarding flow with a larger corner radius:
+Read the theme in your own views with `Environment.current().theme`, as the `card` modifier does. Use `.theme` again lower down to give one part of the app a changed copy:
 
 ```vex
-OnboardingScreen().theme(Theme(accent: Color.hex(0xEA580C), cornerRadius: 24))
+let theme = Environment.current().theme
+OnboardingScreen().theme(theme.copy(radius: Radii(small: 24, medium: 24, large: 24)))
 ```
 
 ## Light and dark mode
 
-Apps follow the system's light or dark setting by default. Semantic colours, `Color.dynamic` colours and native controls all switch when the user changes it, while the app is open.
+Apps follow the system's light or dark setting. Semantic colours, `Color.dynamic` colours and native controls all switch when the user changes it, while the app is open, without running `body`. A view that needs to know, such as one that picks a different image, reads [`Environment.current().colorScheme`](/docs/api/styling/color-scheme).
 
-To let people choose, keep the choice in a [`Cell`](/docs/api/state/cell) of a [store](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) and apply it with [`.preferredColorScheme`](/docs/api/styling/color-scheme) at the root:
-
-```vex
-pub struct AppearanceStore: Store {
-    pub let appearance = Cell(ColorScheme.system)
-}
-
-struct RootView: View {
-    settings: AppearanceStore
-
-    fn body() -> View => TabView {
-        Tab("Tasks", icon: "checkmark.circle") { NavigationStack(title: "Tasks") { TaskListScreen() } }
-        Tab("Settings", icon: "gear") { NavigationStack(title: "Settings") { AppearanceSettings(settings: settings) } }
-    }
-    .preferredColorScheme(settings.appearance.value)
-}
-
-struct AppearanceSettings: View {
-    settings: AppearanceStore
-
-    fn body() -> View => Form {
-        Section("Appearance") {
-            Picker("Theme", selection: settings.appearance, options: [.system, .light, .dark]) { s in
-                match s {
-                    system => "Automatic"
-                    light => "Light"
-                    dark => "Dark"
-                }
-            }
-            .style(.segmented)
-        }
-    }
-}
-```
-
-Applied at the root, the scheme also changes the status bar and system UI such as alerts and menus. To keep the choice across launches, save it with [`Preferences`](/docs/api/platform/secure-storage); see [Persistence](/docs/state/persistence).
+Forcing light or dark mode for the app or one screen isn't available yet; see [ColorScheme](/docs/api/styling/color-scheme#choosing-a-scheme).
 
 ## Behaviour on each platform
 
-Styling is the same on both platforms: a view with `.background(.surface).cornerRadius(12)` has the same size, colour and corners on iOS and Android. What differs is the native look of the controls themselves. A filled button is a rounded `UIButton` on iOS and a Material button on Android, and both take the theme's accent colour. Shadows use Core Animation layers on iOS and elevation with outline shadows on Android, so they look slightly different in softness.
+Styling is the same on both platforms: a view with `.background(.surface).clipShape(.roundedRectangle(12))` has the same size, colour and corners on iOS and Android. What differs is the native look of the controls themselves: a filled button is a `UIButton` on iOS and a platform button drawn by Vex UI on Android, and both take the theme's accent colour. Shadows are layer shadows on iOS and elevation on Android, which has no blur radius or offset to set, so they look softer there.
 
 ## See also
 

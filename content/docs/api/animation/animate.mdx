@@ -114,8 +114,8 @@ struct ProgressBar: View {
 
     fn body() -> View => SizeReader { size in
         return Stack(alignment: .leading) {
-            Capsule().filled(.separator)
-            Capsule().filled(.accent).frame(width: size.width * fraction)
+            Shape(.capsule, fill: .separator)
+            Shape(.capsule, fill: .accent).frame(width: size.width * fraction)
         }
     }
     .frame(height: 8)
@@ -127,7 +127,7 @@ struct TodayHeader: View {
         let all = tasks.value.len
         let done = tasks.value.filter { it.done }.len
         return Column(spacing: 8, alignment: .leading) {
-            Text("{done} of {all} done").font(.headline)
+            Text("{done} of {all} done").font(.subtitle)
             ProgressBar(fraction: if all == 0 { 0.0 } else { float(done) / float(all) })
         }
     }

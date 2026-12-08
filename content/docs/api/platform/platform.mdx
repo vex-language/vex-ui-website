@@ -45,12 +45,12 @@ struct SupportScreen: View {
         let store = if Platform.isIos { "App Store" } else { "Google Play" }
 
         return Column(spacing: 12, alignment: .leading) {
-            Text("Enjoying Todo?").font(.headline)
+            Text("Enjoying Todo?").font(.subtitle)
             Text("Leave a review on {store}. It helps a lot.")
-                .color(.secondary)
+                .foregroundColor(.secondary)
             Text("Running on {Platform.deviceModel}, system {Platform.osVersion}")
                 .font(.caption)
-                .color(.tertiary)
+                .foregroundColor(.tertiary)
         }
         .padding(16)
     }

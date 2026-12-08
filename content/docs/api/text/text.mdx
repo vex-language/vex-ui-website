@@ -5,23 +5,25 @@ description: Displays one or more lines of read-only text.
 
 <Platforms ios="UILabel" android="TextView" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
-</Callout>
+`Text` shows a string. It wraps onto as many lines as it needs, uses the environment's font, which is the body text style unless a `.font` above sets another, and the primary text colour, and it scales with the user's preferred text size. Use it for titles, labels, descriptions and any other text the user reads but doesn't edit.
 
-`Text` shows a string. It wraps onto as many lines as it needs by default, uses the theme's body font and the primary text colour, and scales with the user's preferred text size. Use it for titles, labels, descriptions and any other text the user reads but does not edit.
-
-The string is plain text. Interpolate values with braces, and use [`StyledText`](/docs/api/text/styled-text) when parts of the text need different styles.
+The string is plain text. Interpolate values with braces, and use [`Text.spans`](/docs/api/text/spans) when parts of the text need different styles or links.
 
 ## Declaration
 
-```vex
+```vex declaration
 struct Text: View {
     pub content: string
+
+    pub fn lineLimit(count: int?) -> Text
+    pub fn alignment(alignment: TextAlignment) -> Text
+    pub fn truncation(truncation: Truncation) -> Text
+    pub fn selectable(on: bool = true) -> Text
+    pub static fn spans(spans: [Span]) -> Text
 }
 
-enum TextAlign { start, center, end, justified }
-enum Truncation { tail, head, middle }
+enum TextAlignment { leading, center, trailing }
+enum Truncation { head, middle, tail }
 ```
 
 ## Parameters
@@ -41,10 +43,10 @@ struct TaskHeader: View {
     fn body() -> View {
         let left = tasks.filter { !it.done }.len
         return Column(spacing: 4, alignment: .leading) {
-            Text("Today").font(.largeTitle)
+            Text("Today").font(.display)
             Text("{left} of {tasks.len} tasks left")
-                .font(.subheadline)
-                .color(.secondary)
+                .font(.callout)
+                .foregroundColor(.secondary)
         }
     }
 }
@@ -54,79 +56,40 @@ A long task title that shows at most three lines and ends with an ellipsis:
 
 ```vex
 Text(task.title)
-    .font(.callout)
     .lineLimit(3)
     .truncation(.tail)
+    .font(.callout)
 ```
 
-## Modifiers
+## Methods of Text
 
-### `font(font: Font)`
+`lineLimit`, `alignment`, `truncation` and `selectable` are methods of `Text`, since only text has them, and return a `Text`. Call them before modifiers that work on any view, such as `.font` or `.padding`, which return a `View`.
 
-Sets the font. Use the semantic styles such as `.title` and `.caption` so text scales with the user's settings. See [Font](/docs/api/text/font).
+### `lineLimit(count:)`
 
-```vex
-Text("Groceries").font(.headline)
-```
-
-### `weight(weight: FontWeight)`
-
-Changes the weight of the current font without changing its size.
-
-```vex
-Text("Overdue").font(.footnote).weight(.semibold)
-```
-
-### `size(size: float)`
-
-Changes the point size of the current font. The size still scales with the user's text size setting.
-
-```vex
-Text("{count.value}").size(48).weight(.bold)
-```
-
-### `color(color: Color)`
-
-Sets the text colour. Semantic colours such as `.secondary` adapt to light and dark mode. See [Color](/docs/api/styling/color).
-
-```vex
-Text("Completed").color(.success)
-```
-
-### `lineLimit(lines: int?)`
-
-Limits the number of lines. Text that doesn't fit is truncated. Pass `nil` for no limit, which is the default.
+Shows the text on at most `count` lines. Text that doesn't fit is cut with an ellipsis. Pass `nil` for no limit, which is the default.
 
 ```vex
 Text(task.title).lineLimit(1)
 ```
 
-### `align(alignment: TextAlign)`
+### `alignment(alignment:)`
 
-Aligns lines within the text's frame. `start` and `end` follow the reading direction, so they flip in right-to-left languages.
+Aligns the lines of text that wraps. `leading` and `trailing` follow the reading direction, so they flip in right-to-left languages.
 
 ```vex
 Text("No tasks yet. Add one to get started.")
-    .align(.center)
-    .color(.secondary)
+    .alignment(.center)
+    .foregroundColor(.secondary)
 ```
 
 | Case | Meaning |
 | --- | --- |
-| `start` | Lines start at the leading edge. The default. |
+| `leading` | Lines start at the leading edge. The default. |
 | `center` | Lines are centred. |
-| `end` | Lines end at the trailing edge. |
-| `justified` | Lines fill the full width, except the last line. |
+| `trailing` | Lines end at the trailing edge. |
 
-### `selectable(enabled: bool = true)`
-
-Lets the user select and copy the text with a long press.
-
-```vex
-Text("Order ID: {order.id}").selectable()
-```
-
-### `truncation(mode: Truncation)`
+### `truncation(truncation:)`
 
 Chooses where the ellipsis goes when text doesn't fit within its line limit.
 
@@ -140,21 +103,57 @@ Text(file.path).lineLimit(1).truncation(.middle)
 | `head` | Cuts the start: `…and bread`. |
 | `middle` | Cuts the middle, keeping both ends: `/Users/…/notes.txt`. |
 
+### `selectable(on:)`
+
+Lets the user select and copy the text.
+
+```vex
+Text("Order ID: {order.id}").selectable()
+```
+
+On Android the user selects any range with the system's handles. iOS can't select part of a label, so a long press offers Copy for the whole text, as iOS apps do for labels.
+
+## Modifiers
+
+Text takes its font and colour from the environment, so the modifiers that set them work on `Text` and on any view around it.
+
+### `font(font:)`
+
+Sets the font. Use text styles such as `.title` and `.caption` so text scales with the user's settings, and `copy` to change one part of a style. See [Font](/docs/api/text/font).
+
+```vex
+Text("Groceries").font(.subtitle)
+Text("Overdue").font(Font.footnote.copy(weight: .semibold))
+Text("{count.value}").font(Font(size: 48, weight: .bold))
+```
+
+### `foregroundColor(color:)`
+
+Sets the text colour. Semantic colours such as `.secondary` adapt to light and dark mode. See [Color](/docs/api/styling/color).
+
+```vex
+Text("Completed").foregroundColor(.success)
+```
+
+## Accessibility
+
+Text is read as its content. Its size follows the user's text size setting, so let it wrap rather than fixing its height.
+
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Semantic fonts map to the system text styles and follow Dynamic Type. `selectable()` swaps the `UILabel` for a non-editable `UITextView` so the system selection menu works.
+A `UILabel`. Sizes arrive already scaled for the user's content size category. `selectable()` adds an edit menu with Copy on long press.
 </Tab>
 <Tab value="Android">
-Semantic fonts map to Material type scale styles and follow the system font size setting. `justified` uses `JUSTIFICATION_MODE_INTER_WORD`, available from API 26, which is the minimum Vex UI supports.
+A `TextView`, sized in pixels so the system's font scale isn't applied twice. `selectable()` calls `setTextIsSelectable(true)`.
 </Tab>
 </Tabs>
 
 ## See also
 
 - [Font](/docs/api/text/font)
-- [StyledText](/docs/api/text/styled-text)
+- [Text spans](/docs/api/text/spans)
 - [Label](/docs/api/text/label)
 - [Text and fonts guide](/docs/ui/text-and-fonts)
 - [Color](/docs/api/styling/color)

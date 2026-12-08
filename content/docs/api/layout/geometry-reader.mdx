@@ -48,8 +48,8 @@ struct ProgressBar: View {
     fn body() -> View => SizeReader { size in
         let fraction = if total == 0 { 0.0 } else { float(done) / float(total) }
         return Stack(alignment: .leading) {
-            Capsule().filled(.separator)
-            Capsule().filled(.success).frame(width: size.width * fraction)
+            Shape(.capsule, fill: .separator)
+            Shape(.capsule, fill: .success).frame(width: size.width * fraction)
         }
     }
     .frame(height: 8)
@@ -73,7 +73,7 @@ struct TasksHome: View {
                 if let task = selected.value {
                     TaskDetail(task: task).flex()
                 } else {
-                    Text("Select a task").color(.secondary).fill()
+                    Text("Select a task").foregroundColor(.secondary).fill()
                 }
             }
         } else {

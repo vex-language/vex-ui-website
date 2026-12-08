@@ -190,8 +190,8 @@ struct TaskListScreen: View {
             Progress("Loading tasks")
         } else if let message = error.value {
             Column(spacing: 12) {
-                Icon("wifi.slash", size: 32).color(.secondary)
-                Text(message).align(.center).color(.secondary)
+                Icon("wifi.slash", size: 32).foregroundColor(.secondary)
+                Text(message).alignment(.center).foregroundColor(.secondary)
                 Button("Try again") { load() }.style(.tinted)
             }
             .padding(32)

@@ -1,32 +1,39 @@
 ---
 title: TabView
-description: Switches between top-level sections of an app with a tab bar.
+description: Switches between the top-level sections of an app with a tab bar.
 ---
 
-<Platforms ios="UITabBarController" android="BottomNavigationView" />
+<Platforms ios="UITabBarController" android="A bottom bar of tab buttons drawn by Vex UI" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
 </Callout>
 
+`TabView` shows one of several sections at a time, with a tab bar to switch between them. Each `Tab` has a title, an icon, the value that selects it, an optional badge and its content.
 
-`TabView` shows a bar of tabs at the bottom of the screen and the content of the selected tab above it. Use it for the top-level sections of an app, typically three to five. Each tab keeps its own state and its own navigation history while the user switches between them.
+The selected tab is a required `Binding<T>` of your own tab enum, usually a cell in the app's [router](/docs/api/navigation/router). Tapping a tab writes its value; writing a value from code shows that tab.
 
-Each tab's content is built the first time the tab is selected, then kept alive. If a tab needs drill-down navigation, put a [`NavigationStack`](/docs/api/navigation/navigation-stack) inside it, not around the `TabView`.
+Give each tab its own [`NavigationStack`](/docs/api/navigation/navigation-stack) with its own path, so each keeps its own history when the user switches away and back.
 
 ## Declaration
 
-```vex
-pub struct TabView: View {
-    pub selection: Binding<int>? = nil
-    pub tabs: [Tab]
+```vex declaration
+pub struct TabView<T: Hashable>: Primitive {
+    pub selection: Binding<T>
+    pub tabs: [Tab<T>]
 }
 
-pub struct Tab {
+pub struct Tab<T: Hashable> {
     pub title: string
-    pub icon: string
-    pub badge: string? = nil
+    pub icon: IconName
+    pub value: T
+    pub badge: Badge? = nil
     pub content: fn() -> View
+}
+
+pub enum Badge: Hashable {
+    count(n: int)
+    dot
 }
 ```
 
@@ -35,13 +42,13 @@ pub struct Tab {
 <TypeTable
   type={{
     selection: {
-      description: 'The index of the selected tab. Pass a binding to read or change the tab from code. Without one, the tab view tracks the selection itself and starts on the first tab.',
-      type: 'Binding<int>?',
-      default: 'nil',
+      description: 'The value of the tab shown. Tapping a tab writes its value.',
+      type: 'Binding<T>',
+      required: true,
     },
     tabs: {
-      description: 'The tabs, in the order they appear in the bar.',
-      type: '[Tab]',
+      description: 'The tabs, written as a builder block. At most five on phones.',
+      type: '[Tab<T>]',
       required: true,
     },
   }}
@@ -57,91 +64,107 @@ pub struct Tab {
       required: true,
     },
     icon: {
-      description: 'An icon name from the shared icon set.',
-      type: 'string',
+      description: 'The icon from the shared icon set, such as .settings.',
+      type: 'IconName',
+      required: true,
+    },
+    value: {
+      description: 'The value the selection holds while this tab is shown.',
+      type: 'T',
       required: true,
     },
     badge: {
-      description: 'A short badge on the icon, such as an unread count. nil hides it; an empty string shows a dot.',
-      type: 'string?',
+      description: 'A mark on the tab that asks for attention, or nil for none.',
+      type: 'Badge?',
       default: 'nil',
     },
     content: {
-      description: 'Builds the tab content. Usually a trailing block.',
+      description: 'Returns the tab’s content, built when the tab is first shown.',
       type: 'fn() -> View',
       required: true,
     },
   }}
 />
 
+### Badge
+
+| Case | Meaning |
+| --- | --- |
+| `count(n)` | A number. `.count(0)` shows no badge. |
+| `dot` | A dot with no number. |
+
 ## Example
 
-The Todo app has three tabs, each with its own navigation stack. The Tasks tab shows the number of open tasks:
+The Todo app has a Tasks tab with a badge for open tasks and a Settings tab:
 
 ```vex
 import "package:ui"
 import "package:ui/state"
 
-struct RootView: View {
-    tasks: TaskStore
+pub enum AppTab: Hashable, Codable { tasks, settings }
+
+pub struct App: View {
+    stores: AppStores
 
     fn body() -> View {
-        let open = tasks.items.value.filter { !it.done }.len
-        return TabView(tabs: [
-            Tab("Tasks", icon: "checkmark", badge: if open > 0 { "{open}" } else { nil }) {
-                NavigationStack(title: "Tasks") { TaskListScreen() }
-            },
-            Tab("Search", icon: "magnifyingglass") {
-                NavigationStack(title: "Search") { SearchScreen() }
-            },
-            Tab("Settings", icon: "gear") {
-                NavigationStack(title: "Settings") { SettingsScreen() }
-            },
-        ])
-    }
-}
-
-fn main() {
-    app(RootView())
-}
-```
-
-## Selecting a tab from code
-
-Bind `selection` to switch tabs in response to an event, such as a notification that opens a task:
-
-```vex
-struct RootView: View {
-    selectedTab: State<int> = State(0)
-
-    fn body() -> View => TabView(selection: selectedTab, tabs: [
-        Tab("Tasks", icon: "checkmark") { NavigationStack(title: "Tasks") { TaskListScreen() } },
-        Tab("Settings", icon: "gear") { NavigationStack(title: "Settings") { SettingsScreen() } },
-    ])
-    .onOpenUrl { url in
-        if url == "todo://settings" {
-            selectedTab.value = 1
+        let r = stores.router
+        return TabView(selection: r.tab) {
+            Tab("Tasks", icon: .checkCircle, value: .tasks, badge: .count(stores.tasks.openCount.value)) {
+                NavigationStack(path: r.tasks, root: TaskListScreen(tasks: stores.tasks, router: r)) { route in
+                    match route {
+                        detail(id) => TaskDetailScreen(id: id, tasks: stores.tasks, router: r)
+                        edit(id) => EditTaskScreen(id: id, tasks: stores.tasks, router: r)
+                    }
+                }
+            }
+            Tab("Settings", icon: .settings, value: .settings) {
+                NavigationStack(path: r.settings, root: SettingsScreen(settings: stores.settings)) { route in
+                    match route {
+                        account => AccountScreen(settings: stores.settings)
+                        about => AboutScreen()
+                    }
+                }
+            }
         }
     }
 }
 ```
 
-Tapping the already selected tab pops its navigation stack to the root, as users expect on both platforms.
+## Selecting a tab from code
+
+Write the tab's value to the selection. A link or a notification can do the same through the router:
+
+```vex
+router.tab.value = .settings
+```
+
+A value that no tab has is an error in debug builds and leaves the selection unchanged in release builds.
+
+## Behaviour
+
+- **Built on first use, then kept.** A tab's content is built the first time it is selected and stays mounted afterwards, with its stack, its state and its tasks. Unselected tabs don't run `body` until they are shown again, and switching back to a visited tab runs no `body` above it.
+- **Tapping the shown tab again** pops its stack to the root, as both platforms do, and scrolls the root screen to the top when it is already there. The pop is written back to the stack's path.
+- A tab's content has the tab bar in its safe area.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    The tab bar is a `UITabBarController`. Icons use SF Symbols and the bar follows the system material. With more than five tabs, the extra tabs move into a "More" tab.
+    The tab view is a `UITabBarController` with a `UITab` per tab. A count badge is the tab's badge value; a dot is an empty badge.
   </Tab>
   <Tab value="Android">
-    The tab bar is a `BottomNavigationView` with Material Symbols icons. Badges use Material badges. Material guidelines allow three to five destinations; more than five is not supported, so keep the list short.
+    The platform has no bottom bar of its own, so Vex UI draws one: a bar of buttons, each with its icon over its title, the selected one in the tint colour. Badges use the platform's badge drawable.
   </Tab>
 </Tabs>
+
+## Testing
+
+`tester.selectTab("Settings")` taps a tab in a [view test](/docs/api/testing/view-tester). Content of unselected tabs is skipped by finders.
 
 ## See also
 
 - [NavigationStack](/docs/api/navigation/navigation-stack)
+- [Router and routes](/docs/api/navigation/router)
 - [Icon](/docs/api/images/icon)
 - [Store](/docs/api/state/store)
 - [Navigation guide](/docs/ui/navigation)

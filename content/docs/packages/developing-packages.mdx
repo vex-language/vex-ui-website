@@ -118,7 +118,7 @@ A package's public API is a promise: once released, changing it needs a new majo
 
 - **Follow the framework's conventions.** Views are structs that conform to `View`, configuration goes in named parameters with defaults, and customisation goes in modifiers. A view that takes children uses a builder block as its last parameter.
 - **Take bindings, not callbacks, for values the user edits.** A rating view should take `rating: Binding<int>`, like `Toggle` takes `isOn`, so apps can keep the value in any [state](/docs/state/state).
-- **Read the theme.** Use semantic colours such as `.accent` and `.secondary` and the fonts from [`Theme.current`](/docs/api/styling/theme), so the package's views match the app around them in light and dark mode.
+- **Read the theme.** Use semantic colours such as `.accent` and `.secondary` and the text styles of the theme from [`Environment.current().theme`](/docs/api/styling/theme), so the package's views match the app around them in light and dark mode.
 - **Keep the surface small.** Make a declaration `pub` only when apps need it. Helpers can stay private and change freely.
 - **Throw typed errors.** An `async` function that can fail should declare `throws(E)` with an enum of the failures callers can act on, such as `cancelled` or `notAvailable`.
 

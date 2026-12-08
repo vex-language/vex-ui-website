@@ -3,26 +3,24 @@ title: Color
 description: A colour value, either fixed or semantic, that adapts to light and dark mode.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
-</Callout>
+`Color` describes the colour of text, backgrounds, borders, shapes and tints. Most of the time you use a semantic colour such as `.primary`, `.background` or `.accent`. Semantic colours resolve through the current [theme](/docs/api/styling/theme)'s palette and then the platform, so they change between light and dark mode, and follow high contrast settings, without a rebuild.
 
-`Color` describes the colour of text, backgrounds, borders, shapes and tints. Most of the time you use a semantic colour such as `.primary`, `.background` or `.accent`. Semantic colours come from the current [theme](/docs/api/styling/theme) and resolve to a different value in light and dark mode, so your app looks right in both without extra code.
+When you need an exact brand colour, make one from a hex value or RGB components. Use `Color.dynamic` to give it separate light and dark values.
 
-When you need an exact brand colour, create one from a hex value or RGB components. Use `Color.dynamic` to give a fixed colour separate light and dark values.
+A `Color` is an immutable value: its fields are `let`, and methods such as `opacity` return a new colour.
 
 ## Declaration
 
 ```vex declaration
-struct Color {
-    pub red: float
-    pub green: float
-    pub blue: float
-    pub alpha: float = 1.0
+struct Color: Hashable {
+    pub let red: float
+    pub let green: float
+    pub let blue: float
+    pub let alpha: float = 1
 
     pub static fn hex(value: int) -> Color
     pub static fn dynamic(light: Color, dark: Color) -> Color
-    pub fn opacity(value: float) -> Color
+    pub fn opacity(amount: float) -> Color
 
     // Semantic colours
     pub static let primary: Color
@@ -30,8 +28,12 @@ struct Color {
     pub static let tertiary: Color
     pub static let background: Color
     pub static let surface: Color
+    pub static let groupedBackground: Color
+    pub static let groupedSurface: Color
+    pub static let fill: Color
     pub static let separator: Color
     pub static let accent: Color
+    pub static let onAccent: Color
     pub static let error: Color
     pub static let success: Color
     pub static let warning: Color
@@ -40,14 +42,6 @@ struct Color {
     pub static let white: Color
     pub static let black: Color
     pub static let clear: Color
-    pub static let red: Color
-    pub static let orange: Color
-    pub static let yellow: Color
-    pub static let green: Color
-    pub static let blue: Color
-    pub static let purple: Color
-    pub static let pink: Color
-    pub static let gray: Color
 }
 ```
 
@@ -56,14 +50,14 @@ struct Color {
 <TypeTable
   type={{
     'red, green, blue': {
-      description: 'The red, green and blue components, each from 0.0 to 1.0, in the sRGB colour space.',
+      description: 'The red, green and blue components, each from 0 to 1, in the sRGB colour space.',
       type: 'float',
       required: true,
     },
     alpha: {
-      description: 'How opaque the colour is, from 0.0 (transparent) to 1.0 (opaque). To fade an existing colour, use the opacity method.',
+      description: 'How opaque the colour is, from 0 (transparent) to 1 (opaque). To fade an existing colour, use opacity.',
       type: 'float',
-      default: '1.0',
+      default: '1',
     },
     value: {
       description: 'For Color.hex: a 24-bit RGB value written as a hex literal, such as 0xEA580C.',
@@ -71,13 +65,18 @@ struct Color {
       required: true,
     },
     light: {
-      description: 'For Color.dynamic: the colour used in light mode.',
+      description: 'For Color.dynamic: the colour shown in light mode.',
       type: 'Color',
       required: true,
     },
     dark: {
-      description: 'For Color.dynamic: the colour used in dark mode.',
+      description: 'For Color.dynamic: the colour shown in dark mode.',
       type: 'Color',
+      required: true,
+    },
+    amount: {
+      description: 'For opacity: the factor the colour’s opacity is multiplied by, from 0 to 1.',
+      type: 'float',
       required: true,
     },
   }}
@@ -91,23 +90,23 @@ A task row that uses semantic colours for its text and a brand colour for overdu
 import "package:ui"
 import "vex:datetime"
 
-let overdueRed = Color.dynamic(light: Color.hex(0xC62828), dark: Color.hex(0xFF8A80))
+let overdueRed = Color.dynamic(light: .hex(0xC62828), dark: .hex(0xFF8A80))
 
 struct TaskRow: View {
-    let task: Task
+    task: Task
 
     fn body() -> View {
         let overdue = if let due = task.due { due < datetime.now() && !task.done } else { false }
         return Row(spacing: 12) {
-            Icon(if task.done { "checkmark" } else { "circle" })
-                .color(if task.done { .success } else { .tertiary })
+            Icon(if task.done { .checkCircleFill } else { .checkCircle })
+                .foregroundColor(if task.done { .success } else { .tertiary })
             Column(spacing: 2, alignment: .leading) {
                 Text(task.title)
-                    .color(if task.done { .secondary } else { .primary })
+                    .foregroundColor(if task.done { .secondary } else { .primary })
                 if let due = task.due {
                     Text(Format.date(due, style: .short))
                         .font(.caption)
-                        .color(if overdue { overdueRed } else { .secondary })
+                        .foregroundColor(if overdue { overdueRed } else { .secondary })
                 }
             }
             Spacer()
@@ -120,70 +119,85 @@ struct TaskRow: View {
 
 ## Semantic colours
 
-Semantic colours follow the active theme and the current colour scheme. Prefer them over fixed colours for anything that sits on a background.
+Semantic colours follow the theme's palette, the colour scheme and high contrast. Prefer them over fixed colours for anything that sits on a background.
 
-| Case | Meaning |
+| Colour | Meaning |
 | --- | --- |
 | `.primary` | Main text and icons. Near black in light mode, near white in dark mode. |
 | `.secondary` | Supporting text such as subtitles and timestamps. |
 | `.tertiary` | Placeholder text and disabled content. |
-| `.background` | The window or screen background. |
-| `.surface` | Cards, grouped list rows and sheets that sit on the background. |
+| `.background` | The screen background. |
+| `.surface` | Cards, rows and sheets that sit on the background. |
+| `.groupedBackground` | The background of grouped lists and forms. |
+| `.groupedSurface` | Rows and cards on `.groupedBackground`. |
+| `.fill` | Fills behind controls, such as a search field or a track. |
 | `.separator` | Dividers and hairline borders. |
-| `.accent` | The app's brand colour: buttons, links, selected controls. Set with `Theme.accent`. |
+| `.accent` | The app's brand colour: controls, links, selection. Set with the theme's `Palette.accent`. |
+| `.onAccent` | Text and icons drawn on the accent colour. |
 | `.error` | Validation errors and destructive actions. |
-| `.success` | Confirmation and completed states. |
-| `.warning` | States that need attention but are not errors. |
+| `.success` | Confirmations and completed states. |
+| `.warning` | States that need attention but aren't errors. |
 
-On iOS the defaults map to the matching UIKit system colours (`label`, `secondaryLabel`, `systemBackground` and so on). On Android they map to the Material 3 colour roles (`onSurface`, `onSurfaceVariant`, `surface` and so on). A custom [theme](/docs/api/styling/theme) replaces them on both platforms.
+On iOS the defaults are the matching UIKit system colours, such as `label`, `secondaryLabel`, `systemBackground` and `systemFill`; `.accent` is the app's `AccentColor`. On Android they resolve through the platform's `DeviceDefault` theme in light and dark, such as `textColorPrimary` and `colorBackground`; `.accent` is the system's dynamic accent colour on Android 12 and later, and the device's `colorAccent` before that. `.success` and `.warning` are fixed light and dark pairs, since Android has no such colours. A [theme](/docs/api/styling/theme) replaces any of them on both platforms.
 
 ## Fixed colours
 
-| Case | Meaning |
+| Colour | Meaning |
 | --- | --- |
-| `.white`, `.black` | Pure white and black. They do not change with the colour scheme. |
+| `.white`, `.black` | Opaque white and black. They don't change with the colour scheme. |
 | `.clear` | Fully transparent. |
-| `.red`, `.orange`, `.yellow`, `.green`, `.blue`, `.purple`, `.pink`, `.gray` | The platform's standard hues. These are slightly brighter in dark mode for contrast, but keep their hue. |
+
+Any other fixed colour comes from `Color.hex` or `Color(red:green:blue:alpha:)`.
 
 ## Methods
 
-### `opacity(value:)`
+### `opacity(amount:)`
 
-Returns the same colour with its alpha multiplied by `value`. The result stays dynamic when the original colour is.
+Returns the colour with its opacity multiplied by `amount`. It works on semantic and dynamic colours too: the platform resolves the colour, then multiplies its alpha.
 
 ```vex
 Text("Done")
     .paddingAxes(horizontal: 8, vertical: 4)
     .background(Color.success.opacity(0.15))
-    .color(.success)
-    .cornerRadius(6)
+    .foregroundColor(.success)
+    .clipShape(.roundedRectangle(6))
 ```
 
 ### `Color(red:green:blue:alpha:)`
 
-Creates a colour from components. Useful when values come from data, such as a colour per task list:
+Makes a colour from components. Useful when values come from data, such as a colour per task list:
 
 ```vex
 struct TaskListTag: View {
-    let name: string
-    let hue: (float, float, float)
+    name: string
+    red: float
+    green: float
+    blue: float
 
-    fn body() -> View => Label(name, icon: "circle.fill")
-        .tint(Color(red: hue.$1, green: hue.$2, blue: hue.$3))
+    fn body() -> View => Label(name, icon: .tagFill)
+        .foregroundColor(Color(red: red, green: green, blue: blue))
 }
+```
+
+### `Color.hex(value:)`
+
+Makes an opaque colour from a 24-bit RGB value.
+
+```vex
+let brand = Color.hex(0xEA580C)
 ```
 
 ### `Color.dynamic(light:dark:)`
 
-Creates a colour that resolves differently in light and dark mode. Use it for brand colours that need a lighter variant on dark backgrounds.
+Makes a colour that is `light` in light mode and `dark` in dark mode. The platform switches it, with no rebuild. Use it for brand colours that need a lighter variant on dark backgrounds.
 
 ```vex
-let brand = Color.dynamic(light: Color.hex(0xEA580C), dark: Color.hex(0xFB923C))
+let brand = Color.dynamic(light: .hex(0xEA580C), dark: .hex(0xFB923C))
 ```
 
 ## Accessibility
 
-Text needs enough contrast against its background: at least 4.5:1 for body text and 3:1 for large text. Semantic colours meet these ratios in both colour schemes. When you mix fixed colours, check both modes, and turn on Increase Contrast (iOS) or High contrast text (Android) while testing.
+Text needs enough contrast against its background: at least 4.5:1 for body text and 3:1 for large text. Semantic colours meet these ratios in both colour schemes and follow high contrast settings. Fixed and dynamic colours don't follow high contrast, so check them in both modes, and turn on Increase Contrast (iOS) or High contrast text (Android) while testing.
 
 ## See also
 

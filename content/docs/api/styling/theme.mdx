@@ -1,195 +1,195 @@
 ---
 title: Theme
-description: A set of colour, font, corner radius and spacing tokens that styles every view below it.
+description: App-wide colours, fonts, corner radii and spacing, set for a subtree with .theme and read through the environment.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
-</Callout>
+A `Theme` collects the design decisions of your app in one value: the colour of each semantic role, the font of each text style, corner radii and spacing steps. Built-in views read their colours and fonts from the nearest theme, so changing the theme restyles buttons, links, text and your own views together.
 
-A `Theme` collects the design decisions of your app in one value: the accent colour, the semantic colour palette, the text styles, the default corner radius and the base spacing unit. Built-in views read their styling from the current theme, so changing the theme restyles buttons, lists, text fields and your own views together.
-
-You set the app-wide theme in [`AppConfig`](/docs/api/app/app-config), override it for part of the tree with the `.theme` modifier, and read it in your own views through `Theme.current`.
+Set a theme with the `.theme` modifier, usually on the root view in `main`, and read it in your own views through `Environment.current().theme`. Every field has a default that matches the platform, so you only name what you change.
 
 ## Declaration
 
 ```vex declaration
-struct Theme {
-    pub static let standard: Theme
-    pub static let current: Theme
-
-    pub accent: Color = .blue
-    pub colors: ColorTokens = Theme.standard.colors
-    pub fonts: FontTokens = Theme.standard.fonts
-    pub cornerRadius: float = 12
-    pub spacing: float = 8
+struct Theme: Equatable {
+    pub let colors: Palette = Palette()
+    pub let typography: Typography = Typography()
+    pub let radius: Radii = Radii()
+    pub let spacing: Spacing = Spacing()
 }
 
-struct ColorTokens {
-    pub primary: Color
-    pub secondary: Color
-    pub background: Color
-    pub surface: Color
-    pub separator: Color
-    pub accent: Color
-    pub error: Color
-    pub success: Color
-    pub warning: Color
+struct Palette: Equatable {
+    pub let primary: Color = .primary
+    pub let secondary: Color = .secondary
+    pub let tertiary: Color = .tertiary
+    pub let background: Color = .background
+    pub let surface: Color = .surface
+    pub let groupedBackground: Color = .groupedBackground
+    pub let groupedSurface: Color = .groupedSurface
+    pub let fill: Color = .fill
+    pub let separator: Color = .separator
+    pub let accent: Color = .accent
+    pub let onAccent: Color = .onAccent
+    pub let error: Color = .error
+    pub let success: Color = .success
+    pub let warning: Color = .warning
 }
 
-struct FontTokens {
-    pub largeTitle: Font
-    pub title: Font
-    pub headline: Font
-    pub body: Font
-    pub caption: Font
+struct Typography: Equatable {
+    pub let display: Font = Font(textStyle: .display)
+    pub let headline: Font = Font(textStyle: .headline)
+    pub let title: Font = Font(textStyle: .title)
+    pub let subtitle: Font = Font(weight: .semibold, textStyle: .subtitle)
+    pub let body: Font = Font(textStyle: .body)
+    pub let callout: Font = Font(textStyle: .callout)
+    pub let label: Font = Font(weight: .medium, textStyle: .label)
+    pub let footnote: Font = Font(textStyle: .footnote)
+    pub let caption: Font = Font(textStyle: .caption)
+}
+
+struct Radii: Equatable {
+    pub let small: float? = nil
+    pub let medium: float? = nil
+    pub let large: float? = nil
+}
+
+struct Spacing: Equatable {
+    pub let xsmall: float = 4
+    pub let small: float = 8
+    pub let medium: float = 16
+    pub let large: float = 24
+    pub let xlarge: float = 32
 }
 
 extension View {
     fn theme(theme: Theme) -> View
 }
+
+// Environment
+get theme -> Theme
 ```
 
 ## Parameters
 
 <TypeTable
   type={{
-    accent: {
-      description: 'The brand colour used by filled buttons, links, toggles, sliders and selected states. Resolves Color.accent.',
-      type: 'Color',
-      default: '.blue',
-    },
     colors: {
-      description: 'The semantic colour palette. Each token resolves the matching semantic Color, such as .primary or .surface.',
-      type: 'ColorTokens',
-      default: 'Theme.standard.colors',
+      description: 'The colour of each semantic role. Every semantic Color, such as .accent or .surface, resolves through it.',
+      type: 'Palette',
+      default: 'Palette()',
     },
-    fonts: {
-      description: 'The text styles used by Text, Button and other built-in views. Each token resolves the matching Font style.',
-      type: 'FontTokens',
-      default: 'Theme.standard.fonts',
+    typography: {
+      description: 'The font of each text style. A Font with a text style takes this font, then its own fields on top.',
+      type: 'Typography',
+      default: 'Typography()',
     },
-    cornerRadius: {
-      description: 'The default radius for buttons, text fields, cards and sheets.',
-      type: 'float',
-      default: '12',
+    radius: {
+      description: 'Corner radii for small shapes (controls), medium ones (fields, cards) and large ones (sheets, grouped sections). Each nil one keeps the platform’s own corners.',
+      type: 'Radii',
+      default: 'Radii()',
     },
     spacing: {
-      description: 'The base spacing unit. Built-in containers and padding defaults are multiples of it.',
-      type: 'float',
-      default: '8',
+      description: 'Steps of space between and around views, from xsmall (4) to xlarge (32).',
+      type: 'Spacing',
+      default: 'Spacing()',
     },
   }}
 />
 
 ## Example
 
-The Todo app uses an orange accent, a warmer surface colour and a custom font for headings:
+The Todo app uses an orange accent, a warmer background and a bundled font for headlines:
 
 ```vex
 import "package:ui"
 
-let todoTheme = Theme(
-    accent: Color.hex(0xEA580C),
-    colors: ColorTokens(
-        primary: Theme.standard.colors.primary,
-        secondary: Theme.standard.colors.secondary,
-        background: Color.dynamic(light: Color.hex(0xFFFBF7), dark: Color.hex(0x12100E)),
-        surface: Color.dynamic(light: .white, dark: Color.hex(0x1F1B18)),
-        separator: Theme.standard.colors.separator,
-        accent: Color.hex(0xEA580C),
-        error: Theme.standard.colors.error,
-        success: Theme.standard.colors.success,
-        warning: Theme.standard.colors.warning,
+let brand = Theme(
+    colors: Palette(
+        background: Color.dynamic(light: .hex(0xFFFBF5), dark: .hex(0x1C1917)),
+        accent: .hex(0xEA580C),
     ),
-    fonts: FontTokens(
-        largeTitle: Font.custom("Inter-Bold", size: 34),
-        title: Font.custom("Inter-SemiBold", size: 28),
-        headline: Font.custom("Inter-SemiBold", size: 17),
-        body: Font.custom("Inter-Regular", size: 17),
-        caption: Font.custom("Inter-Regular", size: 12),
-    ),
-    cornerRadius: 14,
+    typography: Typography(headline: Font(weight: .bold, family: "Inter", textStyle: .headline)),
 )
 
 fn main() {
-    app(RootView(), config: AppConfig(name: "Todo", theme: todoTheme))
+    app(TodoApp().theme(brand))
 }
 ```
 
-Custom fonts are registered in `package.toml`; see [Assets](/docs/api/images/assets). Fonts set through `Font.custom` still scale with the user's text size setting.
+Arguments follow the order of the fields, as for every struct. Fields you leave out keep their defaults, so `Theme(colors: Palette(accent: .hex(0xEA580C)))` changes only the accent.
 
-### Starting from the standard theme
+Bundling font files such as Inter with the app is planned; until then a family the platform doesn't have falls back to the system font, with a warning in debug builds. See [Font](/docs/api/text/font#custom-families).
 
-Don't assign to the fields of `Theme.standard`: structs are shared, so the change would leak into every view that uses the standard theme. Build a new theme instead. Fields you leave out keep their standard values:
+## How the theme is applied
 
-```vex
-let compact = Theme(cornerRadius: 8, spacing: 4)
-let brand = Theme(accent: Color.hex(0xEA580C))
-```
+- **Semantic colours go through the palette.** `Color.accent` means the theme's accent everywhere: `.foregroundColor(.accent)`, a button's tint and a link all follow `Palette.accent`. A palette entry may be a fixed colour, a [dynamic colour](/docs/api/styling/color#colordynamiclightdark) or another semantic colour.
+- **Fonts go through the typography.** `Text("Inbox").font(.headline)` takes `Typography.headline`, then anything the font sets itself, so `Font.headline.copy(weight: .regular)` keeps the theme's family but not its weight.
+- **Radii and spacing** are read by built-in views that have chrome or insets, such as filled, tinted and outlined buttons and form sections, and by your views through the environment. A radius left `nil` keeps the platform's corners; any value replaces them. `.padding()` keeps its fixed default of 16, so pass a spacing step when you want one.
+- **Not in the theme:** the looks of buttons, toggles and lists, which `.style` sets, and colours that only your app has. Keep those in an environment key of your own; see [Environment](/docs/state/environment).
 
 ## Modifiers
 
 ### `theme(theme:)`
 
-Applies a theme to a view and everything inside it. Use it to style one screen or component differently from the rest of the app:
+Sets the theme for a view and everything inside it. Themes nest, and the nearest one wins. To change one part of the current theme, pass a changed copy:
 
 ```vex
 struct OnboardingScreen: View {
-    fn body() -> View => Column(spacing: 24) {
-        Text("Plan your day").font(.largeTitle)
-        Text("Add tasks, set due dates and tick them off.").color(.secondary)
-        Button("Get started") { navigate(to: TaskListScreen()) }
+    fn body() -> View {
+        let theme = Environment.current().theme
+        return Column(spacing: 24) {
+            Text("Plan your day").font(.display)
+            Text("Add tasks, set due dates and tick them off.").foregroundColor(.secondary)
+            Button("Get started") { onboarding.finish() }.style(.filled)
+        }
+        .padding(32)
+        .theme(theme.copy(colors: theme.colors.copy(accent: .success)))
     }
-    .padding(32)
-    .theme(Theme(accent: .white))
-    .background(Color.hex(0xEA580C))
 }
 ```
+
+To recolour only controls, links and selection in one part of the screen, [`.tint`](/docs/api/styling/visual-modifiers#tintcolor) is shorter.
 
 ## Reading the theme
 
-`Theme.current` returns the theme in effect where `body` runs. Use it in custom views so they follow the app's tokens instead of hard-coding values:
+`Environment.current().theme` returns the nearest theme. Use it in your own views so they follow the app's tokens instead of hard-coded values:
 
 ```vex
 struct Card: View {
-    let children: [View]
+    content: View
 
     fn body() -> View {
-        let theme = Theme.current
-        return Column(spacing: theme.spacing, alignment: .leading) { ...children }
-            .padding(theme.spacing * 2)
-            .background(theme.colors.surface)
-            .cornerRadius(theme.cornerRadius)
-            .shadow(radius: 4, y: 1)
-    }
-}
-
-struct TaskSummary: View {
-    fn body() -> View => Card {
-        Text("Today").font(.headline)
-        Text("{tasks.value.filter { !it.done }.len} tasks left").color(.secondary)
+        let theme = Environment.current().theme
+        return content
+            .padding(theme.spacing.medium)
+            .background(.surface)
+            .clipShape(.roundedRectangle(theme.radius.medium ?? 12))
     }
 }
 ```
 
-A view that reads `Theme.current` rebuilds when the theme above it changes.
+A view that reads the theme rebuilds when the theme above it changes, and only then: themes are compared by value.
 
 ## Behaviour on each platform
 
+Nothing about the theme crosses to the platform on its own. Vex UI resolves it into the colours and fonts each native view already receives, so a default theme sends exactly what the views would send without one.
+
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-`Theme.standard` uses the UIKit system colours and Dynamic Type text styles, with SF Pro as the font. `accent` sets the window tint colour, so system-drawn controls such as alerts and menus pick it up.
+Default palette entries are the UIKit system colours. `Color.accent` defaults to the `AccentColor` in the app's asset catalogue.
 </Tab>
 <Tab value="Android">
-`Theme.standard` uses the Material 3 baseline colour roles and type scale, with Roboto as the font. `accent` becomes the Material `colorPrimary`, so dialogs, the date picker and other system-drawn components pick it up.
+Default palette entries resolve through the platform's `DeviceDefault` theme, so they follow the device maker's colours. `Color.accent` defaults to the system's dynamic accent colour on Android 12 and later, and to the device's `colorAccent` before that.
 </Tab>
 </Tabs>
+
+## Accessibility
+
+A palette of fixed colours doesn't follow high contrast settings. Dynamic colours switch between light and dark, but not for high contrast. Check the contrast of your colours in both modes.
 
 ## See also
 
 - [Color](/docs/api/styling/color)
 - [Font](/docs/api/text/font)
-- [ColorScheme](/docs/api/styling/color-scheme)
-- [AppConfig](/docs/api/app/app-config)
+- [Visual modifiers](/docs/api/styling/visual-modifiers)
+- [Environment](/docs/api/app/environment)
 - [Styling and themes guide](/docs/ui/styling-and-themes)

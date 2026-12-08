@@ -1,23 +1,30 @@
 ---
 title: Toast
-description: Shows a short message that disappears on its own.
+description: Shows a short message that needs no answer while a value isn't nil, with at most one action.
 ---
 
-<Platforms ios="small native banner" android="Toast" />
+<Platforms ios="A capsule banner drawn by Vex UI" android="A capsule view drawn by Vex UI in the app's window" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
 </Callout>
 
+A toast is a brief message at the bottom of the screen, such as confirming that a task was archived. It doesn't block the user and needs no answer. It can offer one action, such as Undo.
 
-`showToast` displays a brief message over the app without blocking it. Use it to confirm something that just happened, such as "Link copied" or "Task archived", or to report a minor failure the user doesn't need to act on. For anything the user must read or decide, use an [alert](/docs/api/navigation/alert) instead.
-
-`showToast` is a function, not a view: call it from any event handler or async code. Toasts shown in quick succession are queued and appear one after another.
+Like sheets and alerts, a toast is driven by a `Binding<T?>`, usually a cell in the app's [router](/docs/api/navigation/router): a value shows the toast built for it, and the toast sets the binding back to nil when its time is up. A new value replaces the toast shown.
 
 ## Declaration
 
 ```vex declaration
-pub fn showToast(message: string, duration: ToastDuration = .short)
+pub extension View {
+    fn toast<T: Hashable>(item: Binding<T?>, toast: fn(T) -> Toast) -> View
+}
+
+pub struct Toast {
+    pub message: string
+    pub action: Button? = nil
+    pub duration: ToastDuration = .short
+}
 
 pub enum ToastDuration {
     short
@@ -29,13 +36,35 @@ pub enum ToastDuration {
 
 <TypeTable
   type={{
+    item: {
+      description: 'The value the toast is built for, or nil for none. The toast writes nil when it goes.',
+      type: 'Binding<T?>',
+      required: true,
+    },
+    toast: {
+      description: 'Returns the toast for the item, written as a trailing closure.',
+      type: 'fn(T) -> Toast',
+      required: true,
+    },
+  }}
+/>
+
+### Toast
+
+<TypeTable
+  type={{
     message: {
-      description: 'The text to show. Keep it to one short line.',
+      description: 'The message, in a few words.',
       type: 'string',
       required: true,
     },
+    action: {
+      description: 'One button shown beside the message, such as Undo.',
+      type: 'Button?',
+      default: 'nil',
+    },
     duration: {
-      description: 'How long the message stays on screen.',
+      description: 'How long the toast stays.',
       type: 'ToastDuration',
       default: '.short',
     },
@@ -46,62 +75,65 @@ pub enum ToastDuration {
 
 | Case | Meaning |
 | --- | --- |
-| `short` | About two seconds. |
-| `long` | About three and a half seconds. Use it for longer messages. |
-
-## Returns
-
-Nothing. The call returns immediately and the message is shown on the main thread.
+| `short` | 4 seconds. |
+| `long` | 10 seconds. |
 
 ## Example
 
-Copy a task's share link and confirm it:
+The Todo app keeps its notices in an enum, and the router holds the one shown:
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
-struct TaskDetail: View {
-    let task: Task
+pub enum Notice: Hashable { archived(id: int), unsupportedLink }
 
-    fn body() -> View => Column(spacing: 16, alignment: .leading) {
-        Text(task.title).font(.title2)
-        Button("Copy link") {
-            Clipboard.copy("https://todo.example.com/tasks/{task.id}")
-            showToast("Link copied")
-        }.style(.tinted)
-    }
-    .padding(16)
-}
+// In the router store:
+//     pub let notice = Cell<Notice?>(nil)
 ```
 
-Report a failed background refresh without interrupting the user:
+The root view shows it:
 
 ```vex
-List(tasks.value, id: fn(task) => task.id) { task in TaskRow(task: task) }
-    .onRefresh {
-        let fresh = try? await api.tasks()
-        if let fresh = fresh {
-            tasks.value = fresh
-        } else {
-            showToast("Couldn't refresh tasks", duration: .long)
+App(stores: stores)
+    .toast(item: router.notice) { notice in
+        match notice {
+            archived(id) => Toast("Task archived", action: Button("Undo") { await tasks.unarchive(id) })
+            unsupportedLink => Toast("That link can't be opened here")
         }
     }
 ```
+
+A store method shows it by writing a value:
+
+```vex
+router.notice.value = .archived(id: task.id)
+```
+
+## Behaviour
+
+- A toast is shown at the bottom of the screen or sheet that declared it, above its bottom bars.
+- A toast with an action stays at least 10 seconds. While a screen reader is on, it stays until it is acted on or replaced.
+- When the view that declared it goes, the toast is dismissed and its binding set to nil.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
   <Tab value="iOS">
-    iOS has no system toast, so the framework shows a small rounded banner near the bottom of the screen, above the tab bar, using system materials and fonts. It fades in and out and is announced to VoiceOver.
+    iOS has no toast, so Vex UI draws a capsule banner with a label and an optional button, and announces the message to VoiceOver.
   </Tab>
   <Tab value="Android">
-    The message is a standard `Toast`. Android decides its position and exact timing, and TalkBack announces it.
+    The toast is a view of Vex UI's own in the app's window, not the system `Toast`, so it can carry an action and sit above the screen's bottom bars. TalkBack reads it as a polite live region.
   </Tab>
 </Tabs>
+
+## Testing
+
+In a [view test](/docs/api/testing/view-tester), `tester.tapToastAction()` taps the toast's action, and `settle()` moves the test clock past its duration.
 
 ## See also
 
 - [Alert](/docs/api/navigation/alert)
+- [Router and routes](/docs/api/navigation/router)
 - [Clipboard](/docs/api/platform/clipboard)
-- [Haptics](/docs/api/platform/haptics)
 - [Accessibility modifiers](/docs/api/accessibility/accessibility-modifiers)

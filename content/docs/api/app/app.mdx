@@ -21,7 +21,7 @@ pub fn app(root: View, config: AppConfig = AppConfig())
 
 <TypeTable type={{
   root: { description: "The view shown when the app launches. It is usually a NavigationStack or TabView.", type: "View", required: true },
-  config: { description: "App-wide settings such as the name, theme, colour scheme, supported orientations, update policy and error handler.", type: "AppConfig", default: "AppConfig()" },
+  config: { description: "App-wide settings such as the name, colour scheme, supported orientations, update policy and error handler.", type: "AppConfig", default: "AppConfig()" },
 }} />
 
 ## Returns
@@ -56,10 +56,9 @@ struct TodoApp: View {
 }
 
 fn main() {
-    let theme = Theme.standard.copy(accent: Color.hex(0xEA580C))
-    app(TodoApp(), config: AppConfig(
+    let brand = Theme(colors: Palette(accent: Color.hex(0xEA580C)))
+    app(TodoApp().theme(brand), config: AppConfig(
         name: "Todo",
-        theme: theme,
         orientations: [.portrait],
     ))
 }

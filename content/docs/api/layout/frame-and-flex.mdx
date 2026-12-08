@@ -56,7 +56,7 @@ A fixed frame:
 ```vex
 Image.url(user.avatarUrl).resizable().contentMode(.fill)
     .frame(width: 40, height: 40)
-    .clip(Circle())
+    .clipShape(.circle)
 ```
 
 A frame fixed on both axes is a layout boundary: a change inside it never changes its size, so layout doesn't look past it.
@@ -126,7 +126,7 @@ Text(task.notes)
 ```vex
 Column(spacing: 12) {
     Icon("checkmark", size: 48).foregroundColor(.success)
-    Text("Nothing left to do").font(.headline)
+    Text("Nothing left to do").font(.subtitle)
 }
 .fill()
 .background(.background)
@@ -136,7 +136,7 @@ A view that stretches to the full width and keeps its text on the leading edge:
 
 ```vex
 Text("Overdue")
-    .font(.headline)
+    .font(.subtitle)
     .fill(.horizontal, alignment: .leading)
 ```
 
@@ -176,10 +176,10 @@ The text field takes all the width the button doesn't need. With two flex childr
 
 ```vex
 Row(spacing: 4) {
-    Rectangle().filled(.success).frame(height: 6).flex(float(doneCount))
-    Rectangle().filled(.separator).frame(height: 6).flex(float(openCount))
+    Shape(.rectangle, fill: .success).frame(height: 6).flex(float(doneCount))
+    Shape(.rectangle, fill: .separator).frame(height: 6).flex(float(openCount))
 }
-.cornerRadius(3)
+.clipShape(.roundedRectangle(3))
 ```
 
 Outside a row or column, `.flex` has no effect. [`Spacer`](/docs/api/layout/spacer) is an empty view with `.flex()` applied.
@@ -219,7 +219,7 @@ Keeps the view's width divided by its height equal to `ratio`. With `.fit`, the 
 ```vex
 Image.url(list.coverUrl).resizable().contentMode(.fill)
     .aspectRatio(16.0 / 9.0)
-    .cornerRadius(12)
+    .clipShape(.roundedRectangle(12))
 ```
 
 `ContentMode` is documented on the [Image](/docs/api/images/image#contentmode) page.

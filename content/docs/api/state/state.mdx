@@ -51,7 +51,7 @@ struct DoneCounter: View {
     let done = State(0)
 
     fn body() -> View => Column(spacing: 12) {
-        Text("{done.value} tasks done today").font(.headline)
+        Text("{done.value} tasks done today").font(.subtitle)
         Row(spacing: 8) {
             Button("Undo") { done.value -= 1 }.style(.outlined)
                 .disabled(done.value == 0)

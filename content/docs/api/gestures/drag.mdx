@@ -95,14 +95,14 @@ struct FocusCard: View {
     fn body() -> View {
         let progress = math.min(math.absf(offset.value) / 120.0, 1.0)
         return Column(spacing: 8, alignment: .leading) {
-            Text("Up next").font(.caption).color(.secondary)
-            Text(task.title).font(.title2)
+            Text("Up next").font(.caption).foregroundColor(.secondary)
+            Text(task.title).font(.title)
         }
         .padding(24)
         .fill(.horizontal, alignment: .leading)
         .background(if offset.value > 0 { Color.success.opacity(progress) } else { Color.warning.opacity(progress) })
         .background(.surface)
-        .cornerRadius(20)
+        .clipShape(.roundedRectangle(20))
         .offset(x: offset.value)
         .rotation(degrees: offset.value / 20.0)
         .onDrag(
@@ -141,7 +141,7 @@ struct QuickAddPanel: View {
     title = State("")
 
     fn body() -> View => Column(spacing: 12) {
-        Capsule().filled(.separator).frame(width: 36, height: 5)
+        Shape(.capsule, fill: .separator).frame(width: 36, height: 5)
         TextField("New task", text: title) {
             addTask(title.value)
             title.value = ""
@@ -149,7 +149,7 @@ struct QuickAddPanel: View {
     }
     .padding(16)
     .background(.surface)
-    .cornerRadius(16)
+    .clipShape(.roundedRectangle(16))
     .offset(y: math.max(pull.value, 0.0))
     .onDrag(
         onChanged: fn(e) { pull.value = e.translation.y },

@@ -27,8 +27,8 @@ Sizes are plain numbers: points on iOS and density-independent pixels (dp) on An
 
 ```vex
 Column(spacing: 4, alignment: .leading) {
-    Text("Buy milk").font(.headline)
-    Text("Due tomorrow").font(.caption).color(.secondary)
+    Text("Buy milk").font(.subtitle)
+    Text("Due tomorrow").font(.caption).foregroundColor(.secondary)
 }
 ```
 
@@ -37,7 +37,7 @@ Row(spacing: 12) {
     Icon("circle")
     Text("Buy milk")
     Spacer()
-    Text("Tomorrow").color(.secondary)
+    Text("Tomorrow").foregroundColor(.secondary)
 }
 ```
 
@@ -102,7 +102,7 @@ Text("Axis").paddingAxes(horizontal: 16, vertical: 8)
 Text("Custom").paddingEdges(top: 4, leading: 16, bottom: 12)
 ```
 
-Use the theme's spacing for consistent gaps across the app: `.padding(Theme.current.spacing * 2)`. See [Styling and themes](/docs/ui/styling-and-themes).
+Use the theme's spacing for consistent gaps across the app: `.padding(Environment.current().theme.spacing.medium)`. See [Styling and themes](/docs/ui/styling-and-themes).
 
 ## Layering with Stack
 
@@ -115,7 +115,7 @@ Stack(alignment: .bottomTrailing) {
         .font(.caption)
         .paddingAxes(horizontal: 8, vertical: 4)
         .background(.surface)
-        .cornerRadius(6)
+        .clipShape(.roundedRectangle(6))
         .padding(8)
 }
 ```
@@ -151,7 +151,7 @@ ScrollView {
     Column(spacing: 16, alignment: .leading) {
         Text(task.title).font(.title)
         if let due = task.due {
-            Text("Due {Format.date(due, style: .long)}").color(.secondary)
+            Text("Due {Format.date(due, style: .long)}").foregroundColor(.secondary)
         }
         Divider()
         HistoryList(task: task)
@@ -168,10 +168,10 @@ By default, Vex UI keeps content out of the areas covered by the status bar, the
 
 ```vex
 Stack {
-    Rectangle().filled(.accent).ignoresSafeArea()
+    Shape(.rectangle, fill: .accent).ignoresSafeArea()
     Column(spacing: 12) {
-        Icon("checkmark.circle", size: 64).color(.white)
-        Text("All done").font(.title).color(.white)
+        Icon("checkmark.circle", size: 64).foregroundColor(.white)
+        Text("All done").font(.title).foregroundColor(.white)
     }
 }
 ```
@@ -195,17 +195,17 @@ struct TaskRow: View {
         Column(spacing: 2, alignment: .leading) {
             Text(task.title)
                 .lineLimit(2)
-                .color(if task.done { .secondary } else { .primary })
+                .foregroundColor(if task.done { .secondary } else { .primary })
             if let due = task.due {
                 Text(Format.date(due, style: .short))
                     .font(.caption)
-                    .color(.secondary)
+                    .foregroundColor(.secondary)
             }
         }
         .flex()
 
         if task.done {
-            Icon("checkmark", size: 16).color(.success)
+            Icon("checkmark", size: 16).foregroundColor(.success)
         }
     }
     .paddingAxes(vertical: 8)

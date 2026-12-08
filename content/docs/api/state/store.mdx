@@ -68,7 +68,7 @@ struct TaskListScreen: View {
     tasks: TaskStore
 
     fn body() -> View => Column(spacing: 8) {
-        Text("{tasks.openCount.value} open").font(.headline)
+        Text("{tasks.openCount.value} open").font(.subtitle)
         ForEach(tasks.items.value, id: fn(t) => t.id) { task in
             Button(task.title) { tasks.toggle(task.id) }
         }

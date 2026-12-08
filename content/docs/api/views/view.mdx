@@ -51,9 +51,9 @@ struct TaskRow: View {
         .accessibilityLabel(if task.done { "Mark as not done" } else { "Mark as done" })
         Column(spacing: 2, alignment: .leading) {
             Text(task.title)
-                .color(if task.done { .secondary } else { .primary })
+                .foregroundColor(if task.done { .secondary } else { .primary })
             if let due = task.due {
-                Text(Format.relative(due)).font(.caption).color(.secondary)
+                Text(Format.relative(due)).font(.caption).foregroundColor(.secondary)
             }
         }
         Spacer()
@@ -108,8 +108,8 @@ Modifiers are methods on `View` that return a new view wrapping the original. Th
 Text("Overdue")
     .paddingAxes(horizontal: 8, vertical: 4)  // padding inside the background
     .background(.error)
-    .cornerRadius(6)
-    .color(.white)
+    .clipShape(.roundedRectangle(6))
+    .foregroundColor(.white)
 ```
 
 Write your own modifiers with an extension. They compose built-in ones and keep screens consistent:
@@ -119,7 +119,7 @@ extension View {
     /// Returns this view inside a padded, rounded surface.
     fn card() -> View => padding(16)
         .background(.surface)
-        .cornerRadius(Theme.current.cornerRadius)
+        .clipShape(.roundedRectangle(Environment.current().theme.radius.medium ?? 12))
         .shadow(radius: 4, y: 1)
 }
 ```

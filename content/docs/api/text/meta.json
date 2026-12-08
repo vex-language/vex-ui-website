@@ -1,4 +1,4 @@
 {
   "title": "Text",
-  "pages": ["text", "font", "label", "styled-text"]
+  "pages": ["text", "font", "label", "spans"]
 }

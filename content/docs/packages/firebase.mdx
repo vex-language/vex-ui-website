@@ -99,7 +99,7 @@ struct SignInScreen: View {
             TextField.secure("Password", text: password)
         }
         if let message = error.value {
-            Text(message).color(.error)
+            Text(message).foregroundColor(.error)
         }
         Button("Sign in") { signIn() }.disabled(busy.value)
         Button("Continue with Apple") { signInWithApple() }.style(.outlined)

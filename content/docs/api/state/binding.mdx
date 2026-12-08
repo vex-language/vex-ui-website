@@ -88,7 +88,7 @@ struct ChecklistRow: View {
         Toggle(title, isOn: done).style(.checkbox)
         Spacer()
         if done.value {
-            Icon("checkmark", size: 16).color(.success).testId("done-mark")
+            Icon("checkmark", size: 16).foregroundColor(.success).testId("done-mark")
         }
     }
 }

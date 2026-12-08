@@ -53,11 +53,11 @@ struct TaskHeader: View {
     task: Task
 
     fn body() -> View => Column(spacing: 4, alignment: .leading) {
-        Text(task.title).font(.title2)
+        Text(task.title).font(.title)
         if let due = task.due {
             Text("Due {Format.date(due, style: .medium)}")
-                .font(.subheadline)
-                .color(.secondary)
+                .font(.callout)
+                .foregroundColor(.secondary)
         }
     }
 }
@@ -70,12 +70,12 @@ struct TaskSummary: View {
     tasks: [Task]
 
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
-        Text("Today").font(.headline)
+        Text("Today").font(.subtitle)
         ForEach(tasks.filter { !it.done }, id: fn(t) => t.id) { task in
             Label(task.title, icon: "circle")
         }
         if tasks.all(fn(t) => t.done) {
-            Text("All done").color(.success)
+            Text("All done").foregroundColor(.success)
         }
     }
 }
@@ -87,7 +87,7 @@ A column only takes the height its children need. To push content apart, add a [
 
 ```vex
 Column(spacing: 16) {
-    Text("No tasks yet").font(.headline)
+    Text("No tasks yet").font(.subtitle)
     Spacer()
     Button("Add task") { showAdd.value = true }
 }
@@ -103,10 +103,10 @@ See [Size and flex](/docs/api/layout/frame-and-flex) for how `flex` shares space
 
 ```vex
 Column(spacing: 8, alignment: .leading) {
-    Text("Groceries").font(.headline)
-    Text("4 of 6 done").color(.secondary)
+    Text("Groceries").font(.subtitle)
+    Text("4 of 6 done").foregroundColor(.secondary)
     Text("Edit")
-        .color(.accent)
+        .foregroundColor(.accent)
         .fill(.horizontal, alignment: .trailing)
 }
 ```

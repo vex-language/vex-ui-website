@@ -154,10 +154,10 @@ struct RemindersIntro: View {
 
     fn body() -> View => Column(spacing: 16) {
         Icon("location", size: 48).foregroundColor(.accent)
-        Text("Reminders where you need them").font(.title2)
+        Text("Reminders where you need them").font(.title)
         Text("Todo can remind you to buy milk when you reach the shop. Your location never leaves your phone.")
-            .align(.center)
-            .color(.secondary)
+            .alignment(.center)
+            .foregroundColor(.secondary)
         Button("Turn on location") { enable() }
         Button("Not now", action: onDone).style(.text)
     }
@@ -194,10 +194,10 @@ struct ScannerGate: View {
 struct CameraOffNotice: View {
     fn body() -> View => Column(spacing: 12) {
         Icon("camera", size: 40).foregroundColor(.secondary)
-        Text("Camera access is off").font(.headline)
+        Text("Camera access is off").font(.subtitle)
         Text("Scanning needs the camera. You can turn it on for Todo in Settings.")
-            .align(.center)
-            .color(.secondary)
+            .alignment(.center)
+            .foregroundColor(.secondary)
         Button("Open Settings") { openSettings() }.style(.tinted)
     }
     .padding(24)

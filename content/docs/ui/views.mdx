@@ -42,7 +42,7 @@ fn body() -> View {
         Text(task.title)
         Spacer()
         if overdue {
-            Text("Overdue").font(.caption).color(.error)
+            Text("Overdue").font(.caption).foregroundColor(.error)
         }
     }
 }
@@ -54,8 +54,8 @@ Containers such as [`Column`](/docs/api/layout/column), [`Row`](/docs/api/layout
 
 ```vex
 Column(spacing: 8) {
-    Text("Today").font(.headline)
-    Text("3 tasks left").color(.secondary)
+    Text("Today").font(.subtitle)
+    Text("3 tasks left").foregroundColor(.secondary)
 }
 ```
 
@@ -66,7 +66,7 @@ Column(spacing: 8) {
     let pending = tasks.value.filter { !it.done }
 
     if pending.isEmpty {
-        Text("All done").color(.secondary)
+        Text("All done").foregroundColor(.secondary)
     } else {
         ForEach(pending, id: fn(task) => task.id) { task in
             TaskRow(task: task)
@@ -86,10 +86,10 @@ A modifier is a method on `View` that returns a new view wrapping the original o
 ```vex
 Text("Buy milk")
     .font(.body)
-    .color(.primary)
+    .foregroundColor(.primary)
     .paddingAxes(horizontal: 16, vertical: 12)
     .background(.surface)
-    .cornerRadius(8)
+    .clipShape(.roundedRectangle(8))
 ```
 
 **Order matters.** Each modifier applies to everything before it in the chain. Padding then background fills the padded area; background then padding leaves the padding outside the colour:
@@ -110,7 +110,7 @@ extension View {
     /// Returns this view styled as a card with padding, a surface background and rounded corners.
     fn card() -> View => padding(16)
         .background(.surface)
-        .cornerRadius(Theme.current.cornerRadius)
+        .clipShape(.roundedRectangle(Environment.current().theme.radius.medium ?? 12))
         .shadow(radius: 4, y: 1)
 }
 ```
@@ -158,7 +158,7 @@ struct TaskList: View {
 struct SummaryFooter: View {
     fn body() -> View {
         let left = tasks.value.filter { !it.done }.len
-        return Text("{left} left").font(.footnote).color(.secondary).padding(12)
+        return Text("{left} left").font(.footnote).foregroundColor(.secondary).padding(12)
     }
 }
 ```
@@ -204,7 +204,7 @@ Group {
     Text("Repeats weekly")
 }
 .font(.caption)
-.color(.secondary)
+.foregroundColor(.secondary)
 ```
 
 ## Next steps

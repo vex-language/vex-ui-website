@@ -1,42 +1,32 @@
 ---
 title: Alert
-description: Shows a native alert or confirmation dialog with a title, message and actions.
+description: Asks the user to confirm or choose while a value isn't nil, with an alert or a confirmation dialog.
 ---
 
-<Platforms ios="UIAlertController" android="MaterialAlertDialog" />
+<Platforms ios="UIAlertController" android="AlertDialog, and a bottom sheet layer for confirmation dialogs" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
 </Callout>
 
+An alert interrupts the user to ask for a decision, such as confirming a delete. A confirmation dialog offers a choice between several actions next to the view that asked. Both are driven by a `Binding<T?>`, usually a cell in the app's [router](/docs/api/navigation/router): a value shows the dialog built for it, and nil hides it.
 
-`.alert` shows a modal dialog while a `bool` binding is `true`. Use it for information the user must acknowledge, or to confirm an action that is hard to undo. Any action closes the alert and sets the binding back to `false`.
+The dialog's actions are [`Button`](/docs/api/controls/button)s. Choosing one sets the binding to nil and runs its action in the same event. A button's `role` tells the dialog what it needs: `.destructive` is drawn in the error colour, and `.cancel` is placed where the platform puts it.
 
-`.confirmationDialog` takes the same parameters and presents a list of choices that slides up from the bottom: an action sheet on iOS and a bottom sheet on Android. Use it when the user picks one of several actions, such as the options for a task.
+Alerts are for decisions. A notice that needs no answer is a [toast](/docs/api/navigation/toast).
 
 ## Declaration
 
 ```vex declaration
-extension View {
-    pub fn alert(
-        title: string,
-        isPresented: Binding<bool>,
-        message: string? = nil,
-        actions: [AlertAction],
-    ) -> View
-
-    pub fn confirmationDialog(
-        title: string,
-        isPresented: Binding<bool>,
-        message: string? = nil,
-        actions: [AlertAction],
-    ) -> View
+pub extension View {
+    fn alert<T: Hashable>(item: Binding<T?>, dialog: fn(T) -> Dialog) -> View
+    fn confirmationDialog<T: Hashable>(item: Binding<T?>, dialog: fn(T) -> Dialog) -> View
 }
 
-pub struct AlertAction {
+pub struct Dialog {
     pub title: string
-    pub role: ButtonRole = .normal
-    pub action: fn() = fn() {}
+    pub message: string = ""
+    pub actions: [Button]
 }
 ```
 
@@ -44,111 +34,123 @@ pub struct AlertAction {
 
 <TypeTable
   type={{
-    title: {
-      description: 'The bold title at the top of the dialog.',
-      type: 'string',
+    item: {
+      description: 'The value the dialog is built for, or nil for none. Choosing a button or dismissing writes nil.',
+      type: 'Binding<T?>',
       required: true,
     },
-    isPresented: {
-      description: 'Shows the dialog while true. Set to false when any action is chosen.',
-      type: 'Binding<bool>',
-      required: true,
-    },
-    message: {
-      description: 'Body text under the title.',
-      type: 'string?',
-      default: 'nil',
-    },
-    actions: {
-      description: 'The buttons, in order.',
-      type: '[AlertAction]',
+    dialog: {
+      description: 'Returns the dialog for the item, written as a trailing closure.',
+      type: 'fn(T) -> Dialog',
       required: true,
     },
   }}
 />
 
-### AlertAction
+### Dialog
 
 <TypeTable
   type={{
     title: {
-      description: 'The button text.',
+      description: 'The question or statement, in a few words.',
       type: 'string',
       required: true,
     },
-    role: {
-      description: '.destructive shows the button in the error colour. .cancel marks the action that runs when the dialog is dismissed without a choice.',
-      type: 'ButtonRole',
-      default: '.normal',
+    message: {
+      description: 'More detail under the title, or empty for none.',
+      type: 'string',
+      default: '""',
     },
-    action: {
-      description: 'Runs after the dialog closes. Usually a trailing block. Defaults to doing nothing, which suits a cancel button.',
-      type: 'fn()',
-      default: 'fn() {}',
+    actions: {
+      description: 'The buttons, written as a builder block. Each closes the dialog, then runs its action.',
+      type: '[Button]',
+      required: true,
     },
   }}
 />
 
 ## Example
 
-The Todo app asks before deleting all completed tasks:
+The Todo app asks before deleting a task. The router holds what to confirm:
 
 ```vex
 import "package:ui"
+import "package:ui/state"
 
-struct TaskListScreen: View {
-    confirmClear: State<bool> = State(false)
+pub enum Confirm: Hashable { delete(id: int), discard }
 
-    fn body() -> View => List(tasks.value, id: fn(task) => task.id) { task in
-        TaskRow(task: task)
-    }
-    .toolbar(items: [
-        ToolbarItem {
-            Button("Clear done") { confirmClear.value = true }.style(.text)
-        },
-    ])
-    .alert("Clear completed tasks?", isPresented: confirmClear,
-           message: "This removes them from all your devices.", actions: [
-        AlertAction("Cancel", role: .cancel),
-        AlertAction("Clear", role: .destructive) { clearDone() },
-    ])
-}
+// In the router store:
+//     pub let confirm = Cell<Confirm?>(nil)
 ```
 
-A simple alert after an error, with a single button:
+The app shows it on the screen that asks:
 
 ```vex
-.alert("Couldn't sync", isPresented: showSyncError,
-       message: "Check your connection and try again.", actions: [
-    AlertAction("OK"),
-])
+TaskDetailScreen(id: id, tasks: tasks, router: router)
+    .alert(item: router.confirm) { confirm in
+        match confirm {
+            delete(id) => Dialog("Delete this task?", message: "This can't be undone.") {
+                Button("Delete") { await tasks.remove(id); router.pop() }.role(.destructive)
+                Button("Cancel") { }.role(.cancel)
+            }
+            discard => Dialog("Discard your changes?") {
+                Button("Discard") { router.pop() }.role(.destructive)
+                Button("Keep editing") { }.role(.cancel)
+            }
+        }
+    }
+```
+
+A menu item or a button shows it by writing a value:
+
+```vex
+MenuItem("Delete", icon: .trash) { router.confirm.value = .delete(id: id) }.role(.destructive)
 ```
 
 ## Confirmation dialogs
 
-A long press on a task offers several actions:
+`.confirmationDialog` takes the same `Dialog`, and shows its buttons as a list of choices:
 
 ```vex
-TaskRow(task: task)
-    .onLongPress { showActions.value = true }
-    .confirmationDialog(task.title, isPresented: showActions, actions: [
-        AlertAction("Edit") { navigate(to: TaskEditor(task: task)) },
-        AlertAction("Duplicate") { addTask(task.title) },
-        AlertAction("Delete", role: .destructive) { removeTask(task) },
-        AlertAction("Cancel", role: .cancel),
-    ])
+.confirmationDialog(item: choosingPhoto) { _ in
+    Dialog("Add a photo") {
+        Button("Take photo") { await camera.capture() }
+        Button("Choose from library") { picking.value = true }
+        Button("Cancel") { }.role(.cancel)
+    }
+}
 ```
 
 ## Roles and order
 
-Give every dialog with a destructive action a `.cancel` action. The platform decides where the cancel button goes: on iOS it sits on the leading side in a two-button alert and at the bottom of an action sheet; on Android it sits before the confirming button. Write the actions in the order that reads naturally and let the platform place them.
+Give every dialog with a destructive action a `.cancel` button. Write the buttons in the order that reads naturally and let the platform place them.
 
-Tapping outside an alert does nothing on iOS. On Android, tapping outside or pressing back runs the `.cancel` action if there is one, and otherwise just closes the dialog.
+When the dialog is dismissed without a choice, by Android back, a tap outside on Android or a tap around an iPad popover, the `.cancel` button's action runs if there is one, and the binding is set to nil.
+
+An alert has at most three buttons on Android; more is an error in debug builds, which points to `confirmationDialog`. `Button.content` isn't allowed in a dialog.
+
+When the view that declared the dialog goes, a shown dialog is dismissed and its binding set to nil.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+  <Tab value="iOS">
+    An alert is a `UIAlertController` in the alert style, each action's style taken from its role. A confirmation dialog is an action sheet; on iPad it is a popover anchored to the view that declared it.
+  </Tab>
+  <Tab value="Android">
+    An alert is a platform `android.app.AlertDialog` in the device's own theme: the `cancel` button as the negative button, the first other as the positive one and a second as the neutral one. A confirmation dialog is a bottom sheet in the app's window listing the actions as rows; the `cancel` button isn't listed, since back and a tap outside cancel.
+  </Tab>
+</Tabs>
+
+## Testing
+
+In a [view test](/docs/api/testing/view-tester), `tester.chooseDialogButton("Delete")` chooses a button and `tester.dismissDialog()` dismisses without a choice.
 
 ## See also
 
 - [Sheet](/docs/api/navigation/sheet)
 - [Toast](/docs/api/navigation/toast)
+- [Router and routes](/docs/api/navigation/router)
 - [Button](/docs/api/controls/button)
 - [Menu](/docs/api/controls/menu)
 - [Navigation guide](/docs/ui/navigation)

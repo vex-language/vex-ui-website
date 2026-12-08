@@ -60,7 +60,7 @@ struct TimerScreen: View {
 
     fn body() -> View => Column(spacing: 16) {
         Header()                                              // doesn't run for elapsed
-        Live { Text("{elapsed.value} s").font(.largeTitle) }
+        Live { Text("{elapsed.value} s").font(.display) }
         Watch { Progress(value: elapsed.value / 60.0) }
         Button("Reset") { elapsed.value = 0.0 }
     }

@@ -1,152 +1,71 @@
 ---
 title: ColorScheme
-description: Chooses between light mode, dark mode and the system setting.
+description: Whether the interface is drawn in light or dark mode, read through the environment.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Partly available">
+  Reading the colour scheme with `Environment.current().colorScheme` works today. Forcing light or dark mode for the app or part of it, shown under [Choosing a scheme](#choosing-a-scheme), is planned and isn't designed yet.
 </Callout>
 
-`ColorScheme` describes whether the interface is drawn in light or dark mode. By default your app follows the system setting, and every [semantic colour](/docs/api/styling/color) switches automatically when the user changes it. You can force a scheme for the whole app in [`AppConfig`](/docs/api/app/app-config), or for part of the tree with `.preferredColorScheme`.
+`ColorScheme` describes whether the interface is drawn in light or dark mode. Your app follows the system setting, and every [semantic colour](/docs/api/styling/color) and [dynamic colour](/docs/api/styling/color#colordynamiclightdark) switches when the user changes it, while the app is open, with no rebuild.
 
-Read the scheme in effect from `Environment.current.colorScheme` when a view needs to do something other than switch colours, such as pick a different image.
+Read the scheme in effect from `Environment.current().colorScheme` when a view needs to do something other than switch colours, such as pick a different image.
 
 ## Declaration
 
 ```vex declaration
 enum ColorScheme {
-    light,
-    dark,
-    system,
+    light
+    dark
 }
 
-extension View {
-    fn preferredColorScheme(scheme: ColorScheme) -> View
-}
+// Environment
+get colorScheme -> ColorScheme
 ```
 
 ## Cases
 
 | Case | Meaning |
 | --- | --- |
-| `light` | Always draw in light mode. |
-| `dark` | Always draw in dark mode. |
-| `system` | Follow the device setting and switch live when it changes. This is the default. |
-
-## Parameters
-
-<TypeTable
-  type={{
-    scheme: {
-      description: 'The colour scheme for this view and its children. .system removes an override set further up the tree.',
-      type: 'ColorScheme',
-      required: true,
-    },
-  }}
-/>
-
-## Example
-
-The Todo app lets the user choose an appearance in its settings screen and stores the choice in a [`Cell`](/docs/api/state/cell) of a [store](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package):
-
-```vex
-import "package:ui"
-import "package:ui/state"
-
-pub struct AppearanceStore: Store {
-    pub let appearance = Cell(ColorScheme.system)
-}
-
-struct AppearanceSettings: View {
-    settings: AppearanceStore
-
-    fn body() -> View => Form {
-        Section("Appearance") {
-            Picker("Theme", selection: settings.appearance, options: [.system, .light, .dark]) { s in
-                match s {
-                    system => "Automatic"
-                    light => "Light"
-                    dark => "Dark"
-                }
-            }
-            .style(.segmented)
-        }
-    }
-}
-
-struct RootView: View {
-    settings: AppearanceStore
-
-    fn body() -> View => TabView(tabs: [
-        Tab("Tasks", icon: "checkmark") { TaskListScreen() },
-        Tab("Settings", icon: "gear") { AppearanceSettings(settings: settings) },
-    ])
-    .preferredColorScheme(settings.appearance.value)
-}
-```
-
-`RootView` reads `settings.appearance.value`, so it updates and applies the new scheme as soon as the picker changes. Persist the choice with [`Preferences`](/docs/api/platform/secure-storage) to keep it across launches.
-
-## Modifiers
-
-### `preferredColorScheme(scheme:)`
-
-Sets the colour scheme for a view and its children. Applied at the root, it also changes the status bar and system-drawn controls such as alerts and menus.
-
-```vex
-struct PhotoViewer: View {
-    let url: string
-
-    fn body() -> View => Image.url(url)
-        .contentMode(.fit)
-        .fill()
-        .background(.black)
-        .preferredColorScheme(.dark)
-}
-```
+| `light` | The interface is drawn in light mode. |
+| `dark` | The interface is drawn in dark mode. |
 
 ## Reading the current scheme
 
 ```vex
 struct EmptyTasks: View {
     fn body() -> View {
-        let dark = Environment.current.colorScheme == .dark
+        let dark = Environment.current().colorScheme == .dark
         return Column(spacing: 16) {
             Image(if dark { "empty-dark" } else { "empty-light" })
-                .resizable()
                 .frame(width: 160, height: 160)
-            Text("Nothing to do").font(.headline)
-            Text("Add a task to get started.").color(.secondary)
+            Text("Nothing to do").font(.subtitle)
+            Text("Add a task to get started.").foregroundColor(.secondary)
         }
     }
 }
 ```
 
-`Environment.current.colorScheme` is always `light` or `dark`, never `system`: it reports the scheme in effect after overrides. Views that read it rebuild when it changes.
+A view that reads `colorScheme` rebuilds when it changes, and a view that doesn't read it isn't rebuilt.
 
-For colours, prefer [`Color.dynamic`](/docs/api/styling/color) to checking the scheme yourself. Images in the asset catalogue can also carry a dark variant; see [Assets](/docs/api/images/assets).
+For colours, prefer semantic colours and [`Color.dynamic`](/docs/api/styling/color#colordynamiclightdark) to checking the scheme yourself: the platform switches them without running `body`.
 
-## Behaviour on each platform
+## Choosing a scheme
 
-<Tabs items={['iOS', 'Android']}>
-<Tab value="iOS">
-An override sets `overrideUserInterfaceStyle` on the hosting view controller. At the root it applies to the window, including sheets and alerts.
-</Tab>
-<Tab value="Android">
-An override applies a night-mode configuration to that part of the view tree, through the platform's own `DayNight` theme rather than AppCompat. At the root it covers the whole window.
-</Tab>
-</Tabs>
+Semantic colours are resolved by the platform, which can't yet be told to draw one part of the tree dark, so there is no modifier that forces a colour scheme. One will be added when the platform layers can honour it, and a setting for the whole app is planned with it. Until then, an app that offers its own appearance setting can keep the choice in a store and pick its colours with `Color.dynamic` and the [theme](/docs/api/styling/theme).
 
 ## Testing
 
-[`ViewTester`](/docs/api/testing/view-tester) takes a `colorScheme`, so you can render and snapshot both modes:
+The headless backend reports light mode unless you set its `colorScheme`, so you can render and snapshot both modes:
 
 ```vex
 test "empty state in dark mode" {
-    let tester = ViewTester(EmptyTasks(), colorScheme: .dark)
-    expectSnapshot(tester, "empty-tasks-dark")
+    let tester = ViewTester(EmptyTasks(), backend: HeadlessBackend(colorScheme: .dark))
+    expect(tester.find(type: "Image").exists)
 }
 ```
+
+The headless backend resolves no colours: the printout shows which semantic or dynamic colour each view asked for.
 
 ## See also
 

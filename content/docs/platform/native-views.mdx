@@ -26,7 +26,7 @@ There is no bridge or message channel involved. Vex calls C directly, so your na
 
 <Platforms ios="Any UIView, added to the hierarchy Vex UI manages" android="Any android.view.View, added to the ViewGroup Vex UI manages" />
 
-From then on Vex UI treats the native view like its own: it gives it a frame from the layout, adds it to the native hierarchy under its nearest native ancestor, sets the properties of modifiers such as `.cornerRadius` on it, and removes it when it leaves the tree. Layout modifiers such as `.padding` and `.frame`, and the `Column` or `Row` around it, add no native views of their own.
+From then on Vex UI treats the native view like its own: it gives it a frame from the layout, adds it to the native hierarchy under its nearest native ancestor, sets the properties of modifiers such as `.clipShape` and `.border` on it, and removes it when it leaves the tree. Layout modifiers such as `.padding` and `.frame`, and the `Column` or `Row` around it, add no native views of their own.
 
 ## Building a video player
 
@@ -165,7 +165,7 @@ struct VideoPlayer: View {
         android: fn() -> NativeView => make()
     )
     .aspectRatio(16.0 / 9.0)
-    .cornerRadius(12)
+    .clipShape(.roundedRectangle(12))
     .accessibilityLabel("Video attachment")
     .onChange(of: playing.value) { old, new in
         if let v = handle.view {
@@ -258,7 +258,7 @@ VideoPlayer(url: attachment.url, playing: playing)
 
 A native view has no natural size in Vex UI's layout, so always give it one: a fixed [`.frame`](/docs/api/layout/frame-and-flex), `.aspectRatio`, `.fill()` or `.flex()`. Vex UI sets the native view's frame on every layout pass. Don't set the frame, Auto Layout constraints or layout parameters from native code; they are overwritten.
 
-Modifiers that Vex UI applies on top of the view work as usual: `.padding`, `.cornerRadius`, `.clip`, `.shadow`, `.opacity` and gestures. Content inside the native view, such as the video picture, is drawn by the view itself.
+Modifiers that Vex UI applies on top of the view work as usual: `.padding`, `.clipShape`, `.border`, `.shadow`, `.opacity` and gestures. Content inside the native view, such as the video picture, is drawn by the view itself.
 
 ## Accessibility
 

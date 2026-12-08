@@ -40,7 +40,7 @@ struct TaskListScreen: View {
     query = State("")
 
     fn body() -> View => Column(spacing: 8) {
-        Watch { Text("{tasks.openCount.value} open").font(.headline) }
+        Watch { Text("{tasks.openCount.value} open").font(.subtitle) }
         TextField("Search", text: query)
         Watch {
             Column(spacing: 4) {

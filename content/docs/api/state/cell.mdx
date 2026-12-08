@@ -73,7 +73,7 @@ struct FilterBar: View {
         Button("All") { store.show(.all) }
         Button("Open") { store.show(.open) }
         Button("Done") { store.show(.done) }
-        Text("Showing {store.filter.value}").color(.secondary)
+        Text("Showing {store.filter.value}").foregroundColor(.secondary)
     }
 }
 ```

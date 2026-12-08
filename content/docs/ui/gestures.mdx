@@ -91,14 +91,14 @@ struct FocusCard: View {
         let progress = math.min(math.absf(offset.value) / 120.0, 1.0)
 
         return Column(spacing: 8, alignment: .leading) {
-            Text("Up next").font(.caption).color(.secondary)
-            Text(task.title).font(.title2)
+            Text("Up next").font(.caption).foregroundColor(.secondary)
+            Text(task.title).font(.title)
         }
         .padding(24)
         .fill(.horizontal, alignment: .leading)
         .background(Color.success.opacity(progress))
         .background(.surface)
-        .cornerRadius(20)
+        .clipShape(.roundedRectangle(20))
         .offset(x: offset.value)
         .onDrag(
             onChanged: fn(e) { offset.value = math.max(e.translation.x, 0.0) },
@@ -140,7 +140,7 @@ struct DayScreen: View {
         }
 
         return Column(spacing: 12, alignment: .leading) {
-            Text(Format.date(day.value, style: .full)).font(.headline)
+            Text(Format.date(day.value, style: .full)).font(.subtitle)
             ForEach(dayTasks, id: fn(t) => t.id) { task in
                 TaskRow(task: task)
             }

@@ -17,6 +17,7 @@ pub struct ViewTester {
 
     pub fn find(text: string? = nil, label: string? = nil, testId: string? = nil) -> Finder
     pub fn tap(finder: Finder)
+    pub fn tapLink(link: string, within: Finder)
     pub fn enterText(text: string, into: Finder)
     pub fn scroll(finder: Finder, to: Finder)
     pub fn pump()
@@ -52,6 +53,14 @@ let field = tester.find(testId: "task-title")
 ### `tap(finder)`
 
 Taps the first matching view, runs its handler and re-renders. Fails the test when nothing matches, or when the view is disabled or hidden.
+
+### `tapLink(link, within:)`
+
+Taps the link span showing exactly `link` in the text that `within` finds, and runs the span's action or opens its URL through the app's URL opener. Fails the test unless `within` finds one text with that link. See [Text spans](/docs/api/text/spans#testing-links).
+
+```vex
+tester.tapLink("terms", within: tester.find(text: "I agree to the terms and the privacy policy"))
+```
 
 ### `enterText(text, into:)`
 

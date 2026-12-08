@@ -129,7 +129,7 @@ When items are inserted, removed or moved between renders, the list animates the
 
 ## Row content
 
-A row can be any view. Taps on a row are handled by the views inside it; to make the whole row tappable, use `.onTap` on the row view or wrap it in a [`NavigationLink`](/docs/api/navigation/navigator#navigationlink):
+A row can be any view. Taps on a row are handled by the views inside it; to make the whole row tappable, use `.onTap` on the row view or wrap it in a [`NavigationLink`](/docs/api/navigation/router):
 
 ```vex
 List(tasks.value, id: fn(task) => task.id) { task in

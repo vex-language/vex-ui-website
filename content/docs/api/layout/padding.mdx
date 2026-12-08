@@ -55,15 +55,15 @@ struct TaskCard: View {
     task: Task
 
     fn body() -> View => Column(spacing: 4, alignment: .leading) {
-        Text(task.title).font(.headline)
+        Text(task.title).font(.subtitle)
         if let due = task.due {
-            Text(Format.relative(due)).font(.caption).color(.secondary)
+            Text(Format.relative(due)).font(.caption).foregroundColor(.secondary)
         }
     }
     .fill(.horizontal, alignment: .leading)
     .padding()
     .background(.surface)
-    .cornerRadius(12)
+    .clipShape(.roundedRectangle(12))
     .paddingAxes(horizontal: 16, vertical: 6)
 }
 ```
@@ -107,15 +107,15 @@ pub struct EdgeInsets {
 
 ## Padding and theme spacing
 
-To keep spacing consistent across the app, use multiples of the theme's spacing unit instead of literal numbers:
+To keep spacing consistent across the app, use the steps of the [theme's](/docs/api/styling/theme) spacing instead of literal numbers. `.padding()` keeps its fixed default of 16, so pass the step you want:
 
 ```vex
-let unit = Theme.current.spacing
-Column(spacing: unit) {
-    Text("Today").font(.headline)
-    Text("3 tasks").color(.secondary)
+let spacing = Environment.current().theme.spacing
+Column(spacing: spacing.small) {
+    Text("Today").font(.subtitle)
+    Text("3 tasks").foregroundColor(.secondary)
 }
-.padding(unit * 2)
+.padding(spacing.medium)
 ```
 
 See [Theme](/docs/api/styling/theme).

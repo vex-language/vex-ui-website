@@ -28,7 +28,7 @@ struct TaskRow: View {
                 animate(.spring(response: 0.35, damping: 0.6)) { toggle(task) }
             }
         Text(task.title)
-            .color(if task.done { .secondary } else { .primary })
+            .foregroundColor(if task.done { .secondary } else { .primary })
             .flex()
     }
     .opacity(if task.done { 0.6 } else { 1.0 })
@@ -68,8 +68,8 @@ struct ProgressBar: View {
 
     fn body() -> View => SizeReader { size in
         return Stack(alignment: .leading) {
-            Capsule().filled(.separator)
-            Capsule().filled(.success).frame(width: size.width * fraction)
+            Shape(.capsule, fill: .separator)
+            Shape(.capsule, fill: .success).frame(width: size.width * fraction)
         }
     }
     .frame(height: 8)
@@ -82,7 +82,7 @@ struct TodayHeader: View {
         let done = tasks.value.filter { it.done }.len
 
         return Column(spacing: 8, alignment: .leading) {
-            Text("{done} of {all} done").font(.headline)
+            Text("{done} of {all} done").font(.subtitle)
             ProgressBar(fraction: if all == 0 { 0.0 } else { float(done) / float(all) })
         }
         .padding()
@@ -149,7 +149,7 @@ struct QuickAddPanel: View {
     }
     .padding(16)
     .background(.surface)
-    .cornerRadius(16)
+    .clipShape(.roundedRectangle(16))
     .shadow()
     .padding(16)
 
@@ -195,7 +195,7 @@ struct TaskListWithUndo: View {
             }
             .padding(16)
             .background(.surface)
-            .cornerRadius(12)
+            .clipShape(.roundedRectangle(12))
             .shadow()
             .padding(16)
             .transition(.combined([.move(.top), .opacity]))

@@ -49,8 +49,8 @@ struct Welcome: View {
             .ignoresSafeArea()
         Column(spacing: 16) {
             Spacer()
-            Text("Todo").font(.largeTitle).color(.white)
-            Text("Plan your day in seconds.").color(.white)
+            Text("Todo").font(.display).foregroundColor(.white)
+            Text("Plan your day in seconds.").foregroundColor(.white)
             Button("Get started", action: onStart).fill(.horizontal)
         }
         .padding(24)
@@ -67,7 +67,7 @@ Only the image ignores the safe area. The column is laid out inside it, so the b
 Lets the view extend under system UI on the listed edges. After layout, on each listed edge where the view's frame touches the safe area's boundary, the frame grows to the edge of the window. No other frame changes, so a full-bleed background behind a column doesn't move the column. Use it on backgrounds, maps and images; keep text and controls inside the safe area.
 
 ```vex
-Rectangle().filled(.background).ignoresSafeArea(edges: [.bottom])
+Shape(.rectangle, fill: .background).ignoresSafeArea(edges: [.bottom])
 ```
 
 A custom bar at the bottom of the screen keeps its controls inside the safe area while its background reaches the screen edge:
@@ -78,7 +78,7 @@ Row(spacing: 12) {
     Button("Add", action: add)
 }
 .paddingAxes(horizontal: 16, vertical: 8)
-.backgroundContent { Rectangle().filled(.surface).ignoresSafeArea(edges: [.bottom]) }
+.backgroundContent { Shape(.rectangle, fill: .surface).ignoresSafeArea(edges: [.bottom]) }
 ```
 
 The background reaches the bottom of the screen, and the text field stays above the home indicator.

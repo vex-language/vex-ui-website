@@ -55,10 +55,10 @@ struct TaskRow: View {
 
     fn body() -> View => Row(spacing: 12) {
         Icon(if task.done { "checkmark" } else { "circle" })
-            .color(if task.done { .success } else { .tertiary })
+            .foregroundColor(if task.done { .success } else { .tertiary })
         Text(task.title)
         Spacer()
-        Icon("chevron.right", size: 14).color(.tertiary)
+        Icon("chevron.right", size: 14).foregroundColor(.tertiary)
     }
     .paddingAxes(horizontal: 16, vertical: 12)
     .onTap(count: 2) {

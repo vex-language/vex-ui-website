@@ -89,7 +89,7 @@ struct TaskListScreen: View {
             }
             .padding(16)
             .background(.surface)
-            .cornerRadius(12)
+            .clipShape(.roundedRectangle(12))
             .shadow()
             .padding(16)
             .transition(.combined([.move(.top), .opacity]))
@@ -115,7 +115,7 @@ Row(spacing: 6) {
         Text("{unread}")
             .font(.caption)
             .paddingAxes(horizontal: 6, vertical: 2)
-            .backgroundContent { Capsule().filled(.accent) }
+            .backgroundContent { Shape(.capsule, fill: .accent) }
             .foregroundColor(.white)
             .transition(.combined([.scale(0.5), .opacity]))
     }

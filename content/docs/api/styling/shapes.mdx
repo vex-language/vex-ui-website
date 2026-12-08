@@ -1,34 +1,27 @@
 ---
 title: Shapes
-description: Draws rectangles, rounded rectangles, circles and capsules, and clips views to a shape.
+description: Draws rectangles, rounded rectangles, circles and capsules, filled and stroked, and clips views to the same outlines.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
-</Callout>
+`Shape` is a view that draws an outline: a rectangle, a rounded rectangle, a circle or a capsule. It is one view with an `Outline` value rather than one type per shape, so `fill`, `stroke` and every modifier work the same for each outline, and an app can store an outline as data. The same `Outline` is what [`.clipShape`](/docs/api/styling/visual-modifiers#clipshapeoutline) takes.
 
-Shapes are views that draw a simple geometric form. They fill all the space their parent offers, so you usually size them with `.frame` or place them behind content with `.background`. Each shape also conforms to the `Shape` interface, which lets you pass it to `.clip` to cut a view to that outline.
-
-Shapes are drawn with Core Animation layers on iOS and with a `ShapeDrawable` on Android, so they are cheap and stay sharp at any scale.
+A shape has no size of its own. It takes the whole size it is offered on each axis, so you size it with `.frame`, `.fill`, a stack, or by putting it in `.backgroundContent` or `.overlay`.
 
 ## Declaration
 
 ```vex declaration
-interface Shape { }
+struct Shape: View {
+    pub outline: Outline
+    pub fill: Color? = nil
 
-struct Rectangle: View, Shape { }
-
-struct RoundedRectangle: View, Shape {
-    pub radius: float
+    pub fn stroke(color: Color, width: float = 1) -> Shape
 }
 
-struct Circle: View, Shape { }
-
-struct Capsule: View, Shape { }
-
-extension Shape {
-    fn filled(color: Color) -> View
-    fn stroked(color: Color, width: float = 1) -> View
+enum Outline {
+    rectangle
+    roundedRectangle(radius: float)
+    circle
+    capsule
 }
 ```
 
@@ -36,120 +29,130 @@ extension Shape {
 
 <TypeTable
   type={{
-    radius: {
-      description: 'The corner radius of a RoundedRectangle. Values larger than half the shorter side are clamped.',
-      type: 'float',
+    outline: {
+      description: 'The outline drawn. Written first, without a label.',
+      type: 'Outline',
       required: true,
+    },
+    fill: {
+      description: 'The colour inside the outline. When nil, the shape is filled with the foreground colour, or the primary colour, unless it is stroked.',
+      type: 'Color?',
+      default: 'nil',
     },
   }}
 />
 
-| Shape | Outline |
+## Outline
+
+| Case | Outline |
 | --- | --- |
-| `Rectangle()` | The full frame with square corners. |
-| `RoundedRectangle(radius:)` | The full frame with rounded corners of the given radius. |
-| `Circle()` | The largest circle that fits the frame, centred. |
-| `Capsule()` | A rounded rectangle whose radius is half the shorter side, giving pill-shaped ends. |
+| `.rectangle` | The full frame with square corners. |
+| `.roundedRectangle(radius)` | The full frame with corners of `radius` points. A radius larger than half the shorter side is taken as half of it. |
+| `.circle` | The largest circle that fits the frame, centred. |
+| `.capsule` | A rounded rectangle whose radius is half the shorter side, giving pill-shaped ends. |
 
 ## Example
 
-A progress ring and a coloured tag for the Todo app's summary card:
+A coloured tag and a progress ring for the Todo app's summary card:
 
 ```vex
 import "package:ui"
 
 struct ListTag: View {
-    let name: string
-    let color: Color
+    name: string
+    color: Color
 
     fn body() -> View => Row(spacing: 6) {
-        Circle().filled(color).frame(width: 8, height: 8)
-        Text(name).font(.caption).weight(.medium)
+        Shape(.circle, fill: color).frame(width: 8, height: 8)
+        Text(name).font(Font.caption.copy(weight: .medium))
     }
     .paddingAxes(horizontal: 10, vertical: 4)
-    .backgroundContent { Capsule().filled(color.opacity(0.15)) }
+    .backgroundContent { Shape(.capsule, fill: color.opacity(0.15)) }
 }
 
 struct TodaySummary: View {
     fn body() -> View {
-        let all = tasks.value.len
-        let done = tasks.value.filter { it.done }.len
+        let all = tasks.items.value.len
+        let done = tasks.items.value.filter { it.done }.len
         return Row(spacing: 16) {
             Stack {
-                Circle().stroked(.separator, width: 6)
-                Text("{done}/{all}").font(.headline)
+                Shape(.circle).stroke(.separator, width: 6)
+                Text("{done}/{all}").font(.subtitle)
             }
             .frame(width: 64, height: 64)
             Column(spacing: 6, alignment: .leading) {
-                Text("Today").font(.title2)
-                ListTag(name: "Personal", color: .orange)
+                Text("Today").font(.title)
+                ListTag(name: "Personal", color: .warning)
             }
             Spacer()
         }
         .padding(16)
-        .backgroundContent { RoundedRectangle(radius: 16).filled(.surface) }
+        .backgroundContent { Shape(.roundedRectangle(16), fill: .surface) }
     }
 }
 ```
 
+## Fill
+
+The fill is a parameter of `Shape`, not a method. `.fill` on any view is the [layout modifier](/docs/api/layout/frame-and-flex) that makes it take the space offered, and it works on shapes too:
+
+```vex
+Shape(.roundedRectangle(8), fill: .accent).frame(height: 44)
+Shape(.rectangle, fill: .separator).frame(height: 1).fill(.horizontal)
+```
+
 ## Modifiers
 
-### `filled(color:)`
+### `stroke(color:width:)`
 
-Fills the shape with a colour.
-
-```vex
-RoundedRectangle(radius: 8).filled(.accent).frame(height: 44)
-```
-
-`filled(color)` on a shape has its own name so it never clashes with the layout modifier `.fill()`, which makes any view take all available space; see [Size and flex](/docs/api/layout/frame-and-flex).
-
-### `stroked(color:width:)`
-
-Draws the outline of the shape. The stroke is centred on the edge, so half its width lies outside the frame.
+Outlines the shape in `color`, `width` points wide. The stroke is drawn inside the shape's edges, so it never spills outside the frame. A stroked shape with no `fill` is only outlined; give it a `fill` too for a filled shape with a border.
 
 ```vex
-Circle().stroked(.accent, width: 2).frame(width: 24, height: 24)
+Shape(.circle).stroke(.accent, width: 2).frame(width: 24, height: 24)
+Shape(.roundedRectangle(12)).stroke(.separator).frame(height: 120)
+Shape(.capsule, fill: .fill).stroke(.separator)
 ```
 
-To get a filled shape with a border, stack the two:
+## Clipping to an outline
 
-```vex
-Stack {
-    Circle().filled(.surface)
-    Circle().stroked(.separator, width: 1)
-}
-.frame(width: 40, height: 40)
-```
-
-## Clipping with shapes
-
-Any shape can be passed to [`.clip`](/docs/api/styling/visual-modifiers) to cut a view to its outline. This is how you make round avatars and pill-shaped images:
+Pass an outline to `.clipShape` to cut a view to it. This is how you make round avatars and rounded cards:
 
 ```vex
 struct Avatar: View {
-    let url: string
+    url: string
 
-    fn body() -> View => Image.url(url, placeholder: Circle().filled(.separator))
-        .contentMode(.fill)
+    fn body() -> View => Image.url(url)
         .frame(width: 40, height: 40)
-        .clip(Circle())
+        .clipShape(.circle)
 }
 ```
 
-For rounded corners on a rectangle, `.cornerRadius(12)` is shorter than `.clip(RoundedRectangle(radius: 12))` and does the same thing.
-
 ## Shapes as backgrounds
 
-Shapes take the full size of the space they are given. Inside `.background`, that space is the size of the view being decorated, so the shape matches its content exactly:
+Inside `.backgroundContent` and `.overlay`, a shape is proposed exactly the size of the view it decorates, so it matches its content:
 
 ```vex
 Text("3 overdue")
     .font(.caption)
-    .color(.white)
+    .foregroundColor(.onAccent)
     .paddingAxes(horizontal: 8, vertical: 2)
-    .backgroundContent { Capsule().filled(.error) }
+    .backgroundContent { Shape(.capsule, fill: .error) }
 ```
+
+## Accessibility
+
+A shape is decoration, so assistive technologies skip it. Give a shape that means something a label with the [accessibility modifiers](/docs/platform/accessibility).
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+A view with a `CAShapeLayer` whose path is rebuilt from its bounds. Rounded rectangles use continuous corners.
+</Tab>
+<Tab value="Android">
+A `View` whose background is a `GradientDrawable`: rectangles and rounded rectangles with a corner radius, capsules with half the shorter side, and an oval in a centred square for circles.
+</Tab>
+</Tabs>
 
 ## See also
 

@@ -40,7 +40,7 @@ struct TaskNotes: View {
     notes = State("")
 
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
-        Text("Notes").font(.headline)
+        Text("Notes").font(.subtitle)
         TextEditor("Add details, links or a checklist", text: notes)
             .frameLimits(minHeight: 120, maxHeight: 320)
             .maxLength(5000)

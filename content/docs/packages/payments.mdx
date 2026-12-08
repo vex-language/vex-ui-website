@@ -114,7 +114,7 @@ struct CheckoutScreen: View {
         }
             .style(if canPay.value { .outlined } else { .filled })
         if let message = status.value {
-            Text(message).font(.footnote).color(.secondary)
+            Text(message).font(.footnote).foregroundColor(.secondary)
         }
     }
     .padding(16)
