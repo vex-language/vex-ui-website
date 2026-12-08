@@ -1,13 +1,9 @@
 ---
 title: Visual modifiers
-description: Modifiers that change how any view looks, such as background, border, shadow, opacity and clipping.
+description: Modifiers that change how any view looks, such as background, overlay, border, shadow, opacity, clipping, hiding, disabling and tint.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
-</Callout>
-
-Visual modifiers work on every view. They change how a view is drawn without changing its content: colours, borders, shadows, transparency, clipping and stacking order. Each one returns a new view, so you chain them.
+Visual modifiers work on every view. They change how a view is drawn without changing its content: colours, decorations behind and in front of it, borders, shadows, transparency and clipping. Two of them, `.disabled` and `.tint`, set values for everything below the view. Each one returns a new view, so you chain them.
 
 Order matters. Each modifier wraps the view produced by the ones before it, so `.padding(12).background(.surface)` paints the background behind the padding, while `.background(.surface).padding(12)` paints it only behind the content and leaves the padding transparent.
 
@@ -15,19 +11,22 @@ Order matters. Each modifier wraps the view produced by the ones before it, so `
 
 ```vex declaration
 extension View {
-    fn background(color: Color) -> View
-    fn background(content: fn() -> View) -> View
     fn foregroundColor(color: Color) -> View
-    fn cornerRadius(radius: float) -> View
+    fn background(color: Color) -> View
+    fn backgroundContent(alignment: Alignment = .center, content: [View]) -> View
+    fn overlay(alignment: Alignment = .center, content: [View]) -> View
     fn border(color: Color, width: float = 1) -> View
-    fn shadow(color: Color = Color.black.opacity(0.15), radius: float = 8, x: float = 0, y: float = 2) -> View
-    fn opacity(value: float) -> View
-    fn clip(shape: Shape) -> View
-    fn hidden(isHidden: bool = true) -> View
-    fn disabled(isDisabled: bool = true) -> View
-    fn zIndex(value: float) -> View
+    fn shadow(radius: float = 8, x: float = 0, y: float = 2, color: Color = Color.black.opacity(0.2)) -> View
+    fn opacity(opacity: float) -> View
+    fn clipShape(outline: Outline) -> View
+    fn hidden(on: bool = true) -> View
+    fn disabled(on: bool = true) -> View
     fn tint(color: Color) -> View
 }
+
+// Environment
+get isEnabled -> bool
+get tint -> Color?
 ```
 
 ## Parameters
@@ -35,47 +34,47 @@ extension View {
 <TypeTable
   type={{
     color: {
-      description: 'The colour to paint, for background, foregroundColor, border, shadow and tint.',
+      description: 'The colour to paint, for foregroundColor, background, border, shadow and tint.',
       type: 'Color',
       required: true,
     },
     content: {
-      description: 'For background: a view drawn behind this one, sized to match it.',
-      type: 'fn() -> View',
+      description: 'For backgroundContent and overlay: the views drawn behind or in front of this one, proposed exactly its size. Usually written as a trailing builder block.',
+      type: '[View]',
       required: true,
     },
-    radius: {
-      description: 'For cornerRadius: the radius of the rounded corners. For shadow: the blur radius.',
-      type: 'float',
-      default: '8 (shadow)',
+    alignment: {
+      description: 'For backgroundContent and overlay: where content smaller than the view is placed in it.',
+      type: 'Alignment',
+      default: '.center',
     },
     width: {
-      description: 'The border width, drawn inside the view’s frame.',
+      description: 'The border width in points, drawn inside the view’s edges.',
       type: 'float',
       default: '1',
     },
+    radius: {
+      description: 'For shadow: how far the shadow is blurred, in points.',
+      type: 'float',
+      default: '8',
+    },
     'x, y': {
-      description: 'The shadow offset. Positive y moves the shadow down.',
+      description: 'For shadow: how far the shadow is moved. Positive y moves it down. iOS only; see below.',
       type: 'float',
       default: '0, 2',
     },
-    value: {
-      description: 'For opacity: from 0.0 (invisible) to 1.0 (opaque). For zIndex: the stacking order among siblings.',
+    opacity: {
+      description: 'From 0 (invisible) to 1 (opaque).',
       type: 'float',
       required: true,
     },
-    shape: {
-      description: 'The outline to clip the view to.',
-      type: 'Shape',
+    outline: {
+      description: 'The outline to clip the view to: .rectangle, .roundedRectangle(radius), .circle or .capsule.',
+      type: 'Outline',
       required: true,
     },
-    isHidden: {
-      description: 'Whether the view is invisible. A hidden view keeps its space in the layout.',
-      type: 'bool',
-      default: 'true',
-    },
-    isDisabled: {
-      description: 'Whether controls in this view ignore input and draw in their disabled style.',
+    on: {
+      description: 'For hidden: whether the view is hidden. For disabled: whether controls and tap handlers below are turned off.',
       type: 'bool',
       default: 'true',
     },
@@ -84,18 +83,18 @@ extension View {
 
 ## Example
 
-A card for a single task in the Todo app. It combines a background, rounded corners, a shadow and a dimmed look when the task is done:
+A card for a single task in the Todo app. It combines a background, rounded corners, a shadow, a badge in the corner and a dimmed look when the task is done:
 
 ```vex
 import "package:ui"
 
 struct TaskCard: View {
-    let task: Task
+    task: Task
 
     fn body() -> View => Column(spacing: 4, alignment: .leading) {
-        Text(task.title).font(.headline)
+        Text(task.title).font(.subtitle)
         if let due = task.due {
-            Label(Format.date(due, style: .medium), icon: "calendar")
+            Label(Format.date(due, style: .medium), icon: .calendar)
                 .font(.footnote)
                 .foregroundColor(.secondary)
         }
@@ -103,103 +102,119 @@ struct TaskCard: View {
     .padding(16)
     .fill(.horizontal, alignment: .leading)
     .background(.surface)
-    .cornerRadius(Theme.current.cornerRadius)
+    .clipShape(.roundedRectangle(12))
     .shadow(radius: 6, y: 2)
+    .overlay(alignment: .topTrailing) {
+        if task.flagged {
+            Shape(.circle, fill: .warning).frame(width: 10, height: 10).padding(8)
+        }
+    }
     .opacity(if task.done { 0.5 } else { 1.0 })
 }
 ```
 
 ## Modifiers
 
-### `background(color:)`
-
-Paints a colour behind the view, filling its frame.
-
-```vex
-Text("Overdue").paddingAxes(horizontal: 8, vertical: 4).background(.error).foregroundColor(.white)
-```
-
-### `background(content:)`
-
-Draws any view behind this one, sized to match it. Use it for shapes, gradients made of images, or layered decoration.
-
-```vex
-Text("Today")
-    .paddingAxes(horizontal: 12, vertical: 6)
-    .backgroundContent { Capsule().filled(Color.accent.opacity(0.15)) }
-```
-
 ### `foregroundColor(color:)`
 
-Sets the colour of text, icons and shapes inside the view, unless a child sets its own colour. On a single `Text` it does the same as `.color`.
+Sets the colour of text, icons and unfilled shapes inside the view, unless a nearer modifier sets another.
 
 ```vex
 Row(spacing: 6) {
-    Icon("bell")
+    Icon(.bell)
     Text("Reminders on")
 }
 .foregroundColor(.secondary)
 ```
 
-### `cornerRadius(radius:)`
+### `background(color:)`
 
-Rounds the corners of the view and clips its content to them.
+Paints a colour behind the view, filling its frame.
 
 ```vex
-Image.url(task.attachmentUrl).contentMode(.fill).frame(height: 120).cornerRadius(12)
+Text("Overdue").paddingAxes(horizontal: 8, vertical: 4).background(.error).foregroundColor(.onAccent)
+```
+
+### `backgroundContent(alignment:content:)`
+
+Draws views behind this one. The content is proposed exactly the view's size, so a [shape](/docs/api/styling/shapes) fills it; smaller content is placed by `alignment`. A colour and views can't share one parameter, which is why this is a separate method from `.background(color:)`.
+
+```vex
+Text("3")
+    .font(.caption)
+    .foregroundColor(.onAccent)
+    .paddingAxes(horizontal: 6, vertical: 2)
+    .backgroundContent { Shape(.capsule, fill: .error) }
+```
+
+### `overlay(alignment:content:)`
+
+Draws views in front of this one, proposed exactly its size. Use it for badges, status dots and decoration that shouldn't change the view's size.
+
+```vex
+Image("avatar").frame(width: 40, height: 40).clipShape(.circle)
+    .overlay(alignment: .bottomTrailing) {
+        Shape(.circle, fill: .success).frame(width: 10, height: 10)
+    }
 ```
 
 ### `border(color:width:)`
 
-Draws a border inside the view's frame. Combine it with `.cornerRadius` for a rounded border; the border follows the corners.
+Draws a border inside the view's edges. It follows the view's clip outline, so after `.clipShape(.roundedRectangle(10))` the border has rounded corners too.
 
 ```vex
 TextField("Search tasks", text: query)
     .paddingAxes(horizontal: 12, vertical: 10)
-    .cornerRadius(10)
+    .clipShape(.roundedRectangle(10))
     .border(.separator, width: 1)
 ```
 
-### `shadow(color:radius:x:y:)`
+### `shadow(radius:x:y:color:)`
 
-Adds a drop shadow under the view. Apply it after `.background`, so the shadow follows a solid shape.
+Casts a shadow under the view. Apply it after `.background` and `.clipShape`, so the shadow follows a solid shape. A shadow on a clipped view isn't clipped away: Vex UI casts it from a container of its own around the clipped view.
 
 ```vex
-Button("Add task") { showNewTask.value = true }
-    .shadow(color: Color.accent.opacity(0.3), radius: 12, y: 4)
+Column { TaskSummary() }
+    .padding()
+    .background(.surface)
+    .clipShape(.roundedRectangle(12))
+    .shadow(radius: 12, y: 4)
 ```
 
-### `opacity(value:)`
+Android draws shadows from an elevation and its own light source, with no blur radius, offset or opacity to set. There the radius becomes the elevation and `x` and `y` are ignored, so the same shadow looks softer and sits lower than on iOS. Tests see the shadow you asked for on every platform.
 
-Makes the view and all its children partly transparent. The view stays in the layout and still receives taps unless it is also disabled.
+### `opacity(opacity:)`
+
+Draws the view and all its children partly transparent. The view stays in the layout and still receives taps unless it is also disabled. A view at opacity 0 is left out by assistive technologies.
 
 ```vex
 TaskRow(task: task).opacity(if task.done { 0.5 } else { 1.0 })
 ```
 
-### `clip(shape:)`
+### `clipShape(outline:)`
 
-Cuts the view to the outline of a [shape](/docs/api/styling/shapes). Content outside the shape is not drawn and does not receive touches.
+Clips the view, its background and its border to an [outline](/docs/api/styling/shapes#outline). It is the one way to round corners: `.clipShape(.roundedRectangle(12))`. `.circle` and `.capsule` clip to those outlines, and `.rectangle` to the frame. A radius larger than half the shorter side is taken as half of it.
 
 ```vex
-Image.url(user.avatarUrl).frame(width: 32, height: 32).clip(Circle())
+Image.url(user.avatarUrl).frame(width: 32, height: 32).clipShape(.circle)
+Text("Today").padding(8).background(.fill).clipShape(.capsule)
 ```
 
-### `hidden(isHidden:)`
+### `hidden(on:)`
 
-Hides the view but keeps its space in the layout. Use it when you don't want surrounding views to move. To remove a view entirely, use `if` in the builder block; see [Conditional content](/docs/api/views/conditional-content).
+Hides the view but keeps its space in the layout, so the views around it don't move. To remove a view entirely, use `if` in the builder block; see [Conditional content](/docs/api/views/conditional-content). Hidden views are left out by assistive technologies.
 
 ```vex
 Row {
     Text(task.title)
     Spacer()
-    Icon("checkmark").hidden(!task.done)
+    Icon(.check).hidden(!task.done)
 }
 ```
 
-### `disabled(isDisabled:)`
+### `disabled(on:)`
 
-Disables every control inside the view. Buttons, toggles and text fields stop responding and draw in their disabled style, and assistive technologies announce them as dimmed.
+Turns off every control and tap handler inside the view. Controls stop responding, draw in the platform's disabled style, and are announced as dimmed or disabled. `.onTap` handlers below don't run. Plain views aren't dimmed; add `.opacity` if you want them to look inactive. A view below can't turn its controls on again.
 
 ```vex
 Form {
@@ -209,20 +224,9 @@ Form {
 .disabled(saving.value)
 ```
 
-### `zIndex(value:)`
-
-Controls which sibling is drawn on top inside a `Stack`, `Row` or `Column`. Higher values draw above lower ones; the default is 0. Useful when an animated view should pass over its neighbours.
-
-```vex
-Stack {
-    TaskCard(task: dragged).zIndex(1)
-    TaskCard(task: other)
-}
-```
-
 ### `tint(color:)`
 
-Sets the accent colour for controls inside the view, overriding `Theme.accent` for that part of the tree. Toggles, sliders, checkboxes, filled buttons and links pick it up.
+Sets the colour of controls, links and selection inside the view, in place of the theme's accent. Text drawn with `.foregroundColor(.accent)` keeps the theme's accent. The nearest `.tint` wins.
 
 ```vex
 Section("Danger zone") {
@@ -231,21 +235,51 @@ Section("Danger zone") {
 .tint(.error)
 ```
 
+## Reading the values
+
+`.disabled` and `.tint` are [environment](/docs/api/app/environment) values, so your own views can follow them. `Environment.current().isEnabled` is false when any view above is disabled, and `Environment.current().tint` is the nearest tint, or `nil` for the theme's accent:
+
+```vex
+struct ColorDot: View {
+    fn body() -> View {
+        let env = Environment.current()
+        let color = env.tint ?? env.theme.colors.accent
+        return Shape(.circle, fill: color)
+            .frame(width: 12, height: 12)
+            .opacity(if env.isEnabled { 1.0 } else { 0.4 })
+    }
+}
+```
+
 ## Order of modifiers
 
 These two produce different results:
 
 ```vex
-Text("Due today").padding(12).background(.warning)   // yellow box with padding inside
-Text("Due today").background(.warning).padding(12)   // tight yellow box, clear space around
+Text("Due today").padding(12).background(.warning)   // coloured box with padding inside
+Text("Due today").background(.warning).padding(12)   // tight coloured box, clear space around
 ```
 
-A good default order is: content modifiers (font, colour), then padding, then frame, then background and border, then corner radius and clip, then shadow, then opacity.
+A good default order is: content modifiers (font, colour), then padding, then frame, then background, then `clipShape` and border, then shadow, then opacity. Overlays and background content go after the frame they should match.
+
+## Behaviour on each platform
+
+Paint modifiers (`border`, `shadow`, `opacity`, `clipShape` and `hidden`) set properties on the native view they wrap, and only add a container of their own when they must, such as a shadow around a clipped view. `backgroundContent` and `overlay` add one container holding the view and its decoration.
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+Borders and shadows are layer properties. Rounded rectangles use continuous corners; circles and capsules use a shape mask. Each control is sent its tint as its own `tintColor`.
+</Tab>
+<Tab value="Android">
+Borders are the stroke of the view's background drawable. Clipping uses an outline provider. Shadows are elevation, as described above. Each control's tint goes to its tint lists.
+</Tab>
+</Tabs>
 
 ## See also
 
 - [Shapes](/docs/api/styling/shapes)
 - [Color](/docs/api/styling/color)
+- [Theme](/docs/api/styling/theme)
 - [Padding](/docs/api/layout/padding)
 - [Animatable properties](/docs/api/animation/animatable-modifiers)
 - [Styling and themes guide](/docs/ui/styling-and-themes)

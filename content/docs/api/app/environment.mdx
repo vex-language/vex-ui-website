@@ -22,6 +22,9 @@ pub struct Environment {
     pub safeArea: EdgeInsets
     pub platform: Platform
     pub reduceMotion: bool
+    pub theme: Theme
+    pub tint: Color?
+    pub isEnabled: bool
 
     pub static let current: Environment
 }
@@ -37,6 +40,9 @@ pub struct Environment {
   safeArea: { description: "The insets from the screen edges that system bars, the notch and the home indicator cover.", type: "EdgeInsets", required: true },
   platform: { description: "Information about the operating system and device.", type: "Platform", required: true },
   reduceMotion: { description: "True when the user asked the system to reduce motion. Replace large movements with fades.", type: "bool", required: true },
+  theme: { description: "The nearest theme set with .theme, or the default theme.", type: "Theme", required: true },
+  tint: { description: "The colour of controls, links and selection set by the nearest .tint, or nil for the theme's accent.", type: "Color?", required: true },
+  isEnabled: { description: "False when a view above is disabled with .disabled. Controls and tap handlers below don't take input.", type: "bool", required: true },
 }} />
 
 ## Example
@@ -55,7 +61,7 @@ struct TaskRow: View {
             Column(spacing: 4, alignment: .leading) {
                 Text(task.title).font(.body)
                 if let due = task.due {
-                    Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
+                    Text(Format.date(due, style: .short)).font(.caption).foregroundColor(.secondary)
                 }
             }
         } else {
@@ -63,7 +69,7 @@ struct TaskRow: View {
                 Text(task.title).font(.body)
                 Spacer()
                 if let due = task.due {
-                    Text(Format.date(due, style: .short)).font(.caption).color(.secondary)
+                    Text(Format.date(due, style: .short)).font(.caption).foregroundColor(.secondary)
                 }
             }
         }
