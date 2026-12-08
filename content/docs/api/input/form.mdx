@@ -1,188 +1,137 @@
 ---
 title: Form
-description: Arranges input controls in grouped, scrolling sections styled like the platform's settings screens.
+description: Groups input and settings into sections, laid out as each platform lays out its own settings.
 ---
 
-<Platforms ios="UICollectionView (inset grouped list)" android="RecyclerView with Material form rows" />
+<Platforms ios="none (composed of a scroll view and stacks)" android="none (composed of a scroll view and stacks)" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `Form` and `Section` work on iOS and Android, and in headless tests.
 </Callout>
 
-`Form` is a scrolling container for controls that collect input. Its children are usually [`Section`](/docs/api/lists/section) views, each with an optional header and footer. Rows get the platform's standard spacing, separators and backgrounds, so a form looks at home on both iOS and Android without extra styling.
+`Form` is a scrolling screen of grouped settings or input. Its children are usually `Section`s, each a group of rows with an optional title above and note below. Rows are any views: text fields, toggles, pickers, buttons or text.
 
-Use a form for settings screens, editors and sign-up flows. For read-only collections of data, use a [`List`](/docs/api/lists/list).
+Neither platform has a form widget, so a form is made from other views: a vertical [`ScrollView`](/docs/api/layout/scroll-view) holding its sections in a column. It looks the same in tests and on devices. A form lays out every row, which suits settings and data entry; long collections belong in a [`List`](/docs/api/lists/list), which recycles its rows.
 
 ## Declaration
 
-```vex
-struct Form: View {
+```vex declaration
+pub struct Form: View {
+    pub children: [View]
+}
+
+pub struct Section: View {
+    pub title: string = ""
+    pub footer: string = ""
     pub children: [View]
 }
 ```
 
 ## Parameters
 
+### Form
+
 <TypeTable type={{
-  children: { description: "The rows and sections of the form. Written as a trailing builder block.", type: "[View]", required: true },
+  children: { description: "The sections and other views of the form, top first. Written as a trailing builder block.", type: "[View]", required: true },
+}} />
+
+### Section
+
+<TypeTable type={{
+  title: { description: "The text above the rows, or \"\" for none. Screen readers treat it as a header.", type: "string", default: "\"\"" },
+  footer: { description: "The note below the rows, or \"\" for none.", type: "string", default: "\"\"" },
+  children: { description: "The rows, top first. Written as a trailing builder block.", type: "[View]", required: true },
 }} />
 
 ## Example
 
-The Todo app's edit screen groups the task's fields into sections:
-
 ```vex
-import "package:ui"
-import "vex:datetime"
-
-struct EditTaskForm: View {
-    task: Task
-    title: State<string> = State("")
-    done: State<bool> = State(false)
-    hasDue: State<bool> = State(false)
-    due: State<DateTime> = State(datetime.now())
+struct SettingsScreen: View {
+    name = State("")
+    email = State("")
+    summary = State(true)
+    hour = State(8)
 
     fn body() -> View => Form {
-        Section(header: "Task") {
-            TextField("Title", text: title)
-            Checkbox("Completed", checked: done)
+        Section("Account") {
+            TextField("Name", text: name).style(.borderless)
+            TextField("Email", text: email).style(.borderless).keyboard(.email)
         }
-        Section(header: "Due date", footer: "You get a reminder 15 minutes before.") {
-            Toggle("Has a due date", isOn: hasDue)
-            if hasDue.value {
-                DatePicker("Due", selection: due, mode: .dateAndTime)
-            }
+        Section("Notifications", footer: "Sent at most once a day.") {
+            Toggle("Daily summary", isOn: summary)
+            Picker("Time", selection: hour, options: [7, 8, 9]) { h in "{h}:00" }
         }
         Section {
-            Button("Save") { save() }
-                .disabled(title.value.trim().isEmpty)
-            Button("Delete task", role: .destructive) { delete() }.buttonStyle(.plain)
+            Button("Save") { await save() }
         }
     }
-    .navigationTitle("Edit task")
-    .onAppear {
-        title.value = task.title
-        done.value = task.done
-        if let d = task.due {
-            hasDue.value = true
-            due.value = d
-        }
-    }
-
-    fn save() {
-        let updated = task.copy(
-            title: title.value.trim(),
-            done: done.value,
-            due: if hasDue.value { due.value } else { nil },
-        )
-        tasks.value = tasks.value.map { t in if t.id == task.id { updated } else { t } }
-        back()
-    }
-
-    fn delete() {
-        removeTask(task)
-        back()
-    }
+    .autocorrection(false)
 }
 ```
 
+## Look on each platform
+
+The form takes each platform's look from `Environment.current().platform`:
+
+- **iOS.** The grouped background. Each section's rows sit on a card with the theme's `radius.large` corners (10 points when the theme sets none), inset by the theme's `spacing.medium`, with a hairline divider between rows inset to the text. The title above and the footer below are in `footnote` size and the secondary colour.
+- **Android.** The background colour. Rows run flush with the edges with 16 dp of padding, the title is in `label` style and the accent colour, and there are no cards. Dividers separate sections, not rows.
+
+## Rows
+
+Each row is padded to the platform's row height: at least 44 points on iOS and 56 dp on Android. A view that is a row of its own, not laid out beside other views, takes the row's look:
+
+- a menu [`Picker`](/docs/api/controls/picker) draws its title on the leading edge as the row's label, and its button on the trailing edge;
+- a compact [`DatePicker`](/docs/api/controls/date-picker) keeps its title on the leading edge;
+- a button with no shape, such as a [`Link`](/docs/api/controls/link), a `.text` or `.plain` button, or a button with no style on iOS, drops its leading and trailing insets, so its title lines up with the text of the other rows.
+
+Use `.style(.borderless)` on text fields in a form, so the card is their only frame.
+
+## The keyboard
+
+The form's scroll view keeps the focused field above the keyboard, so you don't wrap a form in another `ScrollView`.
+
 ## Validation
 
-Forms validate with ordinary state and functions. Compute errors from the current values, show them under the field, and disable the submit button until the form is valid. Show errors only after the user has tried to submit or has left the field, so they are not shouted at while typing.
+Validation needs no API of its own. It is state and plain functions: compute an error from the current values and show it in a `Text` under the field. Show errors after the first submit, not while the user types the first characters:
 
 ```vex
-struct SignUpForm: View {
-    email: State<string> = State("")
-    password: State<string> = State("")
-    submitted: State<bool> = State(false)
+struct SignUp: View {
+    email = State("")
+    submitted = State(false)
 
     fn emailError() -> string? {
-        if email.value.isEmpty { return "Enter your email address." }
-        if !email.value.contains("@") { return "Enter a valid email address." }
+        if !submitted.value { return nil }
+        if !email.value.contains("@") { return "Enter an email address" }
         return nil
     }
-
-    fn passwordError() -> string? {
-        if password.value.len < 8 { return "Use at least 8 characters." }
-        return nil
-    }
-
-    fn isValid() -> bool => emailError() == nil && passwordError() == nil
 
     fn body() -> View => Form {
-        Section(header: "Account") {
-            TextField("Email", text: email, keyboard: .email).contentType(.email)
-            if submitted.value, let message = emailError() {
-                Text(message).font(.footnote).color(.error)
-            }
-            SecureField("Password", text: password).contentType(.newPassword)
-            if submitted.value, let message = passwordError() {
-                Text(message).font(.footnote).color(.error)
+        Section("Email") {
+            TextField("you@example.com", text: email).style(.borderless).keyboard(.email)
+            if let err = emailError() {
+                Text(err).font(.footnote).foregroundColor(.error)
             }
         }
         Section {
             Button("Create account") {
                 submitted.value = true
-                if isValid() { createAccount(email.value, password.value) }
+                if emailError() == nil { await create() }
             }
         }
     }
 }
 ```
 
-## Modifiers
+The message is a `Text` under the field, so screen readers read it in order with the fields.
 
-### `formStyle(style: FormStyle)`
+## Testing
 
-Chooses how sections are drawn. The default is `.grouped`, which matches the system settings app on each platform.
-
-```vex declaration
-extension View {
-    fn formStyle(style: FormStyle) -> View
-}
-
-enum FormStyle { grouped, plain }
-```
-
-```vex
-Form {
-    TextField("Search", text: query)
-}
-.formStyle(.plain)
-```
-
-| Case | Meaning |
-| --- | --- |
-| `grouped` | Sections sit on separate rounded backgrounds with headers above. The default. |
-| `plain` | Rows run edge to edge with separators and no section backgrounds. |
-
-### `scrollDismissesKeyboard(enabled: bool = true)`
-
-Hides the keyboard when the user scrolls the form. On by default for forms; pass `false` to keep the keyboard up.
-
-```vex
-Form {
-    TextField("Title", text: title)
-    TextEditor(text: notes, placeholder: "Notes")
-}
-.scrollDismissesKeyboard(false)
-```
-
-## Behaviour on each platform
-
-<Tabs items={['iOS', 'Android']}>
-<Tab value="iOS">
-A form is a `UICollectionView` with the inset grouped list layout. Controls are placed in cells with the label on the leading side and the control on the trailing side, as in Settings. The form scrolls focused fields above the keyboard.
-</Tab>
-<Tab value="Android">
-A form is a `RecyclerView` of rows. Text inputs use full-width outlined `TextInputLayout`s, and toggles and checkboxes sit at the end of a row with their label at the start. Section headers use the Material label style.
-</Tab>
-</Tabs>
+A form prints as the views it is made of: the scroll view, the sections' containers, their labels and dividers. On the iOS look, which headless tests use unless the tester sets another platform, a section's card prints with its background and rounded outline. Test the Android look with `ViewTester(root, platform: .android)`. Find rows as usual, with `tester.find(text: "Daily summary")`.
 
 ## See also
 
-- [Section](/docs/api/lists/section)
-- [Focus](/docs/api/input/focus)
 - [TextField](/docs/api/input/text-field)
-- [List](/docs/api/lists/list)
+- [Keyboard and autofill](/docs/api/input/keyboard)
+- [Focus](/docs/api/input/focus)
+- [Toggle](/docs/api/controls/toggle)
 - [Input and forms guide](/docs/ui/input-and-forms)

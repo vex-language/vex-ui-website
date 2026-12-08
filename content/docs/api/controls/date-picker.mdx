@@ -1,139 +1,107 @@
 ---
 title: DatePicker
-description: Selects a date, a time of day or both.
+description: Picks a date, a time or both.
 ---
 
-<Platforms ios="UIDatePicker" android="MaterialDatePicker and MaterialTimePicker" />
+<Platforms ios="UIDatePicker" android="DatePickerDialog and TimePickerDialog, CalendarView, DatePicker and TimePicker" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `DatePicker` works on iOS and Android, and in headless tests, in all three looks.
 </Callout>
 
-`DatePicker` lets the user choose a moment, bound to a `DateTime` from `vex:datetime`. It shows the current value in a compact field; tapping it opens the platform's calendar or clock. The mode decides whether the user picks a date, a time or both, and an optional range limits which moments can be picked.
+`DatePicker` picks a moment, a `DateTime` from `vex:datetime`. `components` chooses whether it shows and sets the date, the time or both, and `min` and `max` limit the choice.
 
-Dates are shown in the user's locale and time zone, and the first day of the week follows their region.
+Moments are local times. A date-only picker sets local midnight of the chosen day, and a time-only picker keeps the selection's date.
 
 ## Declaration
 
-```vex
-import "vex:datetime"
-
-struct DatePicker: View {
-    pub label: string
-    pub selection: Binding<DateTime>
-    pub mode: DatePickerMode = .date
-    pub range: Range<DateTime>? = nil
+```vex declaration
+pub struct DatePicker: View {
+    pub title: string
+    pub selection: Binding<datetime.DateTime>
+    pub components: DateComponents = .date
+    pub min: datetime.DateTime? = nil
+    pub max: datetime.DateTime? = nil
 }
 
-enum DatePickerMode { date, time, dateAndTime }
+pub enum DateComponents { date, time, dateAndTime }
 ```
 
 ## Parameters
 
 <TypeTable type={{
-  label: { description: "Describes the value being chosen. Shown beside the field and used as the accessibility label.", type: "string", required: true },
-  selection: { description: "The chosen moment. Changing only the date keeps the time part, and the other way round.", type: "Binding<DateTime>", required: true },
-  mode: { description: "Which parts of the moment the user picks.", type: "DatePickerMode", default: ".date" },
-  range: { description: "The earliest and latest moments allowed. When nil, any moment is allowed.", type: "Range<DateTime>?", default: "nil" },
+  title: { description: "The picker's label. Drawn by the compact look, and read by screen readers.", type: "string", required: true },
+  selection: { description: "The moment the picker reads and writes.", type: "Binding<DateTime>", required: true },
+  components: { description: "Which parts of the moment the picker shows and sets.", type: "DateComponents", default: ".date" },
+  min: { description: "The earliest moment allowed, or nil for no limit.", type: "DateTime?", default: "nil" },
+  max: { description: "The latest moment allowed, or nil for no limit.", type: "DateTime?", default: "nil" },
 }} />
 
 ## Example
-
-The Todo app's new task form sets an optional due date. A toggle turns the date on, and the picker only allows dates from today onwards:
 
 ```vex
 import "package:ui"
 import "vex:datetime"
 
-struct NewTaskForm: View {
-    title: State<string> = State("")
-    hasDue: State<bool> = State(false)
-    due: State<DateTime> = State(datetime.now() + 1.days)
+struct DueDateSetting: View {
+    due = State(datetime.now())
+    alarm = State(datetime.now())
 
-    fn body() -> View {
-        let now = datetime.now()
-        return Form {
-            Section {
-                TextField("Title", text: title)
-            }
-            Section(header: "Due") {
-                Toggle("Set a due date", isOn: hasDue)
-                if hasDue.value {
-                    DatePicker("Due", selection: due, mode: .dateAndTime, range: now..=now + 365.days)
-                }
-            }
-            Button("Add task") { add() }
-                .disabled(title.value.trim().isEmpty)
+    fn body() -> View => Form {
+        Section("Due") {
+            DatePicker("Due", selection: due, min: datetime.now())
+            DatePicker("Alarm", selection: alarm, components: .time)
         }
-    }
-
-    fn add() {
-        tasks.update { it.push(Task(title: title.value.trim(), due: if hasDue.value { due.value } else { nil })) }
-        back()
     }
 }
 ```
 
-A time-only picker for a daily reminder:
+## Date picker styles
+
+Set with [`.style(...)`](/docs/api/controls/style). `.style(.wheel)` on a container applies to its pickers and date pickers alike.
+
+| Style | Look |
+| --- | --- |
+| `compact` | The title, and the selection as a button that opens a calendar or clock. The default. |
+| `inline` | A calendar or clock in place. |
+| `wheel` | Spinning wheels. |
 
 ```vex
-DatePicker("Daily summary at", selection: summaryTime, mode: .time)
+DatePicker("Alarm", selection: alarm, components: .time).style(.wheel)
 ```
-
-## Date picker mode
-
-| Case | Meaning |
-| --- | --- |
-| `date` | The user picks a calendar day. The time part of the selection is kept. The default. |
-| `time` | The user picks a time of day. The date part of the selection is kept. |
-| `dateAndTime` | The user picks both, in one step on iOS and in two steps on Android. |
 
 ## Modifiers
 
-### `disabled(isDisabled: bool = true)`
+### `disabled(on: bool = true)`
 
-Shows the field dimmed and stops it from opening.
+Dims the picker and ignores input.
 
-```vex
-DatePicker("Due", selection: due).disabled(task.done)
-```
+### `tint(color: Color)`
 
-### `datePickerStyle(style: DatePickerStyle)`
-
-Chooses between the compact field and a calendar shown in place. The inline style suits screens built around a date, such as a calendar view.
-
-```vex declaration
-extension View {
-    fn datePickerStyle(style: DatePickerStyle) -> View
-}
-
-enum DatePickerStyle { compact, inline }
-```
-
-```vex
-DatePicker("Day", selection: day).datePickerStyle(.inline)
-```
-
-| Case | Meaning |
-| --- | --- |
-| `compact` | A field showing the value; tapping opens a picker. The default. |
-| `inline` | A full calendar or clock shown in the layout. |
+Sets the colour of the selected day and of the picker's controls.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Uses `UIDatePicker` with the `.compact` style, or `.inline` for the inline style. The range sets `minimumDate` and `maximumDate`.
+A `UIDatePicker` in the compact, inline or wheels style, its mode following `components`. It follows the user's locale for the first day of the week and the 12 or 24 hour clock.
 </Tab>
 <Tab value="Android">
-The field is a `TextInputLayout` that opens a `MaterialDatePicker` dialog for dates and a `MaterialTimePicker` for times. In `dateAndTime` mode the time picker opens after the date is chosen. The inline style embeds a `CalendarView`. The range sets calendar constraints so days outside it can't be picked.
+`compact` is a button showing the selection in the platform's date format, opening `DatePickerDialog` and then `TimePickerDialog`. `inline` is a `CalendarView` for dates and a `TimePicker` in clock mode for times, stacked for both. `wheel` is a `DatePicker` and a `TimePicker` in spinner mode.
 </Tab>
 </Tabs>
 
+<Callout type="info" title="Dates without a time">
+  A date-only picker stores local midnight as a moment, which can name another day after the device's time zone changes. A calendar date type in `vex:datetime` is planned and will fix this.
+</Callout>
+
+## Testing
+
+`tester.pickDate(date, within: finder)` sets the picker's moment as the user would.
+
 ## See also
 
-- [Formatting dates and numbers](/docs/api/localization/formatting)
 - [Picker](/docs/api/controls/picker)
 - [Form](/docs/api/input/form)
-- [Internationalization](/docs/platform/internationalization)
+- [Formatting](/docs/api/localization/formatting)
 - [Controls guide](/docs/ui/controls)

@@ -1,125 +1,151 @@
 ---
 title: Menu
-description: Shows a button that opens a list of actions.
+description: Shows a button that opens a menu of actions, and menus on long press.
 ---
 
-<Platforms ios="UIMenu" android="PopupMenu" />
+<Platforms ios="UIButton with UIMenu, UIContextMenuInteraction" android="PopupMenu" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `Menu`, menu entries and `.contextMenu` work on iOS and Android, and in headless tests.
 </Callout>
 
-`Menu` is a button that opens a short list of actions when tapped. Use it to keep secondary actions out of the way, such as sorting, sharing or deleting, especially in toolbars and on list rows. Each item is a `MenuItem` with a title, an optional icon and an action.
+`Menu` is a button that opens a menu when tapped. Use it to keep secondary actions out of the way, such as sorting, sharing or deleting, especially in toolbars and on rows. `.contextMenu` opens a menu when any view is long-pressed.
 
-Items are written one per line in a builder block. You can use `if` and `for` to decide which items appear.
+Menu entries are their own types, not views: a `MenuItem` that runs an action, a `MenuSection` that groups entries, or another `Menu` for a submenu. A menu can hold only what a native menu shows, and the compiler checks it. Entries are written one per line in a builder block, with `if` and `for` to decide which appear.
 
 ## Declaration
 
-```vex
-struct Menu: View {
+```vex declaration
+pub struct Menu: View, MenuEntry {
     pub title: string
-    pub icon: string? = nil
-    pub items: [MenuItem]
+    pub icon: IconName? = nil
+    pub entries: [MenuEntry]
+
+    pub fn iconOnly(on: bool = true) -> Menu
 }
 
-struct MenuItem {
+pub sealed interface MenuEntry {}
+
+pub struct MenuItem: MenuEntry {
     pub title: string
-    pub icon: string? = nil
-    pub role: ButtonRole = .normal
-    pub action: fn()
+    pub icon: IconName? = nil
+    pub action: async fn() throws
+
+    pub fn role(role: ButtonRole) -> MenuItem
+    pub fn checked(on: bool = true) -> MenuItem
+    pub fn disabled(on: bool = true) -> MenuItem
+}
+
+pub struct MenuSection: MenuEntry {
+    pub title: string = ""
+    pub entries: [MenuEntry]
+}
+
+extension View {
+    fn contextMenu(entries: [MenuEntry]) -> View
 }
 ```
 
 ## Parameters
 
 <TypeTable type={{
-  title: { description: "The text on the button that opens the menu. Also its accessibility label.", type: "string", required: true },
-  icon: { description: "An icon from the shared icon set shown on the button. With an icon and the iconOnly label style, only the icon shows.", type: "string?", default: "nil" },
-  items: { description: "The actions in the menu, in order. Written as a trailing builder block.", type: "[MenuItem]", required: true },
+  title: { description: "The text on the button that opens the menu, or the submenu's title. Also the accessibility label.", type: "string", required: true },
+  icon: { description: "An icon shown on the button, from the shared icon set.", type: "IconName?", default: "nil" },
+  entries: { description: "The menu's items, sections and submenus, in order. Written as a trailing builder block.", type: "[MenuEntry]", required: true },
 }} />
 
 ### MenuItem
 
 <TypeTable type={{
   title: { description: "The text of the item.", type: "string", required: true },
-  icon: { description: "An icon from the shared icon set shown with the item.", type: "string?", default: "nil" },
-  role: { description: "Destructive items are shown in the error colour; cancel items close the menu without acting.", type: "ButtonRole", default: ".normal" },
-  action: { description: "The closure run when the user picks the item. The menu closes first.", type: "fn()", required: true },
+  icon: { description: "An icon shown with the item.", type: "IconName?", default: "nil" },
+  action: { description: "Runs when the user chooses the item. The menu closes first.", type: "async fn() throws", required: true },
+}} />
+
+### MenuSection
+
+<TypeTable type={{
+  title: { description: "A title shown above the section, or \"\" for none.", type: "string", default: "\"\"" },
+  entries: { description: "The entries in the section, set apart from the others.", type: "[MenuEntry]", required: true },
 }} />
 
 ## Example
 
-A row menu in the Todo app offers actions for one task. The complete action appears only for open tasks:
+A row menu with a checked item, a destructive item in its own section and a submenu built from data:
 
 ```vex
-struct TaskRowMenu: View {
-    task: Task
-
-    fn body() -> View => Menu("Task actions", icon: "gear") {
-        if !task.done {
-            MenuItem("Mark as done", icon: "checkmark") { toggle(task) }
-        }
-        MenuItem("Add reminder", icon: "bell") { showReminder(task) }
-        MenuItem("Share", icon: "share") { share(text: task.title) }
-        MenuItem("Delete", icon: "trash", role: .destructive) { removeTask(task) }
+Menu("More", icon: .more) {
+    MenuItem("Rename", icon: .edit) { renaming.value = true }
+    MenuItem("Pin", icon: .pin) { togglePin() }.checked(task.pinned)
+    MenuSection {
+        MenuItem("Delete", icon: .trash) { remove() }.role(.destructive)
     }
-    .labelStyle(.iconOnly)
+    Menu("Move to") {
+        for p in projects { MenuItem(p.name) { move(to: p) } }
+    }
+}
+.iconOnly()
+```
+
+A context menu on a row:
+
+```vex
+TaskRow(task: t).contextMenu {
+    MenuItem("Copy title", icon: .copy) { clipboard.copy(t.title) }
 }
 ```
 
-A sort menu in the toolbar built from an enum:
-
-```vex
-Menu("Sort") {
-    for order in SortOrder.allCases {
-        MenuItem(order.label(), icon: if order == sort.value { "checkmark" } else { nil }) {
-            sort.value = order
-        }
-    }
-}
-```
+Entries are built when the menu's view is, so the action that runs is always the one from the latest build.
 
 ## Modifiers
 
-### `labelStyle(style: LabelStyle)`
+### `iconOnly(on: bool = true)`
 
-Shows the button's title, icon or both. See [Label](/docs/api/text/label). Hiding the title keeps it for screen readers.
+Shows only the menu button's icon. The title becomes the accessibility label.
 
-```vex
-Menu("More", icon: "gear") {
-    MenuItem("Settings", icon: "gear") { navigate(to: SettingsScreen()) }
-}
-.labelStyle(.iconOnly)
-```
+### `MenuItem.role(role: ButtonRole)`
 
-### `disabled(isDisabled: bool = true)`
+`.destructive` shows the item in the error colour. See [Button role](/docs/api/controls/button#button-role).
 
-Shows the button dimmed and stops the menu from opening.
+### `MenuItem.checked(on: bool = true)`
 
-```vex
-Menu("Bulk actions") {
-    MenuItem("Mark as done", icon: "checkmark") { completeSelected() }
-    MenuItem("Delete", icon: "trash", role: .destructive) { deleteSelected() }
-}
-.disabled(selection.value.isEmpty)
-```
+Shows a check mark beside the item.
+
+### `MenuItem.disabled(on: bool = true)`
+
+Shows the item dimmed, and it can't be chosen.
+
+### `disabled(on: bool = true)`
+
+On the menu, dims the button and stops the menu from opening.
+
+## Accessibility
+
+A menu button is a pop-up button, labelled with its title; the platform's menu reads the entries. A context menu is offered as an accessibility action on its view.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-The button is a `UIButton` with a `UIMenu` that opens on tap. Destructive items appear in red, and icons sit on the trailing side as the system places them.
+The button is a `UIButton` showing its `UIMenu` on tap. Sections are inline `UIMenu`s with their titles, submenus are child menus, and checked, destructive and disabled items use the menu's own states. A context menu is a `UIContextMenuInteraction` on the view.
 </Tab>
 <Tab value="Android">
-The button opens a `PopupMenu` anchored to it. Icons are shown at the start of each item, and destructive items use the theme's error colour.
+The button opens a `PopupMenu` anchored to it, with icons shown. Sections are menu groups with dividers, submenus are `SubMenu`s, checked items are checkable, and destructive items use the error colour. A context menu is a `PopupMenu` anchored to the view on long press.
 </Tab>
 </Tabs>
+
+## Testing
+
+`tester.chooseMenu("Delete", within: finder)` chooses an entry, and stops the test if the item is disabled. A headless printout shows the entries in order, `✓` for checked, `!` for destructive, `~` for disabled, `—` for a section break and `>[...]` for a submenu:
+
+```
+menuButton (Menu) "More" icon="ellipsis" iconOnly=true menu=[Rename, Pin ✓, —, Delete !, Move to >[Inbox, Later ~]] traits=button on=menuSelect 0,0 44x44
+```
 
 ## See also
 
 - [Button](/docs/api/controls/button)
 - [Picker](/docs/api/controls/picker)
+- [Icon](/docs/api/images/icon)
 - [Toolbar](/docs/api/navigation/toolbar)
-- [Swipe actions](/docs/api/lists/swipe-actions)
-- [Alert](/docs/api/navigation/alert)
 - [Controls guide](/docs/ui/controls)

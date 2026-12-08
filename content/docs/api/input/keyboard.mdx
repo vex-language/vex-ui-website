@@ -1,0 +1,142 @@
+---
+title: Keyboard and autofill
+description: Choose the keyboard, the return key, autofill, capitalisation, correction and length limits of text inputs.
+---
+
+<Platforms ios="UITextInputTraits" android="inputType, imeOptions and autofill hints" />
+
+<Callout type="info" title="Available">
+  These modifiers work on iOS and Android, and in headless tests.
+</Callout>
+
+The settings of the keyboard and of text entry are environment modifiers. Each applies to every text input below the view it is called on: [`TextField`](/docs/api/input/text-field), its secure form, and [`TextEditor`](/docs/api/input/text-editor). Call them on one field, or once on a form for all of its fields. The nearest modifier wins.
+
+With none set, inputs use the platform's defaults: the text keyboard, the default return key, sentence capitalisation, correction on and no length limit.
+
+## Declaration
+
+```vex declaration
+extension View {
+    fn keyboard(keyboard: KeyboardType) -> View
+    fn submitLabel(label: SubmitLabel) -> View
+    fn contentType(type: ContentType) -> View
+    fn capitalization(rule: Capitalization) -> View
+    fn autocorrection(on: bool) -> View
+    fn maxLength(count: int) -> View
+    fn onSubmit(action: async fn() throws) -> View
+}
+
+pub enum KeyboardType { text, number, decimal, phone, email, url }
+pub enum SubmitLabel { done, go, next, search, send }
+pub enum Capitalization { none, words, sentences, characters }
+
+pub struct ContentType: Equatable {
+    pub ios: string
+    pub android: string
+
+    pub static let username: ContentType
+    pub static let password: ContentType
+    pub static let newPassword: ContentType
+    pub static let oneTimeCode: ContentType
+    pub static let email: ContentType
+    pub static let phone: ContentType
+    pub static let name: ContentType
+    pub static let givenName: ContentType
+    pub static let familyName: ContentType
+    pub static let streetAddress: ContentType
+    pub static let postalCode: ContentType
+    pub static let city: ContentType
+    pub static let country: ContentType
+    pub static let creditCardNumber: ContentType
+    pub static let url: ContentType
+}
+```
+
+## Example
+
+```vex
+TextField("Email", text: email)
+    .keyboard(.email)
+    .contentType(.email)
+    .capitalization(.none)
+    .autocorrection(false)
+    .submitLabel(.next)
+    .onSubmit { focus.value = .password }
+
+TextField("Code", text: code).keyboard(.number).contentType(.oneTimeCode).maxLength(6)
+```
+
+Once for a whole form:
+
+```vex
+Form {
+    Section("Address") {
+        TextField("Street", text: street).contentType(.streetAddress)
+        TextField("City", text: city).contentType(.city)
+    }
+}
+.autocorrection(false)
+```
+
+## Modifiers
+
+### `keyboard(keyboard: KeyboardType)`
+
+The on-screen keyboard.
+
+| Case | Keyboard |
+| --- | --- |
+| `text` | The standard keyboard. The default. |
+| `number` | Digits only, for counts and codes. |
+| `decimal` | Digits and the decimal separator, for amounts. |
+| `phone` | A phone pad. |
+| `email` | A keyboard with `@` and `.` easy to reach. |
+| `url` | A keyboard with `/` and `.` easy to reach. |
+
+### `submitLabel(label: SubmitLabel)`
+
+What the return key says it does: `done`, `go`, `next`, `search` or `send`. With none set, the return key shows the platform's default label.
+
+### `contentType(type: ContentType)`
+
+Tells the platform what the input holds, so it can offer autofill: saved usernames and passwords, contacts, addresses and one-time codes. `ContentType` is a struct holding each platform's name, so you can use an autofill type before Vex UI names it:
+
+```vex
+TextField("Birthday", text: birthday).contentType(ContentType(ios: "birthdate", android: "birthDateFull"))
+```
+
+### `capitalization(rule: Capitalization)`
+
+How typed text is capitalised: `none`, `words`, `sentences` (the default) or `characters`. Secure fields capitalise nothing, whatever is set.
+
+### `autocorrection(on: bool)`
+
+Turns spelling correction on or off. Turn it off for names, codes and search queries. Secure fields correct nothing, whatever is set.
+
+### `maxLength(count: int)`
+
+Holds inputs to at most `count` characters, counted as the user sees them, so an emoji or an accented letter counts as one on both platforms. An edit that makes the text longer is cut before the binding is written, pasted text included. While an input method is composing text, the cut waits for the composition to end.
+
+### `onSubmit(action: async fn() throws)`
+
+Runs `action` when the return key is pressed in a single-line input below the view. The field keeps the focus, so the action decides where it goes, for example to the next field with [focus](/docs/api/input/focus).
+
+Without an `onSubmit`, the return key inserts nothing and the field gives up the focus, which hides the keyboard. A text editor never submits: return always inserts a new line, and an `onSubmit` above it is ignored.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+The settings map to `UITextInputTraits`: `keyboardType`, `returnKeyType`, `textContentType`, `autocapitalizationType`, `autocorrectionType` and `spellCheckingType`.
+</Tab>
+<Tab value="Android">
+The settings map to the input type's class and flags, the IME action in `imeOptions`, and `setAutofillHints`. Both platforms' own length limits count UTF-16 units, so Vex UI enforces `maxLength` itself.
+</Tab>
+</Tabs>
+
+## See also
+
+- [TextField](/docs/api/input/text-field)
+- [TextEditor](/docs/api/input/text-editor)
+- [Focus](/docs/api/input/focus)
+- [Input and forms guide](/docs/ui/input-and-forms)

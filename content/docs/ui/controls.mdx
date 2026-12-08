@@ -1,19 +1,19 @@
 ---
 title: Controls
-description: Use buttons, toggles, checkboxes, sliders, steppers, pickers, date pickers, menus and progress views, and connect them to state with bindings.
+description: Use buttons, toggles, sliders, steppers, pickers, date pickers, menus, progress and links, style them, and connect them to state with bindings.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  Every control on this page works on iOS and Android, and in headless tests.
 </Callout>
 
-Controls are the views people tap, drag and switch: buttons, toggles, sliders, pickers and the rest. Each one is a real native control, so it looks, sounds and responds the way people expect on their platform, and it supports the system's accessibility features without extra work.
+Controls are the views people tap, drag and switch: buttons, toggles, sliders, pickers and the rest. Each one is the platform's own control, so it looks, sounds and responds the way people expect on their platform, and it supports the system's accessibility features without extra work.
 
-This page builds the settings and task details screens of the Todo app, one control at a time. It covers how controls read and change your state, how to pick the right control for a value, and where the two platforms differ.
+This page builds the settings and task screens of the Todo app, one control at a time. It covers how controls read and change your state, how to style them, and where the two platforms differ.
 
 ## Controls and bindings
 
-A control that shows a value takes a [`Binding`](/docs/api/state/binding) to it, rather than the value itself. The control reads the binding to draw its current state and writes to it when the user changes it. Every [`State`](/docs/api/state/state) is a binding, so you pass the state directly:
+A control that shows a value takes a [`Binding`](/docs/api/state/binding) to it, rather than the value itself. The control reads the binding to draw its current state and writes to it when the user changes it. A [`State`](/docs/api/state/state) is a binding, so you pass the state directly:
 
 ```vex
 struct ReminderSetting: View {
@@ -22,66 +22,87 @@ struct ReminderSetting: View {
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
         Toggle("Remind me", isOn: remind)
         if remind.value {
-            Text("You get a notification when a task is due.").font(.footnote).color(.secondary)
+            Text("You get a notification when a task is due.").font(.footnote).foregroundColor(.secondary)
         }
     }
 }
 ```
 
-Flipping the switch sets `remind.value`, which rebuilds the view and shows or hides the note. There is no change handler to write. When you do need to react to a change, such as saving a setting, use [`.onChange`](/docs/api/state/effects):
+Flipping the switch sets `remind.value`, which rebuilds the view and shows or hides the note. There is no change handler to write. When you do need to react to a change, such as saving a setting, use `.onChange`:
 
 ```vex
 Toggle("Remind me", isOn: remind)
-    .onChange(of: remind.value) { old, new in Preferences.setBool("remind", new) }
+    .onChange(of: remind.value) { old, new in prefs.setRemind(new) }
 ```
 
-A [`Store`](/docs/api/state/store) from [`package:ui/state`](/docs/state/state-package) is a binding too, so a control can change shared app state just as easily.
+When the binding refuses or adjusts a value, the control shows the value the binding kept.
+
+## Styles
+
+Every control's look is set with one modifier, [`.style(...)`](/docs/api/controls/style). On a control it styles that control; on a container it styles every control below it that has that look, and the nearest `.style` wins. Each look belongs to one family of controls, so a container can set a button look and a toggle look without one replacing the other. With no style anywhere, each control draws the platform's default look.
+
+```vex
+Column(spacing: 12) {
+    Toggle("Remember me", isOn: remember)
+    Button("Sign in") { await signIn() }
+}
+.style(.checkbox)
+.style(.filled)
+```
 
 ## Buttons
 
-[`Button`](/docs/api/controls/button) runs an action when tapped. Give it a title and a trailing block:
+[`Button`](/docs/api/controls/button) runs an action when tapped. Give it a title and a trailing block, which can be `async`:
 
 ```vex
 Button("Add task") { addTask(draft.value.trim()) }
 ```
 
-Four styles set how much weight a button carries. Use `.filled`, the default, for the main action on a screen, and lighter styles for everything else:
+Five styles set how much weight a button carries. With none set, buttons are tinted text on iOS and filled capsules on Android. Use `.filled` for the main action on a screen, and lighter styles for everything else:
 
 ```vex
 Row(spacing: 8) {
-    Button("Cancel") { back() }.buttonStyle(.outlined)
-    Button("Save") { save() }
+    Button("Cancel") { back() }.style(.outlined)
+    Button("Save") { await save() }.style(.filled)
 }
 ```
 
-A role tells the platform what the button does. `.destructive` shows it in the error colour, and `.cancel` lets dialogs and sheets place it where people expect:
+| Style | Look |
+|---|---|
+| `.text` | The title in the tint colour. |
+| `.tinted` | A lightly tinted shape. |
+| `.filled` | A shape in the tint colour. |
+| `.outlined` | A tint-coloured outline. |
+| `.plain` | The title or content as given, for buttons whose look comes from modifiers. |
+
+A role tells the platform what the button does. `.destructive` uses the error colour, and `.cancel` lets dialogs and menus place it where people expect. An icon goes before the title, and `.iconOnly()` hides the title, keeping it for screen readers:
 
 ```vex
-Button("Delete task", role: .destructive) {
-    removeTask(task)
-    back()
-}.buttonStyle(.plain)
+Button("Delete task", icon: .trash) { remove(task) }.role(.destructive)
+Button("Share", icon: .share) { share(task) }.iconOnly()
 ```
 
-For an icon with the title, use `Button.content`. The action comes first, because the label is the trailing block:
+For a label of your own, use `Button.content`. The action comes first, because the label is the trailing block:
 
 ```vex
-Button.content(action: fn() => addTask(draft.value.trim())) {
-    Label("New task", icon: "plus")
-}.buttonStyle(.tonal)
+Button.content(action: openProfile) {
+    Image("avatar").resizable(mode: .fill).frame(width: 32, height: 32).clipShape(.circle)
+    Text(user.name)
+}
+.style(.plain)
 ```
 
-`.disabled` greys a button out and ignores taps. Tie it to the state that makes the action valid:
+`.disabled` dims a button and ignores taps. Tie it to the state that makes the action valid:
 
 ```vex
 Button("Add") { submit() }.disabled(draft.value.trim().isEmpty)
 ```
 
-<Platforms ios="UIButton" android="MaterialButton" />
+Small buttons take touches in an area grown to 44 points (48 dp on Android) around them, without changing the layout.
 
 ## On and off
 
-Two controls hold a `bool`. [`Toggle`](/docs/api/controls/toggle) is a switch for a setting that takes effect immediately. [`Checkbox`](/docs/api/controls/checkbox) marks an item as chosen or complete, such as a task:
+[`Toggle`](/docs/api/controls/toggle) edits a `bool` with a title. It is a switch by default, for a setting that takes effect immediately. `.style(.checkbox)` draws it as a checkbox, for items the user ticks off or options confirmed together:
 
 ```vex
 struct TaskDetails: View {
@@ -90,46 +111,40 @@ struct TaskDetails: View {
 
     fn body() -> View => Column(spacing: 16, alignment: .leading) {
         Text(task.title).font(.title2)
-        Checkbox("Completed", checked: done)
+        Toggle("Completed", isOn: done).style(.checkbox)
     }
     .padding()
     .onAppear { done.value = task.done }
-    .onChange(of: done.value) { old, new in
-        if new != task.done { toggle(task) }
-    }
 }
 ```
 
-On iOS a checkbox is a `UIButton` with a checkmark configuration, as iOS has no separate checkbox widget.
+iOS has no checkbox, so Vex UI draws one with a `UIButton` and the square check mark symbols. On Android it is the platform's `CheckBox`.
 
 ## Numbers
 
-[`Slider`](/docs/api/controls/slider) picks a `float` from a range by dragging. Pass `step` to snap to whole values, and `onEditingEnd` to act only when the user lets go:
+[`Slider`](/docs/api/controls/slider) picks a `float` between `min` and `max` by dragging. Pass `step` to snap to whole values, and `.onRelease` to act only when the user lets go. Its title is read by screen readers but not drawn:
 
 ```vex
 struct FocusSettings: View {
     minutes = State(25.0)
 
     fn body() -> View => Column(spacing: 8, alignment: .leading) {
-        Text("Focus session: {minutes.value:.0} minutes")
-        Slider(value: minutes, range: 5.0..=60.0, step: 5.0) {
-            Preferences.setInt("focusMinutes", int(minutes.value))
-        }
+        Text("Focus session: {minutes.value} minutes")
+        Slider("Focus session", value: minutes, min: 5, max: 60, step: 5)
+            .onRelease { prefs.setFocusMinutes(minutes.value) }
     }
 }
 ```
 
-[`Stepper`](/docs/api/controls/stepper) changes an `int` by a fixed step with plus and minus buttons. It suits small, exact counts, and disables each button at the end of the range:
+[`Stepper`](/docs/api/controls/stepper) changes an `int` by a fixed step with minus and plus buttons. It suits small, exact counts, and disables each button at the end of the range:
 
 ```vex
 Stepper("Repeat every {days.value} days", value: days, range: 1..=30)
 ```
 
-<Platforms ios="UISlider" android="Slider (Material)" />
-
 ## Choosing from options
 
-[`Picker`](/docs/api/controls/picker) chooses one value from a list. It works with any `Hashable` type, and the trailing block turns each option into its title. An enum is the usual source of options:
+[`Picker`](/docs/api/controls/picker) chooses one value from a list. It works with any `Hashable` type, and the trailing block turns each option into its label. An enum's cases are the usual source of options:
 
 ```vex
 enum TaskFilter {
@@ -137,7 +152,7 @@ enum TaskFilter {
     open
     done
 
-    fn label() -> string => match self {
+    fn title() -> string => match self {
         all => "All"
         open => "Open"
         done => "Done"
@@ -147,10 +162,9 @@ enum TaskFilter {
 struct FilterBar: View {
     filter: Binding<TaskFilter>
 
-    fn body() -> View => Picker("Show", selection: filter, options: TaskFilter.allCases, style: .segmented) {
-        it.label()
-    }
-    .paddingAxes(horizontal: 16)
+    fn body() -> View => Picker("Show", selection: filter, options: TaskFilter.cases) { f in f.title() }
+        .style(.segmented)
+        .paddingAxes(horizontal: 16)
 }
 ```
 
@@ -160,60 +174,49 @@ The style decides what the picker looks like:
 |---|---|
 | `.menu` | A compact button that opens a menu of options. The default, and the best fit in forms. |
 | `.segmented` | Two to five short options shown side by side. |
-| `.wheel` | Long ordered lists such as hours or sizes. |
-
-Each style uses a different native control. The segmented style uses these:
-
-<Platforms ios="UISegmentedControl" android="MaterialButtonToggleGroup" />
+| `.wheel` | Long ordered lists such as hours. |
 
 ## Dates and times
 
-[`DatePicker`](/docs/api/controls/date-picker) chooses a `DateTime`. `mode` limits it to a date, a time or both, and `range` keeps the choice within bounds:
+[`DatePicker`](/docs/api/controls/date-picker) picks a `DateTime`. `components` limits it to a date, a time or both, and `min` and `max` keep the choice within bounds:
 
 ```vex
 import "package:ui"
 import "vex:datetime"
 
 struct DueDateSetting: View {
-    due = State(datetime.now() + 1.days)
+    due = State(datetime.now())
 
-    fn body() -> View => DatePicker(
-        "Due",
-        selection: due,
-        mode: .dateAndTime,
-        range: datetime.now()..=datetime.now() + 365.days,
-    )
+    fn body() -> View => DatePicker("Due", selection: due, components: .dateAndTime, min: datetime.now())
 }
 ```
 
-On iOS the picker shows a compact button that opens the system calendar in place. On Android it shows a field that opens the Material date dialog, then the time dialog for `.dateAndTime`. Both follow the user's locale for the first day of the week and the 12 or 24 hour clock.
-
-<Platforms ios="UIDatePicker" android="MaterialDatePicker and MaterialTimePicker" />
+By default it shows the title and a button that opens a calendar or clock. `.style(.inline)` shows the calendar in place, and `.style(.wheel)` shows spinning wheels.
 
 ## Menus
 
-[`Menu`](/docs/api/controls/menu) is a button that opens a list of actions. It keeps secondary actions out of the way, such as the actions for one task:
+[`Menu`](/docs/api/controls/menu) is a button that opens a menu. It keeps secondary actions out of the way, such as the actions for one task. Entries are items, sections and submenus:
 
 ```vex
 struct TaskActions: View {
     task: Task
 
-    fn body() -> View => Menu("Task actions", icon: "gear") {
-        MenuItem(if task.done { "Mark as not done" } else { "Mark as done" }, icon: "checkmark") {
-            toggle(task)
+    fn body() -> View => Menu("Task actions", icon: .more) {
+        MenuItem("Done", icon: .check) { toggle(task) }.checked(task.done)
+        MenuItem("Share", icon: .share) { share(task) }
+        MenuSection {
+            MenuItem("Delete", icon: .trash) { remove(task) }.role(.destructive)
         }
-        MenuItem("Share", icon: "share") { share(text: task.title) }
-        MenuItem("Delete", icon: "trash", role: .destructive) { removeTask(task) }
     }
-    .labelStyle(.iconOnly)
+    .iconOnly()
 }
 ```
 
-Because the items are a builder block, you can use `if` and `ForEach` to build them from your data. `.labelStyle(.iconOnly)` shows only the icon and keeps the title for screen readers.
+Because the entries are a builder block, you can use `if` and `for` to build them from your data. `.contextMenu { ... }` puts the same kind of menu on any view, opened by a long press.
 
 ## Progress
 
-[`ProgressView`](/docs/api/controls/progress-view) shows that work is happening. Leave out `value` for a spinner when you don't know how long it takes, and pass a fraction from 0 to 1 when you do:
+[`Progress`](/docs/api/controls/progress) shows that work is going on. Leave out `value` for a spinner when you don't know how long it takes, and pass a fraction from 0 to 1 for a bar when you do:
 
 ```vex
 struct SyncStatus: View {
@@ -223,10 +226,9 @@ struct SyncStatus: View {
 
     fn body() -> View => Column(spacing: 12) {
         if syncing {
-            ProgressView(label: "Syncing tasks")
+            Progress("Syncing tasks")
         }
-        ProgressView(value: if total == 0 { 0.0 } else { float(done) / float(total) }, label: "{done} of {total} done")
-            .style(.linear)
+        Progress("Tasks done", value: if total == 0 { 0.0 } else { float(done) / float(total) })
     }
 }
 ```
@@ -239,26 +241,25 @@ struct SyncStatus: View {
 Link("Privacy policy", url: "https://example.com/privacy")
 ```
 
-To open a URL from your own code, use [`openUrl`](/docs/api/platform/open-url).
+`.urlOpener(...)` changes how the links below a view open their URLs, for example to show them inside the app.
 
 ## Putting it together
 
-The settings screen of the Todo app combines several controls in a grouped list:
+The settings screen of the Todo app combines several controls in a [form](/docs/api/input/form):
 
 ```vex
-let showCompleted = Store(true)
-let defaultFilter = Store(TaskFilter.all)
-
 struct SettingsScreen: View {
+    showCompleted = State(true)
+    filter = State(TaskFilter.all)
     remind = State(true)
     reminderMinutes = State(15)
 
-    fn body() -> View => List(style: .grouped) {
-        Section(header: "Tasks") {
+    fn body() -> View => Form {
+        Section("Tasks") {
             Toggle("Show completed tasks", isOn: showCompleted)
-            Picker("Default filter", selection: defaultFilter, options: TaskFilter.allCases) { it.label() }
+            Picker("Default filter", selection: filter, options: TaskFilter.cases) { f in f.title() }
         }
-        Section(header: "Reminders", footer: "Reminders use the system notification settings.") {
+        Section("Reminders", footer: "Reminders use the system notification settings.") {
             Toggle("Remind me", isOn: remind)
             if remind.value {
                 Stepper("{reminderMinutes.value} minutes before", value: reminderMinutes, range: 5..=120, step: 5)
@@ -268,16 +269,24 @@ struct SettingsScreen: View {
             Link("Privacy policy", url: "https://example.com/privacy")
         }
     }
-    .navigationTitle("Settings")
 }
 ```
 
-`showCompleted` and `defaultFilter` are stores, so the task list on another tab picks up the change as soon as the user makes it. [Input and forms](/docs/ui/input-and-forms) builds the screens where people type.
+In a form, the picker draws its title as the row's label, and the link lines up with the text of the other rows. [Input and forms](/docs/ui/input-and-forms) builds the screens where people type.
+
+## Testing controls
+
+The [view tester](/docs/testing/testing) drives controls as the user would: `tap`, `toggle`, `slide(finder, to:)`, `increment` and `decrement`, `pick(option, within:)`, `pickDate(date, within:)` and `chooseMenu(entry, within:)`:
+
+```vex
+tester.toggle(tester.find(text: "Remind me"))
+tester.pick("Open", within: tester.find(label: "Default filter"))
+```
 
 ## See also
 
-- [`Button`](/docs/api/controls/button), [`Toggle`](/docs/api/controls/toggle), [`Checkbox`](/docs/api/controls/checkbox)
+- [`Button`](/docs/api/controls/button), [`Toggle`](/docs/api/controls/toggle), [Style](/docs/api/controls/style)
 - [`Slider`](/docs/api/controls/slider), [`Stepper`](/docs/api/controls/stepper), [`Picker`](/docs/api/controls/picker), [`DatePicker`](/docs/api/controls/date-picker)
-- [`Menu`](/docs/api/controls/menu), [`ProgressView`](/docs/api/controls/progress-view), [`Link`](/docs/api/controls/link)
+- [`Menu`](/docs/api/controls/menu), [`Progress`](/docs/api/controls/progress), [`Link`](/docs/api/controls/link)
 - [`Binding`](/docs/api/state/binding)
 - [Input and forms](/docs/ui/input-and-forms)

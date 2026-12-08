@@ -148,7 +148,7 @@ Image.url(photo.url).resizable().contentMode(.fill).frame(width: 120, height: 90
 `Image.url` downloads the image off the main thread and decodes it at the size it is displayed, so a large photo shown as a thumbnail doesn't use full-size memory.
 
 - **Caching.** Downloaded images are kept in a memory cache and an on-disk cache. Scrolling back to a row in a [`List`](/docs/api/lists/list) shows its image straight away, and images survive app restarts. The disk cache follows the server's `Cache-Control` headers and is trimmed when it grows large.
-- **Placeholder.** The placeholder shows while loading and stays if the download fails. A [`ProgressView`](/docs/api/controls/progress-view) is a good placeholder for large images: `Image.url(url, placeholder: ProgressView())`.
+- **Placeholder.** The placeholder shows while loading and stays if the download fails. A [`Progress`](/docs/api/controls/progress) is a good placeholder for large images: `Image.url(url, placeholder: Progress())`.
 - **Reuse.** When a list row is recycled for another item, any download for the old URL is cancelled.
 - **Security.** Only `https` URLs load. To show an image from an `http` server, serve it over https or download it yourself and pass the bytes.
 

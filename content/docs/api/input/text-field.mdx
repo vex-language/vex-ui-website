@@ -1,58 +1,53 @@
 ---
 title: TextField
-description: Lets the user enter a single line of text.
+description: Lets the user enter a single line of text, shown or hidden.
 ---
 
-<Platforms ios="UITextField" android="TextInputLayout + TextInputEditText" />
+<Platforms ios="UITextField" android="EditText" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `TextField` and `TextField.secure` work on iOS and Android, and in headless tests.
 </Callout>
 
-`TextField` is a one-line input bound to a `string`. As the user types, the binding's value changes and views that read it rebuild. The placeholder shows while the field is empty, and on Android it moves up into a floating label once the user starts typing.
+`TextField` is a one-line input bound to a `string`. As the user types, the binding's value changes and views that read it rebuild. Setting the binding from code changes the text in the field. The placeholder shows while the field is empty.
 
-Choose a keyboard type to show the right keys, a submit label for the return key, and an `onSubmit` closure for what happens when the user presses it. For passwords use [`SecureField`](/docs/api/input/secure-field), and for several lines use [`TextEditor`](/docs/api/input/text-editor).
+`TextField.secure` makes a field that hides what is typed, for passwords. For several lines, use [`TextEditor`](/docs/api/input/text-editor).
+
+The keyboard, the return key, autofill, capitalisation, correction and length limits are set with [environment modifiers](/docs/api/input/keyboard) such as `.keyboard(.email)`, which apply to every text input below the view they are called on.
 
 ## Declaration
 
-```vex
-struct TextField: View {
+```vex declaration
+pub struct TextField: View {
     pub placeholder: string
     pub text: Binding<string>
-    pub keyboard: KeyboardType = .text
-    pub submitLabel: SubmitLabel = .done
-    pub onSubmit: fn()? = nil
-}
 
-enum KeyboardType { text, number, decimal, email, phone, url }
-enum SubmitLabel { done, go, next, search, send }
-enum Autocapitalization { none, words, sentences, characters }
-enum ContentType { username, password, newPassword, oneTimeCode, email, name, phone, address, postalCode }
+    pub static fn secure(placeholder: string, text: Binding<string>) -> TextField
+}
 ```
 
 ## Parameters
 
 <TypeTable type={{
-  placeholder: { description: "Hint text shown while the field is empty. Also the accessibility label unless you set one.", type: "string", required: true },
+  placeholder: { description: "Hint text shown while the field is empty. Also the accessibility label.", type: "string", required: true },
   text: { description: "The text the field reads and writes.", type: "Binding<string>", required: true },
-  keyboard: { description: "The on-screen keyboard layout.", type: "KeyboardType", default: ".text" },
-  submitLabel: { description: "The label of the keyboard's return key.", type: "SubmitLabel", default: ".done" },
-  onSubmit: { description: "Called when the user presses the return key. Usually written as a trailing block.", type: "fn()?", default: "nil" },
 }} />
 
 ## Example
 
-The Todo app adds a task when the user presses the return key:
+A bar that adds a task when the user presses the return key:
 
 ```vex
 struct NewTaskBar: View {
-    title: State<string> = State("")
+    title = State("")
 
     fn body() -> View => Row(spacing: 8) {
-        TextField("Add a task", text: title, submitLabel: .done) { add() }
-            .autocapitalize(.sentences)
+        TextField("Add a task", text: title)
+            .submitLabel(.done)
+            .onSubmit { add() }
             .maxLength(120)
-        Button("Add") { add() }.buttonStyle(.tonal)
+            .flex()
+        Button("Add") { add() }
             .disabled(title.value.trim().isEmpty)
     }
     .padding(16)
@@ -66,120 +61,82 @@ struct NewTaskBar: View {
 }
 ```
 
-A search field that filters as the user types:
+An email field with the right keyboard and autofill:
 
 ```vex
-struct TaskSearch: View {
-    query: State<string> = State("")
-    tasks: [Task]
+TextField("Email", text: email)
+    .keyboard(.email)
+    .contentType(.email)
+    .capitalization(.none)
+    .autocorrection(false)
+```
 
-    fn body() -> View => Column(spacing: 8) {
-        TextField("Search tasks", text: query, submitLabel: .search)
-            .autocorrect(false)
-        List(tasks.filter { it.title.lower().contains(query.value.lower()) }, id: fn(task) => task.id) { task in
-            TaskRow(task: task)
-        }
+## Secure fields
+
+`TextField.secure` hides what is typed. It is a form of `TextField`, so every modifier applies. It offers password autofill unless a nearer `.contentType` sets another kind, such as `.newPassword` for sign-up, and correction and capitalisation are always off, as the platforms require.
+
+```vex
+TextField.secure("Password", text: password)
+    .contentType(.password)
+    .submitLabel(.go)
+    .onSubmit { await signIn() }
+```
+
+A secure field is read by screen readers as a secure text field, its value never spoken, and headless printouts show its text as `•` for each character, so snapshots never hold a password.
+
+## Field styles
+
+Set with [`.style(...)`](/docs/api/controls/style), on the field or on a container.
+
+| Style | Look |
+| --- | --- |
+| `bordered` | An outline around the text. |
+| `borderless` | The text alone, for fields whose look comes from around them, such as form rows. |
+
+With no style, a field is a rounded-rect field on iOS and a filled rounded box on Android.
+
+```vex
+Form {
+    Section("Account") {
+        TextField("Name", text: name).style(.borderless)
     }
 }
 ```
 
-## Keyboard type
-
-| Case | Meaning |
-| --- | --- |
-| `text` | The standard keyboard. The default. |
-| `number` | Digits only, for counts and codes. |
-| `decimal` | Digits and the locale's decimal separator, for amounts. |
-| `email` | A keyboard with `@` and `.` easy to reach. Autocapitalisation is turned off. |
-| `phone` | A phone dial pad. |
-| `url` | A keyboard with `/` and `.` easy to reach. Autocapitalisation is turned off. |
-
-## Submit label
-
-| Case | Meaning |
-| --- | --- |
-| `done` | Finishes editing and hides the keyboard. The default. |
-| `go` | Starts an action, such as opening an address. |
-| `next` | Moves to the next field. Pair with [focus](/docs/api/input/focus) to move there. |
-| `search` | Runs a search. |
-| `send` | Sends a message. |
-
 ## Modifiers
 
-### `autocapitalize(mode: Autocapitalization)`
+The input settings, `keyboard`, `submitLabel`, `contentType`, `capitalization`, `autocorrection`, `maxLength` and `onSubmit`, are on [Keyboard and autofill](/docs/api/input/keyboard). Focus is on [Focus](/docs/api/input/focus).
 
-Controls automatic capital letters. The default is `.sentences`.
+### `disabled(on: bool = true)`
 
-```vex
-TextField("Full name", text: name).autocapitalize(.words)
-```
+Dims the field and stops editing.
 
-| Case | Meaning |
-| --- | --- |
-| `none` | No automatic capitals. Use for usernames and codes. |
-| `words` | Capitalises the first letter of each word. Use for names. |
-| `sentences` | Capitalises the first letter of each sentence. The default. |
-| `characters` | Capitalises every letter. Use for codes such as postcodes in some regions. |
+### `tint(color: Color)`
 
-### `autocorrect(enabled: bool)`
+Sets the colour of the cursor and selection.
 
-Turns spelling correction and suggestions on or off. Turn it off for names, codes and search queries.
+## Editing rules
 
-```vex
-TextField("Username", text: username).autocorrect(false).autocapitalize(.none)
-```
-
-### `contentType(type: ContentType)`
-
-Tells the system what the field holds, so it can offer autofill from saved passwords, contacts and SMS codes.
-
-```vex
-TextField("Email", text: email, keyboard: .email).contentType(.email)
-TextField("Code", text: code, keyboard: .number).contentType(.oneTimeCode)
-```
-
-| Case | Meaning |
-| --- | --- |
-| `username` | An account name or email used to sign in. |
-| `password` | An existing password. Use with `SecureField`. |
-| `newPassword` | A new password; the system may suggest a strong one. |
-| `oneTimeCode` | A code from an SMS or email, offered above the keyboard when it arrives. |
-| `email` | An email address. |
-| `name` | A person's full name. |
-| `phone` | A phone number. |
-| `address` | A street address. |
-| `postalCode` | A postal code or ZIP code. |
-
-### `maxLength(length: int)`
-
-Limits the number of characters the user can enter. Pasted text is cut to fit.
-
-```vex
-TextField("Task title", text: title).maxLength(120)
-```
-
-### `disabled(isDisabled: bool = true)`
-
-Shows the field dimmed and stops editing.
-
-```vex
-TextField("Title", text: title).disabled(task.done)
-```
+The binding is the source of truth, and the field shows what it holds. Typing never echoes back into the field, so the cursor, the selection and input methods that compose text keep working. When the binding changes what was typed, for example by upper-casing or cutting it, the field takes the new text and the cursor keeps its distance from the unchanged start or end of the text, or lands at the end of the changed part when it was inside it.
 
 ## Behaviour on each platform
 
 <Tabs items={['iOS', 'Android']}>
 <Tab value="iOS">
-Uses `UITextField` with a rounded border. The placeholder stays inside the field and disappears as the user types. `contentType` maps to `UITextContentType`, which drives Password AutoFill and SMS code suggestions.
+A `UITextField` with the rounded-rect border, or none when borderless. A secure field sets `secureTextEntry`. `contentType` sets `textContentType`, which drives Password AutoFill and one-time code suggestions.
 </Tab>
 <Tab value="Android">
-Uses a Material `TextInputLayout` with an outlined box. The placeholder becomes a floating label above the text once the field has focus. `contentType` maps to autofill hints, and `maxLength` also shows a character counter below the field.
+An `EditText` whose box Vex UI draws: filled by default, outlined when bordered, nothing when borderless. No Material Components library is used. A secure field uses the password input type. `contentType` sets the autofill hints.
 </Tab>
 </Tabs>
 
+## Testing
+
+`tester.enterText("ada@example.com", into: finder)` replaces a field's text, `tester.typeText(...)` types it, and `tester.submit(finder)` presses the return key.
+
 ## See also
 
-- [SecureField](/docs/api/input/secure-field)
+- [Keyboard and autofill](/docs/api/input/keyboard)
 - [TextEditor](/docs/api/input/text-editor)
 - [Focus](/docs/api/input/focus)
 - [Form](/docs/api/input/form)

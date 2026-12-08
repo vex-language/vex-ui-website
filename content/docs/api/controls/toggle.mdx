@@ -1,23 +1,23 @@
 ---
 title: Toggle
-description: Switches a setting on or off.
+description: Turns a setting on or off, drawn as a switch or a checkbox.
 ---
 
-<Platforms ios="UISwitch" android="MaterialSwitch" />
+<Platforms ios="UISwitch, or a checkmark UIButton" android="Switch or CheckBox" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `Toggle` works on iOS and Android, and in headless tests, in both looks.
 </Callout>
 
-`Toggle` is a labelled switch bound to a `bool`. Use it for settings that take effect immediately, such as turning on notifications or showing completed tasks. For choices that are confirmed later, such as accepting terms in a form, use a [`Checkbox`](/docs/api/controls/checkbox).
+`Toggle` edits a `bool` with a title. It has two looks: a sliding switch, the default, and a checkbox, set with `.style(.checkbox)`. Use a switch for a setting that takes effect immediately, and a checkbox for items the user ticks off or options confirmed together, such as agreeing to terms.
 
-The toggle reads and writes the binding you pass. When the user flips the switch, the binding's value changes and views that read it rebuild.
+The toggle reads and writes the binding you pass. When the user flips it, the binding's value changes and views that read it rebuild. When the binding refuses the change, the toggle flips back.
 
 ## Declaration
 
-```vex
-struct Toggle: View {
-    pub label: string
+```vex declaration
+pub struct Toggle: View {
+    pub title: string
     pub isOn: Binding<bool>
 }
 ```
@@ -25,94 +25,93 @@ struct Toggle: View {
 ## Parameters
 
 <TypeTable type={{
-  label: { description: "The text shown before the switch. Also used as its accessibility label.", type: "string", required: true },
-  isOn: { description: "The value the switch reads and writes.", type: "Binding<bool>", required: true },
+  title: { description: "The text shown with the control. Also its accessibility label. An empty title draws the control alone.", type: "string", required: true },
+  isOn: { description: "The value the toggle reads and writes.", type: "Binding<bool>", required: true },
 }} />
 
 ## Example
 
-The Todo app's list can hide completed tasks:
+A settings section with switches:
 
 ```vex
-struct TaskListScreen: View {
-    tasks: State<[Task]> = State([])
-    showDone: State<bool> = State(true)
+struct NotificationSettings: View {
+    summary = State(true)
+    reminders = State(false)
 
-    fn body() -> View => List {
-        Section {
-            Toggle("Show completed", isOn: showDone)
-        }
-        Section(header: "Tasks") {
-            ForEach(tasks.value.filter(fn(t) => showDone.value || !t.done), id: fn(t) => t.id) { task in
-                TaskRow(task: task)
-            }
-        }
-    }
-}
-```
-
-A settings screen bound to an app-wide store:
-
-```vex
-struct Settings {
-    reminders: bool = true
-}
-
-let settings = Store(Settings())
-
-struct SettingsScreen: View {
     fn body() -> View => Form {
-        Section(header: "Reminders", footer: "Get a notification when a task is due.") {
-            Toggle("Due date reminders", isOn: settings.field(
-                get: fn(s) => s.reminders,
-                set: fn(s, on) => s.copy(reminders: on),
-            ))
+        Section("Notifications", footer: "Sent at most once a day.") {
+            Toggle("Daily summary", isOn: summary)
+            Toggle("Due date reminders", isOn: reminders)
         }
     }
 }
 ```
+
+A sign-up screen that needs agreement before continuing uses the checkbox look:
+
+```vex
+struct SignUpScreen: View {
+    agreed = State(false)
+
+    fn body() -> View => Column(spacing: 16, alignment: .leading) {
+        Toggle("I agree to the terms of service", isOn: agreed).style(.checkbox)
+        Button("Create account") { await createAccount() }
+            .style(.filled)
+            .disabled(!agreed.value)
+    }
+    .padding(16)
+}
+```
+
+## Toggle styles
+
+Set with [`.style(...)`](/docs/api/controls/style), on the toggle or on a container.
+
+| Style | Look |
+| --- | --- |
+| `switch` | A sliding switch. The title is on the leading side and the switch at the trailing edge, filling the width offered. The default. |
+| `checkbox` | A box with a check mark before the title. It hugs its title. |
 
 ## Modifiers
 
-### `disabled(isDisabled: bool = true)`
+### `disabled(on: bool = true)`
 
-Shows the switch dimmed and ignores changes.
+Dims the toggle and ignores taps.
 
 ```vex
-Toggle("Sync over mobile data", isOn: syncCellular)
-    .disabled(!syncEnabled.value)
+Toggle("Sync over mobile data", isOn: cellular).disabled(!syncOn.value)
 ```
 
 ### `tint(color: Color)`
 
-Sets the colour of the switch when it is on.
+Sets the colour of the switch when on, or of the box.
 
 ```vex
-Toggle("Focus mode", isOn: focus).tint(.purple)
+Toggle("Urgent", isOn: urgent).style(.checkbox).tint(.error)
 ```
 
-### `labelsHidden()`
+## Behaviour on each platform
 
-Hides the label visually but keeps it for screen readers. Use it when the switch sits next to text that already describes it.
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+A switch is a `UISwitch` beside a label, read by VoiceOver as one element: "Wi-Fi, switch, on". iOS has no checkbox, so the checkbox look is a `UIButton` showing the `checkmark.square.fill` or `square` symbol, read as a toggle button.
+</Tab>
+<Tab value="Android">
+A switch is `android.widget.Switch` and a checkbox `android.widget.CheckBox`, each with its title as its text, so the whole row takes the tap. TalkBack reads each with its checked state.
+</Tab>
+</Tabs>
 
-```vex declaration
-extension View {
-    fn labelsHidden() -> View
-}
-```
+## Testing
+
+`tester.toggle(finder)` flips a toggle:
 
 ```vex
-Row {
-    Text("Notifications").font(.headline)
-    Spacer()
-    Toggle("Notifications", isOn: notify).labelsHidden()
-}
+tester.toggle(tester.find(text: "Daily summary"))
 ```
 
 ## See also
 
-- [Checkbox](/docs/api/controls/checkbox)
-- [State](/docs/api/state/state)
+- [Style](/docs/api/controls/style)
 - [Binding](/docs/api/state/binding)
 - [Form](/docs/api/input/form)
 - [Controls guide](/docs/ui/controls)

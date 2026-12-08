@@ -1,133 +1,124 @@
 ---
 title: Picker
-description: Selects one value from a list of options, shown as a menu, segmented control or wheel.
+description: Selects one value from a list of options, shown as a menu, segments or a wheel.
 ---
 
-<Platforms ios="UIButton with UIMenu" android="exposed dropdown menu" />
+<Platforms ios="UIButton with UIMenu, UISegmentedControl or UIPickerView" android="PopupMenu, a segmented button row or NumberPicker" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available">
+  `Picker` works on iOS and Android, and in headless tests, in all three looks.
 </Callout>
 
-`Picker` lets the user choose one value from a fixed list. You give it the options, a binding to the selected value and a closure that turns each option into the text shown. The options can be any `Hashable` type: strings, numbers, enums or your own structs.
+`Picker` lets the user choose one value from a fixed list. You give it a binding to the selection, the options, and a function that turns each option into the text shown. The options can be any `Hashable` type: strings, numbers, enums or your own structs. `T` is inferred from the binding and the options.
 
-The style decides how the choices appear. A menu keeps the screen compact, a segmented control shows two to five options side by side, and a wheel suits longer ordered lists.
+Labels are strings, because every platform widget here shows text. For options with icons, use a [`Menu`](/docs/api/controls/menu).
 
 ## Declaration
 
-```vex
-struct Picker<T: Hashable>: View {
-    pub label: string
+```vex declaration
+pub struct Picker<T: Hashable>: View {
+    pub title: string
     pub selection: Binding<T>
     pub options: [T]
-    pub style: PickerStyle = .menu
-    pub title: fn(T) -> string
+    pub label: fn(T) -> string
 }
-
-enum PickerStyle { menu, segmented, wheel }
 ```
 
 ## Parameters
 
 <TypeTable type={{
-  label: { description: "Describes what is being chosen. Shown beside menu and wheel pickers and used as the accessibility label.", type: "string", required: true },
-  selection: { description: "The selected option. It should be one of the options.", type: "Binding<T>", required: true },
+  title: { description: "What is being chosen. Read by screen readers; drawn only by a menu picker that is a form row of its own.", type: "string", required: true },
+  selection: { description: "The selected option.", type: "Binding<T>", required: true },
   options: { description: "The choices, in the order shown.", type: "[T]", required: true },
-  style: { description: "How the choices are presented.", type: "PickerStyle", default: ".menu" },
-  title: { description: "Returns the text shown for an option. Usually written as a trailing block.", type: "fn(T) -> string", required: true },
+  label: { description: "Returns the text shown for an option. Usually written as a trailing block.", type: "fn(T) -> string", required: true },
 }} />
 
 ## Example
 
-The Todo app filters its list with a segmented picker over an enum:
+A menu picker over an enum's cases:
 
 ```vex
-enum TaskFilter {
-    all
-    open
-    done
+enum Sort { newest, oldest, title }
 
-    fn label() -> string => match self {
-        all => "All"
-        open => "Open"
-        done => "Done"
-    }
-}
+struct SortSetting: View {
+    sort = State(Sort.newest)
 
-struct TaskListScreen: View {
-    tasks: State<[Task]> = State([])
-    filter: State<TaskFilter> = State(.open)
-
-    fn body() -> View => Column(spacing: 12) {
-        Picker("Show", selection: filter, options: TaskFilter.allCases, style: .segmented) {
-            it.label()
+    fn body() -> View => Picker("Sort by", selection: sort, options: Sort.cases) { s in
+        match s {
+            newest => "Newest"
+            oldest => "Oldest"
+            title => "Title"
         }
-        .paddingAxes(horizontal: 16)
-
-        List(visible(), id: fn(task) => task.id) { task in
-            TaskRow(task: task)
-        }
-    }
-
-    fn visible() -> [Task] => match filter.value {
-        all => tasks.value
-        open => tasks.value.filter { !it.done }
-        done => tasks.value.filter { it.done }
     }
 }
 ```
 
-A menu picker for choosing which list a task belongs to:
+A segmented filter, with the label passed as a function:
 
 ```vex
-Picker("List", selection: listName, options: ["Inbox", "Work", "Home", "Errands"]) { it }
+Picker("Show", selection: filter, options: [Filter.all, .open, .done], label: Filter.title)
+    .style(.segmented)
 ```
 
-## Picker style
+An optional `T` gives a "none" option:
 
-| Case | Meaning |
+```vex
+Picker<string?>("Country", selection: country, options: [nil, ...countries]) { c in c ?? "None" }
+```
+
+A selection that isn't among the options shows nothing selected, and debug builds print a warning naming the picker.
+
+## Picker styles
+
+Set with [`.style(...)`](/docs/api/controls/style), on the picker or on a container.
+
+| Style | Look |
 | --- | --- |
-| `menu` | A button showing the current choice that opens a menu of all options. Compact; good in forms. The default. |
-| `segmented` | All options side by side in one control. Best for two to five short options. |
-| `wheel` | A scrolling wheel. Good for long ordered lists such as hours or sizes. |
-
-<Platforms ios="UISegmentedControl" android="MaterialButtonToggleGroup" />
-
-The segmented style uses the widgets above. The wheel style uses the widgets below.
-
-<Platforms ios="UIPickerView" android="NumberPicker" />
+| `menu` | A button showing the selection that opens a menu of the options. The default. |
+| `segmented` | The options side by side, the selected one marked. For two to five short options. |
+| `wheel` | A spinning wheel. For long ordered lists such as hours. |
 
 ```vex
-Picker("Reminder", selection: reminderHour, options: (0..24).toList(), style: .wheel) { h in
-    "{h}:00"
-}
+Picker("Hour", selection: hour, options: [7, 8, 9, 10]) { h in "{h}:00" }.style(.wheel)
 ```
+
+## In a form
+
+A menu picker that is a [`Form`](/docs/api/input/form) row of its own draws its title on the leading edge as the row's label, and the button on the trailing edge. Standing alone, or in a `Row` with other views, it draws no title, since the views around it label it.
 
 ## Modifiers
 
-### `disabled(isDisabled: bool = true)`
+### `disabled(on: bool = true)`
 
-Shows the picker dimmed and ignores input.
+Dims the picker and ignores input.
 
-```vex
-Picker("List", selection: listName, options: lists) { it }.disabled(isSaving.value)
-```
+### `tint(color: Color)`
 
-### `onChange(of:action:)`
+Sets the colour of the selected segment, or of the menu button.
 
-Runs code after the selection changes, for example to save the new choice.
+## Accessibility
 
-```vex
-Picker("Sort by", selection: sort, options: SortOrder.allCases) { it.label() }
-    .onChange(of: sort.value) { old, new in
-        Preferences.setString("sort", new.name)
-    }
-```
+A menu picker is a pop-up button labelled with the title, its value the selected option. In a segmented picker each segment is a button, the selected one marked, read with its position ("Open, 2 of 3"). A wheel is adjustable, its value the option under the selection line.
+
+## Behaviour on each platform
+
+<Tabs items={['iOS', 'Android']}>
+<Tab value="iOS">
+`menu` is a `UIButton` with a `UIMenu` that shows the selected title; `segmented` a `UISegmentedControl` with the selected segment in the tint colour; `wheel` a `UIPickerView` with one component.
+</Tab>
+<Tab value="Android">
+`menu` is an outlined button showing the selection and a drop-down icon, opening a `PopupMenu` with one checkable group; `segmented` a row of buttons drawn as one outlined shape, the selected one tinted; `wheel` a `NumberPicker`.
+</Tab>
+</Tabs>
+
+## Testing
+
+`tester.pick("Oldest", within: finder)` chooses an option by its label.
 
 ## See also
 
-- [Menu](/docs/api/controls/menu)
 - [DatePicker](/docs/api/controls/date-picker)
-- [Binding](/docs/api/state/binding)
+- [Menu](/docs/api/controls/menu)
+- [Style](/docs/api/controls/style)
 - [Form](/docs/api/input/form)
 - [Controls guide](/docs/ui/controls)
