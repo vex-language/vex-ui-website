@@ -133,7 +133,7 @@ For colours, prefer [`Color.dynamic`](/docs/api/styling/color) to checking the s
 An override sets `overrideUserInterfaceStyle` on the hosting view controller. At the root it applies to the window, including sheets and alerts.
 </Tab>
 <Tab value="Android">
-At the root, an override calls `AppCompatDelegate.setDefaultNightMode` for the activity. Below the root, the framework applies a night-mode configuration to that part of the view tree only.
+An override applies a night-mode configuration to that part of the view tree, through the platform's own `DayNight` theme rather than AppCompat. At the root it covers the whole window.
 </Tab>
 </Tabs>
 
