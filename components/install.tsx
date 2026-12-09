@@ -2,6 +2,7 @@
 import { ArrowRight, Check, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { track } from '@/lib/analytics';
 
 type System = 'macos' | 'linux' | 'windows';
 
@@ -21,7 +22,7 @@ function detectSystem(): System | null {
 }
 
 /// A shell command on one line with a copy button.
-export function CopyCommand({ command }: { command: string }) {
+export function CopyCommand({ command, os }: { command: string; os?: System }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-800 bg-code py-3 pr-3 pl-4">
@@ -34,6 +35,7 @@ export function CopyCommand({ command }: { command: string }) {
         aria-label={`Copy ${command}`}
         onClick={() => {
           navigator.clipboard?.writeText(command).then(() => {
+            if (os) track('install_command_copied', { os, page: location.pathname });
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           });
@@ -66,7 +68,10 @@ export function InstallCommand({ macos, linux, windows }: Record<System, Install
               role="tab"
               type="button"
               aria-selected={system === id}
-              onClick={() => setPicked(id)}
+              onClick={() => {
+                setPicked(id);
+                track('install_os_selected', { os: id });
+              }}
               className={join(
                 'rounded-lg px-4 py-1.5 text-sm transition-colors',
                 system === id ? 'bg-fd-background font-semibold text-fd-foreground shadow-sm' : 'font-medium text-fd-muted-foreground hover:text-fd-foreground',
@@ -78,7 +83,7 @@ export function InstallCommand({ macos, linux, windows }: Record<System, Install
         </div>
         {picked === null && mine !== null && <p className="text-[13px] text-fd-muted-foreground">Chosen for your system</p>}
       </div>
-      <CopyCommand command={current.command} />
+      <CopyCommand command={current.command} os={system} />
       {current.notes && (
         <div className="mt-3 grid gap-2 text-sm leading-relaxed text-fd-muted-foreground">
           {current.notes.map((note, i) => (
