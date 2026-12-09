@@ -3,6 +3,10 @@ title: Alignment
 description: The enums that position views inside rows, columns, stacks and frames, and the Axes enum.
 ---
 
+<Callout type="warn" title="Preview">
+  Alignment works in a fresh app on the iOS simulator, except that trailing alignment of a single line of text stays centred. Android: preview, not yet checked on a device.
+</Callout>
+
 Four small enums control where views sit when they have more space than they need. `HorizontalAlignment` is used by [`Column`](/docs/api/layout/column), `VerticalAlignment` by [`Row`](/docs/api/layout/row), and `Alignment`, which combines both, by [`Stack`](/docs/api/layout/stack) and [`.frame`](/docs/api/layout/frame-and-flex). `Axes` picks one direction or both, for [`ScrollView`](/docs/api/layout/scroll-view) and [`.fill`](/docs/api/layout/frame-and-flex).
 
 Alignment uses `leading` and `trailing` instead of left and right. In a left-to-right locale, leading is the left edge; in a right-to-left locale such as Arabic or Hebrew, leading is the right edge. Your layout mirrors automatically.

@@ -5,8 +5,8 @@ description: Selects one value from a list of options, shown as a menu, segments
 
 <Platforms ios="UIButton with UIMenu, UISegmentedControl or UIPickerView" android="PopupMenu, a segmented button row or NumberPicker" />
 
-<Callout type="info" title="Available">
-  `Picker` works on iOS and Android, and in headless tests, in all three looks.
+<Callout type="warn" title="Preview">
+  The menu look works in a fresh app on the iOS simulator. The segmented look ignores taps and resets a wheel picker on the same screen, and the wheel look can lose its value. Android: preview, not yet checked on a device.
 </Callout>
 
 `Picker` lets the user choose one value from a fixed list. You give it a binding to the selection, the options, and a function that turns each option into the text shown. The options can be any `Hashable` type: strings, numbers, enums or your own structs. `T` is inferred from the binding and the options.
@@ -72,11 +72,11 @@ A selection that isn't among the options shows nothing selected, and debug build
 
 Set with [`.style(...)`](/docs/api/controls/style), on the picker or on a container.
 
-| Style | Look |
-| --- | --- |
-| `menu` | A button showing the selection that opens a menu of the options. The default. |
-| `segmented` | The options side by side, the selected one marked. For two to five short options. |
-| `wheel` | A spinning wheel. For long ordered lists such as hours. |
+| Style | Look | Status |
+| --- | --- | --- |
+| `menu` | A button showing the selection that opens a menu of the options. The default. | Available on iOS |
+| `segmented` | The options side by side, the selected one marked. For two to five short options. | Preview: ignores taps on iOS today |
+| `wheel` | A spinning wheel. For long ordered lists such as hours. | Preview: can lose its value on iOS today |
 
 ```vex
 Picker("Hour", selection: hour, options: [7, 8, 9, 10]) { h in "{h}:00" }.style(.wheel)

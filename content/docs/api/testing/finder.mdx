@@ -3,6 +3,10 @@ title: Finder
 description: Describes the views a test found on screen and what they show.
 ---
 
+<Callout type="warn" title="Preview">
+  Finders run in headless tests, which isn't a real app. `Finder.at` is planned. Android: preview, not yet checked on a device.
+</Callout>
+
 A `Finder` is the result of [`ViewTester.find`](/docs/api/testing/view-tester) or [`AppTester.find`](/docs/api/testing/integration-tests). It holds the views that matched at the moment of the call: how many there are, whether any exist, and the text of the first one. Pass it to `tap`, `enter` and `scroll` to act on what it found.
 
 Finders are snapshots. After the screen changes, call `find` again to see the new state.

@@ -7,18 +7,25 @@ Vex UI is the declarative UI framework for the [Vex language](https://vexlang.or
 
 There is no markup format and no separate layout language. A screen is a struct, a button handler is a closure, and state is a value you read and assign. If you have built apps with any declarative UI framework, the shape of the code will feel familiar.
 
-<Callout type="info" title="Vex UI 1.0 preview">
-These docs describe the Vex UI 1.0 API, which is in preview. Names and signatures can be refined before the 1.0 release.
+<Callout type="warn" title="Preview">
+Vex UI is in preview: it isn't released yet, and these docs describe the 1.0 API it is heading for. Names and signatures can change before 1.0.
 </Callout>
 
 ## Status
 
-Vex UI isn't released yet, and there is no preview build to install. Where the framework stands today:
+Every page and feature carries one of three labels, based on what has been seen working in a fresh app made with `vex new --app`, run as a user would:
 
-- **Design:** done. The view model, state, layout, rendering, errors, testing and app commands are settled.
-- **Core:** in progress. Views, state and layout are being built and tested on your computer, without a phone.
-- **iOS:** in progress. Rendering, the native host and text input run on the iOS Simulator; apps run on simulators from the Vex UI VS Code extension, with hot reload; running on devices, and `vex new --app` and `vex run` for apps, are planned.
-- **Android:** in progress. The host, the views and their events run on phones with the platform's own widgets, and the app's `android/` project builds from Android Studio; `vex run` for Android and hot reload there are planned.
+- **Available:** seen working in a fresh app, with a screenshot or log, on the platform named. Today that is the iOS simulator only.
+- **Preview:** built, but only checked in tests, not checked at all, or with known problems in a real app.
+- **Planned:** not built yet. The page shows the intended design, which may change.
+
+Android hasn't been checked in a fresh app yet, so everything is in preview or planned there. Where the framework stands today:
+
+- **Getting an app running:** `vex new --app`, `vex devices`, `vex run` and `vex build --target ios-sim` are available on iOS simulators. There is no release to install yet; see [Install](/docs/get-started/install).
+- **Views on iOS:** text, buttons, menus, sliders, steppers, the menu picker, date pickers, progress, text fields, forms, rows, columns, stacks, grids, scrolling, lists, navigation stacks, asset images and icons, and state are available. Switches, the segmented and wheel pickers, `.flex()`, URL images, snapping, Dynamic Type and reading the colour scheme have known problems and are in preview.
+- **Hot reload:** in preview on iOS simulators; a reload takes 10 to 15 seconds today.
+- **Android:** in preview. The host and the views run with the platform's own widgets, and `vex run --target android` exists, but none of it has been checked in a fresh app on a phone yet.
+- **Store builds, tabs, sheets, alerts, toolbars, animation, gestures beyond taps, localisation and platform services:** planned.
 
 ## Choose your starting point
 

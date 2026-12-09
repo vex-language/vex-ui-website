@@ -3,6 +3,10 @@ title: Live
 description: Updates a single native view directly when its values change, without running body or diffing.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `Live { }` is the finest update scope in Vex UI. Its block returns one leaf view, such as a `Text`, `Image`, `Progress` or `Toggle`. When a value read in the block changes, the block runs again and the framework compares the new view's properties with the previous ones, then sets only those that differ on the native view. No `body` runs, no children are matched and nothing is diffed, and layout runs only if the view's size may have changed. A countdown label updated sixty times a second costs one native setter call per frame, however large the screen is.
 
 Use `Live` for values that change often and only alter properties of one view: elapsed time, download progress, a live price, a level meter. When a change adds, removes or reorders views, use [`Watch`](/docs/api/state/watch).

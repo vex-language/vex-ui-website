@@ -5,8 +5,8 @@ description: Picks a date, a time or both.
 
 <Platforms ios="UIDatePicker" android="DatePickerDialog and TimePickerDialog, CalendarView, DatePicker and TimePicker" />
 
-<Callout type="info" title="Available">
-  `DatePicker` works on iOS and Android, and in headless tests, in all three looks.
+<Callout type="warn" title="Preview">
+  `DatePicker` works in a fresh app on the iOS simulator, but the compact look resets the time to 00:00. Android: preview, not yet checked on a device.
 </Callout>
 
 `DatePicker` picks a moment, a `DateTime` from `vex:datetime`. `components` chooses whether it shows and sets the date, the time or both, and `min` and `max` limit the choice.

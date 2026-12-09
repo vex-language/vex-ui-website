@@ -3,6 +3,10 @@ title: ViewTester
 description: Renders a view headlessly so tests can find, tap and type into it without a simulator.
 ---
 
+<Callout type="warn" title="Preview">
+  `ViewTester` runs headless, which isn't a real app, and headless tests can pass for controls that are broken on a device. The `view`, `size` and `colorScheme` fields, `render()` and `scroll(finder, to: Finder)` shown here are planned; today's `scroll` takes a `Point`. Android: preview, not yet checked on a device.
+</Callout>
+
 `ViewTester` runs a view in the headless backend: the same view tree, diffing and layout as on a device, but drawn into memory instead of into UIKit or Android views. Tests can find views by their text, accessibility label or test id, tap them, type into fields, and check what is on screen. No simulator or emulator is needed, so view tests run in milliseconds with `vex test`, on any machine, including CI servers without Xcode.
 
 Put view tests in files ending in `_test.vx`, next to the code they test, such as the `main_test.vx` that `vex new --app` creates.

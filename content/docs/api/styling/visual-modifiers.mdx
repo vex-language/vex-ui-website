@@ -3,6 +3,10 @@ title: Visual modifiers
 description: Modifiers that change how any view looks, such as background, overlay, border, shadow, opacity, clipping, hiding, disabling and tint.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Known problem: `quarterTurns(1)` draws an empty strip. Android: preview, not yet checked on a device.
+</Callout>
+
 Visual modifiers work on every view. They change how a view is drawn without changing its content: colours, decorations behind and in front of it, borders, shadows, transparency and clipping. Two of them, `.disabled` and `.tint`, set values for everything below the view. Each one returns a new view, so you chain them.
 
 Order matters. Each modifier wraps the view produced by the ones before it, so `.padding(12).background(.surface)` paints the background behind the padding, while `.background(.surface).padding(12)` paints it only behind the content and leaves the padding transparent.

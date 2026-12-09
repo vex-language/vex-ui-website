@@ -4,7 +4,7 @@ description: Matches the links an app opens to destination values of its own, wi
 ---
 
 <Callout type="warn" title="Planned">
-  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
 
 `Links` declares the links an app opens. Each `UrlPattern` pairs a path pattern such as `/tasks/:id` with a function that turns the link's parameters into a destination: a value of a type you declare, not a screen. `onOpen` receives the destination and applies it to the app's stores, usually by calling the [router](/docs/api/navigation/router). A link can therefore only put the app somewhere it could already go.

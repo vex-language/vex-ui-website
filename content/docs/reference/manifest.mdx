@@ -3,6 +3,10 @@ title: Manifest
 description: Every field of package.toml for Vex UI apps and packages.
 ---
 
+<Callout type="warn" title="Preview">
+  `[package]`, `[dependencies]` and `[app]` are what `vex new --app` writes and work in a fresh app on the iOS simulator. Check each other section for its status. Android: preview, not yet checked on a device.
+</Callout>
+
 `package.toml` sits at the root of every project. It names the package, lists its dependencies and the native sources it compiles, and in an app holds the version the stores show.
 
 An app's own settings are not in `package.toml`. The display name, bundle ID and application ID, icon, launch screen, permissions, usage descriptions, signing and capabilities live in the app's committed `ios/` and `android/` projects, where you change them in Xcode, Android Studio or by hand. See [where app settings live](#where-app-settings-live).

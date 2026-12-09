@@ -3,6 +3,10 @@ title: EmptyView
 description: A view that displays nothing and takes up no space.
 ---
 
+<Callout type="warn" title="Preview">
+  Built, but not yet checked in a fresh app. Android: preview, not yet checked on a device.
+</Callout>
+
 `EmptyView` stands for "nothing here". It has no size, creates no native widget and is skipped by layout, so a `Column` or `Row` does not add spacing around it. Use it when a function or `body` must return a view but there is nothing to show.
 
 Inside builder blocks you rarely need it: an `if` without an `else` already adds nothing when the condition is false. `EmptyView` is for places that need a single `View` value, such as an `if` used as an expression or an optional slot.

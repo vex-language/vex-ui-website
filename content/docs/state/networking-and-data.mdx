@@ -3,6 +3,10 @@ title: Networking and data
 description: Fetch and send JSON over HTTP, map it to your models, and show it with loading, error and refresh states.
 ---
 
+<Callout type="warn" title="Preview">
+  `vex:http` works in a fresh app on the iOS simulator. `SecureStorage`, refresh and pagination, used later in this guide, are planned. Android: preview, not yet checked on a device.
+</Callout>
+
 Most apps talk to a server. In Vex UI that is ordinary Vex code: HTTP requests are async functions from the `vex:http` module, JSON is converted to and from structs by the compiler with `Codable`, and the results go into state like any other value. There is no separate networking layer to learn and no code generation step.
 
 This guide connects the Todo app to a small REST API at `https://api.example.com` with these endpoints:
@@ -23,11 +27,11 @@ import "vex:http"
 
 async fn fetchStatus() throws -> string {
     let res = try await http.get("https://api.example.com/status")
-    return "{res.status}: {res.body}"
+    return "{res.status}: {res.text()}"
 }
 ```
 
-A response has `status`, `headers` and `body` (the text), and `ok` is true for a status from 200 to 299. A status such as 404 or 500 is a response, not an error, so check `ok` yourself.
+A response has `status`, `headers` and `body` (the raw bytes); `text()` decodes the body as UTF-8, and `isSuccess` is true for a status from 200 to 299. A status such as 404 or 500 is a response, not an error, so check `isSuccess` yourself.
 
 The other methods take a body and headers:
 
@@ -106,7 +110,7 @@ struct TodoApi {
     }
 
     fn check(res: http.Response) throws {
-        if !res.ok {
+        if !res.isSuccess {
             throw Error("server returned {res.status}")
         }
     }
@@ -115,7 +119,7 @@ struct TodoApi {
     async fn tasks() throws -> [Task] {
         let res = try await http.get("{baseUrl}/tasks", headers: headers())
         try check(res)
-        let items: [TaskJson] = try json.decode(res.body)
+        let items: [TaskJson] = try json.decode(res.text())
         return items.map { it.toTask() }
     }
 
@@ -123,7 +127,7 @@ struct TodoApi {
     async fn search(text: string) throws -> [Task] {
         let res = try await http.get("{baseUrl}/tasks?q={http.encodeQuery(text)}", headers: headers())
         try check(res)
-        let items: [TaskJson] = try json.decode(res.body)
+        let items: [TaskJson] = try json.decode(res.text())
         return items.map { it.toTask() }
     }
 
@@ -131,7 +135,7 @@ struct TodoApi {
     async fn archive(page: int) throws -> [Task] {
         let res = try await http.get("{baseUrl}/tasks?done=true&page={page}", headers: headers())
         try check(res)
-        let items: [TaskJson] = try json.decode(res.body)
+        let items: [TaskJson] = try json.decode(res.text())
         return items.map { it.toTask() }
     }
 
@@ -140,7 +144,7 @@ struct TodoApi {
         let body = json.encode(TaskJson.from(task))
         let res = try await http.post("{baseUrl}/tasks", body: body, headers: headers())
         try check(res)
-        let created: TaskJson = try json.decode(res.body)
+        let created: TaskJson = try json.decode(res.text())
         return created.toTask()
     }
 
@@ -149,7 +153,7 @@ struct TodoApi {
         let body = json.encode(TaskJson.from(task))
         let res = try await http.patch("{baseUrl}/tasks/{task.id}", body: body, headers: headers())
         try check(res)
-        let saved: TaskJson = try json.decode(res.body)
+        let saved: TaskJson = try json.decode(res.text())
         return saved.toTask()
     }
 
@@ -261,7 +265,7 @@ Keep tokens in [`SecureStorage`](/docs/api/platform/secure-storage), which uses 
 async fn signIn(email: string, password: string) throws {
     let body = json.encode(["email": email, "password": password])
     let res = try await http.post("{api.baseUrl}/login", body: body, headers: api.headers())
-    let session: Session = try json.decode(res.body)
+    let session: Session = try json.decode(res.text())
     try SecureStorage.set("token", session.token)
     api.token = session.token
 }

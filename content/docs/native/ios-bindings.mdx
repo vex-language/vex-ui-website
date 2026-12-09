@@ -3,11 +3,11 @@ title: iOS bindings
 description: Call Objective-C classes and Swift APIs marked @objc from Vex, with generated bindings or hand-written Objective-C.
 ---
 
-Every iOS framework, from UIKit and AVFoundation to a vendor's SDK, is available to Vex code. `vex bind ios` reads a framework's headers, and Swift APIs through generated `@objc` shims, and generates a Vex struct for each class, so you call iOS APIs with Vex syntax, Vex types and Vex errors. For the rare API that bindings can't express, you write a few lines of Objective-C and call them with `extern fn`.
-
 <Callout type="warn" title="Planned">
-  `vex bind ios` isn't built yet. This page describes how its generated APIs are designed to map; its options and manifest entries aren't designed yet. Hand-written Objective-C called with `extern fn` works today.
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
+
+Every iOS framework, from UIKit and AVFoundation to a vendor's SDK, is available to Vex code. `vex bind ios` reads a framework's headers, and Swift APIs through generated `@objc` shims, and generates a Vex struct for each class, so you call iOS APIs with Vex syntax, Vex types and Vex errors. For the rare API that bindings can't express, you write a few lines of Objective-C and call them with `extern fn`.
 
 This page covers both. It shows how Objective-C names and types map to Vex, then works through an example that reads the battery state and Low Power Mode, and ends with hand-written code and prebuilt frameworks.
 

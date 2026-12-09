@@ -3,13 +3,13 @@ title: Calling platform APIs
 description: Build one Vex API on top of an iOS framework and an Android SDK class, from finding the APIs to testing the result.
 ---
 
+<Callout type="warn" title="Planned">
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
+</Callout>
+
 Most of what a phone can do is reachable through a package or Vex UI itself. When it isn't, you call the platform API yourself. On iOS that means an Objective-C or Swift framework; on Android, a Java or Kotlin class from the Android SDK, AndroidX or a vendor library.
 
 This guide adds a "Read aloud" action to the Todo app, which speaks a task's title with the system voice. It uses `AVSpeechSynthesizer` on iOS and `TextToSpeech` on Android, generates bindings for both with `vex bind ios` and `vex bind android`, and wraps them in one small Vex API that the rest of the app uses. The same steps apply to any platform API.
-
-<Callout type="warn" title="Planned">
-  `vex bind ios` and `vex bind android` aren't built yet, so this guide shows the design. The generated APIs below show how bindings are meant to map; the commands' options and manifest entries aren't designed yet.
-</Callout>
 
 ## Before you start
 

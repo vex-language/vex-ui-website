@@ -5,8 +5,8 @@ description: Displays a system symbol that maps to SF Symbols on iOS and Materia
 
 <Platforms ios="UIImageView with SF Symbol" android="ImageView with Material Symbol" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Icons take an `IconName`; plain string names in some examples are planned. Android: preview, not yet checked on a device.
 </Callout>
 
 `Icon` draws a symbol from the platform's own icon library. You write one name, and Vex UI looks it up in its shared icon set, which maps it to the matching SF Symbol on iOS and Material Symbol on Android. Your app gets native-looking icons on both platforms from the same line of code.

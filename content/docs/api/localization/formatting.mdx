@@ -3,8 +3,8 @@ title: Formatting
 description: Formats numbers, prices and dates for the user's locale with the platform's formatters.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
 
 `Format` turns values into text the way the user's region expects. Decimal separators, digit grouping, currency placement, date order and month names all differ between locales, even within one language, so never build these strings by hand. Every function reads `Environment.current.locale` and calls the platform's own formatter, so the result matches what the user sees in system apps.

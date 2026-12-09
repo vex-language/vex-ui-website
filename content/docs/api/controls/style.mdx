@@ -5,8 +5,8 @@ description: Sets the look of buttons, toggles, pickers, date pickers, progress 
 
 <Platforms ios="none (environment value)" android="none (environment value)" />
 
-<Callout type="info" title="Available">
-  `.style(...)` works on iOS and Android, and in headless tests.
+<Callout type="warn" title="Preview">
+  Every button style and the checkbox look work in a fresh app on the iOS simulator; the switch look of `Toggle` ignores taps. Android: preview, not yet checked on a device.
 </Callout>
 
 `.style(...)` sets the look of a control. Called on a control, it styles that control; called on a container, it styles every control below it that has that look. The nearest `.style` wins.

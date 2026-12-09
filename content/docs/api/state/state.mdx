@@ -3,6 +3,10 @@ title: State
 description: Holds a value owned by a view and rebuilds the views that read it when the value changes.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `State<T>` is the simplest way to make a view interactive. You create it as a field of a view, read it through `value`, and assign to `value` to change it. Each assignment schedules a re-render: on the next frame, every view whose `body` read that state runs `body` again, and the views it returns rebuild with it. The new tree is then diffed against the old one, and only the native views that changed are updated.
 
 A state value belongs to the view's place in the tree. It is created the first time the view appears, survives every rebuild of its parent, and is released when the view leaves the tree.

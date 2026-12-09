@@ -5,6 +5,10 @@ description: Text made of spans, each with its own font, colour, underline or st
 
 <Platforms ios="UILabel with an attributed string" android="TextView with spans" />
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `Text.spans` shows a paragraph whose parts look different: a bold word, a coloured date, a tappable link. You build it from `Span` values, written one per line in a builder block. The spans flow together and wrap as one piece of text, which separate `Text` views in a `Row` can't do.
 
 `Text.spans` is a second way to make a [`Text`](/docs/api/text/text), so every method of `Text`, such as `.lineLimit` and `.alignment`, works on it. For text in a single style, use `Text` directly.

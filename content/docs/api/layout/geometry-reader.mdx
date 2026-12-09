@@ -5,6 +5,10 @@ description: Builds its content from the size its parent offers.
 
 <Platforms ios="none (layout only)" android="none (layout only)" />
 
+<Callout type="warn" title="Preview">
+  Built, but not yet checked in a fresh app. Android: preview, not yet checked on a device.
+</Callout>
+
 `SizeReader` gives you the space available to a view, so you can choose a layout from it. It takes all the space its parent offers, calls your closure with that [`Size`](#size) during layout, and lays out the view the closure returns.
 
 Most layouts don't need it: [`Row`](/docs/api/layout/row), [`Column`](/docs/api/layout/column), [`.flex`](/docs/api/layout/frame-and-flex) and adaptive [`Grid`](/docs/api/layout/grid) cover the common cases. Reach for `SizeReader` when sizes are proportional to the container, or when the structure itself changes with the width.

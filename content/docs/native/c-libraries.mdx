@@ -3,6 +3,10 @@ title: C libraries
 description: Add a C library to a Vex UI app from source or as prebuilt binaries, generate its declarations and wrap it in a Vex API, with SQLite as a worked example.
 ---
 
+<Callout type="warn" title="Preview">
+  C interop is the Vex language's and works in programs; C libraries in an app haven't been checked in a fresh app yet. Android: preview, not yet checked on a device.
+</Callout>
+
 A large part of the world's useful code is written in C: databases, compression, image and audio codecs, cryptography, maths and physics. Vex calls C directly, with no wrapper layer, so any of these libraries can become part of your app. The only per-platform work is getting the library built for iOS and Android, and Vex UI does most of that from a few lines in `package.toml`.
 
 This page shows the three ways to bring in a library, then adds SQLite to the Todo app from start to finish: compiling it, generating its declarations with `vex bind c`, filling the gaps with a small C file, and wrapping it all in a `Database` struct that the rest of the app uses without seeing C.

@@ -4,7 +4,7 @@ description: Read system values such as colour scheme, locale, text size and saf
 ---
 
 <Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+  Most environment values work in a fresh app on the iOS simulator, but `colorScheme` stays `light` in dark mode; a fix is being made. Android: preview, not yet checked on a device.
 </Callout>
 
 Some values that shape the UI don't come from your app at all. The user picks dark mode, a language and a text size in the system settings; the device has a notch and a home indicator; the user may ask for reduced motion. Vex UI gathers these into one value, the environment, and makes it available to every view.
@@ -73,7 +73,9 @@ fn complete(task: Task) {
 
 ### Adapting to the colour scheme
 
-Semantic colours such as `.primary`, `.background` and `.surface` already adapt to light and dark, so most views never read `colorScheme`. Read it when you need a different asset rather than a different colour:
+Semantic colours such as `.primary`, `.background` and `.surface` already adapt to light and dark, so most views never read `colorScheme`. Read it when you need a different asset rather than a different colour. Known problem: on the iOS simulator `colorScheme` reads `light` even in dark mode today; a fix is being made.
+
+For example:
 
 ```vex
 Image(if Environment.current.colorScheme == .dark { "empty-dark" } else { "empty-light" })

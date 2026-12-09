@@ -3,8 +3,8 @@ title: Controls
 description: Use buttons, toggles, sliders, steppers, pickers, date pickers, menus, progress and links, style them, and connect them to state with bindings.
 ---
 
-<Callout type="info" title="Available">
-  Every control on this page works on iOS and Android, and in headless tests.
+<Callout type="warn" title="Preview">
+  Buttons, menus, sliders, steppers, progress, date pickers and the menu picker work in a fresh app on the iOS simulator. The switch look of `Toggle` and the segmented and wheel pickers have known problems; see each control's page. Android: preview, not yet checked on a device.
 </Callout>
 
 Controls are the views people tap, drag and switch: buttons, toggles, sliders, pickers and the rest. Each one is the platform's own control, so it looks, sounds and responds the way people expect on their platform, and it supports the system's accessibility features without extra work.
@@ -102,7 +102,7 @@ Small buttons take touches in an area grown to 44 points (48 dp on Android) arou
 
 ## On and off
 
-[`Toggle`](/docs/api/controls/toggle) edits a `bool` with a title. It is a switch by default, for a setting that takes effect immediately. `.style(.checkbox)` draws it as a checkbox, for items the user ticks off or options confirmed together:
+[`Toggle`](/docs/api/controls/toggle) edits a `bool` with a title. It is a switch by default, for a setting that takes effect immediately; the switch ignores taps on iOS today, so it is in preview while the checkbox is available. `.style(.checkbox)` draws it as a checkbox, for items the user ticks off or options confirmed together:
 
 ```vex
 struct TaskDetails: View {
@@ -170,11 +170,11 @@ struct FilterBar: View {
 
 The style decides what the picker looks like:
 
-| Style | Use it for |
-|---|---|
-| `.menu` | A compact button that opens a menu of options. The default, and the best fit in forms. |
-| `.segmented` | Two to five short options shown side by side. |
-| `.wheel` | Long ordered lists such as hours. |
+| Style | Use it for | Status |
+|---|---|---|
+| `.menu` | A compact button that opens a menu of options. The default, and the best fit in forms. | Available on iOS |
+| `.segmented` | Two to five short options shown side by side. | Preview: ignores taps on iOS today |
+| `.wheel` | Long ordered lists such as hours. | Preview: can lose its value on iOS today |
 
 ## Dates and times
 

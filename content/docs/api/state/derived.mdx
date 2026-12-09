@@ -3,6 +3,10 @@ title: Derived
 description: A value worked out from other tracked values, cached until one of them changes, that leaves its readers alone when its result is unchanged.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 A `Derived<T>` is a value computed from other tracked values: the number of open tasks, the tasks due today, the total of a cart. It records what its function reads, so there is no list of dependencies to keep up to date. It is worked out the first time it is read and again only after something it read has changed. When the new result `==` the previous one, nothing that read it updates: renaming a task changes the task list but not the open count, so the "3 open" label is left alone.
 
 `Derived` comes from `package:ui/state`.
