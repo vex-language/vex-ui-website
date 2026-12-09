@@ -3,6 +3,10 @@ title: View
 description: The interface every visual element conforms to, from Text to your own screens.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `View` is the building block of every Vex UI interface. Built-in elements such as `Text`, `Button` and `Column` conform to it, and so do the screens and components you write. A view is a plain struct that describes what should appear; Vex UI turns that description into native widgets.
 
 You make a custom view by conforming a struct to `View` and implementing `body`. The body returns other views, so screens are built by composing small pieces.

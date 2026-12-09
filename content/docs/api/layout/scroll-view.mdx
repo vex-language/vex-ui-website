@@ -5,8 +5,8 @@ description: Makes its content scrollable when it is larger than the screen.
 
 <Platforms ios="UIScrollView" android="ScrollView or HorizontalScrollView" />
 
-<Callout type="info" title="Available">
-  `ScrollView` and `ScrollPosition` work on iOS and Android, and in headless tests.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator: vertical and horizontal scrolling and `ScrollPosition`. Known problems: snapping to children with center alignment stops half a child off, and one wide child clips the edges of its siblings. Android: preview, not yet checked on a device.
 </Callout>
 
 `ScrollView` wraps content that may not fit on screen and lets the user scroll it. The content is laid out at its ideal size along the scrolling axes, and the native scroll view handles the gestures, momentum, bounce on iOS and overscroll glow on Android.

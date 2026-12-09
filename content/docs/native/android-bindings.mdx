@@ -3,11 +3,11 @@ title: Android bindings
 description: Call Java and Kotlin classes from the Android SDK, AndroidX and other libraries from Vex, with generated JNI glue.
 ---
 
-Every Android API, from the SDK's system services to AndroidX and vendor libraries, is available to Vex code. `vex bind android` reads compiled Java and Kotlin classes in `.jar` and `.aar` libraries and generates a Vex struct for each, together with the JNI glue that calls them. You call Android APIs with Vex syntax and Vex types, and never write `FindClass`, method signatures or reference management by hand.
-
 <Callout type="warn" title="Planned">
-  `vex bind android` isn't built yet. This page describes how its generated APIs are designed to map; its options and manifest entries aren't designed yet. Hand-written JNI called with `extern fn` works today.
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
+
+Every Android API, from the SDK's system services to AndroidX and vendor libraries, is available to Vex code. `vex bind android` reads compiled Java and Kotlin classes in `.jar` and `.aar` libraries and generates a Vex struct for each, together with the JNI glue that calls them. You call Android APIs with Vex syntax and Vex types, and never write `FindClass`, method signatures or reference management by hand.
 
 This page shows how Java names and types map to Vex, then completes the battery and power saver example from [iOS bindings](/docs/native/ios-bindings) on Android, and ends with libraries, Kotlin and hand-written JNI.
 

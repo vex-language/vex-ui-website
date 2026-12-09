@@ -4,7 +4,7 @@ description: Make every screen usable with VoiceOver, TalkBack, larger text and 
 ---
 
 <Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+  Native views give VoiceOver labels and traits in a fresh app on the iOS simulator. Text size changes apply only after a restart, and accessibility modifiers are planned. Android: preview, not yet checked on a device.
 </Callout>
 
 Vex UI draws real platform widgets, so a `Button` is a `UIButton` on iOS and a platform `Button` on Android, and screen readers already know how to describe and activate it. Most of an app is accessible without extra work. What the framework can't know is what your custom views mean: that an icon on its own marks a task as done, that a row of three texts is one task, or that a heading starts a new part of the screen.
@@ -155,7 +155,7 @@ fn delete(task: Task) {
 
 ## Larger text
 
-Text styles such as `.body` and `.headline` follow the user's text size setting, and so do sizes set with `.size` or `Font.system`. Your job is to make sure layouts survive it:
+Text styles such as `.body` and `.headline` follow the user's text size setting, and so do sizes set with `.size` or `Font.system`. Today a new setting applies only after the app restarts; following it while the app runs is being fixed. Your job is to make sure layouts survive it:
 
 - Let text wrap. Avoid `.lineLimit(1)` on titles unless truncating is really better than wrapping.
 - Avoid fixed heights on views that contain text. Use `minHeight` in [`.frameLimits`](/docs/api/layout/frame-and-flex) instead.

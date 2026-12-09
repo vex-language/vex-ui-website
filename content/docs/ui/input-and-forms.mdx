@@ -3,8 +3,8 @@ title: Input and forms
 description: Collect text with text fields, secure fields and text editors, set the keyboard and autofill, move focus between fields, and build validated forms that feel native on both platforms.
 ---
 
-<Callout type="info" title="Available">
-  Everything on this page works on iOS and Android, and in headless tests.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator: text fields, secure fields, keyboards and forms with sections. Known problems: the compact `DatePicker` resets the time, and VoiceOver reads only a field's placeholder. Android: preview, not yet checked on a device.
 </Callout>
 
 People type into the platform's own text widgets: a `UITextField` on iOS and an `EditText` on Android. Vex UI keeps the platform's cursor, selection, correction, autofill and keyboard, and gives you one API to bind the text to your state, choose the keyboard and move focus.

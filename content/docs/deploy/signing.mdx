@@ -3,11 +3,11 @@ title: Signing
 description: Set up the certificates and keys that prove a build comes from you, on your Mac and on CI, for iOS and Android.
 ---
 
-Both stores only accept apps signed by their developer. On iOS, signing uses a certificate from Apple and a provisioning profile that ties it to your app ID, set up in your app's Xcode project. On Android, it uses an upload key that you create and keep outside the project. Builds made with `vex build --target ios` and `vex build --target android` are release builds, signed automatically once this is set up.
-
-<Callout type="info" title="Planned">
-  `vex build --target ios` and `vex build --target android` aren't built yet, and Android builds come with Vex UI's Android layer. On iOS, the signing set up in Xcode below already applies when you archive from Xcode.
+<Callout type="warn" title="Planned">
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
+
+Both stores only accept apps signed by their developer. On iOS, signing uses a certificate from Apple and a provisioning profile that ties it to your app ID, set up in your app's Xcode project. On Android, it uses an upload key that you create and keep outside the project. Builds made with `vex build --target ios` and `vex build --target android` are release builds, signed automatically once this is set up.
 
 Debug builds need no setup on Android, and only a team on iOS for iPhones; see [Run on iOS](/docs/get-started/run-on-ios#run-on-an-iphone).
 

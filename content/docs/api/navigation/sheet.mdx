@@ -6,7 +6,7 @@ description: Presents content over the current screen while a value isn't nil, a
 <Platforms ios="UISheetPresentationController" android="A bottom sheet layer in the activity's window" />
 
 <Callout type="warn" title="Planned">
-  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
 
 A sheet shows content over the current screen for a short, self-contained task, such as adding a task or choosing filters. It is driven by a `Binding<T?>`, usually a cell in the app's [router](/docs/api/navigation/router): writing a value presents the sheet with the content for that value, and writing nil dismisses it. When the user pulls the sheet down, nil is written to the binding in the same event.

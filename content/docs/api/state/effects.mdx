@@ -3,8 +3,8 @@ title: Effects
 description: Runs code when a view appears, disappears or when a value it depends on changes.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
 </Callout>
 
 `body` describes what a view looks like and runs often, so it must not start work such as network requests, timers or analytics events. Effect modifiers give that work a place to live, tied to the view's lifetime: `onAppear` and `onDisappear` run when the view enters and leaves the tree, `task` runs async work that is cancelled automatically, and `onChange` reacts to a value changing between rebuilds.

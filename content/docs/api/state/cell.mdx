@@ -3,6 +3,10 @@ title: Cell
 description: A tracked value of a store that updates the views that read it, unless the new value equals the old, and ReadCell, its read-only form.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 A `Cell<T>` holds one value of a [store](/docs/api/state/store): a filter, the signed-in user, the list of tasks. Reading `value` in a view's `body`, a [`Watch`](/docs/api/state/watch) block, a [`Live`](/docs/api/state/live) block or a [`Derived`](/docs/api/state/derived) makes that scope a reader. Assigning `value` updates the readers in the next frame, unless the new value `==` the old one, in which case nothing happens at all.
 
 `ReadCell<T>` is a tracked value that can be read and not written. A store that keeps a cell private exposes it as a `ReadCell`, so other code can show the value but only the store's methods can change it.

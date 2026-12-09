@@ -5,10 +5,9 @@ description: Prompts users to update, or blocks old versions, based on a remote 
 
 <Platforms ios="UIAlertController and the App Store page" android="AlertDialog and the Google Play page" />
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
-
 
 `UpdatePolicy` is built-in force update. You host a small JSON file that names the oldest version you still support and the newest version in the stores. When the app becomes active, Vex UI fetches the file and compares it with [`AppInfo.version`](/docs/api/platform/app-info):
 

@@ -3,6 +3,10 @@ title: Publishing
 description: Prepare a package for release, choose its version, tag it on a Git host, and maintain it for the apps that depend on it.
 ---
 
+<Callout type="warn" title="Preview">
+  Publishing works as for any Vex package; it hasn't been checked with an app package yet. Android: preview, not yet checked on a device.
+</Callout>
+
 A Vex UI package is published by pushing it to a Git repository and tagging a release. There is no registry to sign up for and no upload step: apps download the package straight from its repository, and `package.lock` pins the exact commit and a hash of its files. This guide releases the `todo_widgets` package from [Developing packages](/docs/packages/developing-packages) and covers what to do over its lifetime.
 
 ## Before the first release

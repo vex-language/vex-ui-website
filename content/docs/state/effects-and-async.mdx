@@ -4,7 +4,7 @@ description: Run code when views appear, disappear or change, load data with asy
 ---
 
 <Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+  `onAppear`, `onDisappear`, `task` and `onChange` work in a fresh app on the iOS simulator; the other parts of this guide haven't been checked yet. Android: preview, not yet checked on a device.
 </Callout>
 
 `body` describes the screen and nothing else: it must not start network requests, write files or set timers, because it can run many times. Work like that is an effect, and Vex UI gives you modifiers that run effects at the right moments in a view's life: when it appears, when it disappears and when a value changes.

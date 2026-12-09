@@ -3,8 +3,8 @@ title: Text and fonts
 description: Show text with the platform's text styles, support Dynamic Type and font scaling, mix styles in one paragraph, and add custom fonts.
 ---
 
-<Callout type="warn" title="Partly available">
-  Text, text styles, weights, spans and links work today. [Custom fonts](#custom-fonts) bundled with the app are planned, and their details may change before they land.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator: text styles and spans. Text size changes apply only after a restart, and bundled font families are planned. Android: preview, not yet checked on a device.
 </Callout>
 
 [`Text`](/docs/api/text/text) shows read-only text with the platform's own text rendering: a `UILabel` on iOS and a `TextView` on Android. It uses the body text style by default, wraps onto as many lines as it needs, and scales with the size the user picks in the system settings.
@@ -65,7 +65,7 @@ For a fixed size, make a `Font` with one: `Font(size: 48, weight: .bold)`, or `F
 
 ## Dynamic Type and font scaling
 
-People choose larger or smaller text in **Settings → Accessibility** on iOS and **Settings → Display → Font size** on Android. Text styles follow that choice automatically: `.body` might be 17 points at the default setting and 23 at a larger one. Fixed sizes such as `Font(size: 48)` scale too, in proportion to the body style; `Font(size: 11, relativeTo: nil)` never scales.
+People choose larger or smaller text in **Settings → Accessibility** on iOS and **Settings → Display → Font size** on Android. Text styles follow that choice: `.body` might be 17 points at the default setting and 23 at a larger one. Today a new setting applies only after the app restarts, and at large sizes a title between two `Spacer`s can vanish; following the setting while the app runs is being fixed. Fixed sizes such as `Font(size: 48)` scale too, in proportion to the body style; `Font(size: 11, relativeTo: nil)` never scales.
 
 Design for scaling from the start:
 

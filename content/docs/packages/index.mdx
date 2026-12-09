@@ -3,6 +3,10 @@ title: Packages
 description: How packages extend Vex UI apps with shared views, service clients and native platform features.
 ---
 
+<Callout type="warn" title="Preview">
+  Packages are the Vex language's and `vex get` works; packages with native code in an app haven't been checked in a fresh app yet. Android: preview, not yet checked on a device.
+</Callout>
+
 A package is a Vex project that other projects depend on. It can hold a set of views, a client for a web service, or a wrapper around a native SDK such as Google Maps or StoreKit. Packages are how you share code between your own apps, and how features that don't belong in the core framework reach your app.
 
 Vex UI packages are ordinary Vex packages. They are fetched straight from a Git repository or a local folder, pinned to exact versions in `package.lock`, and compiled into your app together with your own code, native sources included. There is no runtime plugin system and no message channel: a package's Vex code calls its native code directly, as your own code does.

@@ -3,6 +3,10 @@ title: Developing packages
 description: Write a package of views and code, or a native package that wraps iOS and Android APIs, and test and document it for other apps.
 ---
 
+<Callout type="warn" title="Planned">
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
+</Callout>
+
 Move code into a package when a second app needs it, when a part of your app deserves its own tests and versioning, or when you wrap a platform SDK that other teams could use. This guide writes two packages for the Todo app: `todo_widgets`, a package of views in Vex only, and `haptic_patterns`, a native package that plays custom vibration patterns with Core Haptics on iOS and `VibrationEffect` on Android.
 
 ## What a package contains
@@ -240,7 +244,7 @@ A template for native packages is planned. Until then, start from `vex new --lib
   </Folder>
 </Files>
 
-The `example/` folder is a complete app, with its own `ios/` and `android/` projects, that depends on the package by path. Create it with `vex new --app example` once that lands, or today with **Vex UI: New App…** in the VS Code extension, and point its `[dependencies]` at `..`. Open `example/ios/Runner.xcodeproj` in Xcode to try the package on a simulator or device while you write it; `vex run` from that folder will do the same once it handles apps.
+The `example/` folder is a complete app, with its own `ios/` and `android/` projects, that depends on the package by path. Create it with `vex new --app example`, or with **Vex UI: New App…** in the VS Code extension, and point its `[dependencies]` at `..`. Run `vex run` in that folder to try the package on an iOS simulator while you write it, or open `example/ios/Runner.xcodeproj` in Xcode.
 
 ### Declaring native sources
 

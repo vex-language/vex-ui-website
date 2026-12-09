@@ -3,8 +3,8 @@ title: Navigation
 description: Move between screens with navigation stacks and tabs, add toolbar buttons, and present sheets, alerts and toasts, all driven by route values in a store.
 ---
 
-<Callout type="warn" title="Planned">
-  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
+<Callout type="warn" title="Preview">
+  `NavigationStack` push, back, pop to root and titles work in a fresh app on the iOS simulator. Tabs, sheets, alerts, toasts, toolbars and deep links are planned. Android: preview, not yet checked on a device.
 </Callout>
 
 Vex UI uses each platform's own navigation: a `UINavigationController` and `UITabBarController` on iOS, and on Android a stack of views in the app's activity with the platform's toolbar. Screens slide in the way people expect, the back gesture and the Android back button work without any code, and titles, toolbars and sheets look native.

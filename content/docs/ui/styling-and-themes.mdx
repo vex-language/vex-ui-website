@@ -3,6 +3,10 @@ title: Styling and themes
 description: Colour, shape and decorate views with semantic colours, visual modifiers and shapes, support light and dark mode, and give the whole app a consistent look with a theme.
 ---
 
+<Callout type="warn" title="Preview">
+  Colours, shapes, gradients, borders, shadows and live dark mode work in a fresh app on the iOS simulator. Reading the colour scheme returns `light` in dark mode, forcing a scheme is planned, and themes haven't been checked yet. Android: preview, not yet checked on a device.
+</Callout>
+
 Vex UI views start out looking like the platform: system fonts, system colours and native controls. You style them with modifiers such as `.foregroundColor`, `.background` and `.clipShape`, and you set the app-wide look, such as the accent colour, fonts, corner radii and spacing, once in a [`Theme`](/docs/api/styling/theme).
 
 This page styles the Todo app: semantic colours that work in light and dark mode, a card style for the summary at the top of the list, and a theme with the app's own accent colour.
@@ -185,7 +189,7 @@ OnboardingScreen().theme(theme.copy(radius: Radii(small: 24, medium: 24, large: 
 
 ## Light and dark mode
 
-Apps follow the system's light or dark setting. Semantic colours, `Color.dynamic` colours and native controls all switch when the user changes it, while the app is open, without running `body`. A view that needs to know, such as one that picks a different image, reads [`Environment.current().colorScheme`](/docs/api/styling/color-scheme).
+Apps follow the system's light or dark setting. Semantic colours, `Color.dynamic` colours and native controls all switch when the user changes it, while the app is open, without running `body`. A view that needs to know, such as one that picks a different image, reads [`Environment.current().colorScheme`](/docs/api/styling/color-scheme). Known problem: on the iOS simulator that reads `light` even in dark mode today; a fix is being made.
 
 Forcing light or dark mode for the app or one screen isn't available yet; see [ColorScheme](/docs/api/styling/color-scheme#choosing-a-scheme).
 

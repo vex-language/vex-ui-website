@@ -5,6 +5,10 @@ description: Arranges its children in a vertical line, top to bottom.
 
 <Platforms ios="none (layout only)" android="none (layout only)" />
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `Column` places its children one below the other. It is the most common container in Vex UI: screens, cards, form groups and list rows are usually a `Column` at some level.
 
 A column is as wide as its widest child and as tall as its children plus the spacing between them. Children narrower than the column are placed according to `alignment`. Layout is computed in Vex with the same flex model on both platforms, so a column measures identically on iOS and Android. A column creates no native view of its own: its children are placed directly in the nearest native parent. A plain container view appears only when something needs one, such as a background, a border, clipping, a tap handler or an accessibility group.

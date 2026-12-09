@@ -3,6 +3,10 @@ title: Managing state
 description: Store values that change over time in a view with State, and pass them to child views and controls with Binding.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 A view's `body` describes what the screen looks like for the data it has right now. When that data changes, Vex UI runs `body` again, compares the new view tree with the previous one and updates only the native views that differ. State is the data that drives this cycle.
 
 This guide builds the first screen of the Todo app: a list of tasks you can add to, tick off and delete.

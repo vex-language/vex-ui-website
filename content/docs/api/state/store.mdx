@@ -3,6 +3,10 @@ title: Store
 description: A struct that holds state several views share, whose tracked values are cells and derived values and whose methods are the only code that changes them.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 A store holds state that doesn't belong to one view: the task list, the signed-in user, the app's settings. It is a plain struct that lists `Store`. Its tracked values, such as [`Cell`](/docs/api/state/cell) and [`Derived`](/docs/api/state/derived), are `let` fields, and its methods are the only code that changes them. A view that reads a tracked value updates when that value changes, and no other view does.
 
 A store is given, never found. Code creates it, usually in `main`, and passes it to the screens that use it as a field. There are no global stores, no lookup by type and no provider to wrap the app in, so the compiler checks every connection and a test builds the same stores with fake services.

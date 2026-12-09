@@ -3,8 +3,8 @@ title: app
 description: Starts a Vex UI app with a root view and an optional configuration.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
 </Callout>
 
 `app` is the entry point of every Vex UI program. You call it once from `main` with the view that fills the first screen. It creates the native window on iOS or the activity content on Android, builds the view tree, and keeps the app running until the system ends it.

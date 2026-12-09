@@ -6,7 +6,7 @@ description: Displays a scrolling column of rows backed by recycled native cells
 <Platforms ios="UICollectionView" android="RecyclerView" />
 
 <Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+  A recycled `List` built from rows and `ForEach` works in a fresh app on the iOS simulator, with 1,000 rows, inserts and removes. The `List(items, id:)` form and `selection` shown on this page are planned. Android: preview, not yet checked on a device.
 </Callout>
 
 `List` shows a vertical, scrolling collection of rows. It is built on the platform's own list view: a `UICollectionView` with a list layout on iOS and a `RecyclerView` on Android. Only the rows on screen exist as native views; as you scroll, cells that leave the screen are reused for rows coming in. A list of ten thousand tasks scrolls as smoothly as a list of ten.

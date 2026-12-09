@@ -3,6 +3,10 @@ title: Color
 description: A colour value, either fixed or semantic, that adapts to light and dark mode.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator, including the switch between light and dark mode. Android: preview, not yet checked on a device.
+</Callout>
+
 `Color` describes the colour of text, backgrounds, borders, shapes and tints. Most of the time you use a semantic colour such as `.primary`, `.background` or `.accent`. Semantic colours resolve through the current [theme](/docs/api/styling/theme)'s palette and then the platform, so they change between light and dark mode, and follow high contrast settings, without a rebuild.
 
 When you need an exact brand colour, make one from a hex value or RGB components. Use `Color.dynamic` to give it separate light and dark values.

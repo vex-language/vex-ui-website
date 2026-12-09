@@ -3,6 +3,10 @@ title: Native code
 description: Call iOS and Android APIs, C libraries and native views from Vex code, and choose the right approach for each job.
 ---
 
+<Callout type="warn" title="Preview">
+  C interop is the Vex language's and works in programs; calling native code from an app hasn't been checked in a fresh app yet. Generated iOS and Android bindings are planned. Android: preview, not yet checked on a device.
+</Callout>
+
 Vex UI apps are native apps. Vex compiles to machine code, and the framework itself reaches UIKit and the Android view system through C interop, with no bridge, message channel or serialisation in between. Your own code can do the same: any API the platform offers, and any C library, is one function call away.
 
 This section explains how. It starts with the choice you face first, whether to use a package, generate bindings or write native code by hand, and then covers each route in depth.

@@ -4,7 +4,7 @@ description: Show bundled and downloaded images, size and crop them, and use one
 ---
 
 <Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+  Asset images and icons work in a fresh app on the iOS simulator; `Image.url` never finishes loading today. Android: preview, not yet checked on a device.
 </Callout>
 
 [`Image`](/docs/api/images/image) shows a bitmap or vector picture from your app's assets, from a URL or from bytes you already hold. [`Icon`](/docs/api/images/icon) shows a symbol from the platform's own icon set: SF Symbols on iOS and Material Symbols on Android. Both are native image views, so decoding, caching and scaling are done by the platform.
@@ -84,7 +84,7 @@ The illustration is decorative, so it is hidden from screen readers; the text sa
 
 ## Images from the web
 
-`Image.url` downloads an image and shows a placeholder until it arrives. The Todo app shows the avatar of the person a task is assigned to, with their initials while the photo loads:
+`Image.url` downloads an image and shows a placeholder until it arrives. Known problem: on the iOS simulator it stays on its loading state today and never fails, even for a 404; a fix is being made. The Todo app shows the avatar of the person a task is assigned to, with their initials while the photo loads:
 
 ```vex
 import "package:ui"

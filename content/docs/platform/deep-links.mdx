@@ -4,7 +4,7 @@ description: Open a specific screen of your app from a web link, a custom URL sc
 ---
 
 <Callout type="warn" title="Planned">
-  Links are part of navigation, which isn't built yet. The Vex code on this page shows its approved design, which may still change in detail before it lands. The platform set-up is the usual one for each platform.
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
 
 A deep link opens your app at a particular screen instead of its start screen. A teammate shares `https://todo.example.com/tasks/42` and the task opens in the app; a reminder notification carries the same link and tapping it shows the task; a web page offers "Open in app".
@@ -213,7 +213,7 @@ struct TaskDetailScreen: View, Pure {
 }
 ```
 
-`failed` holds the `Error` the load threw, so the screen shows its message and offers a retry. See [Keyed store](/docs/api/state/keyed-store) and [Async store](/docs/api/state/async-store).
+`failed` holds the `Error` the load threw, so the screen shows its message and offers a retry. See [Keyed](/docs/api/state/keyed) and [AsyncCell](/docs/api/state/async-cell).
 
 ### Apps with tabs
 

@@ -3,6 +3,10 @@ title: Testing
 description: Test your logic with unit tests, your screens with fast headless view tests, and your key journeys with integration tests on a device.
 ---
 
+<Callout type="warn" title="Preview">
+  `vex test` runs view tests headless and works in a fresh app, but headless tests can pass for controls that are broken on a device. `vex test --device` is built but not yet checked, and integration tests are planned. Android: preview, not yet checked on a device.
+</Callout>
+
 A Vex UI app is tested at three levels. Unit tests check plain Vex code such as models and formatting. View tests render a screen in the headless backend and drive it by tapping and typing, without a simulator. Integration tests run the whole app on a simulator, emulator or phone. All three are written with the same `test` blocks and run with `vex test`.
 
 This guide tests the Todo app from [Managing state](/docs/state/state). Most of your tests should be unit and view tests: they run in milliseconds on any machine, including CI servers without Xcode. Keep integration tests for the few journeys that must work on real devices.

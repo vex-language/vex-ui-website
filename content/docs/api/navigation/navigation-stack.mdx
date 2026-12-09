@@ -5,8 +5,8 @@ description: Hosts a stack of screens with a navigation bar and a back button, d
 
 <Platforms ios="UINavigationController" android="A stack of views in the activity, with a platform Toolbar" />
 
-<Callout type="warn" title="Planned">
-  Navigation isn't built yet. This page shows its approved design, which may still change in detail before it lands.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator: pushing, going back, popping to the root and titles. Android: preview, not yet checked on a device.
 </Callout>
 
 `NavigationStack` is the container for drill-down navigation. It shows a root screen, and one screen for each route in its `path` above it. The last one is on top. Each screen gets the platform's bar with its title and a back button, and the back gesture and the Android back button pop it.

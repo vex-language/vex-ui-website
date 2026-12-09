@@ -3,6 +3,10 @@ title: Watch
 description: A part of a view's body that updates alone when a value it read changes.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 By default, a value read in `body` updates the whole view that read it. `Watch { }` makes a block of `body` its own scope: values read inside the block make the block a reader, not the view. When one of them changes, only the block runs again and only its result is diffed. The rest of `body`, and the block's siblings, stay as they are.
 
 `Watch` comes from `package:ui/state`. It works with core [`State`](/docs/api/state/state) as well as with stores, so you can narrow a screen's updates without moving its state.

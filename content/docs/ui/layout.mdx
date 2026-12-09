@@ -3,6 +3,10 @@ title: Layout
 description: Arrange views with Column, Row, Stack, Grid and Spacer, control their size with frame and flex, and align them on both platforms.
 ---
 
+<Callout type="warn" title="Preview">
+  Rows, columns, stacks, grids, padding and frames work in a fresh app on the iOS simulator. `.flex()` on row children collapses them to zero width, and trailing alignment of one line stays centred. Android: preview, not yet checked on a device.
+</Callout>
+
 Vex UI has one layout model, computed in Vex, that works the same on iOS and Android. You arrange views in columns, rows and stacks, give them padding and spacing, and let flexible views share the remaining space. A screen has the same sizes and positions on both platforms, while each widget keeps its native appearance.
 
 ## How layout works
@@ -57,7 +61,9 @@ Row {
 }
 ```
 
-`.flex()` lets any view grow to fill the free space, like a spacer that has content. With several flexible children, the number you pass sets each one's share:
+`.flex()` lets any view grow to fill the free space, like a spacer that has content. With several flexible children, the number you pass sets each one's share. Known problem: on the iOS simulator, flexed children of a `Row` collapse to zero width today; a fix is being made.
+
+For example:
 
 ```vex
 Row(spacing: 8) {

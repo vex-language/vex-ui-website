@@ -3,6 +3,10 @@ title: vex bind
 description: Generate Vex declarations for C headers with vex bind c, keep them up to date from package.toml, and see what is planned for iOS and Android.
 ---
 
+<Callout type="warn" title="Preview">
+  `vex bind c` is built and works for programs; using it in an app hasn't been checked in a fresh app yet. `vex bind ios` and `vex bind android` are planned. Android: preview, not yet checked on a device.
+</Callout>
+
 `vex bind` reads native API definitions and writes the Vex code that calls them, so your app and package code use native APIs as ordinary Vex, without hand-written glue.
 
 | Command | Reads | Status |

@@ -5,8 +5,8 @@ description: Turns a setting on or off, drawn as a switch or a checkbox.
 
 <Platforms ios="UISwitch, or a checkmark UIButton" android="Switch or CheckBox" />
 
-<Callout type="info" title="Available">
-  `Toggle` works on iOS and Android, and in headless tests, in both looks.
+<Callout type="warn" title="Preview">
+  The checkbox look works in a fresh app on the iOS simulator, and setting the value from code works. The switch look, the default, ignores taps, in a `ScrollView` and in a `Form`. Android: preview, not yet checked on a device.
 </Callout>
 
 `Toggle` edits a `bool` with a title. It has two looks: a sliding switch, the default, and a checkbox, set with `.style(.checkbox)`. Use a switch for a setting that takes effect immediately, and a checkbox for items the user ticks off or options confirmed together, such as agreeing to terms.
@@ -67,10 +67,10 @@ struct SignUpScreen: View {
 
 Set with [`.style(...)`](/docs/api/controls/style), on the toggle or on a container.
 
-| Style | Look |
-| --- | --- |
-| `switch` | A sliding switch. The title is on the leading side and the switch at the trailing edge, filling the width offered. The default. |
-| `checkbox` | A box with a check mark before the title. It hugs its title. |
+| Style | Look | Status |
+| --- | --- | --- |
+| `switch` | A sliding switch. The title is on the leading side and the switch at the trailing edge, filling the width offered. The default. | Preview: ignores taps on iOS today |
+| `checkbox` | A box with a check mark before the title. It hugs its title. | Available on iOS |
 
 ## Modifiers
 

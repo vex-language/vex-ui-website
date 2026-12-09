@@ -3,8 +3,8 @@ title: Animation
 description: Animate state changes with animate and springs, animate views in and out with transitions, and respect the user's reduced motion setting.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
 
 In Vex UI you don't animate views directly. You change state inside [`animate`](/docs/api/animation/animate), and every view property that changes as a result moves smoothly from its old value to its new one. The animations run on Core Animation on iOS and on Android's property animators, off the main thread, so they stay smooth while your code keeps working.

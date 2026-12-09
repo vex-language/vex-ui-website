@@ -5,8 +5,8 @@ description: Tracks which text input has the keyboard, moves focus between field
 
 <Platforms ios="becomeFirstResponder, resignFirstResponder" android="requestFocus, InputMethodManager" />
 
-<Callout type="info" title="Available">
-  Focus works on iOS and Android, and in headless tests.
+<Callout type="warn" title="Preview">
+  Built, but not yet checked in a fresh app. Android: preview, not yet checked on a device.
 </Callout>
 
 One binding tracks focus for a group of inputs. Link each input to a value with `.focused(binding, equals: value)`. When the user taps an input, the binding becomes its value; when it loses focus, the binding becomes `nil`. Setting the binding from code moves the focus to the input with that value, and setting it to `nil` hides the keyboard.

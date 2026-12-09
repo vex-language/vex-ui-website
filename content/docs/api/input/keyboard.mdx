@@ -5,8 +5,8 @@ description: Choose the keyboard, the return key, autofill, capitalisation, corr
 
 <Platforms ios="UITextInputTraits" android="inputType, imeOptions and autofill hints" />
 
-<Callout type="info" title="Available">
-  These modifiers work on iOS and Android, and in headless tests.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
 </Callout>
 
 The settings of the keyboard and of text entry are environment modifiers. Each applies to every text input below the view it is called on: [`TextField`](/docs/api/input/text-field), its secure form, and [`TextEditor`](/docs/api/input/text-editor). Call them on one field, or once on a form for all of its fields. The nearest modifier wins.

@@ -3,6 +3,10 @@ title: Performance
 description: Measure your app in release builds, keep rebuilds small, and make lists, images, start-up and app size fast.
 ---
 
+<Callout type="warn" title="Preview">
+  No performance numbers have been measured in a fresh app yet; measuring them is planned. Android: preview, not yet checked on a device.
+</Callout>
+
 A Vex UI app is compiled to machine code and draws with the platform's own widgets, so a straightforward app is fast without special effort. When a screen does stutter, the cause is almost always one of a few things: too much rebuilding, slow work inside `body`, lists without stable identity, or large images. This page shows how to find each one and fix it.
 
 ## Measure first
@@ -145,7 +149,7 @@ struct TaskStats: View {
 Decoding a large image takes time and memory. A photo from a modern phone is 12 megapixels, about 48 MB once decoded.
 
 - Ship assets at the size they are shown, with `@2x` and `@3x` variants. See [Assets](/docs/api/images/assets).
-- For images from the network, ask the server for a size close to the size on screen. [`Image.url`](/docs/api/images/image) decodes off the main thread and caches the result.
+- For images from the network, ask the server for a size close to the size on screen. [`Image.url`](/docs/api/images/image) is designed to decode off the main thread and cache the result; it doesn't finish loading yet.
 - Give images a fixed `.frame` or `.aspectRatio` so the layout doesn't jump when they load.
 
 ## Animations

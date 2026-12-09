@@ -3,6 +3,10 @@ title: Size and flex
 description: Modifiers that set a view's size, stretch it to fill its parent, or share free space between siblings.
 ---
 
+<Callout type="warn" title="Preview">
+  Frames work in a fresh app on the iOS simulator, but `.flex()` on the children of a `Row` collapses them to zero width; a fix is being made. Android: preview, not yet checked on a device.
+</Callout>
+
 Every view has a natural size: the size its content needs. A `Text` is as wide as its string, an `Icon` is as large as its `size`. The modifiers on this page change that size. They work the same way on iOS and Android, because layout is computed in Vex with one flex-style model.
 
 Layout runs in two steps. A parent offers each child a size, and the child chooses its own size within that offer. `.frame` fixes what a view chooses, `.frameLimits` bounds it, `.fill` takes the whole offer, `.flex` changes how a [`Row`](/docs/api/layout/row) or [`Column`](/docs/api/layout/column) shares its free space, and `.aspectRatio` locks a width-to-height ratio.
@@ -153,6 +157,10 @@ Text("Overdue").fixedSize(.horizontal)
 ## `.flex(grow: float = 1)`
 
 Inside a `Row` or `Column`, `.flex` makes a child take a share of the free space along the container's axis. The free space is what remains after every child without `flex` has its natural size, every flex child has its minimum, and the spacing is subtracted. It is then divided between flex children in proportion to their `grow` values.
+
+<Callout type="warn" title="Preview">
+  Known problem: on the iOS simulator, flexed children of a `Row`, including `Spacer`s, collapse to zero width today instead of sharing the row. A fix is being made.
+</Callout>
 
 <TypeTable
   type={{

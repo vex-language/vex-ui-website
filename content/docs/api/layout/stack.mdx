@@ -5,6 +5,10 @@ description: Layers its children on top of each other, from back to front.
 
 <Platforms ios="none (layout only)" android="none (layout only)" />
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `Stack` places its children in the same space, one over the other. The first child is at the back and the last child is at the front. Use it for badges on icons, text over images, overlays, and floating action buttons.
 
 A stack is as large as its largest child. Children with `.fill()` are then sized to the stack, and every child is placed inside that area according to `alignment`. A stack creates no native view of its own; its children are placed directly in the nearest native parent unless the stack needs a container for a background, clipping or a tap handler.

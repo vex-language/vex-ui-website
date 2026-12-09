@@ -3,8 +3,8 @@ title: How Vex UI works
 description: The layers of a Vex UI app, how a tap becomes a change on screen, what runs on which thread, and what the app commands do.
 ---
 
-<Callout type="info" title="Design, not yet released">
-  This page describes the framework's design. Vex UI isn't released yet, and details may change before it is.
+<Callout type="warn" title="Preview">
+  This page describes the framework's design, which is built and runs on the iOS simulator. Vex UI isn't released yet, and details may change before it is. Android: preview, not yet checked on a device.
 </Callout>
 
 Vex UI apps are plain Vex. Your views, state and layout are ordinary structs and closures, and Vex compiles to C, which calls the platform directly. There is no bridge and no drawing engine: what appears on screen are real UIKit views on iOS and real Android views on Android.
