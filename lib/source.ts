@@ -15,6 +15,8 @@ const mdxOptions = applyMdxPreset({
     themes: { light: vexTheme as never, dark: vexTheme as never },
     langs: [vexGrammar as never, 'sh', 'bash', 'json', 'yaml', 'toml', 'xml', 'swift', 'kotlin'],
     icon: { extend: { vex: vexIcon } },
+    // Lets analytics name the language of a copied block.
+    addLanguageClass: true,
   },
 });
 
