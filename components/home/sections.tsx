@@ -250,7 +250,7 @@ export async function Workflow() {
           />
           <ul className="grid gap-5">
             <CheckItem title="Hot reload" status="Preview">
-              See changes in the running app on an iOS simulator without restarting it. A reload takes 10 to 15 seconds today.
+              See changes in the running app on an iOS simulator without restarting it. The first reload takes 10 to 15 seconds; later small changes take 1 to 3.
             </CheckItem>
             <CheckItem title="DevTools" status="Planned">Inspect layouts, follow state changes and profile performance.</CheckItem>
             <CheckItem title="Editor support" status="Preview">

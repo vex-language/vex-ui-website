@@ -52,7 +52,7 @@ index out of range: index 3, length 3
   at todo.TodoApp.body (lib/todo/app.vx:12:9)
 ```
 
-The same message and stack trace appear in the terminal, and `vex run` offers to restart the app. Fix the code and save: the next [hot reload](/docs/get-started/hot-reload) restarts the app with the fixed code. A run-time error can't be caught, so state from before the error is gone.
+The same message and stack trace appear in the terminal, and `vex run` offers to restart the app. Fix the code, save and reload: the next [hot reload](/docs/get-started/hot-reload) restarts the app with the fixed code. A run-time error can't be caught, so state from before the error is gone.
 
 In release builds, a run-time error ends the app, and the stack trace goes to the platform's crash reports. See [Crashes in release builds](#crashes-in-release-builds).
 
@@ -95,7 +95,7 @@ When execution stops, you can:
 
 Breakpoints in `body` stop every time the view rebuilds, which can be often. Use a conditional breakpoint, or set the breakpoint in the event handler or method that changes the state instead.
 
-Hot reload keeps working during a debug session. Breakpoints move with your code when you edit and save.
+Hot reload keeps working during a debug session. Breakpoints move with your code when you edit and reload.
 
 ## Common problems
 

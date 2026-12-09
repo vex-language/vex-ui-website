@@ -4,7 +4,7 @@ description: Run your app on the iOS Simulator or an iPhone, choose a device, an
 ---
 
 <Callout type="info" title="Available on iOS simulators">
-  `vex devices` and `vex run` are available for iOS simulators: they have been seen building and running a fresh app there. Hot reload is in preview, since a reload takes 10 to 15 seconds today. Running from the VS Code extension and from Xcode is in preview, and running on an iPhone is planned.
+  `vex devices` and `vex run` are available for iOS simulators: they have been seen building and running a fresh app there. Hot reload is in preview: the first reload takes 10 to 15 seconds, and so do large changes; later small changes take 1 to 3 seconds. Running from the VS Code extension and from Xcode is in preview, and running on an iPhone is planned.
 </Callout>
 
 `vex run --target ios` builds your app for iOS, installs it on a simulator or a connected iPhone, starts it, and keeps a session open for [hot reload](/docs/get-started/hot-reload) and [DevTools](/docs/testing/devtools). iOS builds need a Mac with Xcode; see [Install](/docs/get-started/install).

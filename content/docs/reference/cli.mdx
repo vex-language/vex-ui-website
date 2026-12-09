@@ -63,7 +63,7 @@ The name must be lowercase letters, digits and underscores, starting with a lett
 
 Builds the app in debug mode, installs it on a device, launches it, streams its logs and keeps a hot reload session open.
 
-`vex run` for apps is available on iOS simulators. Hot reload is in preview: it works there, but a reload can take 10 to 15 seconds, more for the first one and for large changes. Running on Android is in preview too: it exists, but hasn't been checked in a fresh app yet. The VS Code extension runs apps the same way with **F5**; see [hot reload](/docs/get-started/hot-reload).
+`vex run` for apps is available on iOS simulators. Hot reload is in preview: it works there, but the first reload takes 10 to 15 seconds, and so do large changes; later small changes take 1 to 3 seconds. Running on Android is in preview too: it exists, but hasn't been checked in a fresh app yet. The VS Code extension runs apps the same way with **F5**; see [hot reload](/docs/get-started/hot-reload).
 
 ```sh
 vex run [--device <id or name>] [--target ios|android] [--release] [--machine]
@@ -88,7 +88,7 @@ While `vex run` is running, press these keys in the terminal:
 | `R` | Hot restart: restarts the app from `main`, resetting all state. |
 | `q` | Stops the app and quits. |
 
-In the terminal, press `r` to reload; the VS Code extension also reloads when you save. See [hot reload](/docs/get-started/hot-reload).
+In the terminal, saving a file doesn't reload: press `r`. The VS Code extension is meant to reload when you save, but that hasn't been checked in a fresh app yet. See [hot reload](/docs/get-started/hot-reload).
 
 The first build of a new app takes a few minutes, while the framework and its native projects are compiled; later builds reuse that work.
 
