@@ -1,11 +1,11 @@
 ---
 title: Your first app
 description: Create a project with vex new --app, run it on a simulator, and grow it into a small Todo app with hot reload.
-badge: Planned
+badge: Preview
 ---
 
-<Callout type="warn" title="Planned">
-  `vex new --app` and `vex run` for apps aren't built yet; they are being built in the Vex toolchain. Today you create the project with **Vex UI: New App…** in the [Vex UI VS Code extension](/docs/get-started/editor-setup#the-vex-ui-extension), and run it on an iOS simulator with **F5**, with [hot reload](/docs/get-started/hot-reload), as [Run on a simulator today](/docs/get-started/run-on-ios#run-on-a-simulator-today) shows. Their details may change before they land.
+<Callout type="warn" title="Preview">
+  Creating and running the project with `vex new --app` and `vex run` is available on iOS simulators. The Todo steps after that use parts that aren't ready yet: `List` with `id:` is planned, [`.flex()`](/docs/api/layout/frame-and-flex) collapses row children to zero width today, and `.toolbar` is planned, so the finished app doesn't build yet. Android: preview, not yet checked on a device.
 </Callout>
 
 This page walks you through creating a Vex UI app and turning it into the **Todo** app that the rest of the guides build on. By the end you will have a screen with a text field, a list of tasks you can tick off, and a button that clears finished tasks, running on a simulator or emulator.
@@ -115,7 +115,7 @@ Leave `vex run` running for the rest of this page.
 
 ## Build the Todo app
 
-Now replace the counter with a list of tasks, one step at a time. Save the file after each step: `vex run` notices the change and [hot reloads](/docs/get-started/hot-reload) the app, usually in well under a second, without losing what is on screen.
+Now replace the counter with a list of tasks, one step at a time. Save the file after each step: `vex run` notices the change and [hot reloads](/docs/get-started/hot-reload) the app without losing what is on screen. A reload takes 10 to 15 seconds today; making it faster is planned.
 
 <Steps>
 <Step>

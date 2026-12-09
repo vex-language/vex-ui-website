@@ -3,6 +3,10 @@ title: Release checklist
 description: What to check before each release of your app to the App Store and Google Play.
 ---
 
+<Callout type="warn" title="Planned">
+  Store builds are planned, so this checklist describes the planned release flow.
+</Callout>
+
 Store reviews catch some problems, but not the ones your users will notice first: a crash on an older phone, a screen that breaks at a large text size, a staging server left in a release build. Work through this list before each release. Most of it takes minutes once it is habit, and much of it can run in [continuous delivery](/docs/deploy/continuous-delivery).
 
 ## Code and tests
@@ -36,7 +40,7 @@ version = "1.3.0+15"
 
 ## Test the release build on devices
 
-Build in release mode and install it on real phones. Debug builds behave differently enough that this step catches problems nothing else does. `vex run` on devices is planned; until then, open `ios/Runner.xcodeproj`, set the Runner scheme's **Run** action to the Release configuration, and run it on an iPhone.
+Build in release mode and install it on real phones. Debug builds behave differently enough that this step catches problems nothing else does. `vex run` on iPhones is planned, and on Android phones it is in preview; until it's available, open `ios/Runner.xcodeproj`, set the Runner scheme's **Run** action to the Release configuration, and run it on an iPhone.
 
 ```sh
 vex run --release --device "Ann's iPhone"

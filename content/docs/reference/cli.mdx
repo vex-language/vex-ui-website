@@ -3,37 +3,41 @@ title: Command line
 description: Every vex command for creating, running, testing and building Vex UI apps.
 ---
 
+<Callout type="warn" title="Preview">
+  Each command has its own status: see the Status column of the [overview](#overview). Android: preview, not yet checked on a device.
+</Callout>
+
 The `vex` command comes with the Vex UI SDK. Every command is a `vex` command: the framework has no tool of its own. It is installed into the SDK as the extension `ui`, and adds to `vex` what apps need. Run `vex help` for a summary, or `vex help <command>` for the options of one command.
 
-`vex new`, `vex run`, `vex build`, `vex test` and `vex clean` are the language's own commands. An app project is one with an `ios/` or `android/` folder at its root. In an app project, `vex` hands `run`, `build`, `test` and `clean` to the framework, so `vex run` in an app folder runs the app on a phone and in a program folder runs the program. `vex help run` prints the language's help followed by "In an app project:" and the app options. The framework adds only two commands of its own: `vex devices` and `vex logs`.
+`vex new`, `vex run`, `vex build`, `vex test` and `vex clean` are the language's own commands. An app project is one with an `[app]` table in its `package.toml`, which `vex new --app` writes. In an app project, `vex` hands `run`, `build`, `test` and `clean` to the framework, so `vex run` in an app folder runs the app on a phone and in a program folder runs the program. `vex help run` prints the language's help followed by "In an app project:" and the app options. The framework adds only two commands of its own: `vex devices` and `vex logs`.
 
 `check`, `fmt`, `doc` and `get` work on app projects unchanged: an app is ordinary Vex. Commands that work on a project look for `package.toml` in the current folder and its parents, so you can run them from any folder inside the project.
 
 Flags follow the language's spelling: single-dash `-filter` and `-timeout` for `vex test`, double-dash elsewhere.
 
-Most of the app commands are still being built. The language's commands work today, and so does `vex build --xcode`, the step Xcode's build phase runs. Commands and options that aren't built yet say so in their section; their details may change before they land. `vex new --app` and `vex run` for apps are being built in the Vex toolchain. Until they land, the Vex UI VS Code extension creates apps with **Vex UI: New App…** and runs them on iOS simulators with **F5**, with hot reload; see [run on iOS](/docs/get-started/run-on-ios#run-on-a-simulator-today).
+Each command's status below follows what has been seen working in a fresh app made with `vex new --app`. **Available** means seen working there, on the platform named. **Preview** means the command exists but hasn't been checked that way yet, or has known problems. **Planned** means it isn't built yet, and its details may change before it lands. Android hasn't been checked in a fresh app yet, so every app command is in preview there.
 
 ## Overview
 
 | Command | What it does | Status |
 |---|---|---|
-| [`vex new --app`](#vex-new) | Creates a new app. | Planned |
-| [`vex run`](#vex-run) | Builds the app in debug mode, runs it on a device and starts hot reload. | Planned for apps; iOS simulators, with hot reload, from the VS Code extension today |
-| [`vex devices`](#vex-devices) | Lists and boots simulators, emulators and connected phones. | Planned |
-| [`vex logs`](#vex-logs) | Streams an app's logs from a device. | Planned |
-| [`vex build`](#vex-build) | Builds a release for the App Store, Google Play or a simulator. | `--xcode` available; app targets planned |
-| [`vex test`](#vex-test) | Runs tests on the headless backend, or on a device. | Headless available; `--device` planned |
-| [`vex doctor`](#vex-doctor) | Checks the SDK, Xcode, the Android SDK, devices and the project. | Language checks available; app checks planned |
+| [`vex new --app`](#vex-new) | Creates a new app. | Available |
+| [`vex run`](#vex-run) | Builds the app in debug mode, runs it on a device and starts hot reload. | Available on iOS simulators; hot reload and Android in preview |
+| [`vex devices`](#vex-devices) | Lists and boots simulators, emulators and connected phones. | Available for listing; `--boot` and `--watch` in preview |
+| [`vex logs`](#vex-logs) | Streams an app's logs from a device. | Preview |
+| [`vex build`](#vex-build) | Builds the app for a simulator, or a release for the App Store or Google Play. | `--target ios-sim` and `--xcode` available; store builds planned |
+| [`vex test`](#vex-test) | Runs tests on the headless backend, or on a device. | Headless available; `--device` in preview |
+| [`vex doctor`](#vex-doctor) | Checks the SDK, Xcode, the Android SDK, devices and the project. | Available |
 | [`vex get`](#vex-get) | Downloads the dependencies in `package.toml`. | Available |
 | [`vex bind`](#vex-bind) | Writes Vex declarations for C headers. | `c` available; `ios` and `android` planned |
-| [`vex clean`](#vex-clean) | Deletes `build/`, the generated native files and the build caches. | Planned for apps |
+| [`vex clean`](#vex-clean) | Deletes `build/`, the generated native files and the build caches. | Preview for apps |
 | [`vex fmt`](#vex-fmt) | Formats Vex source files. | Available |
 | [`vex check`](#vex-check) | Type-checks the project and reports problems. | Available |
 | [`vex version`](#vex-version) | Prints the versions of Vex and the framework. | Available |
 
 ## vex new
 
-`vex new --app` is planned. Until it lands, create an app with **Vex UI: New App…** in the [VS Code extension](/docs/get-started/editor-setup#the-vex-ui-extension), which writes the same project.
+`vex new --app` is available. **Vex UI: New App…** in the [VS Code extension](/docs/get-started/editor-setup#the-vex-ui-extension) writes the same project.
 
 Creates a project in a new folder named after the project. `--app` is short for `--template app`, and sits beside the language's `--lib`: `vex new todo` makes a program, `vex new --lib charts` a package, and `vex new --app todo` an app.
 
@@ -59,7 +63,7 @@ The name must be lowercase letters, digits and underscores, starting with a lett
 
 Builds the app in debug mode, installs it on a device, launches it, streams its logs and keeps a hot reload session open.
 
-`vex run` for apps is planned. In a program folder `vex run` works today. Until it handles apps, run them on iOS simulators from the VS Code extension with **F5**, where hot reload and hot restart work today; see [hot reload](/docs/get-started/hot-reload).
+`vex run` for apps is available on iOS simulators. Hot reload is in preview: it works there, but a reload can take 10 to 15 seconds, more for the first one and for large changes. Running on Android is in preview too: it exists, but hasn't been checked in a fresh app yet. The VS Code extension runs apps the same way with **F5**; see [hot reload](/docs/get-started/hot-reload).
 
 ```sh
 vex run [--device <id or name>] [--target ios|android] [--release] [--machine]
@@ -84,20 +88,15 @@ While `vex run` is running, press these keys in the terminal:
 | `R` | Hot restart: restarts the app from `main`, resetting all state. |
 | `q` | Stops the app and quits. |
 
-Saving a file in a connected editor triggers a hot reload too. See [hot reload](/docs/get-started/hot-reload).
+In the terminal, press `r` to reload; the VS Code extension also reloads when you save. See [hot reload](/docs/get-started/hot-reload).
 
-```text
-$ vex run --target ios
-Building todo for iPhone 16 (simulator)... 3.1s
-Launching on iPhone 16...
-Hot reload ready. r reload · R restart · q quit
-```
+The first build of a new app takes a few minutes, while the framework and its native projects are compiled; later builds reuse that work.
 
 With `--machine`, stdout carries one JSON object per line for build progress, the device, log lines, reload results and the exit, and stdin takes the commands `reload`, `restart` and `stop`.
 
 ## vex devices
 
-Lists every place an app can run: connected phones, simulators and emulators, running or not. `vex devices` is planned.
+Lists every place an app can run: connected phones, simulators and emulators, running or not. Listing is available; `--boot` and `--watch` are in preview.
 
 ```sh
 vex devices [--json] [--watch] [--boot <id or name>]
@@ -123,7 +122,7 @@ Simulators and emulators are created in Xcode and Android Studio; `vex` lists an
 
 ## vex logs
 
-Streams the app's logs from a device without building or reinstalling it, for an app started from the home screen or by `vex test`. `vex logs` is planned.
+Streams the app's logs from a device without building or reinstalling it, for an app started from the home screen or by `vex test`. `vex logs` is in preview: it exists, but hasn't been checked in a fresh app yet.
 
 ```sh
 vex logs [--device <id or name>]
@@ -135,7 +134,7 @@ vex logs [--device <id or name>]
 
 Builds the app for a store or a simulator. `--target` is required, because an app has no platform to default to.
 
-`vex build` for app targets is planned, and Android builds come later than iOS. `vex build --xcode`, which Xcode's build phase runs, works today; see [building from Xcode](#building-from-xcode).
+`vex build --target ios-sim` is available and writes `build/ios-sim/Runner.app`. `vex build --xcode`, which Xcode's build phase runs, is available too; see [building from Xcode](#building-from-xcode). `vex build --config-only` writes the files that are never committed (`ios/Vex`, `android/vex.properties` and the Gradle wrapper), so the projects build in Xcode and Gradle. Store builds, `--target ios` and `--target android`, are planned: until they land, build for devices and the stores from `ios/Runner.xcodeproj` in Xcode or from `android/` with Gradle. The options below describe their planned shape.
 
 ```sh
 vex build --target ios [--export app-store|ad-hoc|development] [--debug] [--build-name <version>] [--build-number <n>]
@@ -173,7 +172,7 @@ Output goes to `build/<target>/`, named after the app:
 | Target | Output |
 |---|---|
 | `ios` | `build/ios/<Name>.ipa`, and the debug symbols in `build/ios/<Name>.app.dSYM` |
-| `ios-sim` | `build/ios-sim/<Name>.app`, installed with `xcrun simctl install` |
+| `ios-sim` | `build/ios-sim/Runner.app`, installed with `xcrun simctl install` |
 | `android` | `build/android/<name>.aab`, or the APK with `--format apk`, and the debug symbols in `build/android/native-debug-symbols.zip` |
 
 ```text
@@ -201,7 +200,7 @@ vex build --xcode --platform iphonesimulator --archs arm64 --configuration Debug
 
 ## vex test
 
-Runs tests. Without `--device`, it runs the language's `vex test`: the project's `*_test.vx` files on the headless backend, on your Mac or PC. It leaves `integration_test/` out; `vex test integration_test` runs those tests on your computer, and `vex test integration_test/flows` one folder of them. With `--device`, it builds a test app holding those tests and the whole-app tests in `integration_test/`, runs it on the device with native views, and reports the results in the same format. `--device` is planned.
+Runs tests. Without `--device`, it runs the language's `vex test`: the project's `*_test.vx` files on the headless backend, on your Mac or PC. It leaves `integration_test/` out; `vex test integration_test` runs those tests on your computer, and `vex test integration_test/flows` one folder of them. With `--device`, it builds a test app holding those tests and the whole-app tests in `integration_test/`, runs it on the device with native views, and reports the results in the same format. `--device` is in preview: it exists, but hasn't been checked in a fresh app yet.
 
 ```sh
 vex test [-filter <text>] [-timeout <seconds>]
@@ -210,7 +209,7 @@ vex test --device <id or name> [-filter <text>] [-timeout <seconds>]
 
 | Option | Meaning |
 |---|---|
-| `--device <id or name>` | Runs the tests, and those in `integration_test/`, on this device, simulator or emulator. Planned. |
+| `--device <id or name>` | Runs the tests, and those in `integration_test/`, on this device, simulator or emulator. Preview. |
 | `-filter <text>` | Runs only the tests whose names contain `text`. |
 | `-timeout <seconds>` | Fails a test that runs longer. The default is 30. |
 | `--update-snapshots` | Rewrites the stored `.snap` files with the current output instead of comparing. |
@@ -228,7 +227,7 @@ The exit status is 1 when a test fails. See [ViewTester](/docs/api/testing/view-
 
 ## vex doctor
 
-Checks everything needed to build and run apps and prints what is missing, with the steps to fix it. It runs the language's checks first, then the framework's, printed under `ui` in the same format. The language's checks work today; the framework's are planned.
+Checks everything needed to build and run apps and prints what is missing, with the steps to fix it. It runs the language's checks first, then the framework's, each marked `ui:` in the same format. Both are available.
 
 ```sh
 vex doctor
@@ -236,21 +235,19 @@ vex doctor
 
 ```text
 Doctor summary (to see all details, run vex doctor -v):
-[✓] Vex (0.9.4)
-[✓] C toolchain - builds Vex programs (Apple clang 17.0.0)
+[✓] Vex (0.3.0)
+[✓] C toolchain - builds Vex programs (Apple clang 21.0.0)
 [✓] git - downloads packages for vex get (git 2.50.1)
-[✓] Xcode - builds iOS apps (Xcode 26.1)
-[✓] Android toolchain - builds Android apps (NDK 27.1)
-
-ui 0.3.0
-[✓] Xcode, for iOS apps (Xcode 26.1)
-[✓] iOS simulators (3 runtimes)
-[✓] Android SDK, for Android apps (platform 35)
-[!] Android emulators
-    ! No Android virtual device and no connected phone
-      Create one in Android Studio under Device Manager
-[✓] Connected phones (1)
-[✓] This app (com.acme.todo)
+[✓] Xcode - builds iOS apps (Xcode 26.4)
+[!] Android toolchain - builds Android apps (NDK 28.0.12433566)
+    ! Java 11 is too old; Android builds need JDK 17 or newer
+      Set $JAVA_HOME to Android Studio's JDK
+[✓] ui: Xcode, for iOS apps
+[✓] ui: iOS simulators
+[✓] ui: Android SDK, for Android apps
+[✓] ui: Android emulators
+[✓] ui: Connected phones
+[✓] ui: This app
 
 ! Doctor found issues in 1 category.
 ```
@@ -311,7 +308,7 @@ A `bind` entry in the [`[c]` section](/docs/reference/manifest#c) of `package.to
 
 In an app project, deletes the project's `build/` folder, with the build outputs and the Xcode and Gradle build caches, and the generated `ios/Vex/Generated.xcconfig` and `android/vex.properties`, then does what `vex clean` does everywhere: removes the build cache and the downloaded packages. It never touches a committed file; the next build writes the generated files again. Run it when a build behaves unexpectedly after changing Xcode or the Android SDK.
 
-`vex clean` for apps is planned. In other projects it works today.
+`vex clean` for apps is in preview. It also removes the shared package and build caches in `~/Library/Caches/vex`, which breaks hot reload in a `vex run` that is still open; a fix is being made. In other projects it works today.
 
 ```sh
 vex clean [--build] [--packages]
@@ -334,17 +331,10 @@ vex fmt --check    # lists unformatted files and exits with 1, for CI
 
 ## vex check
 
-Type-checks the whole project without building it and prints errors and warnings, such as unused state or a modifier that has no effect. It also checks [translations](/docs/platform/internationalization): it warns about keys passed to `tr` that no file in `l10n/` defines, and about keys defined in `en.json` that the code never uses.
+Type-checks the whole project without building it and prints errors and warnings. Checking [translations](/docs/platform/internationalization), which are planned, comes with them: warnings about keys passed to `tr` that no file in `l10n/` defines, and about keys defined in `en.json` that the code never uses.
 
 ```sh
 vex check
-```
-
-```text
-lib/task_row.vx:14:9: warning: State 'editing' is never read
-lib/todo_screen.vx:31:18: warning: Translation key 'tasks.titel' is not defined in any file in l10n/
-l10n/en.json:12:3: warning: Translation key 'tasks.archived' is never used
-3 warnings
 ```
 
 The exit status is 1 when there are errors. Editors show the same results live through the language server; see [editor setup](/docs/get-started/editor-setup).
@@ -355,8 +345,8 @@ Prints the version of Vex and then of each installed extension.
 
 ```text
 $ vex version
-vex 0.1.0
-ui 0.3.0
+vex 0.3.0
+ui 0.1.0
 ```
 
 ## Environment variables
