@@ -79,15 +79,32 @@ export function IconTile({ icon: Icon, size = 44 }: { icon: LucideIcon; size?: n
   );
 }
 
-/// A row with a check mark, a bold title and an optional description.
-export function CheckItem({ title, children }: { title: string; children?: React.ReactNode }) {
+/// How far a feature has got: seen working in a real app, built but unproven, or not built.
+export type Status = 'Available on iOS' | 'Preview' | 'Planned';
+
+const statusStyles: Record<Status, string> = {
+  'Available on iOS': 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+  Preview: 'bg-orange-50 text-ember-deep dark:bg-orange-950 dark:text-orange-200',
+  Planned: 'bg-chip text-muted',
+};
+
+/// A small rounded label with a feature's [Status].
+export function StatusPill({ status, className = '' }: { status: Status; className?: string }) {
+  return <span className={`inline-flex shrink-0 rounded-full px-2.5 py-[3px] text-[11px] font-semibold whitespace-nowrap ${statusStyles[status]} ${className}`}>{status}</span>;
+}
+
+/// A row with a check mark, a bold title, an optional [status] and an optional description.
+export function CheckItem({ title, status, children }: { title: string; status?: Status; children?: React.ReactNode }) {
   return (
     <li className="flex items-start gap-3.5">
       <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ember/8 text-ember dark:bg-ember/14 dark:text-apricot">
         <CheckIcon className="size-3.5" strokeWidth={2.2} />
       </span>
       <div>
-        <p className="font-semibold">{title}</p>
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold">
+          {title}
+          {status && <StatusPill status={status} />}
+        </p>
         {children && <p className="mt-1 text-[15px] leading-[23px] text-muted">{children}</p>}
       </div>
     </li>
