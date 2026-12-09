@@ -5,6 +5,10 @@ description: Displays one or more lines of read-only text.
 
 <Platforms ios="UILabel" android="TextView" />
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `Text` shows a string. It wraps onto as many lines as it needs, uses the environment's font, which is the body text style unless a `.font` above sets another, and the primary text colour, and it scales with the user's preferred text size. Use it for titles, labels, descriptions and any other text the user reads but doesn't edit.
 
 The string is plain text. Interpolate values with braces, and use [`Text.spans`](/docs/api/text/spans) when parts of the text need different styles or links.

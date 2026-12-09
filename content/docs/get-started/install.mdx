@@ -7,7 +7,7 @@ badge: Planned
 import { InstallCommand, NextPage, ReleaseNote } from '@/components/install';
 
 <ReleaseNote label="Planned">
-  Vex UI has no release yet, so this command doesn't work today. It's the planned way to install, and the command may change before the first release.
+  Vex UI has no release yet, so the install command below stops with "couldn't find the newest release". It's the planned way to install, and it may change before the first release. To try Vex UI today, see [Before the first release](#before-the-first-release).
 </ReleaseNote>
 
 <Steps>
@@ -56,7 +56,7 @@ cd hello
 vex run
 ```
 
-`vex run` builds the app, starts it on a simulator or emulator and keeps [hot reload](/docs/get-started/hot-reload) running. When the app opens, everything works.
+`vex run` builds the app, starts it on a simulator or emulator and keeps [hot reload](/docs/get-started/hot-reload) running. The first build takes a few minutes. `vex new --app` and `vex run` are available on iOS simulators; Android is in preview.
 
 </Step>
 </Steps>
@@ -64,6 +64,10 @@ vex run
 <Callout title="Didn't work?">
 That's our bug, not yours. Run `vex doctor -v` to see what it found and where. If it doesn't explain the problem, [open an issue](https://github.com/vex-language/vex-ui/issues/new) and paste what you saw.
 </Callout>
+
+## Before the first release
+
+Until there is a release, Vex UI can be installed from its source, for contributors and early testers. You need the [Vex SDK](https://vexlang.org/docs/install) first. The [vex-ui repository's README](https://github.com/vex-language/vex-ui#making-apps) shows how `tools/install-extension.sh` installs a checkout into that SDK, so its `vex` gains `vex new --app`, `vex run` and the other app commands. A checkout follows the framework's main branch, so it can break, and it is tested with the Vex commit in its `VEX_COMMIT` file.
 
 ## Platform tools
 

@@ -5,6 +5,10 @@ description: Arranges its children in rows and columns, with a fixed or adaptive
 
 <Platforms ios="none (layout only)" android="none (layout only)" />
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `Grid` lays out its children in a two-dimensional grid, filling each row from leading to trailing before starting the next. Use it for photo galleries, dashboards, tag clouds and category pickers.
 
 `columns` picks the rule for the number of columns. With `.fixed(count:)`, the grid always has that many equal columns. With `.adaptive(minWidth:)`, the grid fits as many columns as it can where each is at least that wide, so it shows two columns on a phone and five on a tablet without extra code. The rule is a value, so an app can compute it, for example from a [`SizeReader`](/docs/api/layout/geometry-reader).

@@ -3,6 +3,10 @@ title: Adaptive layouts
 description: Make one set of views work on phones and tablets, in portrait and landscape, at every text size and on both platforms.
 ---
 
+<Callout type="warn" title="Preview">
+  Layouts adapt on rotation in a fresh app on the iOS simulator, but the template app overlaps itself in landscape. `Environment` values for text scale and safe area, used here, are planned. Android: preview, not yet checked on a device.
+</Callout>
+
 A Vex UI app runs on small phones, large phones, tablets and foldables, in portrait and landscape, at text sizes from tiny to huge, and on two platforms. Most of the work is done by the [layout model](/docs/ui/layout): flexible views, wrapping text and adaptive grids fit the space they are given. For the rest, you read the available size and the environment, and choose a different arrangement.
 
 This page makes the Todo app adaptive: a task list that shows the details beside it on a tablet, a grid of project cards that adds columns as space allows, rows that stack at large text sizes, and small differences between iOS and Android.

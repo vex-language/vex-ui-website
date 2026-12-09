@@ -3,6 +3,10 @@ title: Theme
 description: App-wide colours, fonts, corner radii and spacing, set for a subtree with .theme and read through the environment.
 ---
 
+<Callout type="warn" title="Preview">
+  Built, but not yet checked in a fresh app. Android: preview, not yet checked on a device.
+</Callout>
+
 A `Theme` collects the design decisions of your app in one value: the colour of each semantic role, the font of each text style, corner radii and spacing steps. Built-in views read their colours and fonts from the nearest theme, so changing the theme restyles buttons, links, text and your own views together.
 
 Set a theme with the `.theme` modifier, usually on the root view in `main`, and read it in your own views through `Environment.current().theme`. Every field has a default that matches the platform, so you only name what you change.

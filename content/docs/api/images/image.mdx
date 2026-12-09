@@ -6,7 +6,7 @@ description: Displays a picture from the app's assets, a URL, or raw bytes.
 <Platforms ios="UIImageView" android="ImageView" />
 
 <Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+  Images from `assets/` work in a fresh app on the iOS simulator. `Image.url` stays on its loading state and never fails, even for a 404; a fix is being made. Images from bytes and files haven't been checked yet. Android: preview, not yet checked on a device.
 </Callout>
 
 `Image` shows a bitmap or vector picture. It loads from three sources: an image bundled in the app's [`assets/`](/docs/api/images/assets) folder, a remote URL, or bytes you already have in memory, such as a photo the user just took.

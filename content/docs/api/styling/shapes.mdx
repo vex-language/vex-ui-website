@@ -3,6 +3,10 @@ title: Shapes
 description: Draws rectangles, rounded rectangles, circles and capsules, filled and stroked, and clips views to the same outlines.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator, with gradients, borders and shadows. Android: preview, not yet checked on a device.
+</Callout>
+
 `Shape` is a view that draws an outline: a rectangle, a rounded rectangle, a circle or a capsule. It is one view with an `Outline` value rather than one type per shape, so `fill`, `stroke` and every modifier work the same for each outline, and an app can store an outline as data. The same `Outline` is what [`.clipShape`](/docs/api/styling/visual-modifiers#clipshapeoutline) takes.
 
 A shape has no size of its own. It takes the whole size it is offered on each axis, so you size it with `.frame`, `.fill`, a stack, or by putting it in `.backgroundContent` or `.overlay`.

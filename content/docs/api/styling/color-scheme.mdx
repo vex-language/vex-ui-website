@@ -3,13 +3,13 @@ title: ColorScheme
 description: Whether the interface is drawn in light or dark mode, read through the environment.
 ---
 
-<Callout type="warn" title="Partly available">
-  Reading the colour scheme with `Environment.current().colorScheme` works today. Forcing light or dark mode for the app or part of it, shown under [Choosing a scheme](#choosing-a-scheme), is planned and isn't designed yet.
+<Callout type="warn" title="Preview">
+  Colours switch between light and dark mode while the app runs, in a fresh app on the iOS simulator, but `Environment.current().colorScheme` stays `light` in dark mode; a fix is being made. Forcing light or dark mode, under [Choosing a scheme](#choosing-a-scheme), is planned. Android: preview, not yet checked on a device.
 </Callout>
 
 `ColorScheme` describes whether the interface is drawn in light or dark mode. Your app follows the system setting, and every [semantic colour](/docs/api/styling/color) and [dynamic colour](/docs/api/styling/color#colordynamiclightdark) switches when the user changes it, while the app is open, with no rebuild.
 
-Read the scheme in effect from `Environment.current().colorScheme` when a view needs to do something other than switch colours, such as pick a different image.
+Read the scheme in effect from `Environment.current().colorScheme` when a view needs to do something other than switch colours, such as pick a different image. Known problem: on the iOS simulator it reads `light` even in dark mode today; a fix is being made.
 
 ## Declaration
 

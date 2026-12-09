@@ -3,8 +3,8 @@ title: animate
 description: Animates every view change caused by the state updates inside a closure.
 ---
 
-<Callout type="warn" title="Preview">
-  This API isn't designed yet. It shows the planned shape, and its names and parameters may change.
+<Callout type="warn" title="Planned">
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
 
 `animate` wraps state changes so that the views they affect move to their new layout and appearance smoothly instead of jumping. You change state inside the closure exactly as you would without animation; the framework rebuilds the tree, works out which [animatable properties](/docs/api/animation/animatable-modifiers) changed, and animates them on the native animation system. Views that appear or disappear use their [transition](/docs/api/animation/transition).

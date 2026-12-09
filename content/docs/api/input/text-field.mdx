@@ -5,8 +5,8 @@ description: Lets the user enter a single line of text, shown or hidden.
 
 <Platforms ios="UITextField" android="EditText" />
 
-<Callout type="info" title="Available">
-  `TextField` and `TextField.secure` work on iOS and Android, and in headless tests.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator, as were secure fields. Known problem: VoiceOver reads only the placeholder as the field's label. Android: preview, not yet checked on a device.
 </Callout>
 
 `TextField` is a one-line input bound to a `string`. As the user types, the binding's value changes and views that read it rebuild. Setting the binding from code changes the text in the field. The placeholder shows while the field is empty.

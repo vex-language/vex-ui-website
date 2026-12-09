@@ -5,6 +5,10 @@ description: Takes up the free space along the axis of its containing row or col
 
 <Platforms ios="none (layout only)" android="none (layout only)" />
 
+<Callout type="warn" title="Preview">
+  A `Spacer` flexes to fill a row, and flexed children collapse to zero width today; a fix is being made. Android: preview, not yet checked on a device.
+</Callout>
+
 `Spacer` is an empty view that expands to fill the space left over in a [`Row`](/docs/api/layout/row) or [`Column`](/docs/api/layout/column). In a row it grows horizontally; in a column it grows vertically. Use it to push views to the edges, or to separate groups of views.
 
 Several spacers in the same container share the free space equally. A spacer outside a row or column takes no space. A spacer creates no native view.

@@ -3,6 +3,10 @@ title: Shared state
 description: Share data between screens with stores, cells and derived values from package:ui/state, passed down from main.
 ---
 
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. Android: preview, not yet checked on a device.
+</Callout>
+
 `State` belongs to one view and disappears with it. Most apps also have data that several screens need at once: the signed-in user, the contents of a cart, or in the Todo app the list of tasks that both the task list and the statistics tab show. That data lives in stores, from the [state package](/docs/state/state-package):
 
 ```vex

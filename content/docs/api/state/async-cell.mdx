@@ -5,7 +5,7 @@ badge: Planned
 ---
 
 <Callout type="warn" title="Planned">
-  `AsyncCell` and `Loadable` aren't built yet. They are part of the approved design of `package:ui/state`, and their API may change before they land. Until then, load data in a view's [`.task`](/docs/api/state/effects) and write the result to a cell or `State`.
+  Not built yet. This page shows the planned design; names and parameters may change before it lands.
 </Callout>
 
 An `AsyncCell<T>` holds the result of an async function: the signed-in user's profile, today's tasks from the server. Its `value` is a [`Loadable<T>`](#loadable), which is `loading` while the function runs, `loaded` when it returns and `failed` when it throws. Views `match` on it to show a spinner, the data or an error.

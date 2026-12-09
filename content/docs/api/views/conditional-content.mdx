@@ -3,6 +3,10 @@ title: Conditional content
 description: Shows, hides and repeats views inside builder blocks with if, ForEach, for and spread.
 ---
 
+<Callout type="warn" title="Preview">
+  Built, but not yet checked in a fresh app. Android: preview, not yet checked on a device.
+</Callout>
+
 Builder blocks are ordinary Vex code. Inside the trailing block of a container such as `Column`, `Row`, `List` or `Form`, each line is one child, and you can use `if`, `else`, `for`, `let`, `...spread` and `ForEach` to decide which children appear. There is no separate templating syntax.
 
 When state changes, the block runs again and Vex UI compares the result with the previous one. Views that appear are created, views that disappear are removed, and views that stay are updated in place.

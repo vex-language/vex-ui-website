@@ -24,7 +24,7 @@ import {
 import { AndroidIcon, GitHubIcon, VexMark } from '@/components/icons';
 import { highlight } from '@/lib/highlight';
 import { githubOrg, vexSite } from '@/lib/links';
-import { ArrowLink, ButtonLink, Card, CheckItem, CodeWindow, Eyebrow, Heading, IconTile, Section, ThemedImage } from './ui';
+import { ArrowLink, ButtonLink, Card, CheckItem, CodeWindow, Eyebrow, Heading, IconTile, Section, type Status, StatusPill, ThemedImage } from './ui';
 
 const todayScreen = `struct TodayScreen: View {
     tasks = State(sampleTasks)
@@ -61,6 +61,14 @@ export async function Hero() {
     <section className="bg-bg">
       <div className="mx-auto grid max-w-[1200px] items-center gap-16 px-4 pt-16 pb-20 md:px-0 md:pt-24 md:pb-28 lg:grid-cols-[600px_1fr] lg:gap-12">
         <div className="flex flex-col gap-7">
+          <Link
+            href="/docs#status"
+            className="inline-flex w-fit items-center gap-2.5 rounded-full border border-line bg-card py-1 pr-3.5 pl-1 text-[13px] text-muted transition-colors hover:text-text"
+          >
+            <StatusPill status="Preview" />
+            Not released yet. See what works today
+            <ArrowRight className="size-3.5" />
+          </Link>
           <h1 className="font-display text-[44px] leading-[1.1] font-light tracking-tight md:text-[72px] md:leading-20">
             Truly native apps.
             <br />
@@ -110,18 +118,21 @@ const pillars = [
   {
     key: 'native',
     title: 'Native',
+    status: 'Available on iOS' as Status,
     href: '/docs/ui/views',
     body: "Every button, list and text field is the platform's own, so apps meet iOS and Android design, accessibility and performance expectations out of the box.",
   },
   {
     key: 'fast',
     title: 'Fast',
+    status: 'Preview' as Status,
     href: '/docs/testing/performance',
-    body: 'Compiled ahead of time to machine code, with no JavaScript bridge or virtual machine. Apps start instantly, scroll smoothly and stay small.',
+    body: 'Compiled ahead of time to machine code, with no JavaScript bridge or virtual machine, so apps can start quickly, scroll smoothly and stay small. Measurements are planned.',
   },
   {
     key: 'productive',
     title: 'Productive',
+    status: 'Preview' as Status,
     href: '/docs/get-started/hot-reload',
     body: 'Hot reload, a declarative API and one codebase for both platforms let a single team design, build and ship to iOS and Android together.',
   },
@@ -146,7 +157,10 @@ export function Pillars() {
               className="h-auto w-full rounded-xl"
             />
             <div className="flex flex-col gap-2.5 px-3">
-              <h3 className="font-display text-[26px]">{p.title}</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className="font-display text-[26px]">{p.title}</h3>
+                <StatusPill status={p.status} />
+              </div>
               <p className="text-[15px] leading-6 text-muted">{p.body}</p>
               <div className="mt-1">
                 <ArrowLink href={p.href}>
@@ -167,14 +181,24 @@ const platforms = [
     title: 'iOS',
     sub: 'Built on UIKit',
     href: '/docs/get-started/run-on-ios',
-    points: ['Native UIKit views and navigation', 'VoiceOver, Dynamic Type and haptics', 'Signed builds ready for the App Store'],
+    points: [
+      ['Native UIKit views and navigation', 'Available on iOS'],
+      ['VoiceOver labels and traits from native views', 'Available on iOS'],
+      ['Dynamic Type while the app runs', 'Preview'],
+      ['Haptics', 'Planned'],
+      ['Signed builds ready for the App Store', 'Planned'],
+    ] as [string, Status][],
   },
   {
     icon: AndroidIcon,
     title: 'Android',
     sub: 'Built on Android Views',
     href: '/docs/get-started/run-on-android',
-    points: ['Native platform views, with no extra libraries', 'TalkBack, font scaling and back gestures', 'App bundles ready for Google Play'],
+    points: [
+      ['Native platform views, with no extra libraries', 'Preview'],
+      ['TalkBack, font scaling and back gestures', 'Preview'],
+      ['App bundles ready for Google Play', 'Planned'],
+    ] as [string, Status][],
   },
 ];
 
@@ -185,7 +209,7 @@ export function Platforms() {
       <Heading
         eyebrow="Development"
         title="Reach every phone with one team."
-        sub="Ship to the App Store and Google Play from the same code, while each app looks and behaves exactly the way its users expect."
+        sub="Build for iOS and Android from the same code, while each app looks and behaves exactly the way its users expect. iOS comes first; Android hasn't been checked in a real app yet."
       />
       <div className="grid w-full gap-6 md:grid-cols-2">
         {platforms.map((p) => (
@@ -200,8 +224,8 @@ export function Platforms() {
               </div>
             </div>
             <ul className="grid gap-3.5">
-              {p.points.map((t) => (
-                <CheckItem key={t} title={t} />
+              {p.points.map(([t, status]) => (
+                <CheckItem key={t} title={t} status={status} />
               ))}
             </ul>
           </Card>
@@ -225,12 +249,18 @@ export async function Workflow() {
             sub="One codebase, instant feedback and tools built for both platforms, so your team spends its time on the product, not on keeping two apps in sync."
           />
           <ul className="grid gap-5">
-            <CheckItem title="Hot reload">See every change in the running app instantly, without losing state.</CheckItem>
-            <CheckItem title="DevTools">Inspect layouts, follow state changes and profile performance.</CheckItem>
-            <CheckItem title="Editor support">Completion, refactoring and debugging in VS Code, Android Studio and JetBrains IDEs.</CheckItem>
-            <CheckItem title="Testing">Unit, widget and integration tests, run from one command or in CI.</CheckItem>
+            <CheckItem title="Hot reload" status="Preview">
+              See changes in the running app on an iOS simulator without restarting it. The first reload takes 10 to 15 seconds; later small changes take 1 to 3.
+            </CheckItem>
+            <CheckItem title="DevTools" status="Planned">Inspect layouts, follow state changes and profile performance.</CheckItem>
+            <CheckItem title="Editor support" status="Preview">
+              The language server, formatting and debugging in VS Code, with a device picker and app commands from the Vex UI extension.
+            </CheckItem>
+            <CheckItem title="Testing" status="Preview">
+              Unit and view tests run headless with one command; tests on devices are in preview, and integration tests are planned.
+            </CheckItem>
           </ul>
-          <ArrowLink href="/docs/testing/devtools">Explore the developer tools</ArrowLink>
+          <ArrowLink href="/docs/get-started/hot-reload">Read about hot reload</ArrowLink>
         </div>
         <div className="relative min-w-0 pb-10 xl:h-[500px] xl:pb-0">
           <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-code xl:absolute xl:top-5 xl:w-[520px]">
@@ -252,7 +282,7 @@ export async function Workflow() {
               <CodeBody code={homeScreen} />
             </div>
             <div className="flex items-center gap-2 bg-[#111b2e] px-4 py-2 font-mono text-[11px] text-apricot">
-              <span aria-hidden>⚡</span> Reloaded on iPhone 16 and Pixel 9 · state kept
+              <span aria-hidden>⚡</span> Reloaded on the iPhone 17 simulator
             </div>
           </div>
           <Device
@@ -274,25 +304,34 @@ async function CodeBody({ code }: { code: string }) {
   return <div className="vx-code min-w-0 flex-1 overflow-x-auto px-[18px] py-4 text-xs leading-[1.75]" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-const foundations = [
-  { icon: Accessibility, title: 'Accessibility', href: '/docs/platform/accessibility', body: 'VoiceOver, TalkBack, Dynamic Type and font scaling work automatically, because every view is a native one.' },
-  { icon: Globe, title: 'Internationalisation', href: '/docs/platform/internationalization', body: 'Localisation, plurals, date and number formats, and right-to-left layouts built in.' },
-  { icon: Gauge, title: 'Performance', href: '/docs/testing/performance', body: 'Ahead-of-time compilation, minimal re-rendering and a built-in profiler for every frame.' },
-  { icon: ShieldCheck, title: 'Security', href: '/docs/deploy/signing', body: 'Signed builds, the platform keychain by default, and every update verified against your own key before it runs.' },
-  { icon: CloudUpload, title: 'Code push', href: '/docs/deploy/code-push', body: 'Ship fixes to installed apps in minutes, with signed patches, staged rollouts and automatic rollback.' },
-  { icon: Layers, title: 'Stability', href: '/docs/deploy/release-checklist', body: 'Semantic versioning, clear deprecation periods and automated migrations between releases.' },
+const foundations: { icon: typeof Accessibility; title: string; href: string; status: Status; body: string }[] = [
+  {
+    icon: Accessibility,
+    title: 'Accessibility',
+    href: '/docs/platform/accessibility',
+    status: 'Preview',
+    body: 'Every view is a native one, so VoiceOver and TalkBack read it. Text size changes apply after a restart today, and accessibility modifiers are planned.',
+  },
+  { icon: Globe, title: 'Internationalisation', href: '/docs/platform/internationalization', status: 'Planned', body: 'Localisation, plurals, date and number formats, and right-to-left layouts built in.' },
+  { icon: Gauge, title: 'Performance', href: '/docs/testing/performance', status: 'Preview', body: 'Ahead-of-time compilation and minimal re-rendering. Measured numbers and a frame profiler are planned.' },
+  { icon: ShieldCheck, title: 'Security', href: '/docs/deploy/signing', status: 'Planned', body: 'Signed builds, the platform keychain by default, and every update verified against your own key before it runs.' },
+  { icon: CloudUpload, title: 'Code push', href: '/docs/deploy/code-push', status: 'Planned', body: 'Ship fixes to installed apps in minutes, with signed patches, staged rollouts and automatic rollback.' },
+  { icon: Layers, title: 'Stability', href: '/docs/deploy/release-checklist', status: 'Planned', body: 'Semantic versioning, clear deprecation periods and automated migrations between releases, from the first release on.' },
 ];
 
 /// The six foundations production teams look for.
 export function ProductionReady() {
   return (
     <Section className="flex flex-col items-center gap-14">
-      <Heading eyebrow="Production ready" title="Built for apps that matter." sub="The foundations teams need to ship, scale and maintain apps for years." />
+      <Heading eyebrow="Built for production" title="Designed for apps that matter." sub="The foundations teams need to ship, scale and maintain apps for years, and where each one stands today." />
       <div className="grid w-full gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {foundations.map((f) => (
           <Link key={f.title} href={f.href} className="group">
             <Card className="flex h-full flex-col gap-4 p-7 transition-colors group-hover:border-accent/40">
-              <IconTile icon={f.icon} />
+              <div className="flex items-start justify-between gap-3">
+                <IconTile icon={f.icon} />
+                <StatusPill status={f.status} />
+              </div>
               <div className="flex flex-col gap-2">
                 <h3 className="text-lg font-semibold">{f.title}</h3>
                 <p className="text-[15px] leading-6 text-muted">{f.body}</p>
@@ -326,7 +365,7 @@ export function Ecosystem() {
             left
             eyebrow="Ecosystem"
             title="Connect to the services your app runs on."
-            sub="First-party packages for Firebase, payments, maps and device features, maintained by the Vex UI team and tested on every release."
+            sub="Planned first-party packages for Firebase, payments, maps and device features, to be maintained by the Vex UI team and tested on every release. None is built yet."
           />
           <ArrowLink href="/docs/packages/built-in">Explore packages</ArrowLink>
         </div>
@@ -335,10 +374,11 @@ export function Ecosystem() {
             <Link key={p.title} href={p.href} className="group">
               <Card className="flex h-full items-center gap-3.5 px-[18px] py-4 transition-colors group-hover:border-accent/40">
                 <IconTile icon={p.icon} size={40} />
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-semibold">{p.title}</p>
                   <p className="text-[13px] text-muted">{p.body}</p>
                 </div>
+                <StatusPill status="Planned" />
               </Card>
             </Link>
           ))}
@@ -358,7 +398,7 @@ const samples = [
 export function Showcase() {
   return (
     <Section id="showcase" className="flex flex-col items-center gap-14">
-      <Heading eyebrow="Showcase" title="See what you can build." sub="Complete sample apps built with the patterns real products use on iOS and Android, each with a guide that walks through the code." />
+      <Heading eyebrow="Showcase" title="See what you will be able to build." sub="Planned sample apps built with the patterns real products use on iOS and Android, each with a guide that walks through the code. The screens below are designs." />
       <div className="grid w-full gap-6 md:grid-cols-3">
         {samples.map((s) => (
           <Card key={s.key} className="flex flex-col gap-5 p-4 pb-7">
@@ -368,7 +408,7 @@ export function Showcase() {
             <div className="flex flex-col gap-2 px-3">
               <div className="flex items-center gap-2.5">
                 <h3 className="font-display text-2xl">{s.title}</h3>
-                <span className="rounded-full bg-line px-2.5 py-[3px] text-[11px] font-medium text-muted">Sample app</span>
+                <StatusPill status="Planned" />
               </div>
               <p className="text-[15px] leading-6 text-muted">{s.body}</p>
               <div className="mt-1">
@@ -497,14 +537,16 @@ export function GetStartedBand() {
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-8 px-4 py-20 md:px-0">
         <div className="max-w-xl">
           <h2 className="font-display text-3xl font-light tracking-tight md:text-[42px] md:leading-[1.15]">Start building with Vex UI</h2>
-          <p className="mt-3 text-[17px] text-[#94a3b8]">Install the SDK and run your first native app on iOS and Android in minutes.</p>
+          <p className="mt-3 text-[17px] text-[#94a3b8]">
+            Vex UI is in preview, with no release yet. Build it from source and run your first native app on an iOS simulator, or read what works today.
+          </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link
             href="/docs/get-started/install"
             className="inline-flex h-12 items-center gap-2 rounded-[10px] bg-ember-deep px-6 text-[15px] font-semibold text-white transition-colors hover:bg-ember-deep/90"
           >
-            Install the SDK <ArrowRight className="size-4" />
+            How to install <ArrowRight className="size-4" />
           </Link>
           <Link
             href="/docs"

@@ -3,6 +3,10 @@ title: Granular rebuilds
 description: Update one block of a view, or one native view, instead of the whole view, with Watch, Live, Derived and Pure.
 ---
 
+<Callout type="warn" title="Preview">
+  `Cell`, `Derived`, `Watch` and `Live` work in a fresh app on the iOS simulator; the rebuild counts on this page haven't been measured there. Android: preview, not yet checked on a device.
+</Callout>
+
 By default a state change re-runs the `body` of every view that read it and rebuilds the views it creates. That is fast enough for most screens. For the rest, such as a timer label, a download's progress, a large form or a list of thousands of rows, `package:ui/state` lets you choose exactly what updates.
 
 ```vex

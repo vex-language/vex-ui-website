@@ -3,6 +3,10 @@ title: Pure
 description: Marks a view whose body depends only on its fields and what it reads, so it is skipped when its parent runs again and every field is unchanged.
 ---
 
+<Callout type="warn" title="Preview">
+  Built, but not yet checked in a fresh app. Android: preview, not yet checked on a device.
+</Callout>
+
 When a view's `body` runs, the views it returns are updated with it, each running its own `body`. That is usually cheap, but in a list of a thousand task rows it adds up: ticking one task would run a thousand row bodies to change one. Listing `Pure` on a view tells the framework that its `body` depends only on its fields and the values it reads. When its parent runs again, the framework compares the new view with the previous one and skips it when every field `==` the one before.
 
 A `Pure` view still updates on its own when a value it read in `body` changes. It is skipped only when the update comes from its parent and nothing it is given is different.

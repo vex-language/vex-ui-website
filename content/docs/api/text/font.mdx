@@ -3,8 +3,8 @@ title: Font
 description: Describes how text is drawn, by text style or fixed size, with a weight, design, slant and family, scaling with the user's text size.
 ---
 
-<Callout type="warn" title="Partly available">
-  Text styles, weights, designs, italic and scaling with the user's text size work today. Fonts bundled with the app, set with `family`, are planned; until they land a family the platform doesn't have falls back to the system font.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator: text styles, weights, designs and italic. Text size changes apply only after a restart, and fonts bundled with the app, set with `family`, are planned. Android: preview, not yet checked on a device.
 </Callout>
 
 `Font` describes how text is drawn. Most of the time you use a text style, such as `.headline` or `.body`. The platform sizes each style and scales it with the user's preferred text size, which is called Dynamic Type on iOS and font size on Android.
@@ -139,7 +139,7 @@ A family the platform doesn't have falls back to the system font, with a warning
 
 ## Text scaling
 
-Every font scales with the user's text size setting unless it is fixed with `relativeTo: nil`.
+Every font scales with the user's text size setting unless it is fixed with `relativeTo: nil`. Today a new setting applies only after the app restarts.
 
 - Prefer text styles over fixed sizes; they scale on the curve each platform uses.
 - A fixed size scales in proportion to its `relativeTo` style, body by default.

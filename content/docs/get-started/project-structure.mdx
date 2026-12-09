@@ -3,7 +3,11 @@ title: Project structure
 description: What each file and folder in a Vex UI project is for, and how to organise a growing app into modules.
 ---
 
-A Vex UI project is an ordinary Vex project that depends on `package:ui`. What makes it an app project is an `ios/` or `android/` folder at its root, holding `Runner.xcodeproj` or a Gradle settings file. Your app is Vex code in `.vx` files under `lib/`, tests under `test/` and `integration_test/`, and two native projects, `ios/` for Xcode and `android/` for Gradle. You commit all of it. The native projects are yours: open them in Xcode or Android Studio and change them like any other app's.
+<Callout type="info" title="Available on iOS">
+  Seen working in a fresh app on the iOS simulator. This is what `vex new --app` writes. Android: preview, not yet checked on a device.
+</Callout>
+
+A Vex UI project is an ordinary Vex project that depends on `package:ui`. What makes it an app project is an `[app]` table in its `package.toml`: with it, `vex run`, `vex build`, `vex test` and `vex clean` go to Vex UI. Your app is Vex code in `.vx` files under `lib/`, tests under `test/` and `integration_test/`, and two native projects, `ios/` for Xcode and `android/` for Gradle. You commit all of it. The native projects are yours: open them in Xcode or Android Studio and change them like any other app's.
 
 ## The files in a new app
 
@@ -41,11 +45,11 @@ Creating an app called `todo` writes:
   </Folder>
 </Files>
 
-`vex new --app todo` will create it, with `--id` to set the app id; it is planned. Today **Vex UI: New App…** in the [VS Code extension](/docs/get-started/editor-setup#the-vex-ui-extension) creates the same project. Either way the new folder becomes a git repository with nothing committed: the first commit is yours.
+`vex new --app todo` creates it, with `--id` to set the app id, such as `--id com.acme.todo`. **Vex UI: New App…** in the [VS Code extension](/docs/get-started/editor-setup#the-vex-ui-extension) creates the same project. Either way the new folder becomes a git repository with nothing committed: the first commit is yours.
 
 | Path | What it is for |
 |---|---|
-| `package.toml` | The manifest: the package name and version, and the dependencies. See [The manifest](#the-manifest). |
+| `package.toml` | The manifest: the package name and version, the dependencies, and the `[app]` table that makes this an app. See [The manifest](#the-manifest). |
 | `lib/main.vx` | The entry point. `main` calls [`app`](/docs/api/app/app) with the root view and any [`AppConfig`](/docs/api/app/app-config). |
 | `lib/app.vx` | The root view, `App`. |
 | `lib/screens/home.vx` | The first screen. `screens` is a folder, so it is a module of its own. |
@@ -64,23 +68,26 @@ Build output goes to `build/`, which is never committed: Xcode's derived data in
 
 ## The manifest
 
-A new app's manifest is short:
+A new app's manifest is short. This is what `vex new --app todo` writes:
 
 ```toml title="package.toml"
 [package]
 name = "todo"
 version = "1.0.0+1"
-vex = ">=0.1.0"
 
 [dependencies]
-ui = { sdk = "ui", version = "0.3" }
+ui = { sdk = "ui", version = "0.1" }
+
+# Makes this an app: vex run, build, test and clean go to Vex UI. Raise the
+# minimum platform levels here, such as ios = "26.0" or android-min = 31.
+[app]
 ```
 
-`version` is the version the stores show, and the number after `+` is the build number, which the stores compare and you raise for every upload; it is 1 when left out. Builds pass both to the native projects: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS, `versionName` and `versionCode` on Android. In CI, `vex build --build-name 1.2.0 --build-number 42` overrides them for one build.
+`version` is the version the stores show, and the number after `+` is the build number, which the stores compare and you raise for every upload; it is 1 when left out. Builds pass both to the native projects: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on iOS, `versionName` and `versionCode` on Android. Overriding them for one build, such as `--build-name 1.2.0 --build-number 42` in CI, is planned with store builds.
 
 `package:ui` comes from the framework inside the SDK: `{ sdk = "ui" }` resolves it to the installed copy, so the framework always matches the `vex` command, and `version` is the oldest framework the app accepts.
 
-The minimum iOS and Android versions come from the framework: iOS 18.0, and Android API 29, with target and compile SDK 36. An app that needs newer ones sets them in an optional `[app]` table, and a value written directly in the Xcode or Gradle project wins over both; see [`[app]`](/docs/reference/manifest#app):
+The `[app]` table marks the project as an app, so keep it even when it's empty. The minimum iOS and Android versions come from the framework: iOS 18.0, and Android API 29, with target and compile SDK 36. An app that needs newer ones sets them in `[app]`, and a value written directly in the Xcode or Gradle project wins over both; see [`[app]`](/docs/reference/manifest#app):
 
 ```toml title="package.toml"
 [app]
@@ -89,7 +96,7 @@ android-min = 30
 ```
 
 <Callout type="info" title="Android">
-  On Android, creating the app writes the version and API levels into `android/vex.properties`, where the framework's Gradle plugin reads them. Writing it again before every build comes with `vex run` and `vex build` for Android, which are planned.
+  On Android, creating the app writes the version and API levels into `android/vex.properties`, where the framework's Gradle plugin reads them. `vex run --target android` writes it again before each build; running on Android is in preview and not yet checked on a phone.
 </Callout>
 
 Everything else about the app, such as its display name, identifier, icon, launch screen, permissions, signing and capabilities, is set in the native projects, the same way as in any iOS or Android app. [Native projects](#native-projects) shows where.
@@ -275,13 +282,13 @@ The source image for the icons is `assets/icon.png`. [Permissions](/docs/platfor
 
 ### How a build uses them
 
-`vex build --target ios` and `vex run` write `Generated.xcconfig` and build `ios/Runner.xcodeproj` with `xcodebuild`, keeping Xcode's derived data in `build/ios`. The Runner target's "Build Vex" phase compiles your Vex code for the architectures Xcode is building, and Xcode links it, copies the assets and signs the app. Because the phase is part of the project, opening `ios/Runner.xcodeproj` in Xcode and pressing Run builds the same way, once `Generated.xcconfig` exists. On Android, builds use the project's pinned Gradle wrapper and a Gradle plugin from `package:ui`.
+`vex run` and `vex build --target ios-sim` write `Generated.xcconfig` and build `ios/Runner.xcodeproj` with `xcodebuild`, keeping Xcode's derived data in `build/ios`. The Runner target's "Build Vex" phase compiles your Vex code for the architectures Xcode is building, and Xcode links it, copies the assets and signs the app. Because the phase is part of the project, opening `ios/Runner.xcodeproj` in Xcode and pressing Run builds the same way, once `Generated.xcconfig` exists. On Android, builds use the project's pinned Gradle wrapper and a Gradle plugin from `package:ui`.
 
 Native SDKs that packages need are declared in the packages' own `package.toml`. They are added to the Xcode project as Swift Package references, and on Android as Gradle dependencies through the plugin. [Native views](/docs/platform/native-views) and [Developing packages](/docs/packages/developing-packages) explain how to add native code.
 
 ### Upgrading Vex UI
 
-The native projects record the template version they were created from as `VEX_TEMPLATE_VERSION`, in `ios/Vex/Debug.xcconfig`, `ios/Vex/Release.xcconfig` and `android/gradle.properties`. When a Vex UI release needs a change in them, it raises the version and its release notes give the change as a small patch, such as a line in an xcconfig file or a key in `Info.plist`. Apply it and raise `VEX_TEMPLATE_VERSION` to match. Builds and `vex doctor` warn when a project is behind. The native projects are never generated again, since they hold your own changes.
+The native projects record the template version they were created from as `VEX_TEMPLATE_VERSION`, in `ios/Vex/Debug.xcconfig`, `ios/Vex/Release.xcconfig` and `android/gradle.properties`. When a Vex UI release needs a change in them, it raises the version and its release notes give the change as a small patch, such as a line in an xcconfig file or a key in `Info.plist`. Apply it and raise `VEX_TEMPLATE_VERSION` to match. A warning in builds and `vex doctor` when a project is behind is planned. The native projects are never generated again, since they hold your own changes.
 
 ## Next steps
 
