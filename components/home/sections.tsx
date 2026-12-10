@@ -101,11 +101,11 @@ export async function Hero() {
         <div className="relative mx-auto h-[400px] w-full max-w-[600px] sm:h-[640px] md:h-[700px]">
           <figure className="absolute top-0 left-[20%] flex w-[42%] max-w-[248px] flex-col items-center gap-3 min-[1400px]:left-[150px]">
             <figcaption className="text-xs font-medium text-faint">iOS</figcaption>
-            <Device src="/home/hero-ios.png" alt="A task list app running on iPhone" width={248} height={505} className="h-auto w-full" />
+            <Device src="/home/hero-ios.png" alt="Design mockup of a task list app on iPhone" width={248} height={505} className="h-auto w-full" />
           </figure>
           <figure className="absolute top-[50px] right-0 flex w-[40%] max-w-[242px] flex-col items-center gap-3 min-[1400px]:left-[404px]">
             <figcaption className="text-xs font-medium text-faint">Android</figcaption>
-            <Device src="/home/hero-android.png" alt="The same task list app running on Android" width={242} height={500} className="h-auto w-full" />
+            <Device src="/home/hero-android.png" alt="Design mockup of the same task list app on Android" width={242} height={500} className="h-auto w-full" />
           </figure>
           <CodeWindow file="today_screen.vx" code={todayScreen} className="absolute bottom-0 left-0 hidden w-[470px] max-w-full sm:block" />
         </div>
@@ -183,7 +183,7 @@ const platforms = [
     href: '/docs/get-started/run-on-ios',
     points: [
       ['Native UIKit views and navigation', 'Available on iOS'],
-      ['VoiceOver labels and traits from native views', 'Available on iOS'],
+      ['VoiceOver labels and traits from native views', 'Planned'],
       ['Dynamic Type while the app runs', 'Preview'],
       ['Haptics', 'Planned'],
       ['Signed builds ready for the App Store', 'Planned'],
