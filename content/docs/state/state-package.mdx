@@ -4,7 +4,7 @@ description: Stores, cells, derived values and granular updates from package:ui/
 ---
 
 <Callout type="info" title="Available on iOS: State">
-  `State` is seen working in a fresh app on the iOS simulator. `Cell`, `Derived`, `Watch`, `Live` and `Pure` are in preview: built and tested, not yet checked in a fresh app. Android: preview, not yet checked on a device.
+  `State` is seen working in a fresh app on the iOS simulator. `Store`, `Cell`, `Derived`, `Watch`, `Live` and `Pure` are in preview: built and tested, not yet checked in a fresh app. Android: preview, not yet checked on a device.
 </Callout>
 
 [`State`](/docs/state/state) covers a value that one view owns. As soon as an app has data that several screens share, values worked out from other values, or a screen that updates many times a second, it needs more. Vex UI ships one package for all of that:
@@ -20,7 +20,7 @@ import "package:ui/state"
 
 | Tool | Use it for | Status |
 |---|---|---|
-| [`Store`](/docs/api/state/store) | A struct that holds shared state, with methods that change it | Available |
+| [`Store`](/docs/api/state/store) | A struct that holds shared state, with methods that change it | Preview |
 | [`Cell`](/docs/api/state/cell) and [`ReadCell`](/docs/api/state/cell#readcell) | One tracked value of a store, and its read-only form | Preview |
 | [`Derived`](/docs/api/state/derived) | A value worked out from others, cached until they change | Preview |
 | [`Watch`](/docs/api/state/watch) | Updating one block of `body` on its own | Preview |
